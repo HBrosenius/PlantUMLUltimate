@@ -26,8 +26,18 @@ describe("third-party notices", () => {
       expect(credit.url).toMatch(/^https:\/\//);
     }
     expect(credits.credits.map((credit) => credit.id)).toEqual(
-      expect.arrayContaining(["plantuml-core", "c4-plantuml", "plantuml-themes"]),
+      expect.arrayContaining([
+        "plantuml-core",
+        "c4-plantuml",
+        "tupadr3-icon-font-sprites",
+        "font-awesome-5-free",
+        "material-design-icons",
+        "plantuml-themes",
+      ]),
     );
+    const fontAwesome = credits.credits.find((credit) => credit.id === "font-awesome-5-free");
+    expect(fontAwesome?.licence).toContain("CC BY 4.0");
+    expect(fontAwesome?.use).toContain("converted to PlantUML sprites by tupadr3");
   });
 
   it("list every bundled theme with its declared licence", () => {

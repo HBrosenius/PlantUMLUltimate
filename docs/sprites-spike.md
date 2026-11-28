@@ -317,3 +317,19 @@ The `z` text is base64-like and does not compress much more, so the saving again
 - Add both sets and tupadr3 to `third-party-credits.json` (licence files are in the stdlib folders; FA5 needs the CC BY credit and the "converted to PlantUML sprites" note), regenerate `THIRD_PARTY_NOTICES.md`, and add the credit next to the picker and in Help.
 - Completion of icon names from `index.json`, and the help section.
 - The index is about 45 KB raw for both sets; load it lazily when the user types `<tupadr3/`.
+
+## 13. I7e landed
+
+`!include <tupadr3/common>`, `<tupadr3/font-awesome-5/<name>>` and `<tupadr3/material/<name>>` now resolve through the include expander, in every diagram kind, offline.
+
+**How.** `render/tupadr3-library.ts` parses the target (`tupadr3Target`: `common`, or a bundled set plus a name; names are case-insensitive like the C4 library) and keeps the loaded text in a map. The expander stays synchronous, as for C4: `resolveIcon` in `render/includes.ts` answers from the map or returns a pending load, and `prepareIncludes` runs `loadTupadr3` (set index, then the one bucket, then `regenerateTupadr3Icon`) until nothing is pending. Icons and `common` are `library` origin files, so the existing body extraction (`@startuml` to `@enduml`) and once-only rule apply: `common` is expanded once however many icons are included (upstream icon files do not include it themselves; the user does). A name that is not in the set's index becomes the same `blocked` diagnostic as any other unbundled standard library file; other tupadr3 sets, other paths and URLs are untouched. The blocked message now reads "Only the C4 library and the tupadr3 Font Awesome 5 and Material icons are available offline." All callers (render, export, the include list, diagnostics) go through `expandIncludes`, so icons work wherever a C4 include does.
+
+**Sizes** (production build, main chunk `index-*.js`): 1,292.54 kB raw / 393.74 kB gzip before, 1,299.34 kB / 395.56 kB after (+6.8 kB / +1.8 kB: expander glue, completion, Help text, credits JSON). The data is lazy: 28 bucket chunks (7 to 68 kB raw each), one index chunk per set, a 1.1 kB `common` chunk and a 2.1 kB `tupadr3-icons` chunk. A diagram with icons from one set loads that set's index, the buckets it needs and `common`. Nothing is fetched at runtime.
+
+**Completion.** `icon-include-completion.ts` handles `!include <tupadr3/` in every diagram kind (tried before the kind's own completions): `common`, the two sets, then the icon names of the typed set, loaded from its index on demand. Each icon shows "Font Awesome 5 Free, CC BY 4.0" or "Material Design Icons, Apache 2.0" as its detail and the macro as its info.
+
+**Credits and Help.** `third-party-credits.json` has entries for tupadr3 (MIT), Font Awesome 5 Free (CC BY 4.0, converted to PlantUML sprites by tupadr3) and Material Design Icons (Apache 2.0); the notices were regenerated. Help has an "Icon libraries" section (common plus an icon, an `FA5_USER(alias, "label")` example, bundled sets, everything else blocked). There is still no picker; the credit lives in the completion detail and Help.
+
+**Tests.** `render/tupadr3-includes.test.ts`, `icon-include-completion.test.ts`, and `tests/e2e/icons-tupadr3-includes.spec.ts` (component diagram with two icons, C4 `$sprite`, blocked sets, completion, SVG export, Help search) on Chromium, Firefox and WebKit.
+
+**Remaining.** Other tupadr3 sets (devicons, govicons, weather, ...) and any I7f work (other libraries) need their own packing and credits; the include path takes new sets by adding them to `TUPADR3_SET_CREDITS` and the icon module's `TUPADR3_SETS`. An icon picker is still open.
