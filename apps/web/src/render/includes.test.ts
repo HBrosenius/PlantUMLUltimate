@@ -146,7 +146,9 @@ describe("the bundled C4 library", () => {
   it("blocks standard library files that are not bundled", async () => {
     const result = await expand(wrap("!include <awslib/AWSCommon>"));
     expect(result.diagnostics[0]).toMatchObject({ kind: "blocked" });
-    expect(result.diagnostics[0]?.message).toContain("Only the C4 library is available offline");
+    expect(result.diagnostics[0]?.message).toContain(
+      "Only the C4 library and the tupadr3 Font Awesome 5 and Material icons are available offline",
+    );
   });
 });
 

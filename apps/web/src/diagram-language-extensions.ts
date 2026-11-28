@@ -19,6 +19,7 @@ import { plantUmlMindmapHighlightStyle, plantUmlMindmapMode } from "./plantuml-m
 import { mindmapCompletions } from "./mindmap-language";
 import { plantUmlC4HighlightStyle, plantUmlC4Mode } from "./plantuml-c4-mode";
 import { c4Completions } from "./c4-language";
+import { withIconIncludeCompletions } from "./icon-include-completion";
 import type { DiagramKind } from "./model";
 import { withManualErrorGuidance } from "./manual-error-guidance";
 import { analyzeDiagram } from "./diagram-diagnostics";
@@ -71,7 +72,7 @@ export function languageExtensions(
   return [
     StreamLanguage.define(mode),
     syntaxHighlighting(highlights),
-    autocompletion({ override: [completions] }),
+    autocompletion({ override: [withIconIncludeCompletions(completions)] }),
     linter(
       (current) => {
         const source = current.state.doc.toString();

@@ -1,0 +1,55 @@
+import { CompletionContext } from "@codemirror/autocomplete";
+import { EditorState } from "@codemirror/state";
+import { describe, expect, it } from "vitest";
+import { iconIncludeCompletions, withIconIncludeCompletions } from "./icon-include-completion";
+
+async function complete(doc: string, explicit = false) {
+  const context = new CompletionContext(EditorState.create({ doc }), doc.length, explicit);
+  return await iconIncludeCompletions(context);
+}
+
+describe("icon include completion", () => {
+  it("offers common and the two sets after <tupadr3/", async () => {
+    const result = await complete("@startuml\n!include <tupadr3/");
+    expect(result?.options.map((option) => option.label)).toEqual(["common", "font-awesome-5", "material"]);
+    expect(result?.options[1]?.detail).toBe("Font Awesome 5 Free, CC BY 4.0");
+    expect(result?.from).toBe("@startuml\n!include <tupadr3/".length);
+  });
+
+  it("filters the first part by what was typed", async () => {
+    const doc = "!include <tupadr3/fo";
+    const result = await complete(doc);
+    expect(result?.from).toBe(doc.length - 2);
+  });
+
+  it("offers icon names with the licence credit once a set is chosen", async () => {
+    const doc = "!include_once <tupadr3/font-awesome-5/us";
+    const result = await complete(doc);
+    expect(result?.from).toBe(doc.length - 2);
+    const user = result?.options.find((option) => option.label === "user");
+    expect(user).toMatchObject({ detail: "Font Awesome 5 Free, CC BY 4.0", info: 'FA5_USER(alias, "label")' });
+    expect(result?.options.length).toBeGreaterThan(1000);
+    const material = await complete("!include <tupadr3/material/");
+    expect(material?.options.find((option) => option.label === "home")?.detail).toBe(
+      "Material Design Icons, Apache 2.0",
+    );
+  });
+
+  it("stays out of the way for other sets, other libraries and other lines", async () => {
+    for (const doc of [
+      "!include <tupadr3/devicons/",
+      "!include <C4/",
+      "!include tupadr3/",
+      "A -> B : <tupadr3/",
+      "!include <tupadr3/font-awesome-5/user>",
+    ])
+      expect(await complete(doc), doc).toBeNull();
+  });
+
+  it("falls back to the language completions elsewhere", () => {
+    const fallback = { from: 0, options: [{ label: "x" }] };
+    const wrapped = withIconIncludeCompletions(() => fallback);
+    const context = new CompletionContext(EditorState.create({ doc: "A -> B" }), 6, true);
+    expect(wrapped(context)).toBe(fallback);
+  });
+});

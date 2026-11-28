@@ -6,6 +6,14 @@ import {
   loadBundledLibraryFile,
   resolveLibraryRelative,
 } from "./include-library";
+import {
+  loadTupadr3,
+  resolveTupadr3,
+  tupadr3FileId,
+  tupadr3Label,
+  tupadr3Target,
+  type Tupadr3Target,
+} from "./tupadr3-library";
 
 /**
  * The include expander. The PlantUML engine runs in a sandbox with no files and no network, so every
@@ -274,6 +282,8 @@ function blockedMessage(target: string): string {
     : `This include isn't available offline: ${target}`;
 }
 
+const NOT_BUNDLED_HINT = "Only the C4 library and the tupadr3 Font Awesome 5 and Material icons are available offline.";
+
 const limitMessage = `The included text is larger than ${MAX_EXPANDED_CHARS / 1_000_000} MB, so the rest was left out.`;
 
 export function expandIncludes(source: string, context: IncludeContext | undefined): ExpandedSource {
@@ -320,12 +330,14 @@ export function expandIncludes(source: string, context: IncludeContext | undefin
     // Standard library: <C4/C4_Container>
     const angled = path.match(/^<(.+)>$/);
     if (angled) {
+      const icon = tupadr3Target(angled[1]!);
+      if (icon) return resolveIcon(icon, angled[1]!, selector);
       const name = libraryNameForTarget(angled[1]!);
       if (!name)
         return {
           status: "error",
           kind: "blocked",
-          message: `The standard library file <${angled[1]}> isn't bundled with PlantUML Ultimate. Only the C4 library is available offline.`,
+          message: `The standard library file <${angled[1]}> isn't bundled with PlantUML Ultimate. ${NOT_BUNDLED_HINT}`,
         };
       return resolveLibrary(name, selector);
     }
@@ -387,6 +399,25 @@ export function expandIncludes(source: string, context: IncludeContext | undefin
       status: "error",
       kind: "missing",
       message: `${path} can't be read: this diagram isn't part of a document that has it, and wasn't opened from a repository or folder.`,
+    };
+  }
+
+  /** `<tupadr3/common>` and `<tupadr3/font-awesome-5/user>`: bundled data, regenerated from lazy buckets. */
+  function resolveIcon(target: Tupadr3Target, written: string, selector: string | undefined): Resolution {
+    const file: IncludeFile = { id: tupadr3FileId(target), label: tupadr3Label(target), origin: "library" };
+    const text = resolveTupadr3(target);
+    if (text === undefined)
+      return { status: "pending", load: { key: file.id, load: () => loadTupadr3(target).then(changed) }, file };
+    if (text === null)
+      return {
+        status: "error",
+        kind: "blocked",
+        message: `The standard library file <${written}> isn't bundled with PlantUML Ultimate. ${NOT_BUNDLED_HINT}`,
+      };
+    return {
+      status: "ok",
+      loaded: { file, lines: asLines(text), scope: { kind: "library", dir: "tupadr3" } },
+      selector,
     };
   }
 

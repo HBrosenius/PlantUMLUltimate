@@ -1,6 +1,6 @@
 # B7: Includes and C4 diagrams — plan
 
-Status: decided 2026-11-24 (see [section 7](#7-decisions)). I0 to I4 and I7a are implemented (see [section 10](#10-progress-and-notes)); I5, I6 and the rest of I7 are not started. Builds on [rendering](rendering.md), the bundled themes (`apps/web/src/render/bundled-themes.ts`), [single-file documents](single-file-projects.md) and the [GitHub](git-integration-plan.md) and [GitLab](gitlab-integration-plan.md) integrations.
+Status: decided 2026-11-24 (see [section 7](#7-decisions)). I0 to I4 and I7a to I7e are implemented (see [section 10](#10-progress-and-notes)); I5, I6 and I7f are not started. Builds on [rendering](rendering.md), the bundled themes (`apps/web/src/render/bundled-themes.ts`), [single-file documents](single-file-projects.md) and the [GitHub](git-integration-plan.md) and [GitLab](gitlab-integration-plan.md) integrations.
 
 ## 0. Why
 
@@ -112,7 +112,7 @@ Effort for one developer: **S ≈ days, M ≈ 1–3 weeks**.
 | **I6. C4 visual editing**             | Select, rename, edit fields, add relationships and elements on the canvas.                                                                    | M–L    | The C4 edits round-trip without touching unrelated source.                                            |
 | **I7. More libraries**                | Icon sets and cloud libraries, per file and on demand.                                                                                        | S each | Size budget kept; licences checked.                                                                   |
 
-I7 spike (sprites, tupadr3 licences, sizes, timings, slices): [sprites-spike.md](sprites-spike.md). **I7a (raster sprite rendering, restored C4 person icon, export checks, security note), I7b (compressed sprite PNGs, render timing), I7c (licence decisions, notices and credits) and I7d (build script, packed buckets and index for Font Awesome 5 and Material, data only) are done**; I7e and I7f follow the spike's recommendation.
+I7 spike (sprites, tupadr3 licences, sizes, timings, slices): [sprites-spike.md](sprites-spike.md). **I7a (raster sprite rendering, restored C4 person icon, export checks, security note), I7b (compressed sprite PNGs, render timing), I7c (licence decisions, notices and credits), I7d (build script, packed buckets and index for Font Awesome 5 and Material, data only) and I7e (`<tupadr3/...>` includes, completion, Help and credits) are done**; I7f follows the spike's recommendation.
 
 > **2026-11-25:** I5 and I6 are replaced by [C4 editing](c4-editing-plan.md), which brings C4 up to the other diagram types.
 

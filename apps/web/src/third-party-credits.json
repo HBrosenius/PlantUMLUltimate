@@ -19,6 +19,33 @@
       "licenceFile": "apps/web/src/render/stdlib/C4/LICENSE"
     },
     {
+      "id": "tupadr3-icon-font-sprites",
+      "name": "tupadr3 plantuml-icon-font-sprites",
+      "use": "The PlantUML icon sprite collection, bundled as data: the common macros and the Font Awesome 5 and Material sets below.",
+      "copyright": "Copyright (c) 2017 tupadr3",
+      "licence": "MIT",
+      "url": "https://github.com/tupadr3/plantuml-icon-font-sprites",
+      "licenceFile": "apps/web/src/render/stdlib/tupadr3/LICENSE"
+    },
+    {
+      "id": "font-awesome-5-free",
+      "name": "Font Awesome 5 Free",
+      "use": "Icons for diagrams (!include <tupadr3/font-awesome-5/...>). The icons were converted to PlantUML sprites by tupadr3.",
+      "copyright": "Copyright Fonticons, Inc. (https://fontawesome.com)",
+      "licence": "Icons: CC BY 4.0",
+      "url": "https://github.com/FortAwesome/Font-Awesome",
+      "licenceFile": "apps/web/src/render/stdlib/tupadr3/font-awesome-5/LICENSE.txt"
+    },
+    {
+      "id": "material-design-icons",
+      "name": "Material Design Icons",
+      "use": "Icons for diagrams (!include <tupadr3/material/...>), converted to PlantUML sprites by tupadr3.",
+      "copyright": "Copyright Google LLC",
+      "licence": "Apache 2.0",
+      "url": "https://github.com/google/material-design-icons",
+      "licenceFile": "apps/web/src/render/stdlib/tupadr3/material/LICENSE"
+    },
+    {
       "id": "plantuml-themes",
       "name": "PlantUML themes",
       "use": "The bundled !theme files, from the PlantUML project. Each theme's author and licence are listed below.",
