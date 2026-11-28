@@ -48,7 +48,8 @@ export function tupadr3Target(target: string): Tupadr3Target | undefined {
   if (parts.length === 2 && parts[1] === "common") return { kind: "common" };
   const set = parts[1];
   const name = parts[2];
-  if (parts.length !== 3 || !set || !name || !(set in TUPADR3_SET_CREDITS) || !NAME.test(name)) return undefined;
+  if (parts.length !== 3 || !set || !name || !Object.hasOwn(TUPADR3_SET_CREDITS, set) || !NAME.test(name))
+    return undefined;
   return { kind: "icon", set, name };
 }
 

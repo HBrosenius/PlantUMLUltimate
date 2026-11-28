@@ -119,3 +119,11 @@ describe("tupadr3 includes", () => {
     expect(Object.keys(await loadTupadr3Index("not-a-set"))).toEqual([]);
   });
 });
+
+describe("tupadr3 targets", () => {
+  it("do not treat inherited object keys as bundled sets", async () => {
+    const { tupadr3Target } = await import("./tupadr3-library");
+    expect(tupadr3Target("tupadr3/constructor/user")).toBeUndefined();
+    expect(tupadr3Target("tupadr3/toString/user")).toBeUndefined();
+  });
+});
