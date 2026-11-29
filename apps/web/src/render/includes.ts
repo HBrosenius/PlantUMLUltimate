@@ -11,6 +11,7 @@ import {
   resolveTupadr3,
   tupadr3FileId,
   tupadr3Label,
+  tupadr3SetNames,
   tupadr3Target,
   type Tupadr3Target,
 } from "./tupadr3-library";
@@ -282,6 +283,50 @@ function blockedMessage(target: string): string {
     : `This include isn't available offline: ${target}`;
 }
 
+/** Edit distance (insert, delete, substitute, swap two neighbours), for spotting a misspelt library name. */
+function editDistance(a: string, b: string): number {
+  const rows = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) rows[0]![j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let best = Math.min(rows[i - 1]![j]! + 1, rows[i]![j - 1]! + 1, rows[i - 1]![j - 1]! + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
+        best = Math.min(best, rows[i - 2]![j - 2]! + 1);
+      rows[i]![j] = best;
+    }
+  return rows[a.length]![b.length]!;
+}
+
+/** The closest of `names` within `limit` edits, unless it is an exact match. */
+function closest(value: string, names: readonly string[], limit: number): string | undefined {
+  if (value.length > 40) return undefined;
+  let best: { name: string; distance: number } | undefined;
+  for (const name of names) {
+    const distance = editDistance(value.toLowerCase(), name.toLowerCase());
+    if (distance > 0 && distance <= limit && (!best || distance < best.distance)) best = { name, distance };
+  }
+  return best?.name;
+}
+
+/**
+ * A bundled library path the blocked target was probably meant to be: `<tupard3/common>` gives `tupadr3/common`,
+ * `<tupadr3/font-awesome5/user>` gives `tupadr3/font-awesome-5/user`, `<C5/C4_Container>` gives `C4/C4_Container`.
+ */
+function librarySuggestion(target: string): string | undefined {
+  const parts = target.trim().split("/");
+  if (parts.length < 2 || parts.some((part) => part === "")) return undefined;
+  const root = parts[0]!;
+  const fixedRoot =
+    root.toLowerCase() === "tupadr3" ? "tupadr3" : root.toUpperCase() === "C4" ? "C4" : closest(root, ["tupadr3"], 2);
+  if (!fixedRoot) return undefined;
+  const rest = parts.slice(1);
+  if (fixedRoot === "tupadr3" && rest.length === 2) rest[0] = closest(rest[0]!, tupadr3SetNames, 3) ?? rest[0]!;
+  const suggestion = [fixedRoot, ...rest].join("/");
+  if (suggestion.toLowerCase() === target.trim().toLowerCase()) return undefined;
+  return tupadr3Target(suggestion) || libraryNameForTarget(suggestion) ? suggestion : undefined;
+}
+
 const NOT_BUNDLED_HINT = "Only the C4 library and the tupadr3 Font Awesome 5 and Material icons are available offline.";
 
 const limitMessage = `The included text is larger than ${MAX_EXPANDED_CHARS / 1_000_000} MB, so the rest was left out.`;
@@ -333,12 +378,16 @@ export function expandIncludes(source: string, context: IncludeContext | undefin
       const icon = tupadr3Target(angled[1]!);
       if (icon) return resolveIcon(icon, angled[1]!, selector);
       const name = libraryNameForTarget(angled[1]!);
-      if (!name)
+      if (!name) {
+        const suggestion = librarySuggestion(angled[1]!);
         return {
           status: "error",
           kind: "blocked",
-          message: `The standard library file <${angled[1]}> isn't bundled with PlantUML Ultimate. ${NOT_BUNDLED_HINT}`,
+          message: suggestion
+            ? `The standard library file <${angled[1]}> isn't bundled with PlantUML Ultimate. Did you mean <${suggestion}>?`
+            : `The standard library file <${angled[1]}> isn't bundled with PlantUML Ultimate. ${NOT_BUNDLED_HINT}`,
         };
+      }
       return resolveLibrary(name, selector);
     }
     if (URL_TARGET.test(path)) {

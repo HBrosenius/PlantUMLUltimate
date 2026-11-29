@@ -5,6 +5,7 @@ import {
   type CompletionResult,
 } from "@codemirror/autocomplete";
 import type { Diagnostic } from "@codemirror/lint";
+import { hasUnknownInclude } from "./c4-includes";
 import { C4_MACROS, c4IncludeLine, c4Macro, includesC4Library, parseC4, type C4Macro } from "./c4-source";
 
 /** `Container(${alias}, "${label}", "${techn}", "${descr}")` with the parameters as tab stops. */
@@ -90,7 +91,8 @@ interface C4Problem {
 function c4Problems(source: string): C4Problem[] {
   const problems: C4Problem[] = [];
   const document = parseC4(source);
-  const hasOtherInclude = /^\s*!\s*include\w*\s/im.test(source.replace(/^\s*!\s*include\w*\s+<C4\/[^\n]*/gim, ""));
+  // Icon libraries and blocked includes define no C4 macros or aliases; only a file or diagram of unknown content might.
+  const hasOtherInclude = hasUnknownInclude(source);
   // A macro call with no include to define it, unless some other include might.
   const first = document.elements[0] ?? document.relationships[0];
   if (first && !includesC4Library(source) && !hasOtherInclude) {
