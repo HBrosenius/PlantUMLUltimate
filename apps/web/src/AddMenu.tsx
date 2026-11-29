@@ -42,6 +42,7 @@ function AddMenuView({
   onC4Boundary,
   onC4Node,
   onC4Relationship,
+  onIcon,
 }: {
   diagramKind: DiagramKind;
   disabled?: boolean | undefined;
@@ -82,6 +83,7 @@ function AddMenuView({
   onC4Boundary(): void;
   onC4Node(): void;
   onC4Relationship(): void;
+  onIcon(): void;
 }) {
   const taskShortcut = optionShortcut("T");
   const milestoneShortcut = optionShortcut("M");
@@ -493,6 +495,14 @@ function AddMenuView({
               <kbd aria-hidden="true">{optionShortcut("N")}</kbd>
             </button>
           )}
+          <button
+            role={inline ? undefined : "menuitem"}
+            disabled={disabled}
+            title={disabled ? "Viewing only" : undefined}
+            onClick={() => run(onIcon)}
+          >
+            <span>Icon…</span>
+          </button>
         </div>
       )}
     </div>

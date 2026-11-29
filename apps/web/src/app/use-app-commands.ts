@@ -439,6 +439,13 @@ export function useAppCommands({
       ...(workspace.diagramKind === "gantt"
         ? [{ id: "plan.jira", label: "Jira…", category: "Plan", run: () => setJiraDialogOpen(true) }]
         : []),
+      {
+        id: "edit.insert-icon",
+        label: "Insert icon…",
+        category: "Insert",
+        enabled: !commandReadOnly,
+        run: () => openDialog({ kind: "insert-icon" }),
+      },
       ...creationCommands.map((command) => ({ ...command, enabled: !commandReadOnly })),
       { id: "file.new", label: "New diagram", category: "File", shortcut: modShortcut("N"), run: newDocument },
       { id: "file.open", label: "Open…", category: "File", shortcut: modShortcut("O"), run: openDocument },

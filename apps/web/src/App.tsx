@@ -115,6 +115,7 @@ import { useIncludeEnvironment, useIncludeTabs } from "./app/use-include-environ
 import { usePersistedWorkspace } from "./use-persisted-workspace";
 import { useDiagramSelection } from "./use-diagram-selection";
 import { useAppDialog } from "./use-app-dialog";
+import { offsetOfLineColumn } from "./icon-picker";
 import { documentDisplayNames } from "./workspace-storage";
 import { parseGantt } from "@plantuml-studio/diagram-gantt";
 import { applicationGanttAdapter, applicationWbsAdapter } from "./diagram-adapters";
@@ -168,6 +169,10 @@ const ExportDialog = lazyFeature<ComponentProps<typeof import("./ExportDialog").
 const FormatSourceDialog = lazyFeature<ComponentProps<typeof import("./FormatSourceDialog").FormatSourceDialog>>(
   () => import("./FormatSourceDialog").then((module) => ({ default: module.FormatSourceDialog })),
   "the formatter",
+);
+const IconPickerDialog = lazyFeature<ComponentProps<typeof import("./IconPickerDialog").IconPickerDialog>>(
+  () => import("./IconPickerDialog").then((module) => ({ default: module.IconPickerDialog })),
+  "the icon picker",
 );
 
 function useInspectorSettings<T>(open: boolean, source: string, parse: (source: string) => T): T {
@@ -2907,6 +2912,15 @@ export function App() {
               if (formatDraft.source !== workspace.source || formatDraft.documentId !== tabs.activeId) return false;
               return commitSource(source, "Format source");
             }}
+          />
+        )}
+        {dialog?.kind === "insert-icon" && (
+          <IconPickerDialog
+            source={workspace.source}
+            cursorOffset={offsetOfLineColumn(workspace.source, workspace.cursor.line, workspace.cursor.column)}
+            readOnly={Boolean(collaborationAppliesToActiveDiagram && collaboration?.role === "viewer")}
+            onClose={() => closeDialog("insert-icon")}
+            onInsert={(source, description) => commitSource(source, description)}
           />
         )}
         {exportDialog && (

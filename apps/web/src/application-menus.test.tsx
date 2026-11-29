@@ -48,6 +48,7 @@ const actions = () => ({
   onC4Boundary: vi.fn(),
   onC4Node: vi.fn(),
   onC4Relationship: vi.fn(),
+  onIcon: vi.fn(),
 });
 
 const fileActions = (): Omit<ComponentProps<typeof FileMenu>, "canExport"> => ({
@@ -96,8 +97,10 @@ describe("application menus", () => {
     await waitFor(() => expect(screen.getByRole("menuitem", { name: /^Task…/ })).toHaveFocus());
 
     await user.keyboard("{ArrowUp}");
+    expect(screen.getByRole("menuitem", { name: /Icon/ })).toHaveFocus();
+    await user.keyboard("{ArrowUp}");
     expect(screen.getByRole("menuitem", { name: /Closed day/ })).toHaveFocus();
-    await user.keyboard("{ArrowDown}{ArrowDown}");
+    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
     expect(screen.getByRole("menuitem", { name: /Milestone/ })).toHaveFocus();
 
     await user.keyboard("{Escape}");

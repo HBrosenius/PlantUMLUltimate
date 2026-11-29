@@ -83,6 +83,27 @@ export function loadTupadr3Index(set: string): Promise<Record<string, string>> {
   });
 }
 
+const buckets = new Map<string, Promise<Record<string, Tupadr3Entry>>>();
+
+/**
+ * The packed sprite entry of one icon, for previews. Reads the same lazy index and bucket chunks as the include
+ * expander (no network) and keeps each bucket once. Resolves to undefined for an unknown icon.
+ */
+export async function loadTupadr3Entry(set: string, name: string): Promise<Tupadr3Entry | undefined> {
+  const index = await loadTupadr3Index(set);
+  const bucket = Object.hasOwn(index, name) ? index[name] : undefined;
+  const load = bucket ? bucketLoaders[`./stdlib/tupadr3/${set}/bucket-${bucket}.json`] : undefined;
+  if (!bucket || !load) return undefined;
+  const key = `${set}/${bucket}`;
+  let entries = buckets.get(key);
+  if (!entries) {
+    entries = load();
+    buckets.set(key, entries);
+    entries.catch(() => buckets.delete(key));
+  }
+  return (await entries)[name];
+}
+
 async function loadText(target: Tupadr3Target): Promise<string | null> {
   if (target.kind === "common") {
     const load = commonLoaders["./stdlib/tupadr3/common.puml"];
