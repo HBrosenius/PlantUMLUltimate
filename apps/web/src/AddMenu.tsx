@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
+import { diagramAcceptsIcons } from "./icon-picker";
 import { optionShortcut } from "./platform-shortcuts";
 import type { DiagramKind } from "./model";
 
@@ -495,14 +496,16 @@ function AddMenuView({
               <kbd aria-hidden="true">{optionShortcut("N")}</kbd>
             </button>
           )}
-          <button
-            role={inline ? undefined : "menuitem"}
-            disabled={disabled}
-            title={disabled ? "Viewing only" : undefined}
-            onClick={() => run(onIcon)}
-          >
-            <span>Icon…</span>
-          </button>
+          {diagramAcceptsIcons(diagramKind) && (
+            <button
+              role={inline ? undefined : "menuitem"}
+              disabled={disabled}
+              title={disabled ? "Viewing only" : undefined}
+              onClick={() => run(onIcon)}
+            >
+              <span>Icon…</span>
+            </button>
+          )}
         </div>
       )}
     </div>

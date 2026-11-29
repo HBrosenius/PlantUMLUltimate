@@ -97,10 +97,8 @@ describe("application menus", () => {
     await waitFor(() => expect(screen.getByRole("menuitem", { name: /^Task…/ })).toHaveFocus());
 
     await user.keyboard("{ArrowUp}");
-    expect(screen.getByRole("menuitem", { name: /Icon/ })).toHaveFocus();
-    await user.keyboard("{ArrowUp}");
     expect(screen.getByRole("menuitem", { name: /Closed day/ })).toHaveFocus();
-    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
+    await user.keyboard("{ArrowDown}{ArrowDown}");
     expect(screen.getByRole("menuitem", { name: /Milestone/ })).toHaveFocus();
 
     await user.keyboard("{Escape}");

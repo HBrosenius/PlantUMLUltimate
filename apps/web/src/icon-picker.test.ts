@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  diagramAcceptsIcons,
   iconEntries,
   iconLabel,
   iconMacroName,
@@ -159,5 +160,10 @@ describe("helpers", () => {
 
   it("turns gray levels into black pixels whose opacity is the level", () => {
     expect([...spriteMaskPixels(Uint8Array.from([0, 15, 8]))]).toEqual([0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 0, 136]);
+  });
+
+  it("is offered only for diagrams that accept the icon rectangles", () => {
+    expect(["component", "usecase", "c4"].every(diagramAcceptsIcons)).toBe(true);
+    expect(["gantt", "sequence", "class", "activity", "mindmap", "wbs"].some(diagramAcceptsIcons)).toBe(false);
   });
 });

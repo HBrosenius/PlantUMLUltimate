@@ -204,3 +204,8 @@ export function offsetOfLineColumn(source: string, line: number, column: number)
   const end = source.indexOf("\n", offset);
   return Math.min(offset + Math.max(0, column - 1), end < 0 ? source.length : end);
 }
+
+/** The icon macros draw a `rectangle`, which only description diagrams (component, use case, C4) accept. */
+export function diagramAcceptsIcons(kind: string): boolean {
+  return kind === "component" || kind === "usecase" || kind === "c4";
+}
