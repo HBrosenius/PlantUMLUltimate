@@ -1,3 +1,4 @@
+import { c4IncludeEffect } from "./c4-includes";
 import { c4Macro, C4_MACROS } from "./c4-source";
 import { opensNoteBlock } from "./block-repair-safety";
 
@@ -124,7 +125,7 @@ export interface C4Scan {
   lines: C4Line[];
   /** Procedures, functions and defines the source declares itself. */
   declared: Set<string>;
-  /** An `!include` of something other than the C4 library, which could define more macros. */
+  /** An `!include` of unknown content (a file or another diagram), which could define more macros. */
   otherInclude: boolean;
 }
 
@@ -212,7 +213,12 @@ export function scanC4(source: string): C4Scan {
         declared.add(defined[2]!.toLowerCase());
         if (defined[1]) body++;
       } else if (/^!\s*end(?:procedure|function|definelong)\b/i.test(text)) body = Math.max(0, body - 1);
-      else if (/^!\s*include/i.test(text) && !/<C4\/|C4-PlantUML/i.test(text)) otherInclude = true;
+      else {
+        // Icon includes declare their macros (FA5_USER, ENTITY); only an include of unknown content silences checks.
+        const effect = c4IncludeEffect(text);
+        if (effect?.kind === "unknown") otherInclude = true;
+        else if (effect?.kind === "icons") for (const name of effect.declares) declared.add(name);
+      }
       continue;
     }
     if (body) continue;

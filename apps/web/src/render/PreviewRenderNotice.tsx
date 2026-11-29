@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { RenderStatus } from "../model";
+import { missingBangInclude } from "./include-editor";
 import { syntaxErrorLocation } from "./syntax-error";
 import { formatMegabytes, useRendererDownload } from "./renderer-download";
 
@@ -29,6 +30,7 @@ export function PreviewRenderNotice({
   const failed = status === "error";
   if (failed && dismissedError === (error ?? "")) return null;
   const syntax = failed ? syntaxErrorLocation(error) : undefined;
+  const bangless = syntax?.text ? missingBangInclude(syntax.text) : undefined;
   return (
     <div
       className={`render-notice ${failed ? "error" : "rendering"}${syntax ? " syntax" : ""}`}
@@ -51,7 +53,9 @@ export function PreviewRenderNotice({
           <span>
             {syntax.file
               ? `This line is in an included file, not in this diagram. Fix it in ${syntax.file}`
-              : "PlantUML doesn't recognise this line. Check its spelling and values"}
+              : bangless
+                ? `This looks like an include without its !. Write !${bangless}`
+                : "PlantUML doesn't recognise this line. Check its spelling and values"}
             {hasPreview ? "; the preview shows the last version that worked." : "."}
           </span>
         </>

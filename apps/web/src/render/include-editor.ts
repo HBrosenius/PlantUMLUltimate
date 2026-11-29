@@ -12,9 +12,9 @@ export function includeEditorDiagnostics(
   state: ActiveIncludes | undefined,
   actions: IncludeActions | undefined,
 ): Diagnostic[] {
-  if (!state) return [];
+  const result: Diagnostic[] = missingBangDiagnostics(doc);
+  if (!state) return result;
   const seen = new Set<string>();
-  const result: Diagnostic[] = [];
   for (const item of state.diagnostics) {
     if (item.mainLine < 1 || item.mainLine > doc.lines) continue;
     const key = `${item.mainLine}:${item.kind}:${item.message}`;
@@ -35,6 +35,45 @@ export function includeEditorDiagnostics(
       source: "includes",
       message: item.message,
       actions: diagnosticActions,
+    });
+  }
+  return result;
+}
+
+/**
+ * `include <C4/C4_Container>` without its `!`: PlantUML reads it as a diagram line, and the error then lands on
+ * a later line. Only a target that looks like an include (`<...>`, a quoted name or a PlantUML file) counts.
+ */
+const BANGLESS_INCLUDE =
+  /^(\s*)(include(?:_once|_many|url|sub)?)\s+(?:<[^<>\n]+>|"[^"\n]+"|[^\s"<>]+\.(?:puml|iuml|plantuml|pu|wsd))\s*$/i;
+
+/** The include keyword a line is missing its `!` for, or undefined. */
+export function missingBangInclude(text: string): string | undefined {
+  return BANGLESS_INCLUDE.exec(text)?.[2];
+}
+
+const MAX_SCANNED_LINES = 20_000;
+
+function missingBangDiagnostics(doc: LineSource): Diagnostic[] {
+  const result: Diagnostic[] = [];
+  for (let number = 1; number <= Math.min(doc.lines, MAX_SCANNED_LINES); number++) {
+    const line = doc.line(number);
+    const match = BANGLESS_INCLUDE.exec(line.text);
+    if (!match) continue;
+    const keyword = match[2]!;
+    const at = line.from + match[1]!.length;
+    result.push({
+      from: line.from,
+      to: line.to,
+      severity: "warning",
+      source: "includes",
+      message: `Did you mean !${keyword}? Without the !, PlantUML reads this as a diagram line and doesn't include anything.`,
+      actions: [
+        {
+          name: `Change to !${keyword}`,
+          apply: (view) => view.dispatch({ changes: { from: at, insert: "!" } }),
+        },
+      ],
     });
   }
   return result;
