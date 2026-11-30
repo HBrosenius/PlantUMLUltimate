@@ -1,0 +1,9 @@
+@startuml
+!theme cerulean
+[*] --> A
+A --> B : go
+state C {
+  state D
+}
+B --> D
+@enduml

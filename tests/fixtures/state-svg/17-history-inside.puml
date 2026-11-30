@@ -1,0 +1,8 @@
+@startuml
+state Comp {
+  [H] --> A
+  state A
+  A --> B
+  [H*] --> B
+}
+@enduml

@@ -1,0 +1,6 @@
+@startuml
+state Zustände
+state "Größe prüfen" as Prüfung
+Zustände --> Prüfung
+Prüfung --> Zustände
+@enduml

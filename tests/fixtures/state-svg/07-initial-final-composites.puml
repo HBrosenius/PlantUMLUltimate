@@ -1,0 +1,13 @@
+@startuml
+[*] --> Top
+state Top {
+  [*] --> X
+  X --> [*]
+}
+state Other {
+  [*] --> Y
+  Y --> [*]
+}
+Top --> Other
+Other --> [*]
+@enduml

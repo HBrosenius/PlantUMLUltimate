@@ -34,7 +34,7 @@ class Examples(HTMLParser):
 root = Path(__file__).resolve().parents[1]
 # Fetch and validate all requested pages before replacing any corpus.
 pages = {"class": "class-diagram", "usecase": "use-case-diagram", "component": "component-diagram",
-         "activity": "activity-diagram-beta", "gantt": "gantt-diagram", "wbs": "wbs-diagram", "mindmap": "mindmap-diagram", "sequence": "sequence-diagram"}
+         "activity": "activity-diagram-beta", "gantt": "gantt-diagram", "wbs": "wbs-diagram", "mindmap": "mindmap-diagram", "sequence": "sequence-diagram", "state": "state-diagram"}
 arguments = argparse.ArgumentParser(description=__doc__)
 arguments.add_argument("--kinds", nargs="+", choices=pages, default=["class", "usecase"])
 selected = arguments.parse_args().kinds

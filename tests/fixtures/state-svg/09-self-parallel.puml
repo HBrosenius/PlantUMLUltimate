@@ -1,0 +1,7 @@
+@startuml
+state A
+A --> A : again
+A --> B : one
+A --> B : two
+B --> A : back
+@enduml

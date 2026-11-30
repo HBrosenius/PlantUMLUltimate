@@ -1,0 +1,9 @@
+@startuml
+state A
+A -up-> B
+B -left-> C
+C -right-> D
+D -down-> E
+E -> F
+F --> G
+@enduml

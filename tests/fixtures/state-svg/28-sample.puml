@@ -1,0 +1,13 @@
+@startuml
+title Order
+[*] --> Cart
+state Cart : items
+Cart --> Checkout : buy
+state Checkout {
+  [*] --> Pay
+  Pay --> Ship : paid
+  Ship --> [*]
+}
+Checkout --> [*]
+Cart -[#red,dashed]-> Cancelled : abort
+@enduml

@@ -1,0 +1,11 @@
+@startuml
+state Active {
+  state A1
+  state A2
+  A1 --> A2
+  --
+  state B1
+  state B2
+  B1 --> B2
+}
+@enduml

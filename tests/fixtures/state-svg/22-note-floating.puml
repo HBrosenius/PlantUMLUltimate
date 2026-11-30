@@ -1,0 +1,10 @@
+@startuml
+state A
+state B
+A --> B
+note as N1
+  floating text
+end note
+N1 --> A
+note "inline floating" as N2
+@enduml

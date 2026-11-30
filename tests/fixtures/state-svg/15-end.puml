@@ -1,0 +1,5 @@
+@startuml
+state Fin <<end>>
+[*] --> A
+A --> Fin
+@enduml

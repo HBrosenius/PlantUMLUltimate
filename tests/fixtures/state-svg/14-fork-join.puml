@@ -1,0 +1,10 @@
+@startuml
+state f <<fork>>
+state j <<join>>
+[*] --> f
+f --> P
+f --> Q
+P --> j
+Q --> j
+j --> [*]
+@enduml

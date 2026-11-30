@@ -1,0 +1,6 @@
+@startuml
+state Parent {
+  Fresh --> Fresh2
+}
+Fresh --> Elsewhere
+@enduml

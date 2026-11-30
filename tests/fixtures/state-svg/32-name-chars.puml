@@ -1,0 +1,13 @@
+@startuml
+state under_score
+state CamelCase9
+state Étoile
+state 日本語
+state "dash-name" as dash_name
+state Wrap {
+  state Zoë
+}
+under_score --> CamelCase9
+Étoile --> 日本語
+dash_name --> Zoë
+@enduml

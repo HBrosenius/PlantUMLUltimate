@@ -1,0 +1,12 @@
+@startuml
+hide empty description
+[*] --> Top
+state Top {
+  state In1
+  state In2 : described
+  In1 --> In2
+}
+state c <<choice>>
+Top --> c
+c --> Top
+@enduml

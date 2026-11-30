@@ -1,0 +1,6 @@
+@startuml
+state Idle
+state Running
+Idle --> Running : start
+Running --> Idle : stop
+@enduml

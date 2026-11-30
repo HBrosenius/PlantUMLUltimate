@@ -1,0 +1,13 @@
+@startuml
+state Outer {
+  state Middle {
+    state Inner {
+      state Leaf
+    }
+    state Mid2
+  }
+  state Out2
+}
+Leaf --> Mid2
+Mid2 --> Out2
+@enduml
