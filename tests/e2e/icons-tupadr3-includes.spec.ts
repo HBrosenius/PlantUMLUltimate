@@ -150,6 +150,8 @@ test("completion inside !include <tupadr3/ offers the sets, then icon names with
   await expect(tooltip).toContainText("devicons2");
   await page.keyboard.type("font-awesome-5/");
   await page.keyboard.press("Control+Space");
+  // The set's names load asynchronously; typing on before they arrive can leave Firefox with no list.
+  await expect(tooltip).toContainText("Font Awesome 5 Free, CC BY 4.0", { timeout: 15_000 });
   await page.keyboard.type("use");
   await expect(tooltip.locator(".cm-completionLabel", { hasText: /^user$/ })).toBeVisible({ timeout: 15_000 });
   await expect(tooltip).toContainText("Font Awesome 5 Free, CC BY 4.0");
