@@ -136,6 +136,8 @@ export const RESOURCE_BUILTIN = /%\s*(?:load_json|getenv|get_env|dirpath|filenam
 
 const INCLUDE_DIRECTIVE = /^(\s*)!\s*(include(?:_once|_many|url|sub|def)?)\b\s*(.*?)\s*$/i;
 const THEME_DIRECTIVE = /^\s*!theme\s+([a-z0-9_-]+)\s*$/i;
+/** Official PlantUML themes left out on purpose: `sunlust` is GPL 3+, and the app is MIT. */
+const UNBUNDLED_THEMES: ReadonlySet<string> = new Set(["sunlust"]);
 const SUB_MARKER = /^\s*!\s*(startsub|endsub)\b/i;
 const START_LINE = /^\s*@start\w+/i;
 const END_LINE = /^\s*@end\w+/i;
@@ -561,6 +563,21 @@ export function expandIncludes(source: string, context: IncludeContext | undefin
       const theme = text.match(THEME_DIRECTIVE);
       if (theme && !themeExpanded && bundledPlantUmlThemeNames.has(theme[1]!.toLowerCase())) {
         handleTheme(theme[1]!, text, file, line, mainLine);
+        continue;
+      }
+      if (theme && UNBUNDLED_THEMES.has(theme[1]!.toLowerCase())) {
+        const message = `The theme ${theme[1]!.toLowerCase()} isn't bundled with PlantUML Ultimate (its licence is GPL), so the diagram is drawn without it. Pick another theme from the theme gallery.`;
+        diagnostics.push({ kind: "blocked", message, mainLine, target: text.trim() });
+        includes.push({
+          target: text.trim(),
+          origin: "blocked",
+          label: text.trim(),
+          status: "blocked",
+          message,
+          mainLine,
+          nested: depth > 0,
+        });
+        push(`' ${text.trim()} skipped: theme not bundled with PlantUML Ultimate`, file, line);
         continue;
       }
       if (RESOURCE_DIRECTIVE.test(text) || RESOURCE_BUILTIN.test(text)) {

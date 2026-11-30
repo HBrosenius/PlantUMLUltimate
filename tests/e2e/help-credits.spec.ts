@@ -30,5 +30,6 @@ test("Help credits every bundled source and links to the full notices served by 
   expect(text).toContain("## Devicons");
   expect(text).toContain("## Devicon\n");
   expect(text).toContain("converted to PlantUML sprites by tupadr3");
-  expect(text).toContain("| sunlust | Artem V. Ageev | GPL 3+ |");
+  expect(text).toContain("| superhero |");
+  expect(text).not.toContain("sunlust");
 });

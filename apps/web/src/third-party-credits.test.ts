@@ -49,7 +49,8 @@ describe("third-party notices", () => {
 
   it("list every bundled theme with its declared licence", () => {
     const notices = (buildNotices as (root: string) => string)(root);
-    expect(notices).toMatch(/\| sunlust \| Artem V\. Ageev \| GPL 3\+ \|/);
+    // The GPL theme is not bundled, so it has no row.
+    expect(notices).not.toContain("sunlust");
     expect(notices).toMatch(/\| amiga \| Matthew Leather \| Not stated \(part of the PlantUML project\) \|/);
   });
 });

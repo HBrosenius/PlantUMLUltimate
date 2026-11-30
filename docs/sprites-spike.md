@@ -283,7 +283,7 @@ How credit is given:
 - Help → **Credits and licences** lists every source with its licence and links to the full notices.
 - I7e adds a credit next to the icon picker, and adds each icon set to `third-party-credits.json` (with its licence file) when it is bundled, then regenerates the notices.
 
-The notices already cover what was bundled before I7: the engine (`@plantuml/core`, MIT), C4-PlantUML (MIT) and the 44 PlantUML themes. 31 themes are MIT, 3 Apache 2.0, one (`sunlust`) GPL 3+, and 9 declare no licence of their own (they come from the PlantUML project). The GPL theme was flagged for the owner's review.
+The notices already cover what was bundled before I7: the engine (`@plantuml/core`, MIT), C4-PlantUML (MIT) and the 44 PlantUML themes. 31 themes are MIT, 3 Apache 2.0, one (`sunlust`) GPL 3+, and 9 declare no licence of their own (they come from the PlantUML project). The GPL theme was flagged for the owner's review, and on 2026-11-30 the owner decided to remove it: `sunlust` is no longer bundled, and `!theme sunlust` gets a warning and draws the diagram without a theme. 43 themes remain.
 
 ## 12. I7d landed
 

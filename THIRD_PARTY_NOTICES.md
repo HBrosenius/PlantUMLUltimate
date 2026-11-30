@@ -506,7 +506,6 @@ The bundled !theme files, from the PlantUML project. Each theme's author and lic
 | sketchy | Brett Schwarz | MIT |
 | spacelab-white | KingPlus-lang | MIT |
 | spacelab | Brett Schwarz | MIT |
-| sunlust | Artem V. Ageev | GPL 3+ |
 | superhero-outline | Brett Schwarz | MIT |
 | superhero | Brett Schwarz | MIT |
 | toy | [future-architect](https://github.com/future-architect) | Apache License, Version 2.0 |

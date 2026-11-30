@@ -1,4 +1,4 @@
-// The 44 official themes total ~390 KB of source. They are loaded on demand so the
+// The 43 bundled official themes (all but the GPL `sunlust`) total ~390 KB of source. They are loaded on demand so the
 // main bundle does not carry them for the many documents that never use `!theme`.
 const loaders = import.meta.glob("./themes/puml-theme-*.puml", {
   import: "default",

@@ -36,7 +36,6 @@ export const PLANTUML_THEMES = [
   "sketchy-outline",
   "spacelab",
   "spacelab-white",
-  "sunlust",
   "superhero",
   "superhero-outline",
   "toy",
