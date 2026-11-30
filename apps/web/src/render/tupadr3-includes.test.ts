@@ -27,7 +27,7 @@ describe("tupadr3 target parsing", () => {
       name: "3d_rotation",
     });
     for (const other of [
-      "tupadr3/devicons/linux",
+      "tupadr3/font-awesome-6/user",
       "tupadr3/govicons/x",
       "tupadr3",
       "tupadr3/",
@@ -45,6 +45,8 @@ describe("tupadr3 target parsing", () => {
     for (const set of tupadr3SetNames) expect(TUPADR3_SET_CREDITS[set]!.prefix).toBe(TUPADR3_SETS[set]!.prefix);
     expect(tupadr3Credit("font-awesome-5")).toBe("Font Awesome 5 Free, CC BY 4.0");
     expect(tupadr3Credit("material")).toBe("Material Design Icons, Apache 2.0");
+    expect(tupadr3Credit("devicons")).toBe("Devicons, MIT");
+    expect(tupadr3Credit("devicons2")).toBe("Devicon, MIT");
   });
 });
 
@@ -81,7 +83,7 @@ describe("tupadr3 includes", () => {
   it("blocks unknown icons, unbundled sets and other paths with the existing diagnostic", async () => {
     for (const target of [
       "tupadr3/font-awesome-5/definitely_not_an_icon",
-      "tupadr3/devicons/linux",
+      "tupadr3/font-awesome-6/user",
       "tupadr3/weather/sun",
       "tupadr3/font-awesome-5/user/extra",
       "tupadr3/common/extra",

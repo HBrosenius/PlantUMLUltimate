@@ -1,5 +1,5 @@
-// The bundled tupadr3 icon sets (see stdlib/tupadr3/README.md): `<tupadr3/common>`, `<tupadr3/font-awesome-5/user>`
-// and `<tupadr3/material/...>`. Like the C4 library this is data loaded on demand: the include expander is
+// The bundled tupadr3 icon sets (see stdlib/tupadr3/README.md): `<tupadr3/common>`, `<tupadr3/font-awesome-5/user>`,
+// `<tupadr3/material/...>`, `<tupadr3/devicons/...>` and `<tupadr3/devicons2/...>`. Like the C4 library this is data loaded on demand: the include expander is
 // synchronous, so `resolveTupadr3` only answers from what `loadTupadr3` has loaded. The index and the buckets are
 // lazy chunks (nothing is fetched at runtime). Anything not in an index stays blocked.
 import type { Tupadr3Entry } from "./tupadr3-icons";
@@ -21,6 +21,8 @@ const commonLoaders = import.meta.glob("./stdlib/tupadr3/common.puml", {
 export const TUPADR3_SET_CREDITS: Readonly<Record<string, { name: string; licence: string; prefix: string }>> = {
   "font-awesome-5": { name: "Font Awesome 5 Free", licence: "CC BY 4.0", prefix: "FA5" },
   material: { name: "Material Design Icons", licence: "Apache 2.0", prefix: "MATERIAL" },
+  devicons: { name: "Devicons", licence: "MIT", prefix: "DEV" },
+  devicons2: { name: "Devicon", licence: "MIT", prefix: "DEV2" },
 };
 
 export const tupadr3SetNames: readonly string[] = Object.keys(TUPADR3_SET_CREDITS);

@@ -116,6 +116,6 @@ describe("a misspelt library name", () => {
     const message = await blockedMessage("!include <awslib/AWSCommon>");
     expect(message).toContain("isn't bundled");
     expect(message).not.toContain("Did you mean");
-    expect(await blockedMessage("!include <tupadr3/devicons/linux>")).not.toContain("Did you mean");
+    expect(await blockedMessage("!include <tupadr3/weather/sun>")).not.toContain("Did you mean");
   });
 });

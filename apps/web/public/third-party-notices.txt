@@ -123,7 +123,7 @@ SOFTWARE.
 
 ## tupadr3 plantuml-icon-font-sprites
 
-The PlantUML icon sprite collection, bundled as data: the common macros and the Font Awesome 5 and Material sets below.
+The PlantUML icon sprite collection, bundled as data: the common macros and the Font Awesome 5, Material, Devicons and Devicon sets below.
 
 - Copyright: Copyright (c) 2017 tupadr3
 - Licence: MIT
@@ -409,6 +409,53 @@ Icons for diagrams (!include <tupadr3/material/...>), converted to PlantUML spri
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+```
+
+## Devicons
+
+Icons for diagrams (!include <tupadr3/devicons/...>), converted to PlantUML sprites by tupadr3.
+
+- Copyright: Copyright Theodore Vorillas
+- Licence: MIT (stated in the README; the repository has no licence file)
+- Source: https://github.com/vorillaz/devicons
+
+```text
+Licence statement of vorillaz/devicons, copied from https://raw.githubusercontent.com/vorillaz/devicons/ba75593fdf8d66496676a90cbf127d721f73e961/README.md
+(the repository has no licence file):
+
+Devicons is a full stack iconic font ready to be shipped with your next project. Created, handcrafted and coded by [Theodore Vorillas](http://twitter.com/vorillas) Devicons contains 85 vectorized sharp glyphs .
+Devicons iconic font is free to use and licensed under [MIT](http://opensource.org/licenses/MIT).
+```
+
+## Devicon
+
+Icons for diagrams (!include <tupadr3/devicons2/...>), converted to PlantUML sprites by tupadr3.
+
+- Copyright: Copyright (c) 2015 konpa
+- Licence: MIT
+- Source: https://github.com/devicons/devicon
+
+```text
+The MIT License (MIT)
+
+Copyright (c) 2015 konpa
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
 ## PlantUML themes

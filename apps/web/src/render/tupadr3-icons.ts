@@ -34,6 +34,8 @@ export interface Tupadr3SetInfo {
 export const TUPADR3_SETS: Readonly<Record<string, Tupadr3SetInfo>> = {
   "font-awesome-5": { prefix: "FA5" },
   material: { prefix: "MATERIAL" },
+  devicons: { prefix: "DEV" },
+  devicons2: { prefix: "DEV2" },
 };
 
 const DEFAULT_SIZE = 48;

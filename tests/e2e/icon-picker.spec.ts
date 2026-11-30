@@ -64,6 +64,9 @@ test("the icon picker finds an icon, previews it and inserts the includes and ma
   ).toHaveCount(0);
   await search.fill("account circle");
   await expect(picker.getByRole("option", { name: /^account_circle, Material/ })).toBeVisible();
+  await picker.getByLabel("Icon set").selectOption("devicons2");
+  await search.fill("docker");
+  await expect(picker.getByRole("option", { name: "docker, Devicon, MIT", exact: true })).toBeVisible();
   await picker.getByLabel("Icon set").selectOption("");
   await search.fill("user");
 

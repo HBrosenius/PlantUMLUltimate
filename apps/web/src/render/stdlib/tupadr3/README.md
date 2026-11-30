@@ -2,11 +2,13 @@
 
 - Source: https://github.com/tupadr3/plantuml-icon-font-sprites
 - Release tag: v3.0.0
-- Packed on: 2026-11-28
+- Packed on: 2026-11-30
 - Licence: MIT, Copyright (c) 2017 tupadr3 (see LICENSE)
-- Sets: font-awesome-5, material
+- Sets: font-awesome-5, material, devicons, devicons2
 - font-awesome-5: icons from FortAwesome/Font-Awesome (branch 5.x (final release 5.15.3)); licence read at tag 5.15.3, Icons CC BY 4.0, fonts SIL OFL 1.1, code MIT (see font-awesome-5/LICENSE.txt)
 - material: icons from google/material-design-icons (tag 3.0.2); licence read at tag 3.0.2, Apache License 2.0 (see material/LICENSE)
+- devicons: icons from vorillaz/devicons (branch master, commit ba75593 (Devicons 1.8.0)); licence read at tag ba75593fdf8d66496676a90cbf127d721f73e961, MIT (stated in the README; the repository has no licence file) (see devicons/LICENSE-NOTICE.txt)
+- devicons2: icons from devicons/devicon (tag v2.16.0); licence read at tag v2.16.0, MIT (see devicons2/LICENSE)
 
 These files are data, packed by `node scripts/update-tupadr3-stdlib.mjs v3.0.0`. Nothing here is fetched at runtime.
 

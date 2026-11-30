@@ -35,6 +35,29 @@ const SETS = {
     licenceFile: "LICENSE",
     licenceSummary: "Apache License 2.0",
   },
+  // Devicons (vorillaz) ships no licence file: its README states "licensed under MIT" and names the author, so the
+  // licence "file" is those README lines plus where they were read (licenceStatement below).
+  devicons: {
+    prefix: "DEV",
+    upstream: "vorillaz/devicons",
+    upstreamRef: "branch master, commit ba75593 (Devicons 1.8.0)",
+    licenceRepository: "vorillaz/devicons",
+    licenceTag: "ba75593fdf8d66496676a90cbf127d721f73e961",
+    licenceSource: "README.md",
+    licenceStatement: ["Created, handcrafted", "licensed under"],
+    licenceFile: "LICENSE-NOTICE.txt",
+    licenceSummary: "MIT (stated in the README; the repository has no licence file)",
+  },
+  devicons2: {
+    prefix: "DEV2",
+    upstream: "devicons/devicon",
+    upstreamRef: "tag v2.16.0",
+    licenceRepository: "devicons/devicon",
+    licenceTag: "v2.16.0",
+    licenceSource: "LICENSE",
+    licenceFile: "LICENSE",
+    licenceSummary: "MIT",
+  },
 };
 // Must match tupadr3Bucket() in apps/web/src/render/tupadr3-icons.ts.
 const BUCKETS = ["0a", "b", "c", "de", "f", "gh", "ik", "l", "mo", "p", "qr", "s", "tu", "vz"];
@@ -233,12 +256,18 @@ for (const [set, info] of Object.entries(SETS)) {
     bucketSizes[id] = Object.keys(content).length;
     totalBytes += text.length;
   }
-  await writeFile(
-    join(dir, info.licenceFile),
-    await fetchText(
-      `https://raw.githubusercontent.com/${info.licenceRepository}/${info.licenceTag}/${info.licenceSource}`,
-    ),
-  );
+  const licenceUrl = `https://raw.githubusercontent.com/${info.licenceRepository}/${info.licenceTag}/${info.licenceSource}`;
+  let licenceText = await fetchText(licenceUrl);
+  if (info.licenceStatement) {
+    const lines = licenceText.split("\n").filter((line) => info.licenceStatement.some((part) => line.includes(part)));
+    if (lines.length !== info.licenceStatement.length) throw new Error(`${set}: licence statement not found`);
+    licenceText =
+      `Licence statement of ${info.upstream}, copied from ${licenceUrl}\n` +
+      "(the repository has no licence file):\n\n" +
+      lines.map((line) => line.trim()).join("\n") +
+      "\n";
+  }
+  await writeFile(join(dir, info.licenceFile), licenceText);
   manifestSets[set] = {
     prefix: info.prefix,
     upstream: info.upstream,

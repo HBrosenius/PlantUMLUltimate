@@ -44,6 +44,12 @@ describe("the bundled tupadr3 data", () => {
     expect(read("material", "LICENSE")).toContain("Apache License");
     expect(manifest.sets["font-awesome-5"]?.licenceTag).toBe("5.15.3");
     expect(manifest.sets.material?.licenceTag).toBe("3.0.2");
+    expect(read("devicons", "LICENSE-NOTICE.txt")).toContain("licensed under [MIT]");
+    expect(read("devicons", "LICENSE-NOTICE.txt")).toContain("no licence file");
+    expect(read("devicons2", "LICENSE")).toContain("The MIT License (MIT)");
+    expect(manifest.sets.devicons?.licenceTag).toMatch(/^[0-9a-f]{40}$/);
+    expect(manifest.sets.devicons2?.licenceTag).toBe("v2.16.0");
+    expect(sets).toEqual(["font-awesome-5", "material", "devicons", "devicons2"]);
     for (const [set, info] of Object.entries(manifest.sets)) {
       expect(readme, set).toContain(`licence read at tag ${info.licenceTag}`);
       expect(info.prefix).toBe(TUPADR3_SETS[set]?.prefix);
@@ -106,6 +112,9 @@ describe("regenerating icons", () => {
     ["font-awesome-5", "zhihu"],
     ["material", "3d_rotation"],
     ["material", "account_circle"],
+    ["devicons", "docker"],
+    ["devicons2", "docker"],
+    ["devicons2", "react_original_wordmark"],
   ];
   const upstreamOf = (set: string, name: string) =>
     readFileSync(join(here, "tupadr3-fixtures", set, `${name}.puml`), "utf8");
