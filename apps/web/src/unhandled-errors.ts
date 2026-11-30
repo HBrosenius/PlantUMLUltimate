@@ -18,6 +18,8 @@ const IGNORED = [
 ];
 
 export function describeUnhandledError(reason: unknown): string | undefined {
+  // DOMException is not an Error in every runtime, and its message ("The user aborted a request.") does not name it.
+  if (reason && typeof reason === "object" && "name" in reason && reason.name === "AbortError") return undefined;
   const message =
     reason instanceof Error
       ? reason.message
