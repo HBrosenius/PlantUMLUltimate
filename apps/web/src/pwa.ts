@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface InstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -10,6 +10,42 @@ interface NavigatorWithStandalone extends Navigator {
 }
 
 export const PWA_UPDATE_INTERVAL_MS = 5 * 60 * 1_000;
+
+/**
+ * Decides what a tab does when a new service worker takes control. Only the tab that asked for the
+ * update reloads; `clients.claim()` hands the new worker every open tab, and reloading them all would
+ * drop a user's open dialog, selection and scroll mid-edit without warning. The other tabs keep their
+ * "Update available" action, which from then on reloads directly because nothing is left waiting.
+ */
+export function serviceWorkerUpdateController(reload: () => void) {
+  let requested = false;
+  let activatedElsewhere = false;
+  return {
+    /** The user accepted the update in this tab. */
+    request(waiting: Pick<ServiceWorker, "postMessage"> | undefined): void {
+      if (activatedElsewhere) {
+        reload();
+        return;
+      }
+      if (!waiting) return;
+      requested = true;
+      waiting.postMessage("SKIP_WAITING");
+    },
+    /** A worker took control; `wasControlled` is false on the very first install, which needs no reload. */
+    controllerChanged(wasControlled: boolean): "first-install" | "reloaded" | "deferred" {
+      if (!wasControlled) return "first-install";
+      if (requested) {
+        reload();
+        return "reloaded";
+      }
+      activatedElsewhere = true;
+      return "deferred";
+    },
+    get activatedElsewhere() {
+      return activatedElsewhere;
+    },
+  };
+}
 
 export function watchForServiceWorkerUpdates(
   registration: Pick<ServiceWorkerRegistration, "update">,
@@ -57,6 +93,8 @@ export function usePwa(startupReady = true) {
   const [online, setOnline] = useState(() => navigator.onLine);
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent>();
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker>();
+  const [activatedElsewhere, setActivatedElsewhere] = useState(false);
+  const updates = useRef(serviceWorkerUpdateController(() => window.location.reload()));
   const installed = isInstalledDisplayMode();
 
   useEffect(() => {
@@ -110,7 +148,7 @@ export function usePwa(startupReady = true) {
     if (!("serviceWorker" in navigator)) return;
     let controlled = Boolean(navigator.serviceWorker.controller);
     const controllerChanged = () => {
-      if (controlled) window.location.reload();
+      if (updates.current.controllerChanged(controlled) === "deferred") setActivatedElsewhere(true);
       controlled = true;
     };
     navigator.serviceWorker.addEventListener("controllerchange", controllerChanged);
@@ -124,12 +162,12 @@ export function usePwa(startupReady = true) {
     setInstallPrompt(undefined);
   }, [installPrompt]);
 
-  const update = useCallback(() => waitingWorker?.postMessage("SKIP_WAITING"), [waitingWorker]);
+  const update = useCallback(() => updates.current.request(waitingWorker), [waitingWorker]);
 
   return {
     online,
     canInstall: !installed && Boolean(installPrompt),
-    updateAvailable: Boolean(waitingWorker),
+    updateAvailable: Boolean(waitingWorker) || activatedElsewhere,
     install,
     update,
   };
