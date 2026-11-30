@@ -15,6 +15,8 @@ import {
 const entries = [
   ...iconEntries("font-awesome-5", ["user", "user-circle", "users", "database", "arrow_circle_left"]),
   ...iconEntries("material", ["account_circle", "person", "user_add", "3d_rotation"]),
+  ...iconEntries("devicons", ["git", "docker"]),
+  ...iconEntries("devicons2", ["git", "git_wordmark"]),
 ];
 
 describe("icon search", () => {
@@ -41,9 +43,13 @@ describe("icon search", () => {
 
   it("filters by set and caps the shown results while counting all matches", () => {
     expect(searchIcons(entries, "", "material", 10).total).toBe(4);
+    expect(searchIcons(entries, "git", "devicons", 10).shown.map((e) => `${e.set}:${e.name}`)).toEqual([
+      "devicons:git",
+    ]);
+    expect(searchIcons(entries, "git", "devicons2", 10).shown.map((e) => e.name)).toEqual(["git", "git_wordmark"]);
     const capped = searchIcons(entries, "", "", 3);
     expect(capped.shown).toHaveLength(3);
-    expect(capped.total).toBe(9);
+    expect(capped.total).toBe(entries.length);
     expect(searchIcons(entries, "nothing here", "", 3)).toEqual({ shown: [], total: 0 });
   });
 });
@@ -52,6 +58,8 @@ describe("icon naming", () => {
   it("builds macro names, labels and unique aliases", () => {
     expect(iconMacroName("font-awesome-5", "user")).toBe("FA5_USER");
     expect(iconMacroName("material", "3d_rotation")).toBe("MATERIAL_3D_ROTATION");
+    expect(iconMacroName("devicons", "git")).toBe("DEV_GIT");
+    expect(iconMacroName("devicons2", "git_wordmark")).toBe("DEV2_GIT_WORDMARK");
     expect(iconLabel("arrow_circle-left")).toBe("Arrow circle left");
     expect(uniqueIconAlias("@startuml\n@enduml", "user")).toBe("user_icon");
     expect(uniqueIconAlias("user_icon --> x", "user")).toBe("user_icon2");

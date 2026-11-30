@@ -147,8 +147,8 @@ export function IconPickerDialog({
       >
         <h2>Insert icon</h2>
         <p className="icon-picker-hint">
-          Searches the bundled Font Awesome 5 and Material icons offline. Insert adds the includes and one line of
-          source, and Undo takes them back together.
+          Searches the bundled Font Awesome 5, Material, Devicons and Devicon icons offline. Insert adds the includes
+          and one line of source, and Undo takes them back together.
         </p>
         {readOnly && <p role="alert">This diagram is read-only.</p>}
         <div className="icon-picker-controls">

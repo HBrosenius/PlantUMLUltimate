@@ -333,3 +333,5 @@ The `z` text is base64-like and does not compress much more, so the saving again
 **Tests.** `render/tupadr3-includes.test.ts`, `icon-include-completion.test.ts`, and `tests/e2e/icons-tupadr3-includes.spec.ts` (component diagram with two icons, C4 `$sprite`, blocked sets, completion, SVG export, Help search) on Chromium, Firefox and WebKit.
 
 **Remaining.** Other tupadr3 sets (devicons, govicons, weather, ...) and any I7f work (other libraries) need their own packing and credits; the include path takes new sets by adding them to `TUPADR3_SET_CREDITS` and the icon module's `TUPADR3_SETS`. An icon picker is still open.
+
+**I7 follow-up: Devicons.** `devicons` (191 icons, prefix `DEV`, vorillaz/devicons, MIT stated in its README only, so its licence file is a copy of that statement with the commit) and `devicons2` (965 icons, prefix `DEV2`, devicons/devicon v2.16.0, MIT, Copyright konpa) are bundled the same way as the first two sets. Both are exposed as `<tupadr3/devicons/...>` and `<tupadr3/devicons2/...>` by upstream PlantUML too. Added about 73 KB and 464 KB of bucket JSON (plus 3 KB and 22 KB indexes), all lazy.

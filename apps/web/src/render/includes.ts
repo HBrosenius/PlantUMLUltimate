@@ -327,7 +327,8 @@ function librarySuggestion(target: string): string | undefined {
   return tupadr3Target(suggestion) || libraryNameForTarget(suggestion) ? suggestion : undefined;
 }
 
-const NOT_BUNDLED_HINT = "Only the C4 library and the tupadr3 Font Awesome 5 and Material icons are available offline.";
+const NOT_BUNDLED_HINT =
+  "Only the C4 library and the tupadr3 Font Awesome 5, Material, Devicons and Devicon icons are available offline.";
 
 const limitMessage = `The included text is larger than ${MAX_EXPANDED_CHARS / 1_000_000} MB, so the rest was left out.`;
 

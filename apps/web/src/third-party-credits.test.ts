@@ -32,12 +32,19 @@ describe("third-party notices", () => {
         "tupadr3-icon-font-sprites",
         "font-awesome-5-free",
         "material-design-icons",
+        "devicons",
+        "devicon",
         "plantuml-themes",
       ]),
     );
     const fontAwesome = credits.credits.find((credit) => credit.id === "font-awesome-5-free");
     expect(fontAwesome?.licence).toContain("CC BY 4.0");
     expect(fontAwesome?.use).toContain("converted to PlantUML sprites by tupadr3");
+    for (const id of ["devicons", "devicon"]) {
+      const credit = credits.credits.find((item) => item.id === id);
+      expect(credit?.licence, id).toContain("MIT");
+      expect(credit?.use, id).toContain("converted to PlantUML sprites by tupadr3");
+    }
   });
 
   it("list every bundled theme with its declared licence", () => {

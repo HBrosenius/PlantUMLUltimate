@@ -12,6 +12,8 @@ test("Help credits every bundled source and links to the full notices served by 
     "tupadr3 plantuml-icon-font-sprites",
     "Font Awesome 5 Free",
     "Material Design Icons",
+    "Devicons",
+    "Devicon",
     "PlantUML themes",
   ])
     await expect(help.getByRole("link", { name, exact: true })).toHaveAttribute("href", /^https:\/\//);
@@ -25,6 +27,8 @@ test("Help credits every bundled source and links to the full notices served by 
   expect(text).toContain("# Third-party notices");
   expect(text).toContain("## C4-PlantUML");
   expect(text).toContain("## Font Awesome 5 Free");
+  expect(text).toContain("## Devicons");
+  expect(text).toContain("## Devicon\n");
   expect(text).toContain("converted to PlantUML sprites by tupadr3");
   expect(text).toContain("| sunlust | Artem V. Ageev | GPL 3+ |");
 });

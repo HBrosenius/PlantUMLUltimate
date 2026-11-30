@@ -22,7 +22,7 @@ function finish(text: string): (view: EditorView, completion: Completion, from: 
 }
 
 /**
- * Completion inside `!include <tupadr3/`: `common`, the two bundled sets, then the icon names of a set. The
+ * Completion inside `!include <tupadr3/`: `common`, the bundled sets, then the icon names of a set. The
  * names come from the set's index, loaded when it is first needed. Returns null for any other position, so the
  * language's own completions apply there.
  */

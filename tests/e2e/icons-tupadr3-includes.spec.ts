@@ -60,6 +60,35 @@ test("common and two icons render as PNG sprites in a component diagram, offline
   expect(outside()).toEqual([]);
 });
 
+test("a Devicons and a Devicon icon render as PNG sprites, offline", async ({ page }) => {
+  test.setTimeout(120_000);
+  const outside = watchRequests(page);
+  await prepareEditor(page);
+  await newDiagram(page, "Component diagram");
+  await fillSource(
+    page,
+    [
+      "@startuml",
+      "!include <tupadr3/common>",
+      "!include <tupadr3/devicons/git>",
+      "!include <tupadr3/devicons2/docker>",
+      'DEV_GIT(g, "Source")',
+      'DEV2_DOCKER(d, "Container")',
+      "g --> d : builds",
+      "@enduml",
+    ].join("\n"),
+  );
+  await expect.poll(() => pngImageCount(page), { timeout: 60_000 }).toBe(2);
+  await expect(page.locator(".diagram svg")).toContainText("Source");
+  await expect(page.locator(".diagram svg")).toContainText("Container");
+  await expect(page.locator(".render-notice.error")).toHaveCount(0);
+  await includesSummary(page).click();
+  const list = page.getByRole("list", { name: "Includes" });
+  await expect(list).toContainText("<tupadr3/devicons/git>");
+  await expect(list).toContainText("<tupadr3/devicons2/docker>");
+  expect(outside()).toEqual([]);
+});
+
 test("an icon works as a C4 $sprite", async ({ page }) => {
   test.setTimeout(120_000);
   await prepareEditor(page);
@@ -88,7 +117,7 @@ test("unknown icons and unbundled sets stay blocked, and nothing is fetched", as
     page,
     [
       "@startuml",
-      "!include <tupadr3/devicons/linux>",
+      "!include <tupadr3/font-awesome-6/user>",
       "!include <tupadr3/font-awesome-5/no_such_icon>",
       "component A",
       "@enduml",
@@ -118,8 +147,11 @@ test("completion inside !include <tupadr3/ offers the sets, then icon names with
   await expect(tooltip).toContainText("common");
   await expect(tooltip).toContainText("font-awesome-5");
   await expect(tooltip).toContainText("material");
+  await expect(tooltip).toContainText("devicons2");
   await page.keyboard.type("font-awesome-5/");
   await page.keyboard.press("Control+Space");
+  // The set's names load asynchronously; typing on before they arrive can leave Firefox with no list.
+  await expect(tooltip).toContainText("Font Awesome 5 Free, CC BY 4.0", { timeout: 15_000 });
   await page.keyboard.type("use");
   await expect(tooltip.locator(".cm-completionLabel", { hasText: /^user$/ })).toBeVisible({ timeout: 15_000 });
   await expect(tooltip).toContainText("Font Awesome 5 Free, CC BY 4.0");

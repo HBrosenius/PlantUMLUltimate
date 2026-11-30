@@ -1,0 +1,5 @@
+Licence statement of vorillaz/devicons, copied from https://raw.githubusercontent.com/vorillaz/devicons/ba75593fdf8d66496676a90cbf127d721f73e961/README.md
+(the repository has no licence file):
+
+Devicons is a full stack iconic font ready to be shipped with your next project. Created, handcrafted and coded by [Theodore Vorillas](http://twitter.com/vorillas) Devicons contains 85 vectorized sharp glyphs .
+Devicons iconic font is free to use and licensed under [MIT](http://opensource.org/licenses/MIT).

@@ -21,7 +21,7 @@
     {
       "id": "tupadr3-icon-font-sprites",
       "name": "tupadr3 plantuml-icon-font-sprites",
-      "use": "The PlantUML icon sprite collection, bundled as data: the common macros and the Font Awesome 5 and Material sets below.",
+      "use": "The PlantUML icon sprite collection, bundled as data: the common macros and the Font Awesome 5, Material, Devicons and Devicon sets below.",
       "copyright": "Copyright (c) 2017 tupadr3",
       "licence": "MIT",
       "url": "https://github.com/tupadr3/plantuml-icon-font-sprites",
@@ -44,6 +44,24 @@
       "licence": "Apache 2.0",
       "url": "https://github.com/google/material-design-icons",
       "licenceFile": "apps/web/src/render/stdlib/tupadr3/material/LICENSE"
+    },
+    {
+      "id": "devicons",
+      "name": "Devicons",
+      "use": "Icons for diagrams (!include <tupadr3/devicons/...>), converted to PlantUML sprites by tupadr3.",
+      "copyright": "Copyright Theodore Vorillas",
+      "licence": "MIT (stated in the README; the repository has no licence file)",
+      "url": "https://github.com/vorillaz/devicons",
+      "licenceFile": "apps/web/src/render/stdlib/tupadr3/devicons/LICENSE-NOTICE.txt"
+    },
+    {
+      "id": "devicon",
+      "name": "Devicon",
+      "use": "Icons for diagrams (!include <tupadr3/devicons2/...>), converted to PlantUML sprites by tupadr3.",
+      "copyright": "Copyright (c) 2015 konpa",
+      "licence": "MIT",
+      "url": "https://github.com/devicons/devicon",
+      "licenceFile": "apps/web/src/render/stdlib/tupadr3/devicons2/LICENSE"
     },
     {
       "id": "plantuml-themes",
