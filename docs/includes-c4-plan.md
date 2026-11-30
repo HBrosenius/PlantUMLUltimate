@@ -1,6 +1,6 @@
 # B7: Includes and C4 diagrams — plan
 
-Status: decided 2026-11-24 (see [section 7](#7-decisions)). I0 to I4 and I7a to I7e are implemented (see [section 10](#10-progress-and-notes)); I5, I6 and I7f are not started. Builds on [rendering](rendering.md), the bundled themes (`apps/web/src/render/bundled-themes.ts`), [single-file documents](single-file-projects.md) and the [GitHub](git-integration-plan.md) and [GitLab](gitlab-integration-plan.md) integrations.
+Status: decided 2026-11-24 (see [section 7](#7-decisions)). I0 to I4 and I7a to I7e are implemented (see [section 10](#10-progress-and-notes)), plus the icon picker and the Devicon sets; I5 and I6 were delivered as [C4 editing](c4-editing-plan.md) (#170 to #177). I7f was reviewed: the AWS, Azure, GCP and Office sets are not bundled for licence reasons (see the note in [section 6](#6-slices)). Builds on [rendering](rendering.md), the bundled themes (`apps/web/src/render/bundled-themes.ts`), [single-file documents](single-file-projects.md) and the [GitHub](git-integration-plan.md) and [GitLab](gitlab-integration-plan.md) integrations.
 
 ## 0. Why
 
@@ -114,6 +114,8 @@ Effort for one developer: **S ≈ days, M ≈ 1–3 weeks**.
 
 I7 spike (sprites, tupadr3 licences, sizes, timings, slices): [sprites-spike.md](sprites-spike.md). **I7a (raster sprite rendering, restored C4 person icon, export checks, security note), I7b (compressed sprite PNGs, render timing), I7c (licence decisions, notices and credits), I7d (build script, packed buckets and index for Font Awesome 5 and Material, data only) and I7e (`<tupadr3/...>` includes, completion, Help and credits) are done**; I7f follows the spike's recommendation.
 
+> **2026-11-30, I7f licence review:** the cloud vendor sets in the PlantUML stdlib are not bundled. AWS (`awslib14`, awslabs/aws-icons-for-plantuml) puts its icons under CC BY-ND 2.0 ("no rights to make Derivative Works"), and the packed sprites would be derivatives. Microsoft permits the Azure icons only "for the permitted use" (diagrams, training, documentation) and reserves all other rights, so shipping them as a library inside an app is outside it; the same goes for the Office set (Microsoft product icons, no terms of its own). For GCP (`gcp1`, `gcp2026`) no licence or redistribution grant was found. The wrappers' MIT licences cover the PlantUML code, not the artwork. These includes stay blocked, with the existing "not bundled" message. The only clean candidate is Kubernetes (`kubernetes`, Apache 2.0 wrapper), once the artwork's own licence (octo-technology/kubernetes-icons) is confirmed; stdlib sets such as `bootstrap` (twbs/icons, MIT) and `logos` are worth checking before any vendor set. Sources: the awslabs repository and its LICENSE, aws.amazon.com/architecture/icons, learn.microsoft.com/azure/architecture/icons, github.com/plantuml-stdlib/Azure-PlantUML, github.com/Crashedmind/PlantUML-icons-GCP.
+
 > **2026-11-25:** I5 and I6 are replaced by [C4 editing](c4-editing-plan.md), which brings C4 up to the other diagram types.
 
 **Suggested order:** I0 → I1 → I2 → I3 → I4, then decide on I5–I7 from use. After I1, every C4 file in the world that uses the standard library renders in the app. After I3, whole repositories do.
@@ -143,7 +145,7 @@ Decided on 2026-11-24:
 
 ## 10. Progress and notes
 
-Implemented 2026-11-25: I0 to I4, and I7a (raster sprites). I5 (semantic review), I6 (visual editing) and the rest of I7 (icon libraries) are not started.
+Implemented 2026-11-25: I0 to I4, and I7a (raster sprites). I5 (semantic review) and I6 (visual editing) were delivered as [C4 editing](c4-editing-plan.md) C2 to C4 (#171 to #177). I7b to I7e (#178 to #181), the icon picker (#183) and the Devicon sets (#185) followed; the I7f licence review (2026-11-30) ruled out the cloud vendor sets.
 
 ### I0 spike result
 

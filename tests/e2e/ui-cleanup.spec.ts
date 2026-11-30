@@ -93,7 +93,7 @@ test("persistent Help and category tabs are keyboard accessible", async ({ page 
 test("shows preserved source through the single Issues entry", async ({ page }) => {
   await prepareEditor(page);
   await setSource(page, source("skinparam handwritten true\n[Build] lasts 3 days"));
-  await page.getByRole("button", { name: "1 issues", exact: true }).click();
+  await page.getByRole("button", { name: "1 preserved line", exact: true }).click();
   const issues = page.getByRole("complementary", { name: "Issues", exact: true });
   await issues.getByText("Preserved source (1)").click();
   await expect(issues).toContainText("Some syntax can only be edited in Code view");
@@ -206,7 +206,7 @@ test("gives Calendar, Workload, Issues, and task properties one side-panel owner
   await expect(page.locator(".cm-content")).not.toContainText("Alice draft");
   await openRibbonGroup(page, "Plan", "Planning tools");
   await page.getByRole("button", { name: "Workload", exact: true }).click();
-  await page.getByRole("button", { name: /^(?:No issues|\d+ issues)$/ }).click();
+  await page.getByRole("button", { name: /^(?:No issues|\d+ issues|\d+ preserved lines?)$/ }).click();
   const issues = page.getByRole("complementary", { name: "Issues", exact: true });
   await expect(issues).toBeVisible();
   await expect(workload).toBeHidden();
@@ -214,13 +214,13 @@ test("gives Calendar, Workload, Issues, and task properties one side-panel owner
   const task = page.getByRole("complementary", { name: "Task inspector", exact: true });
   await expect(task).toBeVisible();
   await expect(issues).toBeHidden();
-  await page.getByRole("button", { name: /^(?:No issues|\d+ issues)$/ }).click();
+  await page.getByRole("button", { name: /^(?:No issues|\d+ issues|\d+ preserved lines?)$/ }).click();
   await expect(issues).toBeVisible();
   await expect(task).toBeHidden();
   await issues.getByRole("button", { name: "Close issues", exact: true }).focus();
   await page.keyboard.press("Escape");
   await expect(issues).toBeHidden();
-  await expect(page.getByRole("button", { name: /^(?:No issues|\d+ issues)$/ })).toBeFocused();
+  await expect(page.getByRole("button", { name: /^(?:No issues|\d+ issues|\d+ preserved lines?)$/ })).toBeFocused();
 });
 
 test("labels a retained preview by its rendered revision and recovers on undo", async ({ page }) => {

@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 
 test("lists and reveals syntax that is preserved but not visually editable", async ({ page }) => {
   await setSource(page, source("skinparam handwritten true\n[A] starts 2026-09-01\n[A] lasts 2 days"));
-  const count = page.getByRole("button", { name: "1 issues" });
+  const count = page.getByRole("button", { name: "1 preserved line" });
   await expect(count).toBeVisible();
   await count.click();
   const panel = page.getByRole("complementary", { name: "Issues" });
