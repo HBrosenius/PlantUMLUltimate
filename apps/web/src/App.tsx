@@ -3060,7 +3060,6 @@ export function App() {
           taskViewActive={taskViewActive}
           tasksNarrow={tasksNarrow}
           toggleCommandPalette={toggleCommandPalette}
-          unsupportedCount={unsupportedCount}
           update={update}
           viewMode={viewMode}
           viewModes={viewModes}

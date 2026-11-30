@@ -14,7 +14,7 @@ test("explains an ambiguous quote error and reveals it for manual editing", asyn
     .click();
   const lines = ["@startuml", 'class "Customer as Account as Other', "@enduml"];
   await fillSource(page, lines.join("\n"));
-  await page.getByRole("button", { name: /^(?:No issues|\d+ issues)$/ }).click();
+  await page.getByRole("button", { name: /^(?:No issues|\d+ issues|\d+ preserved lines?)$/ }).click();
   const problems = page.getByRole("complementary", { name: "Issues" });
   const quote = problems.getByRole("listitem").filter({ hasText: "Quoted label has an unmatched quote" });
   await expect(quote).toContainText("How to resolve");
@@ -52,7 +52,7 @@ for (const width of [390, 1280]) {
     expect(box!.x + box!.width).toBeLessThanOrEqual(width);
     expect(box!.y + box!.height).toBeLessThanOrEqual(800);
     await page.screenshot({ path: test.info().outputPath("manual-guidance-tooltip.png") });
-    await page.getByRole("button", { name: /^(?:No issues|\d+ issues)$/ }).click();
+    await page.getByRole("button", { name: /^(?:No issues|\d+ issues|\d+ preserved lines?)$/ }).click();
     const problems = page.getByRole("complementary", { name: "Issues" });
     await expect(problems.locator(".problem-guidance")).toContainText(guidance!);
     await fillSource(page, '@startuml\nclass "Customer" as Account\n@enduml');
@@ -84,7 +84,7 @@ for (const [type, keyword] of [
     const example = `${keyword} "Order details" as Order`;
     await expect(guidance).toContainText(example);
     await expect(guidance).not.toContainText('class "Order details"');
-    await page.getByRole("button", { name: /^(?:No issues|\d+ issues)$/ }).click();
+    await page.getByRole("button", { name: /^(?:No issues|\d+ issues|\d+ preserved lines?)$/ }).click();
     const problems = page.getByRole("complementary", { name: "Issues" });
     await expect(problems.locator(".problem-guidance").filter({ hasText: "intended label boundary" })).toContainText(
       example,

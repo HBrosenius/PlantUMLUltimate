@@ -38,7 +38,7 @@ test("keeps ambiguous class closures as manual errors without changing source", 
     .click();
   const lines = ["@startuml", "class Order {", "  +id: UUID", "class Customer", "@enduml"];
   await fillSource(page, lines.join("\n"));
-  await page.getByRole("button", { name: /^(?:No issues|\d+ issues)$/ }).click();
+  await page.getByRole("button", { name: /^(?:No issues|\d+ issues|\d+ preserved lines?)$/ }).click();
   const problems = page.getByRole("complementary", { name: "Issues" });
   await expect(problems).toContainText("Order is missing }");
   await expect(page.getByLabel("Show source fix suggestions")).toHaveCount(0);

@@ -1,6 +1,6 @@
 # C4 editing: the same feature set as the other diagram types — plan
 
-Status: decided 2026-11-25 (see [section 7](#7-decisions)); C0 is next. Nothing is implemented. Builds on [B7 includes and C4](includes-c4-plan.md) (I0–I4, merged in #168) and the [sprite spike](sprites-spike.md) (branch `spike/i7-sprites`, not merged).
+Status: implemented. C0 and C1 (#170), C2 (#171), C3 (#173) and C4 (#176) are merged, and AI edits for C4 followed in #177. Decided 2026-11-25 (see [section 7](#7-decisions)). Builds on [B7 includes and C4](includes-c4-plan.md) (I0–I4, merged in #168) and the [sprite spike](sprites-spike.md) (branch `spike/i7-sprites`, not merged).
 
 This plan replaces B7's slices **I5** (C4 semantic review) and **I6** (C4 visual editing). B7 decision 4 said I6 should wait until the C4 kind was in use; that decision is reversed here, because C4 should match the other diagram types.
 

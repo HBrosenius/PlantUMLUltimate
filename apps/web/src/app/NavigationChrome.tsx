@@ -77,7 +77,6 @@ export interface NavigationChromeProps {
   taskViewActive: boolean;
   tasksNarrow: boolean;
   toggleCommandPalette: () => void;
-  unsupportedCount: number;
   update: <K extends keyof WorkspaceSnapshot>(key: K, value: WorkspaceSnapshot[K]) => void;
   viewMode: ViewMode;
   viewModes: ViewMode[];
@@ -124,7 +123,6 @@ export function NavigationChrome({
   taskViewActive,
   tasksNarrow,
   toggleCommandPalette,
-  unsupportedCount,
   update,
   viewMode,
   viewModes,
@@ -354,7 +352,7 @@ export function NavigationChrome({
           onSave={() => void saveCurrentDocument()}
           saving={fileSaving}
           dirty={activeDocument.dirty}
-          issueCount={diagnosticCount + unsupportedCount}
+          issueCount={diagnosticCount}
           onOpenIssues={() => setProblemsOpen(true)}
           trueRender={stageTrueRender}
           onTrueRenderChange={setStageTrueRender}

@@ -1,4 +1,5 @@
 import { renderSizeLimit } from "../render/size-limit";
+import { problemCountLabel } from "./problem-count-label";
 import { previewStatusLabel } from "../render/preview-status";
 import { RenderSizeNotice } from "../render/RenderSizeNotice";
 import { StorageStatus } from "../StorageStatus";
@@ -88,7 +89,7 @@ export function StatusBar({
             setUnsupportedOpen(false);
           }}
         >
-          {diagnosticCount + unsupportedCount > 0 ? `${diagnosticCount + unsupportedCount} issues` : "No issues"}
+          {problemCountLabel(diagnosticCount, unsupportedCount)}
         </button>
         <span>
           {workspace.diagramKind === "sequence"
