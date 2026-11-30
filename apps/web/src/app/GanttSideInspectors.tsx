@@ -20,6 +20,7 @@ import type {
 import type { ResolvedTaskDates } from "../gantt-schedule";
 import type { Dispatch, SetStateAction, ComponentProps } from "react";
 import type { DiagramKind } from "../model";
+import { FeatureErrorBoundary } from "../FeatureErrorBoundary";
 import { lazyFeature } from "../lazy-feature";
 
 const ReportsDialog = lazyFeature<ComponentProps<typeof import("../features/reports/ReportsDialog").ReportsDialog>>(
@@ -192,158 +193,163 @@ export function GanttSideInspectors({
 }: GanttSideInspectorsProps) {
   return (
     <>
-      <GanttInspectors
-        selectedTask={multipleTasksSelected || (taskViewActive && !taskTableInspector) ? undefined : selectedTask}
-        linkedWbsAlias={
-          selectedTask
-            ? activeDocument.wbsGanttLinks?.find((link) => link.ganttAlias.toLowerCase() === selectedTask.id)?.wbsAlias
-            : undefined
-        }
-        wbsLinkStatus={
-          selectedTask && linkedWbs
-            ? (() => {
-                const link = activeDocument.wbsGanttLinks?.find(
-                  (item) => item.ganttAlias.toLowerCase() === selectedTask.id,
-                );
-                if (!link) return "Unlinked from WBS.";
-                const node = parseWbs(linkedWbs.source).nodes.find((item) => item.alias === link.wbsAlias);
-                return node ? `Linked to ${node.label}.` : `Missing WBS node (${link.wbsAlias}).`;
-              })()
-            : undefined
-        }
-        wbsTargets={
-          linkedWbs
-            ? parseWbs(linkedWbs.source)
-                .nodes.filter(
-                  (node) =>
-                    node.alias &&
-                    !activeDocument.wbsGanttLinks?.some(
-                      (link) => link.wbsAlias === node.alias && link.ganttAlias.toLowerCase() !== selectedTask?.id,
-                    ),
-                )
-                .map((node) => ({
-                  key: node.alias!,
-                  label: node.label,
-                }))
-            : []
-        }
-        onLinkWbsNode={(alias) => {
-          if (!selectedTask || !linkedWbs || !alias) return;
-          if (
-            activeDocument.wbsGanttLinks?.some(
-              (link) => link.wbsAlias === alias && link.ganttAlias.toLowerCase() !== selectedTask.id,
-            )
-          ) {
-            setInteractionMessage("That WBS node is already linked to another Gantt task");
-            return;
+      <FeatureErrorBoundary name="Inspector" resetKey={`${selectedTask?.id}:${multipleTasksSelected}`}>
+        <GanttInspectors
+          selectedTask={multipleTasksSelected || (taskViewActive && !taskTableInspector) ? undefined : selectedTask}
+          linkedWbsAlias={
+            selectedTask
+              ? activeDocument.wbsGanttLinks?.find((link) => link.ganttAlias.toLowerCase() === selectedTask.id)
+                  ?.wbsAlias
+              : undefined
           }
-          const ganttAlias = selectedTask.alias?.value ?? `wbs_link_${Date.now().toString(36)}`;
-          if (!selectedTask.alias) {
-            const at = selectedTask.labelRange.to + 1;
-            updateLinkedSource(
-              { id: tabs.activeId, source: workspace.source },
-              `${workspace.source.slice(0, at)} as [${ganttAlias}]${workspace.source.slice(at)}`,
-              "gantt",
-              "Link task to WBS",
+          wbsLinkStatus={
+            selectedTask && linkedWbs
+              ? (() => {
+                  const link = activeDocument.wbsGanttLinks?.find(
+                    (item) => item.ganttAlias.toLowerCase() === selectedTask.id,
+                  );
+                  if (!link) return "Unlinked from WBS.";
+                  const node = parseWbs(linkedWbs.source).nodes.find((item) => item.alias === link.wbsAlias);
+                  return node ? `Linked to ${node.label}.` : `Missing WBS node (${link.wbsAlias}).`;
+                })()
+              : undefined
+          }
+          wbsTargets={
+            linkedWbs
+              ? parseWbs(linkedWbs.source)
+                  .nodes.filter(
+                    (node) =>
+                      node.alias &&
+                      !activeDocument.wbsGanttLinks?.some(
+                        (link) => link.wbsAlias === node.alias && link.ganttAlias.toLowerCase() !== selectedTask?.id,
+                      ),
+                  )
+                  .map((node) => ({
+                    key: node.alias!,
+                    label: node.label,
+                  }))
+              : []
+          }
+          onLinkWbsNode={(alias) => {
+            if (!selectedTask || !linkedWbs || !alias) return;
+            if (
+              activeDocument.wbsGanttLinks?.some(
+                (link) => link.wbsAlias === alias && link.ganttAlias.toLowerCase() !== selectedTask.id,
+              )
+            ) {
+              setInteractionMessage("That WBS node is already linked to another Gantt task");
+              return;
+            }
+            const ganttAlias = selectedTask.alias?.value ?? `wbs_link_${Date.now().toString(36)}`;
+            if (!selectedTask.alias) {
+              const at = selectedTask.labelRange.to + 1;
+              updateLinkedSource(
+                { id: tabs.activeId, source: workspace.source },
+                `${workspace.source.slice(0, at)} as [${ganttAlias}]${workspace.source.slice(at)}`,
+                "gantt",
+                "Link task to WBS",
+              );
+            }
+            const links = (activeDocument.wbsGanttLinks ?? []).filter(
+              (item) => item.wbsAlias !== alias && item.ganttAlias !== ganttAlias,
             );
+            tabs.updateDocumentFormat(tabs.activeId, {
+              wbsGanttLinks: [...links, { wbsAlias: alias, ganttAlias }],
+            });
+            setInteractionMessage(`Linked ${selectedTask.label} to WBS node ${alias}`);
+          }}
+          linkedWbsLabel={
+            selectedTask && linkedWbs
+              ? (() => {
+                  const link = activeDocument.wbsGanttLinks?.find(
+                    (item) => item.ganttAlias.toLowerCase() === selectedTask.id,
+                  );
+                  return link
+                    ? parseWbs(linkedWbs.source).nodes.find((node) => node.alias === link.wbsAlias)?.label
+                    : undefined;
+                })()
+              : undefined
           }
-          const links = (activeDocument.wbsGanttLinks ?? []).filter(
-            (item) => item.wbsAlias !== alias && item.ganttAlias !== ganttAlias,
-          );
-          tabs.updateDocumentFormat(tabs.activeId, {
-            wbsGanttLinks: [...links, { wbsAlias: alias, ganttAlias }],
-          });
-          setInteractionMessage(`Linked ${selectedTask.label} to WBS node ${alias}`);
-        }}
-        linkedWbsLabel={
-          selectedTask && linkedWbs
-            ? (() => {
-                const link = activeDocument.wbsGanttLinks?.find(
-                  (item) => item.ganttAlias.toLowerCase() === selectedTask.id,
-                );
-                return link
-                  ? parseWbs(linkedWbs.source).nodes.find((node) => node.alias === link.wbsAlias)?.label
-                  : undefined;
-              })()
-            : undefined
-        }
-        onOpenLinkedWbs={() => selectedTask && openLinkedWbsNode(selectedTask.id)}
-        selectedDependency={selectedDependency}
-        selectedDivider={selectedDivider}
-        selectedVerticalSeparator={selectedVerticalSeparator}
-        tasks={parseResult.document.tasks}
-        relativeMilestoneAnchor={
-          selectedTask &&
-          workspace.source
-            .slice(
-              selectedTask.declarations.find((item) => item.kind === "milestone")?.range.from ?? 0,
-              selectedTask.declarations.find((item) => item.kind === "milestone")?.range.to ?? 0,
-            )
-            .match(/'s\s+(start|end)/i)?.[1]
-            ?.toLowerCase() === "start"
-            ? "start"
-            : "end"
-        }
-        predecessorId={selectedPredecessorId}
-        dependencyRelation={selectedTaskDependency?.relation ?? "start-after-end"}
-        effectiveStart={selectedTask ? (resolvedTaskDates.get(selectedTask.id)?.start ?? "") : ""}
-        effectiveEnd={selectedTask ? (resolvedTaskDates.get(selectedTask.id)?.end ?? "") : ""}
-        calendar={ganttCalendar}
-        resourceNames={resourceNames}
-        resourceConflicts={selectedResourceConflicts}
-        jiraStatus={selectedTask ? jiraTaskStatuses.get(selectedTask.id) : undefined}
-        focusTaskNote={Boolean(selectedTask && focusNoteTaskId === selectedTask.id)}
-        legendOpen={legendInspectorOpen}
-        legendEntries={legendEntries}
-        legendFocusColor={legendFocusColor}
-        onMilestoneApply={applyGanttMilestoneInspector}
-        onTaskApply={(value) => {
-          applyGanttTaskInspector(value);
-          if (!selectedTask || !linkedWbs || value.label.trim() === selectedTask.label.trim()) return;
-          const link = activeDocument.wbsGanttLinks?.find((item) => item.ganttAlias.toLowerCase() === selectedTask.id);
-          const document = parseWbs(linkedWbs.source);
-          const node = link && document.nodes.find((item) => item.alias === link.wbsAlias);
-          if (!node) return;
-          updateLinkedSource(
-            linkedWbs,
-            updateWbsNode(linkedWbs.source, node, {
-              label: value.label.replace(/^(?:↳\s*)+/, "").trim(),
-              ...(node.color ? { color: node.color } : {}),
-              ...(node.textColor ? { textColor: node.textColor } : {}),
-              ...(node.stereotype ? { stereotype: node.stereotype } : {}),
-              ...(node.link ? { link: node.link } : {}),
-              ...(node.icon ? { icon: node.icon } : {}),
-              side: node.side === "left" ? "left" : "right",
-            }),
-            "wbs",
-            "Rename node from linked Gantt",
-          );
-        }}
-        onTaskDelete={() => {
-          if (
+          onOpenLinkedWbs={() => selectedTask && openLinkedWbsNode(selectedTask.id)}
+          selectedDependency={selectedDependency}
+          selectedDivider={selectedDivider}
+          selectedVerticalSeparator={selectedVerticalSeparator}
+          tasks={parseResult.document.tasks}
+          relativeMilestoneAnchor={
             selectedTask &&
-            linkedWbs &&
-            activeDocument.wbsGanttLinks?.some((item) => item.ganttAlias.toLowerCase() === selectedTask.id)
-          )
-            setPendingGanttDeleteTaskId(selectedTask.id);
-          else deleteSelectedTask();
-        }}
-        onDependencyApply={applyDependencyInspector}
-        onDependencyDelete={deleteDependency}
-        onDividerApply={applyDividerInspector}
-        onDividerDelete={deleteSelectedDivider}
-        onVerticalSeparatorApply={applyVerticalSeparatorInspector}
-        onVerticalSeparatorDelete={deleteSelectedVerticalSeparator}
-        onLegendApply={applyLegendInspector}
-        onCloseTask={() => {
-          setSelectedTaskId(undefined);
-          restorePreviousFocus();
-        }}
-        onCloseDependency={() => setSelectedDependencyIndex(undefined)}
-        onCloseDivider={() => setSelectedDividerIndex(undefined)}
-        onCloseVerticalSeparator={() => setSelectedVerticalSeparatorIndex(undefined)}
-        onCloseLegend={closeLegendInspector}
-      />
+            workspace.source
+              .slice(
+                selectedTask.declarations.find((item) => item.kind === "milestone")?.range.from ?? 0,
+                selectedTask.declarations.find((item) => item.kind === "milestone")?.range.to ?? 0,
+              )
+              .match(/'s\s+(start|end)/i)?.[1]
+              ?.toLowerCase() === "start"
+              ? "start"
+              : "end"
+          }
+          predecessorId={selectedPredecessorId}
+          dependencyRelation={selectedTaskDependency?.relation ?? "start-after-end"}
+          effectiveStart={selectedTask ? (resolvedTaskDates.get(selectedTask.id)?.start ?? "") : ""}
+          effectiveEnd={selectedTask ? (resolvedTaskDates.get(selectedTask.id)?.end ?? "") : ""}
+          calendar={ganttCalendar}
+          resourceNames={resourceNames}
+          resourceConflicts={selectedResourceConflicts}
+          jiraStatus={selectedTask ? jiraTaskStatuses.get(selectedTask.id) : undefined}
+          focusTaskNote={Boolean(selectedTask && focusNoteTaskId === selectedTask.id)}
+          legendOpen={legendInspectorOpen}
+          legendEntries={legendEntries}
+          legendFocusColor={legendFocusColor}
+          onMilestoneApply={applyGanttMilestoneInspector}
+          onTaskApply={(value) => {
+            applyGanttTaskInspector(value);
+            if (!selectedTask || !linkedWbs || value.label.trim() === selectedTask.label.trim()) return;
+            const link = activeDocument.wbsGanttLinks?.find(
+              (item) => item.ganttAlias.toLowerCase() === selectedTask.id,
+            );
+            const document = parseWbs(linkedWbs.source);
+            const node = link && document.nodes.find((item) => item.alias === link.wbsAlias);
+            if (!node) return;
+            updateLinkedSource(
+              linkedWbs,
+              updateWbsNode(linkedWbs.source, node, {
+                label: value.label.replace(/^(?:↳\s*)+/, "").trim(),
+                ...(node.color ? { color: node.color } : {}),
+                ...(node.textColor ? { textColor: node.textColor } : {}),
+                ...(node.stereotype ? { stereotype: node.stereotype } : {}),
+                ...(node.link ? { link: node.link } : {}),
+                ...(node.icon ? { icon: node.icon } : {}),
+                side: node.side === "left" ? "left" : "right",
+              }),
+              "wbs",
+              "Rename node from linked Gantt",
+            );
+          }}
+          onTaskDelete={() => {
+            if (
+              selectedTask &&
+              linkedWbs &&
+              activeDocument.wbsGanttLinks?.some((item) => item.ganttAlias.toLowerCase() === selectedTask.id)
+            )
+              setPendingGanttDeleteTaskId(selectedTask.id);
+            else deleteSelectedTask();
+          }}
+          onDependencyApply={applyDependencyInspector}
+          onDependencyDelete={deleteDependency}
+          onDividerApply={applyDividerInspector}
+          onDividerDelete={deleteSelectedDivider}
+          onVerticalSeparatorApply={applyVerticalSeparatorInspector}
+          onVerticalSeparatorDelete={deleteSelectedVerticalSeparator}
+          onLegendApply={applyLegendInspector}
+          onCloseTask={() => {
+            setSelectedTaskId(undefined);
+            restorePreviousFocus();
+          }}
+          onCloseDependency={() => setSelectedDependencyIndex(undefined)}
+          onCloseDivider={() => setSelectedDividerIndex(undefined)}
+          onCloseVerticalSeparator={() => setSelectedVerticalSeparatorIndex(undefined)}
+          onCloseLegend={closeLegendInspector}
+        />
+      </FeatureErrorBoundary>
       {reportsOpen && (
         <ReportsDialog
           source={workspace.source}

@@ -71,6 +71,7 @@ import type {
 import type { Dispatch, SetStateAction, ComponentProps } from "react";
 import type { DocumentSnapshot, WorkspaceSession, WorkspaceSnapshot } from "../workspace-storage";
 import type { ViewMode } from "../model";
+import { FeatureErrorBoundary } from "../FeatureErrorBoundary";
 import { lazyFeature } from "../lazy-feature";
 
 const UseCaseInspectors = lazyFeature<
@@ -477,46 +478,50 @@ export function DiagramInspectors({
         />
       )}
       {diagramMulti.multiple && (
-        <BulkDiagramInspector
-          key={`${tabs.activeId}:${workspace.diagramKind}`}
-          items={diagramMulti.selected}
-          readOnly={diagramMulti.readOnly}
-          onChange={diagramMulti.change}
-          onCopy={diagramMulti.copy}
-          onPaste={diagramMulti.paste}
-          onDuplicate={diagramMulti.duplicate}
-          {...(workspace.diagramKind === "mindmap"
-            ? { onBoxless: diagramMulti.setBoxless, onSide: diagramMulti.setSide, onDelete: diagramMulti.remove }
-            : workspace.diagramKind === "c4"
-              ? { onDelete: diagramMulti.remove }
-              : {})}
-          onClose={() => {
-            diagramMulti.clear();
-            dismissAllInspectors();
-            clearSelectedWbsNode();
-            clearSelectedWbsRelationship();
-          }}
-        />
+        <FeatureErrorBoundary name="Inspector" resetKey={diagramMulti.selected}>
+          <BulkDiagramInspector
+            key={`${tabs.activeId}:${workspace.diagramKind}`}
+            items={diagramMulti.selected}
+            readOnly={diagramMulti.readOnly}
+            onChange={diagramMulti.change}
+            onCopy={diagramMulti.copy}
+            onPaste={diagramMulti.paste}
+            onDuplicate={diagramMulti.duplicate}
+            {...(workspace.diagramKind === "mindmap"
+              ? { onBoxless: diagramMulti.setBoxless, onSide: diagramMulti.setSide, onDelete: diagramMulti.remove }
+              : workspace.diagramKind === "c4"
+                ? { onDelete: diagramMulti.remove }
+                : {})}
+            onClose={() => {
+              diagramMulti.clear();
+              dismissAllInspectors();
+              clearSelectedWbsNode();
+              clearSelectedWbsRelationship();
+            }}
+          />
+        </FeatureErrorBoundary>
       )}
       {multipleTasksSelected && (
-        <BulkTaskInspector
-          labels={selectedTaskIds.map((id) => parseResult.document.symbols.tasks.get(id)?.label ?? id)}
-          resourceNames={resourceNames}
-          onMove={(days) => applyBulkTaskChange("Moved", moveTasksByDays(workspace.source, selectedTaskIds, days))}
-          onColor={(color) =>
-            applyBulkTaskChange("Recoloured", setTasksColor(workspace.source, selectedTaskIds, color))
-          }
-          onCompletion={(value) =>
-            applyBulkTaskChange("Updated", setTasksCompletion(workspace.source, selectedTaskIds, value))
-          }
-          onResource={(name) =>
-            applyBulkTaskChange("Assigned", setTasksResource(workspace.source, selectedTaskIds, name))
-          }
-          onDuplicate={duplicateSelectedTasks}
-          onCopy={copySelectedTasks}
-          onDelete={() => applyBulkTaskChange("Deleted", deleteTasks(workspace.source, selectedTaskIds), false)}
-          onClose={() => setSelectedTaskId(undefined)}
-        />
+        <FeatureErrorBoundary name="Inspector" resetKey={selectedTaskIds}>
+          <BulkTaskInspector
+            labels={selectedTaskIds.map((id) => parseResult.document.symbols.tasks.get(id)?.label ?? id)}
+            resourceNames={resourceNames}
+            onMove={(days) => applyBulkTaskChange("Moved", moveTasksByDays(workspace.source, selectedTaskIds, days))}
+            onColor={(color) =>
+              applyBulkTaskChange("Recoloured", setTasksColor(workspace.source, selectedTaskIds, color))
+            }
+            onCompletion={(value) =>
+              applyBulkTaskChange("Updated", setTasksCompletion(workspace.source, selectedTaskIds, value))
+            }
+            onResource={(name) =>
+              applyBulkTaskChange("Assigned", setTasksResource(workspace.source, selectedTaskIds, name))
+            }
+            onDuplicate={duplicateSelectedTasks}
+            onCopy={copySelectedTasks}
+            onDelete={() => applyBulkTaskChange("Deleted", deleteTasks(workspace.source, selectedTaskIds), false)}
+            onClose={() => setSelectedTaskId(undefined)}
+          />
+        </FeatureErrorBoundary>
       )}
     </>
   );

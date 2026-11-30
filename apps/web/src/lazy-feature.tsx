@@ -1,4 +1,5 @@
 import { lazy, Suspense, type ComponentType } from "react";
+import { FeatureErrorBoundary } from "./FeatureErrorBoundary";
 
 type Loaded<P> = { default: ComponentType<P> };
 
@@ -51,7 +52,8 @@ export function FeatureUnavailable({
 
 /**
  * Keep a feature's loading boundary local to the UI that requested it. `silent` suits wrappers that usually
- * render nothing (closed dialogs and inspectors), where a loading notice would only flash.
+ * render nothing (closed dialogs and inspectors), where a loading notice would only flash. A render-time throw
+ * inside the feature is contained by its own boundary instead of unmounting the editor.
  */
 export function lazyFeature<P extends object>(
   load: () => Promise<Loaded<P>>,
@@ -62,7 +64,9 @@ export function lazyFeature<P extends object>(
   return function DeferredFeature(props: P) {
     return (
       <Suspense fallback={silent ? null : <div role="status">Loading {name}…</div>}>
-        <Feature {...props} />
+        <FeatureErrorBoundary name={name}>
+          <Feature {...props} />
+        </FeatureErrorBoundary>
       </Suspense>
     );
   };

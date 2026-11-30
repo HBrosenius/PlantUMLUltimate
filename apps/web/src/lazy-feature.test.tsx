@@ -43,4 +43,27 @@ describe("lazyFeature", () => {
     expect(reload).toHaveBeenCalledOnce();
     online.mockRestore();
   });
+
+  it("contains a loaded feature that throws on render instead of propagating", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const Feature = lazyFeature(
+      () =>
+        Promise.resolve({
+          default: (): ReactElement => {
+            throw new Error("odd payload");
+          },
+        }),
+      "Jira",
+    );
+    render(
+      <div>
+        <p>Editor</p>
+        <Feature />
+      </div>,
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Jira stopped because of an unexpected error");
+    expect(alert.textContent).toContain("odd payload");
+    expect(screen.getByText("Editor")).toBeTruthy();
+  });
 });
