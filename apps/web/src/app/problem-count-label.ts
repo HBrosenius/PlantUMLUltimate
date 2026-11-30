@@ -7,4 +7,3 @@ export function problemCountLabel(diagnostics: number, preserved: number): strin
   if (preserved > 0) return preserved === 1 ? "1 preserved line" : `${preserved} preserved lines`;
   return "No issues";
 }
-
