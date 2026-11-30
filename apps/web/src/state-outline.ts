@@ -1,5 +1,6 @@
 import { parseState, type StateNodeKind } from "@plantuml-studio/diagram-state";
 import { outlineLine, type DiagramOutlineEntry } from "./diagram-outline";
+import { stateKey, stateNoteKey, stateTransitionKey } from "./features/state/state-forms";
 
 const TYPE_LABELS: Partial<Record<StateNodeKind, string>> = {
   choice: "Choice",
@@ -14,8 +15,9 @@ const TYPE_LABELS: Partial<Record<StateNodeKind, string>> = {
 };
 
 /**
- * The outline of a state diagram: states (grouped under the composite they sit in) and transitions. State has no
- * canvas selection yet, so selecting an entry reveals its source line. `[*]` markers are not listed as states.
+ * The outline of a state diagram: states (grouped under the composite they sit in), transitions and notes. Each
+ * entry carries the key its shape has on the canvas (`state:ID`, `transition:ID`, `note:ID`). `[*]` markers are
+ * not listed as states.
  */
 export function stateOutlineEntries(source: string): DiagramOutlineEntry[] {
   const document = parseState(source);
@@ -48,7 +50,7 @@ export function stateOutlineEntries(source: string): DiagramOutlineEntry[] {
         label: title(node.id),
         line: outlineLine(source, node.sourceRange),
         range: node.sourceRange,
-        target: { type: "state-object", id: node.id },
+        target: { type: "state-object", id: stateKey(node.id) },
         ...(group.length ? { group: group.join(" / "), depth: group.length } : {}),
       };
     });
@@ -59,8 +61,21 @@ export function stateOutlineEntries(source: string): DiagramOutlineEntry[] {
     label: transition.label || `${title(transition.from)} → ${title(transition.to)}`,
     line: outlineLine(source, transition.sourceRange),
     range: transition.sourceRange,
-    target: { type: "state-object", id: transition.id },
+    target: { type: "state-object", id: stateTransitionKey(transition.id) },
     group: `${title(transition.from)} → ${title(transition.to)}`,
   }));
-  return [...states, ...transitions];
+  const notes = document.notes.map((note): DiagramOutlineEntry => {
+    const text = note.text.split("\n")[0]?.trim() ?? "";
+    return {
+      id: `state-note:${note.id}`,
+      kind: "state-note",
+      typeLabel: "Note",
+      label: text || `Note on ${title(note.targetId)}`,
+      line: outlineLine(source, note.sourceRange),
+      range: note.sourceRange,
+      target: { type: "state-object", id: stateNoteKey(note.id) },
+      group: title(note.targetId),
+    };
+  });
+  return [...states, ...transitions, ...notes];
 }

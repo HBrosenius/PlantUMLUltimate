@@ -62,4 +62,17 @@ describe("state outline", () => {
     ]);
     expect(entries.every((item) => item.target.type === "state-object")).toBe(true);
   });
+
+  it("gives each entry the key its canvas shape has, and lists notes", () => {
+    const source = "@startuml\n[*] --> Idle\nIdle --> Busy : go\nnote right of Idle : hello\nstate Busy\n@enduml";
+    const entries = stateOutlineEntries(source);
+    expect(entries.map((item) => (item.target.type === "state-object" ? item.target.id : ""))).toEqual([
+      "state:Idle",
+      "state:Busy",
+      "transition:transition-0",
+      "transition:transition-1",
+      "note:note-0",
+    ]);
+    expect(entries.find((item) => item.kind === "state-note")).toMatchObject({ label: "hello", group: "Idle" });
+  });
 });

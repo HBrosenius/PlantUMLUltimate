@@ -73,6 +73,7 @@ export interface RibbonChromeProps {
   openWbsSettingsFromToolbar: () => void;
   openMindmapSettingsFromToolbar: () => void;
   openC4SettingsFromToolbar: () => void;
+  openStateSettingsFromToolbar: () => void;
   parseResult: DiagramParseResult<GanttDocument>;
   project: VirtualProject | undefined;
   projectInspectorOpen: boolean;
@@ -173,6 +174,7 @@ export function RibbonChrome({
   openWbsSettingsFromToolbar,
   openMindmapSettingsFromToolbar,
   openC4SettingsFromToolbar,
+  openStateSettingsFromToolbar,
   parseResult,
   project,
   projectInspectorOpen,
@@ -250,6 +252,14 @@ export function RibbonChrome({
     onC4Boundary: () => openDialog({ kind: "add-c4-boundary" }),
     onC4Node: () => openDialog({ kind: "add-c4-boundary", boundaryKind: "Deployment_Node" }),
     onC4Relationship: () => openDialog({ kind: "add-c4-relationship" }),
+    onStateState: () => openDialog({ kind: "add-state-node", nodeKind: "state" }),
+    onStateComposite: () => openDialog({ kind: "add-state-node", nodeKind: "composite" }),
+    onStateInitial: () => openDialog({ kind: "add-state-transition", from: "[*]" }),
+    onStateFinal: () => openDialog({ kind: "add-state-transition", to: "[*]" }),
+    onStateChoice: () => openDialog({ kind: "add-state-node", nodeKind: "choice" }),
+    onStateForkJoin: () => openDialog({ kind: "add-state-node", nodeKind: "fork" }),
+    onStateTransition: () => openDialog({ kind: "add-state-transition" }),
+    onStateNote: () => openDialog({ kind: "add-state-note" }),
     onIcon: () => openDialog({ kind: "insert-icon" }),
   });
   const undoSteps = useStableList(commandReadOnly ? NO_HISTORY_STEPS : activeHistory.undoDescriptions);
@@ -624,6 +634,16 @@ export function RibbonChrome({
                       title={commandReadOnly ? "Viewing only" : undefined}
                       data-inspector-trigger
                       onClick={openC4SettingsFromToolbar}
+                    >
+                      Diagram settings
+                    </button>
+                  )}
+                  {workspace.diagramKind === "state" && (
+                    <button
+                      disabled={commandReadOnly}
+                      title={commandReadOnly ? "Viewing only" : undefined}
+                      data-inspector-trigger
+                      onClick={openStateSettingsFromToolbar}
                     >
                       Diagram settings
                     </button>

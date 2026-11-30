@@ -9,6 +9,7 @@ import { findActivityObjectAt } from "@plantuml-studio/diagram-activity";
 import { findWbsNodeAt } from "@plantuml-studio/diagram-wbs";
 import { findMindmapNodeAt } from "@plantuml-studio/diagram-mindmap";
 import type { C4Editor } from "../features/c4/use-c4-editor";
+import type { StateEditor } from "../features/state/use-state-editor";
 import type { MindmapEditor } from "../features/mindmap/use-mindmap-editor";
 import type { CollaborationParticipant } from "../collaboration";
 import type { ActivityDocument } from "../../../../packages/diagram-activity/src/model";
@@ -66,6 +67,7 @@ export interface buildSourceEditorInputs {
   selectWbsFromSource: (highlightedId: string | undefined, fallbackNodeId?: string) => void;
   mindmap: MindmapEditor;
   c4: C4Editor;
+  state: StateEditor;
   selectionRequest: { from: number; to: number } | undefined;
   sequenceDocument: SequenceDocument;
   setProblemPreview: Dispatch<SetStateAction<SourceProblemPreview | undefined>>;
@@ -147,6 +149,7 @@ export function buildSourceEditor({
   selectWbsFromSource,
   mindmap,
   c4,
+  state,
   selectionRequest,
   sequenceDocument,
   setProblemPreview,
@@ -310,9 +313,11 @@ export function buildSourceEditor({
           setSourceSymbolPosition(occurrence ? position : undefined);
           c4.selectFromSource(sourceChanged ? undefined : position);
         } else if (workspace.diagramKind === "state") {
-          // State has no canvas selection yet, so the cursor selects nothing.
+          // The shape under the cursor is highlighted on the canvas; a source edit reports its cursor before the new
+          // source is parsed, so the position is only looked up in the document it belongs to.
           setSourceSymbol(undefined);
           setSourceSymbolPosition(undefined);
+          state.selectFromSource(sourceChanged ? undefined : position);
         } else {
           const occurrence = symbolAt(position);
           setSourceSymbol(occurrence ? { kind: occurrence.kind, key: occurrence.key } : undefined);

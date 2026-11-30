@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useState } from "react";
 import {
   C4_BOUNDARY_MACROS,
   C4_DIRECTIONS,
@@ -15,6 +15,7 @@ import {
   type C4SettingsInput,
 } from "../../c4-source";
 import { InspectorPanel } from "../../InspectorPanel";
+import { CommitField, CommitSelect, InspectorHeader } from "../../InspectorFields";
 import { requestAiEditDialog } from "../ai-edits/ai-edit-bridge";
 import {
   C4_BOUNDARY_CHOICES,
@@ -29,139 +30,11 @@ import {
 } from "./c4-forms";
 import type { C4ActionResult } from "./use-c4-actions";
 
-/** A text field that writes its value to the source when it loses focus, and shows why a write was refused. */
-function CommitField({
-  label,
-  value,
-  required = false,
-  disabled = false,
-  placeholder,
-  onCommit,
-}: {
-  label: string;
-  value: string;
-  required?: boolean;
-  disabled?: boolean;
-  placeholder?: string;
-  /** Returns why the value can't be written, or nothing when it was. */
-  onCommit(value: string): C4ActionResult;
-}) {
-  const [draft, setDraft] = useState(value);
-  const [error, setError] = useState<string>();
-  const errorId = useId();
-  useEffect(() => {
-    setDraft(value);
-    setError(undefined);
-  }, [value]);
-  const missing = required && !draft.trim();
-  const commit = () => {
-    if (disabled || draft === value) return;
-    if (missing) {
-      setError("This field is required.");
-      return;
-    }
-    setError(onCommit(draft.trim()));
-  };
-  return (
-    <label>
-      {label}
-      <input
-        value={draft}
-        disabled={disabled}
-        required={required}
-        placeholder={placeholder}
-        aria-invalid={Boolean(error) || missing}
-        aria-describedby={error ? errorId : undefined}
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={commit}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            commit();
-          }
-        }}
-      />
-      {error && (
-        <span id={errorId} className="field-error" role="alert">
-          {error}
-        </span>
-      )}
-    </label>
-  );
-}
-
-/** A select that writes its value to the source as soon as it changes, and shows why a write was refused. */
-function CommitSelect({
-  label,
-  value,
-  disabled = false,
-  options,
-  onCommit,
-}: {
-  label: string;
-  value: string;
-  disabled?: boolean;
-  options: ReadonlyArray<{ value: string; label: string }>;
-  onCommit(value: string): C4ActionResult;
-}) {
-  const [error, setError] = useState<string>();
-  const errorId = useId();
-  useEffect(() => setError(undefined), [value]);
-  return (
-    <label>
-      {label}
-      <select
-        aria-label={label}
-        value={value}
-        disabled={disabled}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? errorId : undefined}
-        onChange={(event) => setError(onCommit(event.target.value))}
-      >
-        {options.map((item) => (
-          <option key={item.value} value={item.value}>
-            {item.label}
-          </option>
-        ))}
-      </select>
-      {error && (
-        <span id={errorId} className="field-error" role="alert">
-          {error}
-        </span>
-      )}
-    </label>
-  );
-}
-
 const argumentValue = (site: C4Element | C4Relationship, parameter: string) => c4Argument(site, parameter);
 
 /** Whether the argument is an expression the form can't write back. */
 const isExpression = (site: C4Element | C4Relationship, parameter: string) =>
   argumentValue(site, parameter)?.form === "expression";
-
-function Header({
-  title,
-  subtitle,
-  closeLabel,
-  onClose,
-}: {
-  title: string;
-  subtitle: string;
-  closeLabel: string;
-  onClose(): void;
-}) {
-  return (
-    <header>
-      <div>
-        <strong>{title}</strong>
-        <small>{subtitle}</small>
-      </div>
-      <button type="button" onClick={onClose} aria-label={closeLabel}>
-        ×
-      </button>
-    </header>
-  );
-}
 
 export function C4ElementInspector({
   element,
@@ -220,7 +93,7 @@ export function C4ElementInspector({
   const noun = c4ElementNoun(element);
   return (
     <InspectorPanel className="task-inspector c4-inspector" aria-label="C4 element inspector">
-      <Header
+      <InspectorHeader
         title={`${noun[0]!.toUpperCase()}${noun.slice(1)} inspector`}
         subtitle={`Edit ${element.id} without typing the macro`}
         closeLabel="Close C4 element inspector"
@@ -330,7 +203,7 @@ export function C4RelationshipInspector({
   );
   return (
     <InspectorPanel className="task-inspector c4-inspector" aria-label="C4 relationship inspector">
-      <Header
+      <InspectorHeader
         title="Relationship inspector"
         subtitle={`${relationship.macro}: ${relationship.from} to ${relationship.to}`}
         closeLabel="Close C4 relationship inspector"
@@ -418,7 +291,7 @@ export function C4UnmanagedInspector({
   const what = item.alias ? `“${item.alias}”` : `the relationship from ${item.from} to ${item.to}`;
   return (
     <InspectorPanel className="task-inspector c4-inspector" aria-label="C4 shape inspector">
-      <Header
+      <InspectorHeader
         title={item.alias ? "Element" : "Relationship"}
         subtitle="Selected on the diagram"
         closeLabel="Close C4 shape inspector"
@@ -458,7 +331,7 @@ export function C4SettingsInspector({
       : "none";
   return (
     <InspectorPanel className="task-inspector c4-inspector" aria-label="C4 diagram settings">
-      <Header
+      <InspectorHeader
         title="Diagram settings"
         subtitle="Layout and legend"
         closeLabel="Close C4 diagram settings"

@@ -42,6 +42,7 @@ import type { AddItem, DockAction, StageSelection } from "../stage/stage-selecti
 import type { UseCaseDocument } from "../../../../packages/diagram-usecase/src/model";
 import { diagramFocusSelector } from "./diagram-focus";
 import type { C4Editor } from "../features/c4/use-c4-editor";
+import type { StateEditor } from "../features/state/use-state-editor";
 import type { MindmapEditor } from "../features/mindmap/use-mindmap-editor";
 
 export interface WorkspaceMainProps {
@@ -110,6 +111,7 @@ export interface WorkspaceMainProps {
   moveUseCaseElementByDrag: (elementId: string, packageId: string) => void;
   mindmap: MindmapEditor;
   c4: C4Editor;
+  state: StateEditor;
   moveWbsNode: (nodeId: string, parentId?: string, beforeId?: string, side?: "left" | "right") => void;
   openClassMemberMenu: (target: Element, x: number, y: number) => boolean;
   openDateActionMenu: (date: string) => void;
@@ -355,6 +357,7 @@ export function WorkspaceMain({
   moveUseCaseElementByDrag,
   mindmap,
   c4,
+  state,
   moveWbsNode,
   openClassMemberMenu,
   openDateActionMenu,
@@ -714,6 +717,7 @@ export function WorkspaceMain({
             moveUseCaseElementByDrag={moveUseCaseElementByDrag}
             mindmap={mindmap}
             c4={c4}
+            state={state}
             moveWbsNode={moveWbsNode}
             openDateActionMenu={openDateActionMenu}
             openMember={openMember}

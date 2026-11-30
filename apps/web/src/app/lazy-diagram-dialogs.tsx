@@ -20,6 +20,11 @@ export const C4Panels = lazyFeature<ComponentProps<typeof import("../features/c4
   "the C4 editor",
 );
 
+export const StatePanels = lazyFeature<ComponentProps<typeof import("../features/state/StatePanels").StatePanels>>(
+  () => import("../features/state/StatePanels").then((module) => ({ default: module.StatePanels })),
+  "the state editor",
+);
+
 export const WbsSettingsInspector = lazyFeature<
   ComponentProps<typeof import("../features/wbs/WbsInspectors").WbsSettingsInspector>
 >(

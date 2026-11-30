@@ -48,6 +48,14 @@ const actions = () => ({
   onC4Boundary: vi.fn(),
   onC4Node: vi.fn(),
   onC4Relationship: vi.fn(),
+  onStateState: vi.fn(),
+  onStateComposite: vi.fn(),
+  onStateInitial: vi.fn(),
+  onStateFinal: vi.fn(),
+  onStateChoice: vi.fn(),
+  onStateForkJoin: vi.fn(),
+  onStateTransition: vi.fn(),
+  onStateNote: vi.fn(),
   onIcon: vi.fn(),
 });
 
