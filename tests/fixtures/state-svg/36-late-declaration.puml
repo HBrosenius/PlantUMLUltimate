@@ -1,0 +1,8 @@
+@startuml
+Late --> Other
+state Box {
+  state Late
+  state Early
+}
+Early --> Late
+@enduml

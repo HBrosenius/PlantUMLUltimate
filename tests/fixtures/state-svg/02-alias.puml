@@ -1,0 +1,5 @@
+@startuml
+state "Waiting for review" as Waiting
+state Done
+Waiting --> Done : approved
+@enduml

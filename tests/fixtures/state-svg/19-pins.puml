@@ -1,0 +1,9 @@
+@startuml
+state Comp {
+  state P1 <<inputPin>>
+  state P2 <<outputPin>>
+  state X <<expansionInput>>
+  state Y <<expansionOutput>>
+  state Z
+}
+@enduml

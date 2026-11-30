@@ -1,0 +1,9 @@
+@startuml
+state Outer {
+  state Inner {
+    [*] --> Z
+    Z --> [*]
+  }
+  [*] --> Inner
+}
+@enduml

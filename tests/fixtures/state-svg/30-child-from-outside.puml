@@ -1,0 +1,9 @@
+@startuml
+state Parent {
+  state Child
+}
+state Other
+Other --> Child
+Other --> Parent.Child
+Parent.Child --> Other
+@enduml

@@ -1,0 +1,6 @@
+@startuml
+Idle --> idle2
+idle2 --> Busy
+state Busy : working
+Busy : second line
+@enduml

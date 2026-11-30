@@ -1,0 +1,9 @@
+@startuml
+<style>
+stateDiagram {
+  BackgroundColor lightyellow
+}
+</style>
+[*] --> A
+A --> B : go
+@enduml

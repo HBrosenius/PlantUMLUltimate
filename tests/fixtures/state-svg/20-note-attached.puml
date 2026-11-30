@@ -1,0 +1,7 @@
+@startuml
+state A
+state B
+A --> B
+note left of A : left note
+note right of B : right note
+@enduml

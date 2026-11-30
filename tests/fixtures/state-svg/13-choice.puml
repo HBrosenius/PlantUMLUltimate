@@ -1,0 +1,6 @@
+@startuml
+state c <<choice>>
+[*] --> c
+c --> Yes : [ok]
+c --> No : [bad]
+@enduml

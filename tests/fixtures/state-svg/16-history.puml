@@ -1,0 +1,11 @@
+@startuml
+state Comp {
+  state A
+  state B
+  A --> B
+}
+[*] --> Comp
+Other --> Comp[H]
+Other2 --> Comp[H*]
+Comp --> Other
+@enduml

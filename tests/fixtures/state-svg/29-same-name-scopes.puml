@@ -1,0 +1,11 @@
+@startuml
+state P1 {
+  state Shared
+  [*] --> Shared
+}
+state P2 {
+  state Shared
+  [*] --> Shared
+}
+P1 --> P2
+@enduml

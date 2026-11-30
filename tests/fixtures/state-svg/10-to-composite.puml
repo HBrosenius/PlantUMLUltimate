@@ -1,0 +1,11 @@
+@startuml
+state Comp {
+  state In1
+  state In2
+  In1 --> In2
+}
+[*] --> Comp
+Comp --> After
+After --> In1
+Outside --> Comp
+@enduml
