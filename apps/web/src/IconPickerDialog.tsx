@@ -200,6 +200,7 @@ export function IconPickerDialog({
               aria-selected={index === activeIndex}
               aria-label={`${entry.name}, ${tupadr3Credit(entry.set) ?? entry.set}`}
               className={index === activeIndex ? "icon-picker-option active" : "icon-picker-option"}
+              title={`${entry.name} (${iconMacroName(entry.set, entry.name)})`}
               onClick={() => setActive(index)}
               onDoubleClick={() => insert(entry)}
             >

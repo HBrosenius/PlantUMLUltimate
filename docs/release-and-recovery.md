@@ -55,11 +55,45 @@ headers. Run it manually with:
 npx playwright test --config=playwright.deployed.config.ts
 ```
 
-The Cloudflare response-header rule **PlantUML Ultimate security headers** manages
-the HTTP CSP for this hostname. Its `script-src` and `worker-src` directives must
-allow `data:` for the isolated renderer. The HTML meta policy cannot relax a stricter
-HTTP header. A failed smoke check makes the deployment workflow fail, but does not
-automatically roll back an already published Pages deployment.
+The Cloudflare response-header rule **PlantUML Ultimate security headers** sends the
+HTTP CSP for this hostname: `frame-ancestors 'self'`, so other sites can't frame the
+app. A `<meta>` policy can't set `frame-ancestors`, and GitHub Pages can't send custom
+headers, so this header exists only while the DNS record is proxied. The page's own
+meta policy governs scripts: `script-src` and `worker-src` allow `blob:` (the renderer
+runs its engine from blob URLs) and never `data:` or `'unsafe-inline'`. Don't add
+`script-src` or `worker-src` to the Cloudflare header: the browser enforces both
+policies, so a header that is stricter than the meta policy breaks rendering. A failed
+smoke check makes the deployment workflow fail, but does not automatically roll back an
+already published Pages deployment.
+
+### Domain, proxy and certificate
+
+`plantuml.brosenius.se` is a CNAME to GitHub Pages, proxied by Cloudflare (orange
+cloud) with SSL/TLS set to **Full (strict)**. Keep the proxy on: without it the
+security header above disappears and the smoke check fails on it.
+
+GitHub issues the Pages certificate itself and only does so while the DNS record
+points straight at GitHub. Behind the proxy, provisioning and renewal can fail: the
+Pages API then reports the certificate as `bad_authz`, and once it expires Cloudflare
+answers with 526. Check it with:
+
+```sh
+gh api repos/HBrosenius/PlantUMLUltimate/pages --jq .https_certificate
+```
+
+To renew it:
+
+1. In Cloudflare DNS, set the `plantuml` record to **DNS only**.
+2. In the repository's Settings → Pages, remove the custom domain and add it again.
+   Wait until the certificate is approved.
+3. Set the record back to **Proxied** and confirm SSL/TLS is **Full (strict)**.
+4. Check that the live response has `Server: cloudflare` and the
+   `Content-Security-Policy` header, then re-run the smoke check. A local DNS cache
+   can still show GitHub's addresses for a while; check against a public resolver.
+
+A Cloudflare redirect rule sends HTTP to HTTPS except for
+`/.well-known/acme-challenge/*` (Always Use HTTPS is off), so renewal through the proxy
+has a chance to succeed. Check the certificate's expiry a month ahead anyway.
 
 Ordinary, backward-compatible changes may deploy through their path-filtered workflows.
 For contract changes, make compatibility explicit in the pull request:
