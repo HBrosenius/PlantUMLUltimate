@@ -42,6 +42,7 @@ import { requestSidePanelChange } from "./side-panel-events";
 import { useSidePanelState } from "./use-side-panel-state";
 
 import { useInteractionMessage } from "./use-interaction-message";
+import { installUnhandledErrorReporting } from "./unhandled-errors";
 import { startupChooserPolicy } from "./startup-chooser-policy";
 
 import { useWorkspaceLayout } from "./use-workspace-layout";
@@ -369,6 +370,8 @@ export function App() {
     setMessage: setInteractionMessage,
     notifySuccess,
   } = useInteractionMessage(tabs.activeId, workspace.source);
+  // Failures with no owner (storage, renderer restarts, reconnects) reach the user as a notice, not only the console.
+  useEffect(() => installUnhandledErrorReporting(setInteractionMessage), [setInteractionMessage]);
   const [repairCategoryFilter, setRepairCategoryFilter] = useState<{
     source: string;
     documentId: string;

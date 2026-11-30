@@ -752,3 +752,23 @@ textarea:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* A feature chunk that could not be loaded (see lazy-feature.tsx) replaces itself, not the editor. */
+.feature-unavailable {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  max-width: 520px;
+  margin: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.feature-unavailable p {
+  margin: 0;
+}

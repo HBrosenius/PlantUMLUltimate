@@ -76,3 +76,26 @@ it("allows exactly the renderer frame's bootstrap by hash in built pages", async
   // The frame document must carry the bootstrap verbatim, or the hash will not match.
   expect(rendererFrameDocument("abc")).toContain(`<script type="module">${rendererFrameBootstrap}</script>`);
 });
+
+it("preloads the engine, worker and sprite assets the first preview fetches, and nothing else", async () => {
+  const { rendererPreloadTags } = await import("./vite.config");
+  const tags = rendererPreloadTags([
+    "index.html",
+    "assets/index-BnPOM0C2.js",
+    "assets/viz-global-C_AyN6D9.js",
+    "assets/plantuml-CFsHeI4p.js",
+    "assets/canonical.worker-xFjzgWzh.js",
+    "openiconic.js",
+    "assets/puml-theme-aws-orange-DpbTvCcX.js",
+  ]);
+  expect(tags.map((tag) => tag.attrs.href)).toEqual([
+    "/assets/canonical.worker-xFjzgWzh.js",
+    "/assets/plantuml-CFsHeI4p.js",
+    "/openiconic.js",
+  ]);
+  for (const tag of tags) {
+    expect(tag.tag).toBe("link");
+    expect(tag.injectTo).toBe("head");
+    expect(tag.attrs).toMatchObject({ rel: "preload", as: "fetch", crossorigin: "anonymous" });
+  }
+});
