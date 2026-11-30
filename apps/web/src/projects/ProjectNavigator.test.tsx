@@ -233,6 +233,7 @@ describe("ProjectNavigator", () => {
       "wbs",
       "mindmap",
       "c4",
+      "state",
     ]);
 
     fireEvent.change(type, { target: { value: "c4" } });

@@ -2,7 +2,7 @@ export type ViewMode = "code" | "split" | "diagram" | "stage";
 export type Theme = "light" | "dark" | "system";
 export type RenderStatus = "idle" | "rendering" | "error";
 export type DiagramKind =
-  "gantt" | "sequence" | "usecase" | "class" | "component" | "activity" | "wbs" | "mindmap" | "c4";
+  "gantt" | "sequence" | "usecase" | "class" | "component" | "activity" | "wbs" | "mindmap" | "c4" | "state";
 
 export interface RenderRequest {
   requestId: number;
@@ -158,3 +158,10 @@ export const DEFAULT_MINDMAP_SOURCE = `@startmindmap
 -- Sales
 --- Pricing
 @endmindmap`;
+
+export const DEFAULT_STATE_SOURCE = `@startuml
+[*] --> Idle
+Idle --> Working : start
+Working --> Idle : cancel
+Working --> [*] : done
+@enduml`;

@@ -1,5 +1,6 @@
 import { hashSource, type PortableProject } from "@plantuml-studio/document-format";
 import { assemblePortableDocument } from "../document-format/portable-document";
+import { reclassifyStoredKind } from "../diagram-kind";
 import type { DiagramKind } from "../model";
 import { loadDocumentVersions, type DocumentSnapshot } from "../workspace-storage";
 
@@ -62,7 +63,10 @@ export function openEmbeddedMember(
   const tabId = tabs.addDocument({
     historyId: embeddedMemberHistoryId(project.projectId, member.id),
     source: member.document.current.source,
-    diagramKind: member.document.current.diagramKind as DiagramKind,
+    diagramKind: reclassifyStoredKind(
+      member.document.current.diagramKind as DiagramKind,
+      member.document.current.source,
+    ),
     fileName: member.name,
     dirty: false,
     cursor: { line: 1, column: 1 },

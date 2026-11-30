@@ -18,6 +18,33 @@ const RECTANGLE_DECLARATION = /^\s*rectangle\b/im;
 const ACTIVITY_STATEMENT =
   /^\s*(?:(?:start|stop|detach|kill)\s*$|:[^;]+;|if\s*\(|elseif\s*\(|endif\b|switch\s*\(|case\s*\(|endswitch\b|fork\b|fork\s+again\b|end\s+fork\b|split\b|repeat\b|repeat\s+while\b|while\s*\(|endwhile\b)/im;
 
+// A state declaration: `state Idle`, `state "Long name" as L`, `state Parent.Child`. A class field such as
+// `state : String` has a colon straight after the keyword and does not match.
+const STATE_DECLARATION = /^[ \t]*state[ \t]+(?:"[^"\n]+"|[\p{L}_][\p{L}\p{N}_.]*)/iu;
+
+/**
+ * The strong state signal: a transition with `[*]` on either side (`[*] --> A`, `A --> [*]`, `[*] <-- A`).
+ * Scanned line by line with `indexOf` and anchored checks only.
+ */
+export function hasStateTransitionSignal(source: string): boolean {
+  for (const line of source.split("\n")) {
+    const text = line.trim();
+    if (!text.includes("[*]") || text.startsWith("'")) continue;
+    const at = text.indexOf("[*]");
+    if (at === 0) {
+      if (/^\[\*\][ \t]*[-.<]/.test(text)) return true;
+      continue;
+    }
+    const before = text.slice(0, at).trimEnd();
+    if (/[>\-.]$/.test(before) && !/^(?:note|title|header|footer|legend)\b/i.test(text)) return true;
+  }
+  return false;
+}
+
+function hasStateDeclaration(source: string): boolean {
+  return source.split("\n").some((line) => STATE_DECLARATION.test(line));
+}
+
 export function detectDiagramKind(source: string): DiagramKind | undefined {
   if (/^\s*@startgantt\b/im.test(source)) return "gantt";
   if (/^\s*@startwbs\b/im.test(source)) return "wbs";
@@ -25,6 +52,15 @@ export function detectDiagramKind(source: string): DiagramKind | undefined {
   if (!/^\s*@startuml\b/im.test(source)) return undefined;
   // C4 first: its macros (`Component(...)`) would otherwise read as component declarations.
   if (isC4Source(source)) return "c4";
+  // State before activity. `[*]` transitions are decisive; `state X` lines only count when nothing else claims them.
+  if (hasStateTransitionSignal(source)) return "state";
+  if (
+    hasStateDeclaration(source) &&
+    !CLASS_DECLARATION.test(source) &&
+    !COMPONENT_DECLARATION.test(source) &&
+    !USECASE_DECLARATION.test(source)
+  )
+    return "state";
   if (ACTIVITY_STATEMENT.test(source)) return "activity";
   if (COMPONENT_DECLARATION.test(source)) return "component";
   if (CLASS_DECLARATION.test(source)) return "class";
@@ -36,8 +72,24 @@ export function detectDiagramKind(source: string): DiagramKind | undefined {
   return undefined;
 }
 
-export function normalizeDiagramKind(value: unknown, source: string): DiagramKind {
+/**
+ * State diagrams saved before State existed were stored as Sequence (`A --> B` reads as a message) or Gantt
+ * (the fallback). Only the strong `[*]` transition signal moves them, so no other stored kind is second-guessed.
+ */
+export function reclassifyStoredKind<T extends string>(kind: T, source: string): T | "state" {
   if (
+    (kind === "sequence" || kind === "gantt") &&
+    hasStateTransitionSignal(source) &&
+    detectDiagramKind(source) === "state"
+  )
+    return "state";
+  return kind;
+}
+
+export function normalizeDiagramKind(value: unknown, source: string): DiagramKind {
+  if (value === "sequence" || value === "gantt") return reclassifyStoredKind(value, source);
+  if (
+    value === "state" ||
     value === "gantt" ||
     value === "sequence" ||
     value === "usecase" ||

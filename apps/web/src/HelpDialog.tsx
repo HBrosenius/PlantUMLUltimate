@@ -24,6 +24,7 @@ const names: Record<DiagramKind, string> = {
   component: "Component",
   activity: "Activity",
   c4: "C4",
+  state: "State",
 };
 const topics: Topic[] = [
   {
@@ -116,6 +117,17 @@ const topics: Topic[] = [
     ],
     example:
       '!include <C4/C4_Container>\nPerson(user, "Customer")\nSystem_Boundary(shop, "Web shop") {\n  Container(web, "Web app", "React")\n  ContainerDb(db, "Database", "PostgreSQL")\n}\nRel(user, web, "Uses", "HTTPS")\nRel(web, db, "Reads and writes")',
+  },
+  {
+    title: "State diagrams",
+    group: "state",
+    paragraphs: [
+      'Start with New diagram → State diagram, or paste state diagram source: a transition with [*] on either side (for example [*] --> Idle) opens as a State diagram. Describe states with state Name, state "Long label" as Alias or implicitly through transitions, and connect them with -->; add a label after a colon, such as Idle --> Working : start.',
+      "A composite state is a state with a { … } block. Use state name <<choice>>, <<fork>>, <<join>> or <<end>> for pseudo-states, and note left of Name : text to attach a note. left to right direction and hide empty description change the layout.",
+      "State diagrams are edited in the source for now. The editor completes state names after an arrow, marks a missing } or a missing @enduml, and offers a quick fix. The outline lists the states and transitions; selecting one highlights its line in the source. Selecting and editing on the canvas comes later.",
+    ],
+    example:
+      "[*] --> Idle\nIdle --> Working : start\nstate Working {\n  [*] --> Running\n  Running --> Paused : pause\n  Paused --> Running : resume\n}\nWorking --> [*] : done",
   },
   {
     title: "Includes",

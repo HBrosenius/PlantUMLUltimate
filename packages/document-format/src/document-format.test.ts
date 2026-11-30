@@ -104,6 +104,14 @@ describe("validateDocument", () => {
     expectCode(() => validateDocument(value), "invalid-file");
   });
 
+  it("accepts State diagrams in current state and history", () => {
+    const value = validDocument();
+    value.current.diagramKind = "state";
+    value.versions[0]!.diagramKind = "state";
+    expect(validateDocument(value).current.diagramKind).toBe("state");
+    expect(validateDocument(value).versions[0]?.diagramKind).toBe("state");
+  });
+
   it("accepts the complete v1 schema and preserves sequence ties ordered by ID", () => {
     const value = validDocument();
     value.versions.push({

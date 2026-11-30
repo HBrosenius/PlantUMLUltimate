@@ -200,6 +200,7 @@ export function buildStageDock({
           item("relationship", "Relationship", () => openDialog({ kind: "add-c4-relationship" })),
         ];
       case "mindmap":
+      case "state":
         // Source-only until visual editing exists: nothing to add from the stage.
         return [];
       default:

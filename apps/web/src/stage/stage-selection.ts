@@ -446,4 +446,5 @@ export const DIAGRAM_NOUN: Record<DiagramKind, string> = {
   wbs: "WBS",
   mindmap: "Mindmap",
   c4: "C4",
+  state: "State",
 };

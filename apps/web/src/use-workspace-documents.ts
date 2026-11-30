@@ -8,6 +8,7 @@ import {
   createDefaultGanttSource,
   DEFAULT_USECASE_SOURCE,
   DEFAULT_MINDMAP_SOURCE,
+  DEFAULT_STATE_SOURCE,
   DEFAULT_WBS_SOURCE,
   type DiagramKind,
 } from "./model";
@@ -70,6 +71,8 @@ export function starterSource(diagramKind: DiagramKind): string {
       return DEFAULT_MINDMAP_SOURCE;
     case "c4":
       return c4StarterSource("container");
+    case "state":
+      return DEFAULT_STATE_SOURCE;
     default: {
       const unreachable: never = diagramKind;
       throw new Error(`Unknown diagram kind: ${String(unreachable)}`);
@@ -81,6 +84,7 @@ export function diagramKindDisplayName(diagramKind: DiagramKind): string {
   if (diagramKind === "usecase") return "Use Case";
   if (diagramKind === "wbs") return "WBS";
   if (diagramKind === "mindmap") return "Mindmap";
+  if (diagramKind === "state") return "State";
   return `${diagramKind[0]!.toUpperCase()}${diagramKind.slice(1)}`;
 }
 

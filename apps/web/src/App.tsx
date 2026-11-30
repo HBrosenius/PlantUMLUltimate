@@ -1,4 +1,5 @@
 import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
+import { parseState } from "@plantuml-studio/diagram-state";
 import { useAiEditLauncher } from "./features/ai-edits/use-ai-edit-launcher";
 import { buildPresentationData } from "./app/build-presentation-data";
 import { buildApplySemanticRename } from "./app/build-apply-semantic-rename";
@@ -1102,7 +1103,9 @@ export function App() {
               ? wbsDocument.unknown
               : workspace.diagramKind === "mindmap"
                 ? parseMindmap(workspace.source).unknown
-                : [];
+                : workspace.diagramKind === "state"
+                  ? parseState(workspace.source).unknown
+                  : [];
   const unsupportedCount = preservedSyntax.length;
   const selectedTask = selectedTaskId ? parseResult.document.symbols.tasks.get(selectedTaskId) : undefined;
   // Tasks added to the selection with Shift or Ctrl/⌘-click, after the primary `selectedTaskId`.
@@ -1640,6 +1643,9 @@ export function App() {
         break;
       case "c4-element":
         c4.selectFromOutline(entry.target.id);
+        break;
+      case "state-object":
+        // State has no canvas selection yet: the source line was already revealed above.
         break;
     }
   };

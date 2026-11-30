@@ -59,7 +59,7 @@
     },
     "E07": {
       "status": "primary-check-met",
-      "note": "02/07-diagnostic plus 15/03a-preserved-source: syntax diagnostic and four preserved state source lines with current valid preview."
+      "note": "02/07-diagnostic plus 15/03a-preserved-source: syntax diagnostic and three preserved JSON block lines with current valid preview."
     },
     "E08": {
       "status": "primary-check-met",
@@ -303,7 +303,7 @@
     },
     "M01": {
       "status": "primary-check-met",
-      "note": "15/03a-preserved-source: state diagram renders, Issues shows four preserved lines; source-first editing boundary explained."
+      "note": "15/03a-preserved-source: class diagram with a JSON block renders, Issues shows three preserved lines; source-first editing boundary explained."
     },
     "H01": {
       "status": "primary-check-met",

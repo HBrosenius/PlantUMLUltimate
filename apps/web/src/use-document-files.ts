@@ -10,7 +10,7 @@ import {
   type MutableRefObject,
   type SetStateAction,
 } from "react";
-import { detectDiagramKind } from "./diagram-kind";
+import { detectDiagramKind, reclassifyStoredKind } from "./diagram-kind";
 import {
   decodeDocument,
   encodeDocument,
@@ -235,7 +235,7 @@ export function useDocumentFiles({
       const id = tabs.addDocument({
         historyId: mapped.historyId,
         source: decoded.document.current.source,
-        diagramKind: decoded.document.current.diagramKind,
+        diagramKind: reclassifyStoredKind(decoded.document.current.diagramKind, decoded.document.current.source),
         fileName: opened.fileName,
         dirty: false,
         fileCopy: "file",
@@ -591,7 +591,7 @@ export function useDocumentFiles({
           tabs.setDocumentBaselineVersionId(documentId, mapped.baselineVersionId);
           tabs.updateDocumentFormat(documentId, {
             source: decoded.document.current.source,
-            diagramKind: decoded.document.current.diagramKind,
+            diagramKind: reclassifyStoredKind(decoded.document.current.diagramKind, decoded.document.current.source),
             portableDocumentId: decoded.document.documentId,
             compression: decoded.compression,
             encrypted: Boolean(decoded.unlockedKey),
@@ -696,7 +696,7 @@ export function useDocumentFiles({
         tabs.setDocumentBaselineVersionId(documentSnapshot.id, mapped.baselineVersionId);
         tabs.updateDocumentFormat(documentSnapshot.id, {
           source: decoded.document.current.source,
-          diagramKind: decoded.document.current.diagramKind,
+          diagramKind: reclassifyStoredKind(decoded.document.current.diagramKind, decoded.document.current.source),
           portableDocumentId: decoded.document.documentId,
           compression: decoded.compression,
           encrypted: Boolean(decoded.unlockedKey),

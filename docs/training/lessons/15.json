@@ -102,15 +102,15 @@
       "id": "03a-preserved-source",
       "kind": "Class",
       "title": "Read the preserved-source explanation",
-      "source": "@startuml\ntitle Source-only state example\nstate \"Waiting for review\" as Waiting\nstate \"Ready to publish\" as Ready\n[*] --> Waiting\nWaiting --> Ready : approve\nReady --> [*]\n@enduml",
-      "text": "A source-first workflow also supports constructs outside the visual editors. This state diagram renders successfully, while Issues identifies four preserved source lines. Open Preserved source to inspect the explanation. Preserved means the source remains intact; it does not promise that the current visual editor understands every statement. Edit this example in the source, verify the current preview, and use a supported diagram type when you need its dedicated visual controls.",
+      "source": "@startuml\ntitle Source-only JSON example\nclass Order\nclass Customer\nOrder --> Customer : placed by\njson Payload {\n  \"id\": 1\n}\n@enduml",
+      "text": "A source-first workflow also supports constructs outside the visual editors. This class diagram contains a JSON block, which the class editor does not edit. It renders successfully, while Issues identifies three preserved source lines. Open Preserved source to inspect the explanation. Preserved means the source remains intact; it does not promise that the current visual editor understands every statement. Edit this example in the source, verify the current preview, and use a supported diagram type when you need its dedicated visual controls.",
       "steps": [
         {
           "at": 0,
           "actions": [
             {
               "op": "rememberSource",
-              "key": "state-example"
+              "key": "preserved-example"
             },
             {
               "op": "click",
@@ -119,11 +119,11 @@
             },
             {
               "op": "assertText",
-              "value": "4 preserved lines"
+              "value": "3 preserved lines"
             },
             {
               "op": "click",
-              "text": "Preserved source (4)"
+              "text": "Preserved source (3)"
             },
             {
               "op": "dump",
@@ -131,7 +131,7 @@
             },
             {
               "op": "assertSourceSame",
-              "key": "state-example"
+              "key": "preserved-example"
             }
           ]
         }

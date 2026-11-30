@@ -310,6 +310,7 @@ export function ProjectNavigator({
                 <option value="wbs">WBS</option>
                 <option value="mindmap">Mindmap</option>
                 <option value="c4">C4</option>
+                <option value="state">State</option>
               </select>
             </label>
             <label>

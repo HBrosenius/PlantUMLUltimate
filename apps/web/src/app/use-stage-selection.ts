@@ -337,6 +337,7 @@ export function useStageSelection({
         break;
       }
       case "mindmap":
+      case "state":
         // Source-only: there is no visual selection to restore.
         break;
     }

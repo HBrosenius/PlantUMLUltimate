@@ -26,6 +26,7 @@ export function manualErrorGuidance(
     wbs: "* Order details",
     mindmap: "* Order details",
     c4: 'Container(order, "Order service", "Java")',
+    state: 'state "Order details" as Order',
   };
   // Block-closing repairs can insert text well after the diagnostic's header.
   if (/missing\s+\}|unclosed|unterminated/i.test(message) && fixes.some((fix) => /close|insert end/i.test(fix.message)))

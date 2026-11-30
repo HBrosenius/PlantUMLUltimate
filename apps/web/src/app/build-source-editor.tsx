@@ -309,6 +309,10 @@ export function buildSourceEditor({
           setSourceSymbol(occurrence ? { kind: occurrence.kind, key: occurrence.key } : undefined);
           setSourceSymbolPosition(occurrence ? position : undefined);
           c4.selectFromSource(sourceChanged ? undefined : position);
+        } else if (workspace.diagramKind === "state") {
+          // State has no canvas selection yet, so the cursor selects nothing.
+          setSourceSymbol(undefined);
+          setSourceSymbolPosition(undefined);
         } else {
           const occurrence = symbolAt(position);
           setSourceSymbol(occurrence ? { kind: occurrence.kind, key: occurrence.key } : undefined);
