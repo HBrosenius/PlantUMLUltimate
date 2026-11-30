@@ -7,6 +7,7 @@ export type AppDialog =
   | { kind: "diagram-outline" }
   | { kind: "new-document"; replaceActiveDocument: boolean }
   | { kind: "help" }
+  | { kind: "insert-icon" }
   | { kind: "new-project" }
   | { kind: "wbs-gantt-project" }
   | { kind: "add-task" }

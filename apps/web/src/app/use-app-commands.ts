@@ -1,4 +1,5 @@
 import { useMemo, type Dispatch, type SetStateAction } from "react";
+import { diagramAcceptsIcons } from "../icon-picker";
 import { aiEditSupports } from "../features/ai-edits/use-ai-edit-launcher";
 import type { Command } from "@plantuml-studio/editor-core";
 import { modShortcut, optionShortcut } from "../platform-shortcuts";
@@ -438,6 +439,17 @@ export function useAppCommands({
         : []),
       ...(workspace.diagramKind === "gantt"
         ? [{ id: "plan.jira", label: "Jira…", category: "Plan", run: () => setJiraDialogOpen(true) }]
+        : []),
+      ...(diagramAcceptsIcons(workspace.diagramKind)
+        ? [
+            {
+              id: "edit.insert-icon",
+              label: "Insert icon…",
+              category: "Insert",
+              enabled: !commandReadOnly,
+              run: () => openDialog({ kind: "insert-icon" }),
+            },
+          ]
         : []),
       ...creationCommands.map((command) => ({ ...command, enabled: !commandReadOnly })),
       { id: "file.new", label: "New diagram", category: "File", shortcut: modShortcut("N"), run: newDocument },

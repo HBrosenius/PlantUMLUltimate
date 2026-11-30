@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
+import { diagramAcceptsIcons } from "./icon-picker";
 import { optionShortcut } from "./platform-shortcuts";
 import type { DiagramKind } from "./model";
 
@@ -42,6 +43,7 @@ function AddMenuView({
   onC4Boundary,
   onC4Node,
   onC4Relationship,
+  onIcon,
 }: {
   diagramKind: DiagramKind;
   disabled?: boolean | undefined;
@@ -82,6 +84,7 @@ function AddMenuView({
   onC4Boundary(): void;
   onC4Node(): void;
   onC4Relationship(): void;
+  onIcon(): void;
 }) {
   const taskShortcut = optionShortcut("T");
   const milestoneShortcut = optionShortcut("M");
@@ -491,6 +494,16 @@ function AddMenuView({
             >
               <span>WBS node…</span>
               <kbd aria-hidden="true">{optionShortcut("N")}</kbd>
+            </button>
+          )}
+          {diagramAcceptsIcons(diagramKind) && (
+            <button
+              role={inline ? undefined : "menuitem"}
+              disabled={disabled}
+              title={disabled ? "Viewing only" : undefined}
+              onClick={() => run(onIcon)}
+            >
+              <span>Icon…</span>
             </button>
           )}
         </div>

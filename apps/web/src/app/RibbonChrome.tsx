@@ -250,6 +250,7 @@ export function RibbonChrome({
     onC4Boundary: () => openDialog({ kind: "add-c4-boundary" }),
     onC4Node: () => openDialog({ kind: "add-c4-boundary", boundaryKind: "Deployment_Node" }),
     onC4Relationship: () => openDialog({ kind: "add-c4-relationship" }),
+    onIcon: () => openDialog({ kind: "insert-icon" }),
   });
   const undoSteps = useStableList(commandReadOnly ? NO_HISTORY_STEPS : activeHistory.undoDescriptions);
   const redoSteps = useStableList(commandReadOnly ? NO_HISTORY_STEPS : activeHistory.redoDescriptions);

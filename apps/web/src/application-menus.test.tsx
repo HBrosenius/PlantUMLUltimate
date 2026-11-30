@@ -48,6 +48,7 @@ const actions = () => ({
   onC4Boundary: vi.fn(),
   onC4Node: vi.fn(),
   onC4Relationship: vi.fn(),
+  onIcon: vi.fn(),
 });
 
 const fileActions = (): Omit<ComponentProps<typeof FileMenu>, "canExport"> => ({
