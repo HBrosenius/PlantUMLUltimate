@@ -1,0 +1,369 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`official PlantUML state example audit > parses every example without errors and snapshots what is preserved as written 1`] = `
+[
+  {
+    "errors": [],
+    "example": 1,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 2,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 3,
+    "preserved": [
+      {
+        "line": 2,
+        "text": "scale 350 width",
+      },
+    ],
+  },
+  {
+    "errors": [],
+    "example": 4,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 5,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 6,
+    "preserved": [
+      {
+        "line": 2,
+        "text": "scale 600 width",
+      },
+    ],
+  },
+  {
+    "errors": [],
+    "example": 7,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 8,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 9,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 10,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 11,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 12,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 13,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 14,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 15,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 16,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 17,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 18,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 19,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 20,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 21,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 22,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 23,
+    "preserved": [
+      {
+        "line": 4,
+        "text": "note "This is a floating note" as N1",
+      },
+    ],
+  },
+  {
+    "errors": [],
+    "example": 24,
+    "preserved": [
+      {
+        "line": 4,
+        "text": "note on link 
+  this is a state-transition note 
+end note",
+      },
+    ],
+  },
+  {
+    "errors": [],
+    "example": 25,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 26,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 27,
+    "preserved": [
+      {
+        "line": 2,
+        "text": "skinparam backgroundColor LightYellow",
+      },
+      {
+        "line": 3,
+        "text": "skinparam state {
+  StartColor MediumBlue
+  EndColor Red
+  BackgroundColor Peru
+  BackgroundColor<<Warning>> Olive
+  BorderColor Gray
+  FontName Impact
+}",
+      },
+    ],
+  },
+  {
+    "errors": [],
+    "example": 28,
+    "preserved": [
+      {
+        "line": 2,
+        "text": "skinparam State {
+  AttributeFontColor blue
+  AttributeFontName serif
+  AttributeFontSize  9
+  AttributeFontStyle italic
+  BackgroundColor palegreen
+  BorderColor violet
+  EndColor gold
+  FontColor red
+  FontName Sansserif
+  FontSize 15
+  FontStyle bold
+  StartColor silver
+}",
+      },
+    ],
+  },
+  {
+    "errors": [],
+    "example": 29,
+    "preserved": [
+      {
+        "line": 3,
+        "text": "<style>
+stateDiagram {
+  BackgroundColor Peru
+  'LineColor Gray
+  FontName Impact
+  FontColor Red
+  arrow {
+    FontSize 13
+    LineColor Blue
+  }
+}
+</style>",
+      },
+    ],
+  },
+  {
+    "errors": [],
+    "example": 30,
+    "preserved": [
+      {
+        "line": 2,
+        "text": "<style>
+  diamond {
+    BackgroundColor #palegreen
+    LineColor #green
+    LineThickness 2.5
+}
+</style>",
+      },
+    ],
+  },
+  {
+    "errors": [],
+    "example": 31,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 32,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 33,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 34,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 35,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 36,
+    "preserved": [
+      {
+        "line": 7,
+        "text": "json jsonJ {
+   "fruit":"Apple",
+   "size":"Large",
+   "color": ["Red", "Green"]
+}",
+      },
+    ],
+  },
+  {
+    "errors": [],
+    "example": 37,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 38,
+    "preserved": [
+      {
+        "line": 2,
+        "text": "<style>
+.foo {
+  state,stateBody {
+    BackGroundColor lightblue;
+  }
+}
+</style>",
+      },
+    ],
+  },
+  {
+    "errors": [],
+    "example": 39,
+    "preserved": [
+      {
+        "line": 2,
+        "text": "mainframe mainframe",
+      },
+    ],
+  },
+  {
+    "errors": [],
+    "example": 40,
+    "preserved": [
+      {
+        "line": 2,
+        "text": "frame frame {
+state a
+}",
+      },
+    ],
+  },
+  {
+    "errors": [],
+    "example": 41,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 42,
+    "preserved": [],
+  },
+  {
+    "errors": [],
+    "example": 43,
+    "preserved": [
+      {
+        "line": 2,
+        "text": "skinparam stateDiagramEdgeLabelStyle node",
+      },
+      {
+        "line": 3,
+        "text": "skinparam ranksep 20",
+      },
+    ],
+  },
+  {
+    "errors": [],
+    "example": 44,
+    "preserved": [
+      {
+        "line": 2,
+        "text": "skinparam stateDiagramEdgeLabelStyle node",
+      },
+      {
+        "line": 3,
+        "text": "skinparam ranksep 20",
+      },
+    ],
+  },
+  {
+    "errors": [],
+    "example": 45,
+    "preserved": [
+      {
+        "line": 2,
+        "text": "skinparam ranksep 30",
+      },
+    ],
+  },
+]
+`;
