@@ -216,6 +216,38 @@ describe("normalizeSession", () => {
     expect(activeWorkspace(session)).toMatchObject({ fileName: "legacy.puml", dirty: true, viewMode: "code" });
   });
 
+  it("reclassifies saved sequence and gantt tabs that are state diagrams, and nothing else", () => {
+    const state = "@startuml\n[*] --> Idle\nIdle --> [*]\n@enduml";
+    const session = normalizeSession({
+      version: 8,
+      documents: [
+        { id: "a", source: state, fileName: "a.puml", diagramKind: "sequence" },
+        { id: "b", source: state, fileName: "b.puml", diagramKind: "gantt" },
+        { id: "c", source: state, fileName: "c.puml", diagramKind: "class" },
+        { id: "d", source: "@startuml\nA -> B\n@enduml", fileName: "d.puml", diagramKind: "sequence" },
+        {
+          id: "e",
+          source: "@startuml\nstate Idle\nIdle --> Busy\n@enduml",
+          fileName: "e.puml",
+          diagramKind: "sequence",
+        },
+      ],
+      activeDocumentId: "a",
+    });
+    expect(session.documents.map((item) => item.diagramKind)).toEqual([
+      "state",
+      "state",
+      "class",
+      "sequence",
+      "sequence",
+    ]);
+  });
+
+  it("reclassifies a legacy single-document workspace stored as sequence", () => {
+    const session = normalizeSession({ source: "@startuml\n[*] --> A\n@enduml", diagramKind: "sequence" });
+    expect(activeWorkspace(session).diagramKind).toBe("state");
+  });
+
   it("restores multiple documents and a valid active tab", () => {
     const session = normalizeSession({
       version: 5,

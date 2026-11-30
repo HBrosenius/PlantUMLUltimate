@@ -165,6 +165,9 @@ function collectOccurrences(context: ProviderContext): SemanticSymbolOccurrence[
       return collectMindmapSymbolOccurrences(context.source, parseMindmap(context.source));
     case "c4":
       return collectC4SymbolOccurrences(context.source);
+    case "state":
+      // Rename and references for State arrive with the editing slices.
+      return [];
     default: {
       const unreachable: never = context.diagramKind;
       throw new Error(`Unknown diagram kind: ${String(unreachable)}`);

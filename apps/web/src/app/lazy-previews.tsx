@@ -36,6 +36,13 @@ export const MindmapDiagramPreview = lazyFeature<
   "the mindmap preview",
 );
 
+export const StateDiagramPreview = lazyFeature<
+  ComponentProps<typeof import("../StateDiagramPreview").StateDiagramPreview>
+>(
+  () => import("../StateDiagramPreview").then((module) => ({ default: module.StateDiagramPreview })),
+  "the state preview",
+);
+
 export const C4DiagramPreview = lazyFeature<ComponentProps<typeof import("../C4DiagramPreview").C4DiagramPreview>>(
   () => import("../C4DiagramPreview").then((module) => ({ default: module.C4DiagramPreview })),
   "the C4 preview",

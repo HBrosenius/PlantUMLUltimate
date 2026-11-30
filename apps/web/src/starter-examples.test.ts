@@ -6,6 +6,7 @@ import { parseSequence } from "@plantuml-studio/diagram-sequence";
 import { parseUseCase } from "@plantuml-studio/diagram-usecase";
 import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
 import { parseWbs } from "@plantuml-studio/diagram-wbs";
+import { parseState } from "@plantuml-studio/diagram-state";
 import { parseC4 } from "./c4-source";
 import { diagnosticsForDiagram } from "./diagram-diagnostics";
 import { detectDiagramKind } from "./diagram-kind";
@@ -22,6 +23,7 @@ const parserDiagnostics = (kind: DiagramKind, source: string): Array<{ severity:
   if (kind === "activity") return parseActivity(source).diagnostics;
   if (kind === "mindmap") return parseMindmap(source).diagnostics;
   if (kind === "c4") return parseC4(source).elements.length > 0 ? [] : [{ severity: "error", message: "No elements" }];
+  if (kind === "state") return parseState(source).diagnostics;
   return parseWbs(source).diagnostics;
 };
 
@@ -37,6 +39,7 @@ describe("starter examples", () => {
       "component",
       "mindmap",
       "c4",
+      "state",
     ];
     for (const kind of kinds) expect(STARTER_EXAMPLES.some((example) => example.kind === kind)).toBe(true);
     expect(new Set(STARTER_EXAMPLES.map((example) => example.id)).size).toBe(STARTER_EXAMPLES.length);

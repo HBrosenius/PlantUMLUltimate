@@ -372,6 +372,30 @@ stop
 --- Ask the teacher
 @endmindmap`,
   },
+  {
+    id: "order-lifecycle",
+    kind: "state",
+    title: "Order lifecycle",
+    description: "States of an order, with a composite state, a choice and a final state.",
+    source: `@startuml
+[*] --> Created
+Created --> Paid : payment received
+Created --> Cancelled : timeout
+state Fulfilment {
+  [*] --> Packing
+  Packing --> Shipped : handed to carrier
+  Shipped --> Delivered
+}
+Paid --> Fulfilment
+state check <<choice>>
+Delivered --> check
+check --> Closed : accepted
+check --> Returned : rejected
+Returned --> Closed
+Cancelled --> [*]
+Closed --> [*]
+@enduml`,
+  },
   ...C4_STARTERS.map((starter) => ({
     id: `c4-${starter.level}`,
     kind: "c4" as const,

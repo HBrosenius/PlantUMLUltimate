@@ -11,6 +11,7 @@ import {
   ActivityDiagramPreview,
   MindmapDiagramPreview,
   C4DiagramPreview,
+  StateDiagramPreview,
   WbsDiagramPreview,
 } from "./lazy-previews";
 import type { DocumentSnapshot, DocumentVersion, WorkspaceSession, WorkspaceSnapshot } from "../workspace-storage";
@@ -750,6 +751,16 @@ export function WorkspaceDiagramPane({
             onRelationshipCreate={c4.connectByDrag}
             onRelationshipReconnect={c4.reconnectByDrag}
             onMove={c4.moveByDrag}
+          />
+        ) : workspace.diagramKind === "state" ? (
+          <StateDiagramPreview
+            initialFit={initialDiagramFit}
+            svg={previewSvg}
+            zoom={workspace.zoom}
+            onZoomChange={(zoom) => update("zoom", zoom)}
+            renderStatus={status}
+            renderError={result?.error}
+            onRenderRetry={retryRender}
           />
         ) : (
           <WbsDiagramPreview

@@ -32,6 +32,11 @@ const OPTIONS: Array<{ kind: DiagramKind; title: string; description: string }> 
   },
   { kind: "mindmap", title: "Mindmap", description: "Brainstorm ideas around a central topic." },
   {
+    kind: "state",
+    title: "State diagram",
+    description: "Model states, transitions, composite states, choices, forks and joins.",
+  },
+  {
     kind: "c4",
     title: "C4 diagram",
     description: "Describe a software system: context, containers, components, dynamic flows and deployment.",
@@ -85,7 +90,9 @@ export function NewDocumentDialog({
                 ? "@startuml\nstart\nstop\n@enduml"
                 : kind === "c4"
                   ? `@startuml\n!include <C4/C4_${c4Level[0]!.toUpperCase()}${c4Level.slice(1)}>\n@enduml`
-                  : "@startuml\n@enduml"
+                  : kind === "state"
+                    ? "@startuml\n[*] --> Idle\n@enduml"
+                    : "@startuml\n@enduml"
         : kind === "wbs"
           ? "@startwbs\n* Project\n** Deliverable\n@endwbs"
           : kind === "c4"
@@ -530,6 +537,23 @@ function DiagramKindPreview({ kind }: { kind: DiagramKind }) {
             Mail
           </text>
         </g>
+      </svg>
+    );
+  if (kind === "state")
+    return (
+      <svg className="diagram-kind-preview" viewBox="0 0 240 112" aria-hidden="true">
+        <rect className="preview-canvas" x="1" y="1" width="238" height="110" rx="10" />
+        <circle cx="26" cy="56" r="7" fill="#2563eb" />
+        <path className="preview-link" d="M33 56H62M130 56h28M214 56h6" />
+        <rect x="62" y="40" width="68" height="32" rx="12" fill="#60a5fa" />
+        <rect x="158" y="40" width="56" height="32" rx="12" fill="#818cf8" />
+        <path className="preview-link" d="M144 78c0 14-60 14-60 0" />
+        <text className="preview-light-text" x="96" y="60" textAnchor="middle">
+          Idle
+        </text>
+        <text className="preview-light-text" x="186" y="60" textAnchor="middle">
+          Busy
+        </text>
       </svg>
     );
   if (kind === "activity")

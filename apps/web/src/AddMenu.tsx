@@ -473,6 +473,14 @@ function AddMenuView({
                 <span>Relationship…</span>
               </button>
             </>
+          ) : diagramKind === "state" ? (
+            <button
+              role={inline ? undefined : "menuitem"}
+              disabled
+              title="State diagrams are edited in the source for now"
+            >
+              <span>Edit the source to add states</span>
+            </button>
           ) : diagramKind === "mindmap" ? (
             <button
               aria-keyshortcuts="Alt+N"

@@ -27,6 +27,7 @@
     "@plantuml-studio/diagram-gantt": "*",
     "@plantuml-studio/diagram-mindmap": "*",
     "@plantuml-studio/diagram-sequence": "*",
+    "@plantuml-studio/diagram-state": "*",
     "@plantuml-studio/diagram-usecase": "*",
     "@plantuml-studio/diagram-wbs": "*",
     "@plantuml-studio/document-format": "*",

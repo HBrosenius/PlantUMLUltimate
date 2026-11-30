@@ -48,6 +48,7 @@ const keywords: Record<DiagramKind, string[]> = {
   wbs: [],
   mindmap: [],
   c4: [],
+  state: [],
 };
 
 function oneEdit(a: string, b: string): boolean {

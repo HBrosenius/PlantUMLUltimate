@@ -26,11 +26,12 @@ const bodies: Record<DiagramKind, string> = {
   wbs: "* Root\n** Child",
   mindmap: "* Root\n** Child",
   c4: '!include <C4/C4_Context>\nPerson(user, "User")',
+  state: "[*] --> Idle",
 };
 const statements: Array<[DiagramKind, string]> = [
   // Mindmap has no repairable keywords, and the pinned renderer audit (liveAudit) predates it.
   ...Object.keys(bodies)
-    .filter((kind) => kind !== "mindmap" && kind !== "c4")
+    .filter((kind) => kind !== "mindmap" && kind !== "c4" && kind !== "state")
     .map((kind) => [kind as DiagramKind, "skinparam backgroundColor white"] as [DiagramKind, string]),
   ["class", "class Customer"],
   ["class", "interface Customer"],

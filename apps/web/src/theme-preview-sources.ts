@@ -33,6 +33,7 @@ export const THEME_PREVIEW_SOURCES: Record<DiagramKind, string> = {
   ),
   wbs: ["@startwbs", "* Project", "** Discovery", "** Delivery", "@endwbs"].join("\n"),
   mindmap: ["@startmindmap", "* Project", "** Discovery", "-- Delivery", "@endmindmap"].join("\n"),
+  state: ["@startuml", "[*] --> Idle", "Idle --> Working : start", "Working --> [*] : done", "@enduml"].join("\n"),
   // Plain boxes: a theme preview should not load the whole C4 library.
   c4: [
     "@startuml",

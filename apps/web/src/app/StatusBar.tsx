@@ -108,7 +108,9 @@ export function StatusBar({
                       ? "Mindmap"
                       : workspace.diagramKind === "c4"
                         ? "C4"
-                        : "Gantt"}
+                        : workspace.diagramKind === "state"
+                          ? "State"
+                          : "Gantt"}
         </span>
         <IncludesStatus documentId={tabs.activeId} />
         <details className="render-details" open={renderSizeLimit(result?.error) ? true : undefined}>

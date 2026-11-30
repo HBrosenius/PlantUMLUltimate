@@ -27,6 +27,7 @@ const DIAGRAM_KINDS = new Set<PortableDiagramKind>([
   "wbs",
   "mindmap",
   "c4",
+  "state",
 ]);
 const VERSION_REASONS = new Set<PortableVersionReason>([
   "opened",

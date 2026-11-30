@@ -26,7 +26,9 @@ export function WorkspaceHint({ kind }: { kind: DiagramKind }) {
               ? "actor or use case"
               : kind === "c4"
                 ? "person, system or container"
-                : "object";
+                : kind === "state"
+                  ? "state"
+                  : "object";
   return (
     <span className="workspace-hint" data-inspector-trigger>
       <button type="button" aria-expanded={open} onClick={() => (open ? dismiss() : setOpen(true))}>

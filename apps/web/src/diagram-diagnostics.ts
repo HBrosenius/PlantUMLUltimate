@@ -16,6 +16,7 @@ import { activityDiagnostics, activityQuickFixes } from "./activity-language";
 import { wbsDiagnostics, wbsQuickFixes } from "./wbs-language";
 import { mindmapDiagnostics, mindmapQuickFixes } from "./mindmap-language";
 import { c4Diagnostics, c4QuickFixes } from "./c4-language";
+import { stateDiagnostics, stateQuickFixes } from "./state-language";
 
 export interface DiagramQuickFix {
   choiceGroup?: string;
@@ -52,6 +53,8 @@ const languageDiagnostics = (kind: DiagramKind, source: string, parse = parseGan
       return mindmapDiagnostics(source);
     case "c4":
       return c4Diagnostics(source);
+    case "state":
+      return stateDiagnostics(source);
     default: {
       const unreachable: never = kind;
       throw new Error(`Unknown diagram kind: ${String(unreachable)}`);
@@ -78,6 +81,8 @@ function quickFixesForKind(kind: DiagramKind, source: string, parse: typeof pars
       return mindmapQuickFixes(source);
     case "c4":
       return c4QuickFixes(source);
+    case "state":
+      return stateQuickFixes(source);
     default: {
       const unreachable: never = kind;
       throw new Error(`Unknown diagram kind: ${String(unreachable)}`);
