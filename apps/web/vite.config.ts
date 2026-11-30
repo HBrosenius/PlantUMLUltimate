@@ -179,6 +179,39 @@ self.addEventListener("fetch", (event) => {
 `;
 }
 
+/** The built files the first preview fetches, as the page's `<link rel="preload">` tags. */
+export function rendererPreloadTags(
+  fileNames: readonly string[],
+): Array<{ tag: "link"; attrs: Record<string, string>; injectTo: "head" }> {
+  // Graphviz (1.4 MB) is left out: only Class, Use Case, Activity and Component diagrams need it.
+  const wanted = [/^assets\/plantuml-[\w-]+\.js$/, /^assets\/canonical\.worker-[\w-]+\.js$/, /^openiconic\.js$/];
+  return fileNames
+    .filter((name) => wanted.some((pattern) => pattern.test(name)))
+    .sort()
+    .map((name) => ({
+      tag: "link",
+      // `loadRendererAssets` uses a same-origin `fetch()`; the preload must match its request mode and
+      // credentials (`as="fetch"` + anonymous) or the browser discards the preloaded response.
+      attrs: { rel: "preload", as: "fetch", crossorigin: "anonymous", href: `/${name}` },
+      injectTo: "head",
+    }));
+}
+
+// Without these hints the engine download starts only after the main bundle has executed (measured
+// ~280 ms after navigation on a fast connection), and it is the largest asset on the critical path.
+function rendererAssetPreload(): Plugin {
+  return {
+    name: "plantuml-ultimate-renderer-preload",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler(_html, context) {
+        return rendererPreloadTags(Object.keys(context.bundle ?? {}));
+      },
+    },
+  };
+}
+
 function pwaServiceWorker(): Plugin {
   return {
     name: "plantuml-ultimate-pwa",
@@ -255,6 +288,7 @@ export default defineConfig({
     rendererBootstrapHash(),
     openIconicAsset(),
     isolatedRendererAssets(),
+    rendererAssetPreload(),
     pwaServiceWorker(),
     ...coveragePlugins,
   ],
