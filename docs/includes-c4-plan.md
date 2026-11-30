@@ -33,7 +33,7 @@ I found no editor that renders C4-PlantUML in the browser while offline; the usu
 
 ## 1. What exists to build on
 
-- **Bundled themes:** `!theme <name>` is already expanded locally before rendering. The 44 official themes (~390 KB) are loaded on demand with `import.meta.glob(..., { query: "?raw" })` and inlined by `expandBundledTheme`. Includes can work the same way.
+- **Bundled themes:** `!theme <name>` is already expanded locally before rendering. The 43 bundled official themes (~390 KB; the GPL `sunlust` is left out) are loaded on demand with `import.meta.glob(..., { query: "?raw" })` and inlined by `expandBundledTheme`. Includes can work the same way.
 - **The render pipeline** (`render/use-renderer.ts`): source → `sourceForPlantUmlRenderer` → sandboxed worker. Preparing a theme is already an async step before queueing.
 - **Multi-diagram `.pumlu` documents:** every diagram has a name, so one diagram can include another by name.
 - **Git origins** (`features/git/git-origin.ts`): provider, server, project, ref and path, and the provider clients can read any file in the repository with the user's own token.

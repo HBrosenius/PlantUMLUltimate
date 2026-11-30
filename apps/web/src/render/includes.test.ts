@@ -434,6 +434,20 @@ describe("themes on the line map", () => {
     expect(result.includes[0]).toMatchObject({ origin: "theme", status: "loaded" });
   });
 
+  it("skips the unbundled GPL theme with a warning, and draws the diagram without it", async () => {
+    const source = "@startuml\n!theme sunlust\nA -> B\n@enduml";
+    const result = await expand(source);
+    expect(result.text).not.toMatch(/^!theme sunlust$/m);
+    expect(result.text).toContain("A -> B");
+    expect(result.diagnostics).toEqual([
+      expect.objectContaining({
+        kind: "blocked",
+        mainLine: 2,
+        message: expect.stringContaining("theme sunlust isn't bundled"),
+      }),
+    ]);
+  });
+
   it("leaves unknown themes alone, and a source with only a theme keeps working through the renderer plan", async () => {
     expect(planForPlantUmlRenderer("@startuml\n!theme custom\n@enduml").text).toBe("@startuml\n!theme custom\n@enduml");
     const source = "@startgantt\n!theme blueprint\n[A] lasts 2 days\n[B] lasts 1 day\n[A] -> [B] -> [A]\n@endgantt";
