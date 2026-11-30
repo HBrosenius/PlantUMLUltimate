@@ -36,6 +36,8 @@ const WORD_CHAR = /^[\p{L}\p{N}_]$/u;
 const NAME_CHAR = /^[\p{L}\p{N}_.]$/u;
 
 export const STATE_NAME_PATTERN = /^[\p{L}_][\p{L}\p{N}_]*$/u;
+/** `end legend`, `endheader`, `end footer`: the line that closes a legend, header or footer block. */
+const END_BLOCK = /^end\s*(legend|header|footer)$/i;
 
 function scanWhile(text: string, from: number, test: (ch: string) => boolean): number {
   let index = from;
@@ -681,8 +683,8 @@ function parseStateUncached(source: string): StateDocument {
     if (blockMatch && (blockMatch[1]!.toLowerCase() === "legend" || /^(?:left|right|center)?$/i.test(blockMatch[2]!))) {
       const word = blockMatch[1]!.toLowerCase();
       let close = index + 1;
-      const endPattern = new RegExp(`^end\\s*${word}$`, "i");
-      while (close < lines.length && !endPattern.test(lines[close]!.text.trim())) close += 1;
+      const closes = (line: string) => END_BLOCK.exec(line.trim())?.[1]?.toLowerCase() === word;
+      while (close < lines.length && !closes(lines[close]!.text)) close += 1;
       if (close < lines.length) {
         pushUnknown(index, close);
         index = close;
