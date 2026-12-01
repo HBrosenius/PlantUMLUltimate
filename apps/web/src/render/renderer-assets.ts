@@ -51,12 +51,32 @@ export function loadRendererAssets(layoutEngine: "native" | "graphviz" = "graphv
       assets.set(url, pending);
       return pending;
     }),
-  ).then(([engine, graphviz, worker, icons]) => ({
-    engine: engine!,
-    graphviz: graphviz!,
-    worker: worker!,
-    icons: icons!,
-  }));
+  ).then(([engine, graphviz, worker, icons]) => {
+    offerToServiceWorker(urls.filter((_, index) => index !== 1 || layoutEngine !== "native"));
+    return { engine: engine!, graphviz: graphviz!, worker: worker!, icons: icons! };
+  });
+}
+
+/**
+ * The service worker precaches only the app shell, so it learns here which renderer assets the page has
+ * downloaded and stores them from the HTTP cache. That keeps a first visit offline-capable without a
+ * second engine download. Before the first worker controls the page, `ready` resolves once it does.
+ */
+export function offerToServiceWorker(
+  urls: readonly string[],
+  serviceWorker: Pick<ServiceWorkerContainer, "controller" | "ready"> | undefined = import.meta.env.DEV
+    ? undefined
+    : navigator.serviceWorker,
+): void {
+  if (!serviceWorker) return;
+  const message = { type: "CACHE_ASSETS", paths: urls.map((url) => new URL(url, location.href).pathname) };
+  const send = (worker: ServiceWorker | null) => worker?.postMessage(message);
+  if (serviceWorker.controller) send(serviceWorker.controller);
+  else
+    void serviceWorker.ready.then(
+      (registration) => send(registration.active),
+      () => undefined,
+    );
 }
 
 export { rendererFrameDocument as frameDocument } from "./renderer-frame";

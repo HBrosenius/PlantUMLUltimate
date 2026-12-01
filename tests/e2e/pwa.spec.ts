@@ -86,6 +86,31 @@ test("starts its production renderer and cached offline shell", async ({ page, c
   await expect(page.locator(".diagram svg")).toBeVisible();
   if (browserName === "webkit") return;
 
+  // The worker installs only the shell; the engine, worker and dialog chunks are cached when first used under
+  // its control. The first load above ran before it controlled the page, so use them once more before going offline.
+  await page.reload();
+  await dismissOnboarding();
+  await expect(page.locator(".diagram svg")).toBeVisible();
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Version history…", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Version history", exact: true })).toBeVisible();
+  await expect
+    .poll(async () => {
+      const cached = await page.evaluate(async () =>
+        (
+          await Promise.all(
+            (await caches.keys()).map(async (key) =>
+              (await (await caches.open(key)).keys()).map((request) => new URL(request.url).pathname),
+            ),
+          )
+        ).flat(),
+      );
+      return ["/assets/plantuml-", "/assets/VersionHistoryDialog-"].every((prefix) =>
+        cached.some((path) => path.startsWith(prefix)),
+      );
+    })
+    .toBe(true);
+
   // A static guide visit must not overwrite the editor's offline HTML cache.
   const guide = await context.newPage();
   await guide.goto("/guide/");
