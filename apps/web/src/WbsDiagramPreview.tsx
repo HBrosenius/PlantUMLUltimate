@@ -63,7 +63,7 @@ interface Props {
   renderStatus: RenderStatus;
   renderError: string | undefined;
   onRenderRetry(): void;
-  onZoomChange(value: number): void;
+  onZoomChange(zoom: number, source?: "auto"): void;
   onSelect(id?: string): void;
   onRelationshipSelect(id?: string): void;
   onMove(nodeId: string, parentId?: string, beforeId?: string, side?: "left" | "right"): void;

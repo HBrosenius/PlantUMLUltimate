@@ -1,6 +1,7 @@
 import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
 import { parseState } from "@plantuml-studio/diagram-state";
 import { AppShellSkeleton } from "./AppShellSkeleton";
+import { zoomMetadataPatch } from "./diagram-zoom";
 import { useAiEditLauncher } from "./features/ai-edits/use-ai-edit-launcher";
 import { buildPresentationData } from "./app/build-presentation-data";
 import { buildApplySemanticRename } from "./app/build-apply-semantic-rename";
@@ -1689,13 +1690,13 @@ export function App() {
     [activeZoomDocumentId, updateZoomMetadata, getNavigationDocument],
   );
   const update = useCallback(
-    <K extends keyof typeof workspace>(key: K, value: (typeof workspace)[K]) => {
+    <K extends keyof typeof workspace>(key: K, value: (typeof workspace)[K], source?: "auto") => {
       if (key === "viewMode") {
         selectViewMode(value as ViewMode);
         return;
       }
       if (key === "zoom") {
-        updateZoomMetadata(activeZoomDocumentId, { zoom: value as number, zoomInitialized: true });
+        updateZoomMetadata(activeZoomDocumentId, zoomMetadataPatch(value as number, source));
         return;
       }
       setWorkspace((current) => ({ ...current, [key]: value }));

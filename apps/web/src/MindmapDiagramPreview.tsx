@@ -41,7 +41,7 @@ interface Props {
   selectedId?: string | undefined;
   initialFit?: InitialDiagramFit | undefined;
   zoom: number;
-  onZoomChange(zoom: number): void;
+  onZoomChange(zoom: number, source?: "auto"): void;
   renderStatus: RenderStatus;
   renderError?: string | undefined;
   onRenderRetry(): void;

@@ -52,7 +52,7 @@ export function ClassDiagramPreview({
   svg?: string | undefined;
   initialFit?: InitialDiagramFit | undefined;
   zoom: number;
-  onZoomChange(v: number): void;
+  onZoomChange(zoom: number, source?: "auto"): void;
   renderStatus: RenderStatus;
   renderError?: string | undefined;
   onRenderRetry(): void;
