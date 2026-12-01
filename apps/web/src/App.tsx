@@ -73,6 +73,7 @@ import { useWbsActions } from "./features/wbs/use-wbs-actions";
 import { useWbsController } from "./features/wbs/use-wbs-controller";
 import { useC4Editor, useC4Selection } from "./features/c4/use-c4-editor";
 import { c4AiEditRange } from "./features/c4/c4-forms";
+import { stateAiEditRange } from "./features/state/state-forms";
 import { useStateEditor, useStateSelection } from "./features/state/use-state-editor";
 import { useMindmapEditor, useMindmapSelection } from "./features/mindmap/use-mindmap-editor";
 import { parseActivitySettings } from "./activity-settings";
@@ -2281,10 +2282,12 @@ export function App() {
         ? selectedTask?.sourceRange
         : workspace.diagramKind === "c4"
           ? c4AiEditRange(c4Selection.document, c4Selection.selectedKey)
-          : (
-              sequenceDocument.messages.find((item) => item.id === selectedSequenceMessageId) ??
-              sequenceDocument.participants.find((item) => item.id === selectedSequenceParticipantId)
-            )?.sourceRange,
+          : workspace.diagramKind === "state"
+            ? stateAiEditRange(stateSelection.document, stateSelection.selectedKey)
+            : (
+                sequenceDocument.messages.find((item) => item.id === selectedSequenceMessageId) ??
+                sequenceDocument.participants.find((item) => item.id === selectedSequenceParticipantId)
+              )?.sourceRange,
     openAiSettings: () => {
       setSettingsCategory("AI assistant");
       setSettingsOpen(true);
@@ -2297,8 +2300,10 @@ export function App() {
         ? parseResult.document.symbols.tasks.get(occurrence.key)?.sourceRange
         : workspace.diagramKind === "c4"
           ? c4AiEditRange(c4Selection.document, occurrence.key)
-          : sequenceDocument.participants.find((item) => item.id === occurrence.key || item.alias === occurrence.key)
-              ?.sourceRange) ?? occurrence.range,
+          : workspace.diagramKind === "state"
+            ? stateAiEditRange(stateSelection.document, occurrence.key)
+            : sequenceDocument.participants.find((item) => item.id === occurrence.key || item.alias === occurrence.key)
+                ?.sourceRange) ?? occurrence.range,
     );
   const startInlineRename = (id: string, anchor: Element) => {
     if (commandReadOnly || diagramMulti.multiple || status !== "idle" || anchor.closest("[data-class-member-id]"))

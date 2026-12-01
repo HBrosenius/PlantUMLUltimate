@@ -1,6 +1,7 @@
 import { parseGantt } from "@plantuml-studio/diagram-gantt";
 import { parseSequence } from "@plantuml-studio/diagram-sequence";
 import { parseC4 } from "@plantuml-studio/diagram-c4";
+import { parseState } from "@plantuml-studio/diagram-state";
 import { analyzeDiagram } from "../../diagram-diagnostics";
 import { resolveThreeWayMerge, threeWayMerge } from "../../external-file-merge";
 import type { DiagramKind } from "../../model";
@@ -73,8 +74,64 @@ function newMessages(before: readonly string[], after: readonly string[]): strin
   });
 }
 
-/** Parses with the kind's parser. Returns a plain problem, or undefined when the source parses. */
-export function parseProblem(kind: DiagramKind, source: string): string | undefined {
+/** A state or alias name the State editor accepts: letters, digits and underscores, not starting with a digit. */
+const STATE_NAME = /^[\p{L}_][\p{L}\p{N}_]*$/u;
+
+const sourceTexts = (source: string, ranges: readonly { from: number; to: number }[]) =>
+  ranges.map((range) => source.slice(range.from, range.to));
+
+const includeLines = (source: string) =>
+  source.split(/\r?\n/).filter((line) => line.trimStart().toLowerCase().startsWith("!include"));
+
+/**
+ * What a State proposal must keep beyond parsing: braces closed, new states named the way the editor can write
+ * them, and the preprocessor-controlled regions (`!if`, procedures, loops) and `!include` lines untouched.
+ * `before` is the document the proposal was made from.
+ */
+function stateProblem(before: string, after: string): string | undefined {
+  const next = parseState(after);
+  const previous = parseState(before);
+  if (
+    next.states.length + next.transitions.length === 0 &&
+    previous.states.length + previous.transitions.length > 0 &&
+    !next.hasInclude
+  )
+    return "The proposal has no states or transitions left.";
+  const isUnclosed = (state: { composite: boolean; openRange?: unknown; closeRange?: unknown }) =>
+    state.composite && Boolean(state.openRange) && !state.closeRange;
+  const unclosed = next.states.find(isUnclosed);
+  if (unclosed && next.states.filter(isUnclosed).length > previous.states.filter(isUnclosed).length)
+    return `The composite state ${unclosed.name} is never closed with a } line.`;
+  const known = new Set(previous.states.map((state) => state.id));
+  const badName = next.states.find(
+    (state) => !state.synthetic && !known.has(state.id) && !STATE_NAME.test(state.alias ?? state.id),
+  );
+  if (badName)
+    return `The state name "${badName.alias ?? badName.id}" is not allowed: use letters, digits and underscores, and do not start with a digit.`;
+  // A line with an arrow that the parser cannot read as a transition (a bad name, a broken arrow) would be
+  // silently ignored by PlantUML or drawn differently than intended.
+  const knownLines = new Set(previous.unknown.map((item) => item.text.trim()));
+  const lost = next.unknown.find(
+    (item) => (item.text.includes("->") || item.text.includes("<-")) && !knownLines.has(item.text.trim()),
+  );
+  if (lost)
+    return `The line "${lost.text.trim()}" is not a transition the editor can read: check the state names and the arrow.`;
+  const protectedBefore = sourceTexts(before, previous.protectedRanges);
+  const protectedAfter = sourceTexts(after, next.protectedRanges);
+  if (protectedBefore.length !== protectedAfter.length || protectedBefore.some((t, i) => t !== protectedAfter[i]))
+    return "The proposal changed an !if, !procedure or loop block, which must stay as written.";
+  const includesBefore = includeLines(before);
+  const includesAfter = includeLines(after);
+  if (includesBefore.length !== includesAfter.length || includesBefore.some((t, i) => t !== includesAfter[i]))
+    return "The proposal changed an !include line, which must stay as written.";
+  return undefined;
+}
+
+/**
+ * Parses with the kind's parser. Returns a plain problem, or undefined when the source parses. `against` is the
+ * document the source was made from, for the checks that compare with it.
+ */
+export function parseProblem(kind: DiagramKind, source: string, against?: string): string | undefined {
   if (source.includes(SELECTION_START_MARKER) || source.includes(SELECTION_END_MARKER))
     return "The proposal still contains selection marker lines.";
   if (!/^\s*@start\w+/i.test(source) || !/@end\w+\s*$/i.test(source))
@@ -86,6 +143,9 @@ export function parseProblem(kind: DiagramKind, source: string): string | undefi
       const document = parseC4(source);
       if (document.elements.length === 0 && document.relationships.length === 0)
         return "The proposal has no C4 elements or relationships left.";
+    } else if (kind === "state") {
+      const problem = stateProblem(against ?? source, source);
+      if (problem) return problem;
     }
   } catch {
     return "The proposal could not be parsed.";
@@ -102,7 +162,7 @@ export function checkProposal(input: ProposalCheckInput): ProposalCheckResult {
   if (!proposal.trim()) return fail("empty", "The assistant did not return a diagram.");
   if (utf8Length(proposal) > MAX_AI_SOURCE_BYTES * 2)
     return fail("invalid", "The proposal is much larger than the document. It was discarded.");
-  const parseIssue = parseProblem(kind, proposal);
+  const parseIssue = parseProblem(kind, proposal, original);
   if (parseIssue) return fail("invalid", parseIssue);
   if (proposal === original) return fail("unchanged", "The assistant did not change anything.");
 
@@ -125,7 +185,7 @@ export function checkProposal(input: ProposalCheckInput): ProposalCheckResult {
       );
     source = resolveThreeWayMerge(merge, []);
     rebased = true;
-    const mergedParse = parseProblem(kind, source);
+    const mergedParse = parseProblem(kind, source, current);
     if (mergedParse) return fail("invalid", mergedParse);
     const mergedErrors = newMessages(diagnosticsOf(kind, current, "error"), diagnosticsOf(kind, source, "error"));
     if (mergedErrors.length)

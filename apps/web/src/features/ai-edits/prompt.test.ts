@@ -88,3 +88,14 @@ describe("C4 rules", () => {
     expect(systemPromptFor("sequence")).not.toContain("C4 diagram rules");
   });
 });
+
+describe("State rules", () => {
+  it("adds the State rules to the system prompt, including names, arrows and preprocessor blocks", () => {
+    const prompt = systemPromptFor("state");
+    expect(prompt).toContain("State diagram rules");
+    expect(prompt).toContain("never starts with a digit");
+    expect(prompt).toContain("Keep every arrow exactly as written");
+    expect(prompt).toContain("Never edit inside an `!if`");
+    expect(systemPromptFor("c4")).not.toContain("State diagram rules");
+  });
+});

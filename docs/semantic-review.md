@@ -1,7 +1,7 @@
 # Semantic review
 
 PlantUML Ultimate can review a saved document version against the current working copy from
-**File → Version history**. Sequence and Gantt diagrams receive a conservative semantic change list;
+**File → Version history**. Sequence, Gantt, C4 and State diagrams receive a conservative semantic change list;
 the source and rendered comparisons remain available as fallbacks.
 
 Use **Import comparison…** to review a local `.puml` or `.plantuml` file without opening it over the

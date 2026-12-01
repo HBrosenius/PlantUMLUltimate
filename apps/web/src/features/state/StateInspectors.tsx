@@ -8,7 +8,12 @@ import type {
 } from "@plantuml-studio/diagram-state";
 import { CommitArea, CommitField, CommitSelect, InspectorHeader } from "../../InspectorFields";
 import { InspectorPanel } from "../../InspectorPanel";
+import { requestAiEditDialog } from "../ai-edits/ai-edit-bridge";
 import {
+  stateAiEditRange,
+  stateKey,
+  stateNoteKey,
+  stateTransitionKey,
   STATE_DIRECTION_LABELS,
   STATE_LINE_STYLE_LABELS,
   STATE_PLACEMENT_LABELS,
@@ -246,6 +251,9 @@ export function StateNodeInspector({
               />
             )}
             <div className="inspector-actions">
+              <button type="button" onClick={() => requestAiEditDialog(stateAiEditRange(document, stateKey(state.id)))}>
+                Ask AI to change this…
+              </button>
               <button type="button" className="danger" disabled={Boolean(blocker)} onClick={onDelete}>
                 Delete {state.composite ? "composite state" : "state"}
               </button>
@@ -366,6 +374,12 @@ export function StateTransitionInspector({
           />
         </fieldset>
         <div className="inspector-actions">
+          <button
+            type="button"
+            onClick={() => requestAiEditDialog(stateAiEditRange(document, stateTransitionKey(transition.id)))}
+          >
+            Ask AI to change this…
+          </button>
           <button type="button" className="danger" disabled={Boolean(blocker)} onClick={onDelete}>
             Delete transition
           </button>
@@ -432,6 +446,9 @@ export function StateNoteInspector({
           />
         </fieldset>
         <div className="inspector-actions">
+          <button type="button" onClick={() => requestAiEditDialog(stateAiEditRange(document, stateNoteKey(note.id)))}>
+            Ask AI to change this…
+          </button>
           <button type="button" className="danger" disabled={Boolean(blocker)} onClick={onDelete}>
             Delete note
           </button>
