@@ -5,10 +5,14 @@ import {
   type CompletionContext,
   type CompletionResult,
 } from "@codemirror/autocomplete";
+import { bundledLibraryFileNames } from "./render/include-library";
 import { TUPADR3_SET_CREDITS, loadTupadr3Index, tupadr3Credit, tupadr3SetNames } from "./render/tupadr3-library";
 
 /** `!include <tupadr3/` and what has been typed after it. Anchored; the two groups are short name parts. */
 const ICON_INCLUDE = /^[ \t]*!\s*include\w*[ \t]+<tupadr3\/([a-z0-9_-]*)(?:\/([a-z0-9_-]*))?$/i;
+
+/** `!include <kubernetes/` and what has been typed after it: the bundled Kubernetes sprite files. Anchored. */
+const KUBERNETES_INCLUDE = /^[ \t]*!\s*include\w*[ \t]+<kubernetes\/([a-z0-9_-]*)$/i;
 
 const CLOSE = ">";
 
@@ -31,6 +35,29 @@ export function iconIncludeCompletions(
 ): CompletionResult | Promise<CompletionResult> | null {
   const line = context.state.doc.lineAt(context.pos);
   const before = context.state.sliceDoc(line.from, context.pos);
+  const kubernetes = KUBERNETES_INCLUDE.exec(before);
+  if (kubernetes) {
+    const typed = kubernetes[1]!;
+    return {
+      from: context.pos - typed.length,
+      validFor: /^[a-z0-9_-]*$/i,
+      options: bundledLibraryFileNames
+        .filter((name) => name.startsWith("kubernetes/"))
+        .map((name): Completion => {
+          const label = name.slice("kubernetes/".length, -".puml".length);
+          return {
+            label,
+            type: "constant",
+            detail: label === "k8s-skinparam" ? "Kubernetes, Apache 2.0" : "Kubernetes sprites, Apache 2.0",
+            info:
+              label === "k8s-skinparam"
+                ? "Component text colour"
+                : "Sprites such as <$pod>, <$svc> and <$node> (25pct, 50pct, full size; labeled or not)",
+            apply: finish(label),
+          };
+        }),
+    };
+  }
   const match = ICON_INCLUDE.exec(before);
   if (!match) return null;
   const first = match[1]!;

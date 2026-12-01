@@ -89,6 +89,51 @@ test("a Devicons and a Devicon icon render as PNG sprites, offline", async ({ pa
   expect(outside()).toEqual([]);
 });
 
+test("Kubernetes sprites render as PNG images, offline, and the cloud vendor sets stay blocked", async ({ page }) => {
+  test.setTimeout(120_000);
+  const outside = watchRequests(page);
+  await prepareEditor(page);
+  await newDiagram(page, "Component diagram");
+  await fillSource(
+    page,
+    [
+      "@startuml",
+      "!include <kubernetes/k8s-sprites-unlabeled-25pct>",
+      'rectangle "<$pod>\\nOrders pod" as orders',
+      'rectangle "<$svc>\\nOrders service" as service',
+      "service --> orders",
+      "@enduml",
+    ].join("\n"),
+  );
+  await expect.poll(() => pngImageCount(page), { timeout: 60_000 }).toBe(2);
+  await expect(page.locator(".diagram svg")).toContainText("Orders pod");
+  await expect(page.locator(".render-notice.error")).toHaveCount(0);
+  await includesSummary(page).click();
+  await expect(page.getByRole("list", { name: "Includes" })).toContainText("<kubernetes/k8s-sprites-unlabeled-25pct>");
+  expect(outside()).toEqual([]);
+
+  await fillSource(page, ["@startuml", "!include <awslib14/AWSCommon>", "component A", "@enduml"].join("\n"));
+  await expect(includesSummary(page)).toContainText("1 not loaded", { timeout: 60_000 });
+  await expect(page.getByRole("list", { name: "Includes" })).toContainText("isn't bundled with PlantUML Ultimate");
+  expect(outside()).toEqual([]);
+});
+
+test("completion inside !include <kubernetes/ lists the bundled files", async ({ page }) => {
+  await prepareEditor(page);
+  await newDiagram(page, "Component diagram");
+  await fillSource(page, "@startuml\n\n@enduml");
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.type("!include <kubernetes/");
+  await page.keyboard.press("Control+Space");
+  const tooltip = page.locator(".cm-tooltip-autocomplete");
+  await expect(tooltip).toContainText("k8s-sprites-unlabeled-25pct");
+  await expect(tooltip).toContainText("k8s-skinparam");
+  await tooltip.locator(".cm-completionLabel", { hasText: /^k8s-skinparam$/ }).click();
+  await expect.poll(() => readEditorSource(page)).toContain("!include <kubernetes/k8s-skinparam>");
+});
+
 test("an icon works as a C4 $sprite", async ({ page }) => {
   test.setTimeout(120_000);
   await prepareEditor(page);

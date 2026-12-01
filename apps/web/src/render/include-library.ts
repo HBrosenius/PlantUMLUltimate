@@ -1,12 +1,13 @@
-// The bundled C4-PlantUML library (see stdlib/C4/README.md). About 135 KB of source, so it is loaded on
+// The bundled C4-PlantUML library (see stdlib/C4/README.md) and the Kubernetes sprite files (stdlib/kubernetes,
+// `<kubernetes/k8s-sprites-unlabeled-25pct>` and its siblings). About 135 KB of C4 source, so it is loaded on
 // demand, like the bundled themes, and only for diagrams that include it. The files are data: the app
 // inlines them into the source and the sandboxed engine renders them. They are never fetched at runtime.
-const loaders = import.meta.glob("./stdlib/C4/*.puml", {
+const loaders = import.meta.glob(["./stdlib/C4/*.puml", "./stdlib/kubernetes/*.puml"], {
   import: "default",
   query: "?raw",
 }) as Record<string, () => Promise<string>>;
 
-const LIBRARY_FILE = /stdlib\/(C4\/[^/]+\.puml)$/;
+const LIBRARY_FILE = /stdlib\/((?:C4|kubernetes)\/[^/]+\.puml)$/;
 
 const libraryLoaders = new Map(
   Object.entries(loaders).flatMap(([path, load]) => {
