@@ -489,7 +489,7 @@ export function DiagramInspectors({
             onDuplicate={diagramMulti.duplicate}
             {...(workspace.diagramKind === "mindmap"
               ? { onBoxless: diagramMulti.setBoxless, onSide: diagramMulti.setSide, onDelete: diagramMulti.remove }
-              : workspace.diagramKind === "c4"
+              : workspace.diagramKind === "c4" || workspace.diagramKind === "state"
                 ? { onDelete: diagramMulti.remove }
                 : {})}
             onClose={() => {

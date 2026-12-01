@@ -16,7 +16,9 @@ export function inlineLabelRenameRequest(
           ? ["activity-action", "activity-partition"]
           : kind === "mindmap"
             ? ["mindmap-node"]
-            : [];
+            : kind === "state"
+              ? ["state"]
+              : [];
   const occurrence = provider.occurrences.find(
     (item) =>
       item.key === id &&

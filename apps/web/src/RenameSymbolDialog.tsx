@@ -33,7 +33,9 @@ export function RenameSymbolDialog({
     | "WBS node"
     | "WBS node alias"
     | "Mindmap node"
-    | "C4 alias";
+    | "C4 alias"
+    | "State"
+    | "State label";
   value: string;
   occurrenceCount: number;
   occurrences: Array<{ range: { from: number; to: number }; role: "declaration" | "reference" }>;
