@@ -1,4 +1,4 @@
-import { ProjectNavigator } from "../projects/ProjectNavigator";
+import { ProjectNavigator } from "./lazy-panels";
 import { ProjectNameDialog } from "../projects/ProjectNameDialog";
 import { convertWbsToGantt, setGeneratedGanttProjectStart } from "../wbs-gantt";
 import { ProjectUnlockDialog } from "../projects/ProjectUnlockDialog";

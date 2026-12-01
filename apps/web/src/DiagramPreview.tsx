@@ -40,7 +40,7 @@ import { useDiagramNavigation, type InitialDiagramFit } from "./useDiagramNaviga
 import { MAX_DIAGRAM_ZOOM, MIN_DIAGRAM_ZOOM } from "./diagram-zoom";
 import { appendDiagramLinkIcon } from "./render/diagram-link-icon";
 import { calculateProgressForecast, hasDelayedForecastTask } from "./gantt-progress-forecast";
-import { GanttForecastView } from "./GanttForecastView";
+import { GanttForecastView } from "./app/lazy-panels";
 import { addGanttForecastOverlay } from "./render/gantt-forecast-overlay";
 import { sanitizeSvgFragment } from "./render/sanitize-svg";
 import { measurePreviewPhase } from "./render/preview-performance";
