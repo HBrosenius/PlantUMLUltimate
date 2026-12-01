@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseState } from "@plantuml-studio/diagram-state";
 import { sanitizeSvg } from "../../render/sanitize-svg";
-import { buildStateCanvas } from "./state-canvas";
+import { buildStateCanvas, stateConnectEnd, stateConnectRefusal, stateEndRefusal } from "./state-canvas";
 
 // Real SVG from @plantuml/core, written by scripts/render-state-fixtures.mjs (see docs/state-svg-ids-spike.md).
 const dir = join(process.cwd(), "tests/fixtures/state-svg");
@@ -107,6 +107,51 @@ describe("buildStateCanvas", () => {
     const transitions = canvas.shapes.filter((shape) => shape.kind === "transition");
     expect(transitions.length).toBe(4);
     expect(transitions.every((shape) => shape.selection.kind === "unmanaged" && !shape.editable)).toBe(true);
+  });
+
+  it("says which shapes can be the end of a transition, and which marker only one way", () => {
+    const { canvas, source } = canvasOf("07-initial-final-composites");
+    const document = parseState(source);
+    const shape = (key: string) => canvas.byKey.get(key)!;
+    expect(stateConnectEnd(document, shape("state:Top"), "to")?.id).toBe("Top");
+    expect(stateConnectEnd(document, shape("state:top:start"), "from")?.id).toBe("[*]");
+    expect(stateConnectEnd(document, shape("state:top:start"), "to")).toBeUndefined();
+    expect(stateConnectEnd(document, shape("state:top:end"), "to")?.id).toBe("[*]");
+    expect(stateConnectEnd(document, shape("state:top:end"), "from")).toBeUndefined();
+    expect(stateConnectEnd(document, shape("transition:transition-0"), "to")).toBeUndefined();
+    expect(stateEndRefusal(document, shape("state:top:start"), "to")).toMatch(/Nothing leads to the initial/);
+    expect(stateEndRefusal(document, shape("state:top:end"), "from")).toMatch(/Nothing leaves the final/);
+  });
+
+  it("keeps a [*] marker to the scope of the state it is joined to", () => {
+    const { canvas, source } = canvasOf("07-initial-final-composites");
+    const document = parseState(source);
+    const end = (key: string, role: "from" | "to") => stateConnectEnd(document, canvas.byKey.get(key), role)!;
+    // The top-level [*] and a state inside Top are in different scopes.
+    expect(stateConnectRefusal(end("state:top:start", "from"), end("state:X", "to"))).toMatch(/top level/);
+    expect(stateConnectRefusal(end("state:top:start", "from"), end("state:Other", "to"))).toBeUndefined();
+    expect(stateConnectRefusal(end("state:X", "from"), end("state:top:end", "to"))).toMatch(/top level/);
+    expect(stateConnectRefusal(end("state:X", "from"), end("state:Y", "to"))).toBeUndefined();
+    // A line that is already written inside Top can take the marker of Top, whatever its ends are.
+    const top = canvas.byKey.get("state:Top")!;
+    expect(top.kind).toBe("composite");
+    const inside = document.states.find(
+      (item) => item.synthetic && item.parentId === "Top" && item.kind === "initial",
+    )!;
+    expect(stateConnectRefusal({ id: "[*]", node: inside }, end("state:X", "to"), { parentId: "Top" })).toBeUndefined();
+    expect(stateConnectRefusal({ id: "[*]", node: inside }, end("state:Y", "to"), { parentId: "Other" })).toMatch(
+      /Top/,
+    );
+  });
+
+  it("gives a shape drawn without a handle (a fork bar) no end and a reason", () => {
+    const { canvas, source } = canvasOf("14-fork-join");
+    const document = parseState(source);
+    const bar = canvas.shapes.find((item) => item.kind === "pseudo" && item.selection.kind === "unmanaged")!;
+    expect(bar.editable).toBe(false);
+    expect(stateConnectEnd(document, bar, "to")).toBeUndefined();
+    expect(stateEndRefusal(document, bar, "to")).toBe(bar.reason);
+    expect(bar.reason).toMatch(/without a handle/);
   });
 
   it("counts lines from the @startuml line, wherever it is", () => {

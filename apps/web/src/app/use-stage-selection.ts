@@ -23,6 +23,14 @@ import type {
 } from "../../../../packages/diagram-class/src/model";
 import { c4SelectionAtPosition } from "../features/c4/c4-forms";
 import type { C4SelectionState } from "../features/c4/use-c4-editor";
+import {
+  stateDisplayName,
+  stateNoteKey,
+  stateKey,
+  stateSelectionAtPosition,
+  stateTransitionKey,
+} from "../features/state/state-forms";
+import type { StateSelectionState } from "../features/state/use-state-editor";
 import type { useDiagramMultiSelection } from "../use-diagram-multi-selection";
 import type { DiagramParseResult } from "../../../../packages/language-core/src/index";
 import type {
@@ -52,6 +60,7 @@ import type { WorkspaceSnapshot } from "../workspace-storage";
 export interface useStageSelectionInputs {
   activityDocument: ActivityDocument;
   c4Selection: C4SelectionState;
+  stateSelection: StateSelectionState;
   classDocument: ClassDocument;
   diagramMulti: ReturnType<typeof useDiagramMultiSelection>;
   parseResult: DiagramParseResult<GanttDocument>;
@@ -116,6 +125,7 @@ export interface useStageSelectionInputs {
 export function useStageSelection({
   activityDocument,
   c4Selection,
+  stateSelection,
   classDocument,
   diagramMulti,
   parseResult,
@@ -173,6 +183,11 @@ export function useStageSelection({
   workspace,
 }: useStageSelectionInputs) {
   const { selectedElement: selectedC4Element, selectedRelationship: selectedC4Relationship } = c4Selection;
+  const {
+    selectedState,
+    selectedTransition: selectedStateTransition,
+    selectedNote: selectedStateNote,
+  } = stateSelection;
   const stageSelection = useMemo(
     () =>
       stageActive && !diagramMulti.multiple
@@ -222,6 +237,25 @@ export function useStageSelection({
                     range: selectedC4Relationship.range,
                   }
                 : undefined,
+              // The ids are the canvas keys, which is what the dock looks the shape up by.
+              "state-node":
+                selectedState && !selectedState.synthetic
+                  ? {
+                      id: stateKey(selectedState.id),
+                      label: stateDisplayName(selectedState),
+                      range: selectedState.sourceRange,
+                    }
+                  : undefined,
+              "state-transition": selectedStateTransition
+                ? {
+                    id: stateTransitionKey(selectedStateTransition.id),
+                    label: selectedStateTransition.label || "Transition",
+                    range: selectedStateTransition.sourceRange,
+                  }
+                : undefined,
+              "state-note": selectedStateNote
+                ? { id: stateNoteKey(selectedStateNote.id), label: "Note", range: selectedStateNote.sourceRange }
+                : undefined,
             } as StageSelectionInput["items"],
           })
         : undefined,
@@ -245,6 +279,9 @@ export function useStageSelection({
       selectedWbsRelationship,
       selectedC4Element,
       selectedC4Relationship,
+      selectedState,
+      selectedStateTransition,
+      selectedStateNote,
       stageActive,
       diagramMulti.multiple,
       workspace.diagramKind,
@@ -336,8 +373,12 @@ export function useStageSelection({
         if (restored) c4Selection.select(restored);
         break;
       }
+      case "state": {
+        const restored = stateSelectionAtPosition(stateSelection.document, position);
+        if (restored) stateSelection.select(restored);
+        break;
+      }
       case "mindmap":
-      case "state":
         // Source-only: there is no visual selection to restore.
         break;
     }

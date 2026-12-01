@@ -41,6 +41,61 @@
   white-space: nowrap;
 }
 
+/* Canvas gestures: connect, reconnect, move into or out of a composite. */
+.state-move-handle {
+  fill: #64748b;
+  stroke: white;
+  stroke-width: 1.5;
+  cursor: grab;
+  pointer-events: all;
+}
+.state-move-handle:hover {
+  fill: #334155;
+}
+.state-transition-endpoint {
+  fill: white;
+  stroke: #2563eb;
+  stroke-width: 3;
+  cursor: crosshair;
+  pointer-events: all;
+}
+.state-transition-endpoint:hover {
+  fill: #dbeafe;
+}
+.state-connection-preview {
+  stroke: #2563eb;
+  stroke-width: 2.5;
+  stroke-dasharray: 7 5;
+  pointer-events: none;
+}
+.state-semantic-hit.state-valid-drop {
+  fill: rgb(34 197 94 / 12%);
+  stroke: rgb(22 163 74 / 75%);
+  stroke-width: 2;
+}
+.state-composite-frame {
+  fill: transparent;
+  stroke: transparent;
+  pointer-events: none;
+}
+.state-dragging-move .state-composite-frame[data-state-drop-id] {
+  fill: rgb(34 197 94 / 5%);
+  stroke: rgb(22 163 74 / 58%);
+  stroke-width: 2;
+  stroke-dasharray: 7 5;
+}
+.state-composite-frame.state-selected-object {
+  fill: transparent;
+}
+@media (pointer: coarse) {
+  .state-transition-endpoint {
+    stroke-width: 8px;
+  }
+  .state-move-handle {
+    stroke-width: 6px;
+  }
+}
+
 .state-inspector {
   width: 360px;
   padding: 16px;

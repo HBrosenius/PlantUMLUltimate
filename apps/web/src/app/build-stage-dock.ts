@@ -33,6 +33,7 @@ export interface buildStageDockInputs {
   removeClassPackage: () => void;
   removeClassRelationship: () => void;
   removeC4Selected: () => void;
+  removeStateSelected: () => void;
   removeSequenceMessage: () => void;
   removeSequenceParticipant: () => void;
   removeSequenceStructure: () => void;
@@ -74,6 +75,7 @@ export function buildStageDock({
   removeClassPackage,
   removeClassRelationship,
   removeC4Selected,
+  removeStateSelected,
   removeSequenceMessage,
   removeSequenceParticipant,
   removeSequenceStructure,
@@ -122,7 +124,10 @@ export function buildStageDock({
     renameInLens: () => window.dispatchEvent(new Event("stage-focus-lens")),
     addLinked: () => {
       if (workspace.diagramKind === "c4") openDialog({ kind: "add-c4-relationship" });
-      else if (workspace.diagramKind === "usecase") openDialog({ kind: "add-usecase-relationship" });
+      else if (workspace.diagramKind === "state") {
+        const from = stageSelection?.kind === "state-node" ? stageSelection.id.slice("state:".length) : undefined;
+        openDialog({ kind: "add-state-transition", ...(from ? { from } : {}) });
+      } else if (workspace.diagramKind === "usecase") openDialog({ kind: "add-usecase-relationship" });
       else if (workspace.diagramKind === "activity") openDialog({ kind: "add-activity-arrow" });
       else openDialog({ kind: "add-class-relationship" });
     },
@@ -147,6 +152,9 @@ export function buildStageDock({
       "c4-element": removeC4Selected,
       "c4-boundary": removeC4Selected,
       "c4-relationship": removeC4Selected,
+      "state-node": removeStateSelected,
+      "state-transition": removeStateSelected,
+      "state-note": removeStateSelected,
       "wbs-node": removeWbsNode,
       "wbs-relationship": removeWbsRelationship,
     },
@@ -199,8 +207,15 @@ export function buildStageDock({
           item("boundary", "Boundary", () => openDialog({ kind: "add-c4-boundary" })),
           item("relationship", "Relationship", () => openDialog({ kind: "add-c4-relationship" })),
         ];
-      case "mindmap":
       case "state":
+        return [
+          item("state", "State", () => openDialog({ kind: "add-state-node", nodeKind: "state" })),
+          item("composite", "Composite", () => openDialog({ kind: "add-state-node", nodeKind: "composite" })),
+          item("choice", "Choice", () => openDialog({ kind: "add-state-node", nodeKind: "choice" })),
+          item("transition", "Transition", () => openDialog({ kind: "add-state-transition" })),
+          item("note", "Note", () => openDialog({ kind: "add-state-note" })),
+        ];
+      case "mindmap":
         // Source-only until visual editing exists: nothing to add from the stage.
         return [];
       default:

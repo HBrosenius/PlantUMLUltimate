@@ -1,4 +1,5 @@
 import type { AppDialog } from "../../use-app-dialog";
+import { InlineLabelEditor } from "../../InlineLabelEditor";
 import { AddStateNodeDialog, AddStateNoteDialog, AddStateTransitionDialog } from "./StateDialogs";
 import {
   StateNodeInspector,
@@ -22,7 +23,7 @@ export function StatePanels({
   /** Several diagram elements are selected: the single-object inspectors stay closed. */
   multiple: boolean;
 }) {
-  const { document, selectedState, selectedTransition, selectedNote, selectedUnmanaged } = state;
+  const { document, selectedState, selectedTransition, selectedNote, selectedUnmanaged, inlineRename } = state;
   return (
     <>
       {dialog?.kind === "add-state-node" && (
@@ -92,6 +93,16 @@ export function StatePanels({
       )}
       {selectedUnmanaged && !multiple && (
         <StateUnmanagedInspector item={selectedUnmanaged} onClose={state.clearSelection} />
+      )}
+      {inlineRename && (
+        <InlineLabelEditor
+          value={inlineRename.value}
+          anchor={inlineRename.anchor}
+          current={state.source === inlineRename.source}
+          validate={state.validateInlineRename}
+          onApply={state.applyInlineRename}
+          onClose={state.closeInlineRename}
+        />
       )}
     </>
   );

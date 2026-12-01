@@ -193,6 +193,54 @@ describe("useStateActions", () => {
     expect(result).toBe("The change was not applied.");
   });
 
+  it("connects by drag, writes [*] ends as the operation does, and selects the new transition", () => {
+    const { actions, commits, selected, messages } = setup();
+    act(() => void actions().connectByDrag("Working", "Idle"));
+    expect(commits[0]!.source).toBe(SOURCE.replace("@enduml", "Working --> Idle\n@enduml"));
+    expect(commits[0]!.description).toBe("Connect Working to Idle");
+    expect(selected.at(-1)).toMatchObject({ kind: "transition" });
+    act(() => void actions().connectByDrag("Working", "[*]"));
+    expect(commits[1]!.source).toContain("Working --> [*]");
+    expect(messages).toEqual(["Added transition", "Added transition"]);
+  });
+
+  it("reconnects one end of a transition and keeps the arrow as written", () => {
+    const source = "@startuml\nA -up-> B : go\nC --> D\n@enduml";
+    const { actions, commits, messages } = setup(source);
+    act(() => void actions().reconnectByDrag("transition-0", "to", "C"));
+    expect(commits[0]!.source).toBe("@startuml\nA -up-> C : go\nC --> D\n@enduml");
+    act(() => void actions().reconnectByDrag("transition-1", "from", "[*]"));
+    expect(commits[1]!.source).toBe("@startuml\nA -up-> B : go\n[*] --> D\n@enduml");
+    expect(messages).toEqual(["Reconnected to end", "Reconnected from end"]);
+  });
+
+  it("moves into and out of a composite, and reports a refusal across concurrent regions", () => {
+    const source =
+      "@startuml\nstate Box {\n  state In\n}\nstate Out\nstate R {\n  state P\n  --\n  state Q\n}\n@enduml";
+    const { actions, commits, messages } = setup(source);
+    act(() => void actions().moveByDrag("Out", "Box"));
+    expect(commits[0]!.source).toContain("state Box {\n  state In\n  state Out\n}");
+    act(() => void actions().moveByDrag("In", undefined));
+    expect(commits[1]!.source).toContain("state Box {\n}\nstate Out\nstate R {");
+    let refused: string | undefined;
+    act(() => {
+      refused = actions().moveByDrag("Q", undefined);
+    });
+    expect(refused).toMatch(/concurrent region/);
+    act(() => void actions().moveByDrag("Out", "R"));
+    expect(commits).toHaveLength(2);
+    expect(messages.at(-1)).toMatch(/concurrent regions/);
+  });
+
+  it("checks a name or label typed on the canvas with the operation that would apply it", () => {
+    const { actions } = setup();
+    expect(actions().inlineProblem("Idle", "name", "Waiting")).toBeUndefined();
+    expect(actions().inlineProblem("Idle", "name", "Working")).toMatch(/already exists/);
+    expect(actions().inlineProblem("Idle", "name", "two words")).toBeTruthy();
+    expect(actions().inlineProblem("Idle", "label", "Two words")).toBeUndefined();
+    expect(actions().inlineProblem("Missing", "name", "X")).toBe("This state is gone.");
+  });
+
   it("shows a selection's source range for the editor", () => {
     const { actions } = setup();
     const range = actions().rangeOf({ kind: "transition", id: "transition-1" })!;

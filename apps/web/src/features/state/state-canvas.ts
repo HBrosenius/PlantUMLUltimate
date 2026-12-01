@@ -27,6 +27,8 @@ export interface StateCanvasShape {
   editable: boolean;
   /** The label an assistive technology reads. */
   title: string;
+  /** Why the shape can't be changed on the canvas; set exactly when `editable` is false. */
+  reason?: string;
 }
 
 export interface StateCanvas {
@@ -118,6 +120,7 @@ export function buildStateCanvas(root: ParentNode, document: StateDocument, sour
       selection: { kind: "unmanaged", key, label: title, reason },
       editable: false,
       title,
+      reason,
     };
   };
   const stateShape = (element: Element, kind: "state" | "composite" | "pseudo", node: StateNode): StateCanvasShape => {
@@ -129,6 +132,7 @@ export function buildStateCanvas(root: ParentNode, document: StateDocument, sour
       selection: { kind: "state", id: node.id },
       editable: !blocker,
       title: `${stateNoun(node)} ${stateDisplayName(node)}`,
+      ...(blocker ? { reason: blocker } : {}),
     };
   };
 
@@ -254,15 +258,76 @@ export function buildStateCanvas(root: ParentNode, document: StateDocument, sour
     if (!transition)
       return unmanaged(element, "transition", label, "The source doesn't write this transition as a plain line.");
     const names = (id: string) => stateDisplayName(byId.get(id), id);
+    const blocker = stateTransitionBlocker(document, transition);
     return {
       element,
       kind: "transition",
       key: stateTransitionKey(transition.id),
       selection: { kind: "transition", id: transition.id },
-      editable: !stateTransitionBlocker(document, transition),
+      editable: !blocker,
       title: `transition from ${names(transition.from)} to ${names(transition.to)}`,
+      ...(blocker ? { reason: blocker } : {}),
     };
   }
 
   return { shapes, byKey: new Map(shapes.map((shape) => [shape.key, shape])), transitionsMatch, ambiguous };
+}
+
+// -- Connecting ---------------------------------------------------------------------------------------
+
+/** One end of a transition drawn by hand: a state id, or `[*]` for the initial or final marker of a scope. */
+export interface StateConnectEnd {
+  id: string;
+  node: StateNode;
+}
+
+/**
+ * What a shape can be as one end of a new or reconnected transition. A state the forms can write is either end;
+ * the initial marker is only a source and the final marker only a target; everything else (a fork or join bar,
+ * history, an entry point, a pin, a shape the source doesn't declare) is not an end at all.
+ */
+export function stateConnectEnd(
+  document: StateDocument,
+  shape: StateCanvasShape | undefined,
+  role: "from" | "to",
+): StateConnectEnd | undefined {
+  if (!shape || shape.selection.kind !== "state") return undefined;
+  const id = shape.selection.id;
+  const node = document.states.find((item) => item.id === id);
+  if (!node) return undefined;
+  if (node.synthetic) return node.kind === (role === "from" ? "initial" : "final") ? { id: "[*]", node } : undefined;
+  return shape.editable ? { id: node.id, node } : undefined;
+}
+
+/** What to tell the user when a shape was dropped on as an end of a transition and can't be one. */
+export function stateEndRefusal(document: StateDocument, shape: StateCanvasShape, role: "from" | "to"): string {
+  if (shape.selection.kind === "unmanaged") return shape.reason ?? shape.selection.reason;
+  const selection = shape.selection;
+  const node = selection.kind === "state" ? document.states.find((item) => item.id === selection.id) : undefined;
+  if (node?.synthetic && (node.kind === "initial" || node.kind === "final"))
+    return role === "to"
+      ? "Nothing leads to the initial [*]. Drop on a state or on the final [*]."
+      : "Nothing leaves the final [*]. Drop on a state or on the initial [*].";
+  if (shape.kind === "transition" || shape.kind === "note") return `A transition can't end at ${shape.title}.`;
+  return shape.reason ?? `A transition can't end at ${shape.title}.`;
+}
+
+/**
+ * Why a transition can't be written between these ends, or undefined when it can. A `[*]` marker belongs to one
+ * scope, and the line is written in the scope of the state at its other end, so the two have to agree. `scope`
+ * names the composite the line already sits in (reconnecting); it is the other end's own scope otherwise.
+ */
+export function stateConnectRefusal(
+  from: StateConnectEnd,
+  to: StateConnectEnd,
+  scope?: { parentId: string | undefined },
+): string | undefined {
+  if (from.node.synthetic && to.node.synthetic) return "[*] cannot be on both sides of a transition.";
+  const marker = from.node.synthetic ? from.node : to.node.synthetic ? to.node : undefined;
+  if (!marker) return undefined;
+  const other = marker === from.node ? to.node : from.node;
+  const parentId = scope ? scope.parentId : other.parentId;
+  const sameRegion = scope ? true : (marker.regionIndex ?? 0) === (other.regionIndex ?? 0);
+  if (marker.parentId === parentId && sameRegion) return undefined;
+  return `This [*] belongs to ${marker.parentId ?? "the top level"}${sameRegion ? "" : " (another region)"}, so it can only be joined to a state in the same place.`;
 }

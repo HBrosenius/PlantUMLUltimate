@@ -33,6 +33,9 @@ export type StageSelectionKind =
   | "c4-element"
   | "c4-boundary"
   | "c4-relationship"
+  | "state-node"
+  | "state-transition"
+  | "state-note"
   | "other";
 
 /** Kinds whose selection is described by a generic `{ id, label|name, range }` item. */
@@ -92,6 +95,7 @@ const FAMILY_ANCHORS: Record<string, { attribute: string; neighbours: string }> 
   activity: { attribute: "data-activity-object-id", neighbours: "[data-activity-object-id]" },
   wbs: { attribute: "data-wbs-node-id", neighbours: "[data-wbs-node-id]" },
   c4: { attribute: "data-c4-object-id", neighbours: "[data-c4-object-id]" },
+  state: { attribute: "data-state-object-id", neighbours: "[data-state-object-id]" },
 };
 
 const escape = (value: string) => (typeof CSS !== "undefined" && CSS.escape ? CSS.escape(value) : value);
@@ -409,6 +413,14 @@ function genericActionsFor(selection: StageSelection, handlers: DockHandlers, ma
       ];
     case "c4-boundary":
       return [rename, ...del];
+    case "state-node":
+      return [
+        rename,
+        make({ id: "relate", label: "Relate…", title: "Add a transition", run: handlers.addLinked }),
+        ...del,
+      ];
+    case "state-note":
+      return [rename, ...del];
     case "usecase-package":
     case "usecase-note":
     case "class-package":
@@ -424,6 +436,7 @@ function genericActionsFor(selection: StageSelection, handlers: DockHandlers, ma
     case "activity-arrow":
     case "wbs-relationship":
     case "c4-relationship":
+    case "state-transition":
       return del;
     default:
       return [];
