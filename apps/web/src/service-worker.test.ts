@@ -57,7 +57,7 @@ function startWorker(files: string[], network: (url: string, init?: RequestInit)
     addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
   };
   const fetchSpy = vi.fn((request: Request | string) =>
-    network(typeof request === "string" ? request : request.url, {}),
+    typeof request === "string" ? network(request, {}) : network(request.url, { cache: request.cache }),
   );
   new Function("self", "caches", "fetch", "Request", "URL", serviceWorkerSource(files))(
     worker,
@@ -82,10 +82,16 @@ function startWorker(files: string[], network: (url: string, init?: RequestInit)
   return { stores, update, fetchSpy, dispatch, navigate };
 }
 
-const html = (label: string) => new Response(`<html>${label}</html>`);
+/** The worker stores only same-origin ("basic") responses; Node's Response reports "default". */
+const html = (label: string) => {
+  const response = new Response(`<html>${label}</html>`);
+  Object.defineProperty(response, "type", { value: "basic" });
+  return response;
+};
 
 describe("service worker navigation", () => {
-  const files = ["/assets/app-1.js"];
+  // A hashed entry chunk, which the install fetches as part of the shell.
+  const files = ["/assets/index-abcd1234.js"];
 
   it("serves the cached shell without waiting for the network and checks for a new worker in the background", async () => {
     let calls = 0;
@@ -95,10 +101,12 @@ describe("service worker navigation", () => {
     });
     await worker.dispatch("install");
     const afterInstall = calls;
-    // A network that never answers must not delay startup.
+    // A network that never answers must not delay startup. The install itself fetched the shell.
+    worker.fetchSpy.mockClear();
     worker.fetchSpy.mockImplementation(() => new Promise<Response>(() => undefined));
     const response = await worker.navigate("/");
-    expect(await response!.text()).toBe("<html>/index.html</html>");
+    // "/index.html" is stored from the "/" response, since some hosts redirect one to the other.
+    expect(await response!.text()).toBe("<html>/</html>");
     expect(worker.fetchSpy).not.toHaveBeenCalled();
     expect(calls).toBe(afterInstall);
     expect(worker.update).toHaveBeenCalledTimes(1);
@@ -125,8 +133,8 @@ describe("service worker navigation", () => {
       return html(url);
     });
     await worker.dispatch("install");
-    expect(modes.get("/index.html")).toBe("reload");
+    expect(modes.has("/index.html")).toBe(false);
     expect(modes.get("/")).toBe("reload");
-    expect(modes.get("/assets/app-1.js")).toBe("force-cache");
+    expect(modes.get("/assets/index-abcd1234.js")).toBe("force-cache");
   });
 });
