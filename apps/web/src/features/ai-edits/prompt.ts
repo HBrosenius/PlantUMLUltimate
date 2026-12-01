@@ -58,6 +58,16 @@ const KIND_RULES: Partial<Record<DiagramKind, string>> = {
     "- Keep every `!include` line. A macro from a deeper C4 level needs its library: `Container` needs `!include <C4/C4_Container>`, `Component` needs `<C4/C4_Component>`, `Deployment_Node` needs `<C4/C4_Deployment>`. Add or upgrade an include only when the change needs it, and keep the existing include style (`<C4/...>` or a URL).",
     "- Do not add `Lay_` layout hints, change `LAYOUT_...` or legend lines, or switch relationship directions unless the instruction asks for layout.",
   ].join("\n"),
+  state: [
+    "State diagram rules (PlantUML state diagrams):",
+    '- States are `state Name`, `state "Long label" as Name`, or implicit (used only in a transition). Descriptions are `Name : text` lines. Choice, fork, join and end use `state Name <<choice>>`, `<<fork>>`, `<<join>>`, `<<end>>`. Start and end markers are `[*]`.',
+    "- A state name or alias uses only letters, digits and underscores, never starts with a digit, never contains a space, dash or dot, and is unique in the whole diagram, even across composite states. Reuse existing names exactly. When a state is renamed, update every transition, note and description line that uses it.",
+    "- Transitions are `A --> B : event [guard] / action`. Keep every arrow exactly as written (`->`, `-->`, `-left->`, `-[#red,dashed]->`): change an arrow only when the instruction asks for a direction, colour or line style. Keep the label text of transitions you do not change.",
+    "- Composite states are `state Name {` ... `}`; every `{` is closed by a `}` on its own line, and new states or transitions go inside the composite they belong to. Concurrent regions are separated by a `--` or `||` line inside the composite; keep the separators and put new content in the intended region. A history marker is written in a transition (`X --> Comp[H]`, `[H*]`) and has no declaration.",
+    "- Notes are `note left of Name : text` (also `right`, `top`, `bottom`) or a multi-line `note ... of Name` closed by `end note`.",
+    "- Never edit inside an `!if`, `!ifdef`, `!procedure`, `!function`, `!while` or `!foreach` block, and keep every `!include`, `!define`, `skinparam`, `<style>`, `scale`, `title`, `hide empty description` and direction line as written. States that come from an include cannot be seen: do not declare them again.",
+    "- Do not add layout hints or change line directions unless the instruction asks for layout.",
+  ].join("\n"),
 };
 
 const BASE_RULES = [

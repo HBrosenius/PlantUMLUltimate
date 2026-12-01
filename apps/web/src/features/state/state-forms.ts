@@ -363,3 +363,19 @@ export function stateRangeOf(document: StateDocument, selection: StateSelection)
   if (selection.kind === "note") return document.notes.find((item) => item.id === selection.id)?.sourceRange;
   return selection.line;
 }
+
+/**
+ * The source lines an AI edit of a selected State object should focus on. A composite state sends its whole
+ * block (so the model sees the states and transitions inside it), a transition or note its own lines. The key is
+ * a canvas or outline key (`state:ID`, `transition:ID`, `note:ID`) or, from a symbol occurrence, a bare state id.
+ * Undefined when the key matches nothing.
+ */
+export function stateAiEditRange(document: StateDocument, key: string | undefined): TextRange | undefined {
+  if (!key) return undefined;
+  const selection = stateSelectionFromKey(key) ?? { kind: "state" as const, id: key };
+  if (selection.kind === "state") return document.states.find((item) => item.id === selection.id)?.sourceRange;
+  if (selection.kind === "transition")
+    return document.transitions.find((item) => item.id === selection.id)?.sourceRange;
+  if (selection.kind === "note") return document.notes.find((item) => item.id === selection.id)?.sourceRange;
+  return undefined;
+}
