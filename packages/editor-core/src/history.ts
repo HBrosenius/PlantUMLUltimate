@@ -19,15 +19,32 @@ export interface RecordOptions {
 /** Idle time after which consecutive typing starts a new undo step. */
 export const HISTORY_COALESCE_WINDOW_MS = 1000;
 
+/**
+ * Default per-document budget for the undo stack, counted as characters of `sourceBefore` plus
+ * `sourceAfter` (a conservative figure: consecutive entries share one string in memory). 16 Mi counts
+ * as about 8-16 MB of heap. A typical 10 KB document keeps all 500 steps (about 10 Mi counted); a
+ * 200 KB document keeps about 40 steps instead of 500 (which would hold about 200 MB).
+ */
+export const HISTORY_MAX_CHARS = 16 * 1024 * 1024;
+/** Newest steps that are always kept, even when they alone exceed the budget. */
+export const HISTORY_MIN_ENTRIES = 5;
+
+const entryChars = (entry: HistoryEntry): number => entry.sourceBefore.length + entry.sourceAfter.length;
+
 export class SourceHistory {
   readonly #undo: HistoryEntry[] = [];
   readonly #redo: HistoryEntry[] = [];
   readonly #limit: number;
+  readonly #maxChars: number;
+  readonly #minEntries: number;
+  #undoChars = 0;
   #lastRecordedAt = Number.NEGATIVE_INFINITY;
   #lastCoalescible = false;
 
-  constructor(limit = 500) {
+  constructor(limit = 500, maxChars = HISTORY_MAX_CHARS, minEntries = HISTORY_MIN_ENTRIES) {
     this.#limit = limit;
+    this.#maxChars = maxChars;
+    this.#minEntries = Math.max(1, minEntries);
   }
   get canUndo(): boolean {
     return this.#undo.length > 0;
@@ -68,9 +85,10 @@ export class SourceHistory {
     this.#lastRecordedAt = now;
     this.#lastCoalescible = typing;
     if (coalesce) {
+      this.#undoChars += sourceAfter.length - previous.sourceAfter.length;
       previous.sourceAfter = sourceAfter;
       // Typing that returns to the original text leaves nothing to undo.
-      if (previous.sourceBefore === previous.sourceAfter) this.#undo.pop();
+      if (previous.sourceBefore === previous.sourceAfter) this.#dropNewest();
       return;
     }
     this.#undo.push({
@@ -79,8 +97,21 @@ export class SourceHistory {
       description,
       ...(context ? { contextBefore: context.before, contextAfter: context.after } : {}),
     });
-    if (this.#undo.length > this.#limit) this.#undo.shift();
+    this.#undoChars += sourceBefore.length + sourceAfter.length;
+    // Evict the oldest steps past the count or byte budget, always keeping the newest few.
+    while (
+      this.#undo.length > this.#limit ||
+      (this.#undoChars > this.#maxChars && this.#undo.length > this.#minEntries)
+    ) {
+      this.#undoChars -= entryChars(this.#undo.shift()!);
+    }
     this.#redo.length = 0;
+  }
+
+  #dropNewest(): HistoryEntry | undefined {
+    const entry = this.#undo.pop();
+    if (entry) this.#undoChars -= entryChars(entry);
+    return entry;
   }
 
   /**
@@ -91,6 +122,7 @@ export class SourceHistory {
   amendLast(currentSource: string, nextSource: string): boolean {
     const entry = this.#undo.at(-1);
     if (!entry || entry.sourceAfter !== currentSource || this.#redo.length > 0) return false;
+    this.#undoChars += nextSource.length - entry.sourceAfter.length;
     entry.sourceAfter = nextSource;
     return true;
   }
@@ -103,7 +135,7 @@ export class SourceHistory {
     this.#lastCoalescible = false;
     const entry = this.#undo.at(-1);
     if (!entry || entry.sourceAfter !== currentSource) return undefined;
-    this.#undo.pop();
+    this.#dropNewest();
     this.#redo.push(entry);
     return entry;
   }
@@ -118,12 +150,19 @@ export class SourceHistory {
     if (!entry || entry.sourceBefore !== currentSource) return undefined;
     this.#redo.pop();
     this.#undo.push(entry);
+    this.#undoChars += entryChars(entry);
     return entry;
   }
 
   clear(): void {
     this.#lastCoalescible = false;
     this.#undo.length = 0;
+    this.#undoChars = 0;
     this.#redo.length = 0;
+  }
+
+  /** Characters held by undo steps (before plus after text), as counted against the budget. */
+  get undoChars(): number {
+    return this.#undoChars;
   }
 }
