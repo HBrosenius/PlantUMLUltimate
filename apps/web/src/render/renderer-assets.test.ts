@@ -34,11 +34,14 @@ it("retries a failed asset without downloading successful assets again", async (
   expect(fetch).toHaveBeenCalledTimes(5);
 });
 it("tells the service worker which renderer assets the page downloaded, by path, once it controls the page", async () => {
+  // The paths are resolved against the page's address, which the Node test environment lacks.
+  vi.stubGlobal("location", { href: "https://app.test/" });
   const { offerToServiceWorker } = await import("./renderer-assets");
   const controller = { postMessage: vi.fn() };
   offerToServiceWorker(["/assets/plantuml-abc.js", "/openiconic.js"], {
     controller: controller as unknown as ServiceWorker,
-    ready: Promise.reject(new Error("unused")),
+    // Never consulted while a controller exists; a pending promise avoids an unhandled rejection.
+    ready: new Promise<ServiceWorkerRegistration>(() => undefined),
   });
   expect(controller.postMessage).toHaveBeenCalledWith({
     type: "CACHE_ASSETS",
