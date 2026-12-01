@@ -1,4 +1,11 @@
-import { openRibbonGroup, pointInText, prepareEditor, setSource, waitForDiagramRender } from "./editor-helpers";
+import {
+  clickPreviewMenuItem,
+  openRibbonGroup,
+  pointInText,
+  prepareEditor,
+  setSource,
+  waitForDiagramRender,
+} from "./editor-helpers";
 import { expect, test } from "./coverage";
 import { readFileSync } from "node:fs";
 
@@ -711,7 +718,7 @@ test("reorders Sequence participants and messages from the dedicated drag tray",
   const addParticipant = page.getByRole("dialog", { name: "Add participant" });
   await addParticipant.getByLabel("Name").fill("Orders");
   await addParticipant.getByRole("button", { name: "Add participant" }).click();
-  await page.getByRole("button", { name: "Reorder" }).click();
+  await clickPreviewMenuItem(page, "Reorder");
 
   const participantOrder = page.getByRole("region", { name: "Participants order" });
   const participantRow = (name: string) => participantOrder.locator(".sequence-order-item").filter({ hasText: name });

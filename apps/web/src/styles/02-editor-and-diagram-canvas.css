@@ -187,11 +187,6 @@
   flex: none;
   margin: 8px 8px 0;
 }
-.gantt-preview-tools-main {
-  display: flex;
-  min-width: 0;
-  flex-wrap: wrap;
-}
 .gantt-preview-tools-forecast {
   display: flex;
   flex-wrap: wrap;
@@ -206,24 +201,14 @@
   margin-right: 8px;
 }
 @container (max-width: 480px) {
-  .gantt-preview .preview-tools {
-    display: flex;
-    justify-content: flex-start;
-  }
-  .gantt-preview-tools-main,
   .gantt-preview-tools-forecast {
     flex: 1 1 100%;
     flex-wrap: wrap;
   }
   /* Beside an open inspector the preview can be ~350px wide: drop the visible group labels (each
-     group keeps its aria-label) and the usage hint so the chart keeps most of the height. */
-  .gantt-preview .gantt-control-label,
-  .gantt-preview .gantt-controls-help {
+     group keeps its aria-label) so the chart keeps most of the height. */
+  .gantt-preview .gantt-control-label {
     display: none;
-  }
-  .gantt-preview-tools-main > .gantt-control-group + .gantt-control-group {
-    border-left: 0;
-    padding-left: 0;
   }
 }
 .gantt-preview .preview-viewport {

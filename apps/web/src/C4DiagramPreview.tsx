@@ -13,10 +13,9 @@ import {
 import type { C4Document } from "./c4-source";
 import type { RenderStatus } from "./model";
 import { useDiagramNavigation, type InitialDiagramFit } from "./useDiagramNavigation";
-import { MAX_DIAGRAM_ZOOM, MIN_DIAGRAM_ZOOM } from "./diagram-zoom";
 import { buildC4Canvas, type C4Canvas, type C4CanvasShape } from "./features/c4/c4-canvas";
 import { type C4Selection } from "./features/c4/c4-forms";
-import { AskAiButton } from "./features/ai-edits/AskAiButton";
+import { PreviewToolbar } from "./PreviewToolbar";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -357,59 +356,37 @@ export function C4DiagramPreview({
       data-render-status={renderStatus}
       data-keyboard-connecting={Boolean(keyboardConnectFrom)}
     >
-      <div className="preview-tools">
-        {onInlineRename && (
-          <button
-            type="button"
-            disabled={!editingEnabled || !renameable || renderStatus !== "idle"}
-            title="Rename selected label (F2)"
-            data-inspector-trigger
-            onClick={() => {
-              const target = root.current?.querySelector(`[data-c4-object-id="${CSS.escape(selectedKey ?? "")}"]`);
-              if (selectedKey && target) onInlineRename(selectedKey, target);
-            }}
-          >
-            Rename label
-          </button>
-        )}
-        <button
-          type="button"
-          data-view-control
-          onClick={navigation.fit}
-          aria-label="Fit diagram"
-          title="Fit the diagram in the visible canvas"
-        >
-          Fit
-        </button>
-        <button
-          onClick={() => onZoomChange(Math.max(MIN_DIAGRAM_ZOOM, zoom - 0.1))}
-          data-view-control
-          aria-label="Zoom out"
-        >
-          −
-        </button>
-        <button
-          onClick={() => onZoomChange(1)}
-          data-view-control
-          aria-label={`Reset zoom, ${Math.round(zoom * 100)}%`}
-          title="Reset canvas zoom to 100%"
-        >
-          {Math.round(zoom * 100)}%
-        </button>
-        <button
-          onClick={() => onZoomChange(Math.min(MAX_DIAGRAM_ZOOM, zoom + 0.1))}
-          data-view-control
-          aria-label="Zoom in"
-        >
-          +
-        </button>
-        <span className="c4-keyboard-help" role="status" aria-live="polite">
-          {keyboardConnectFrom
-            ? "Choose a target and press Enter · Esc cancels"
-            : "Drag between elements to connect · C for keyboard"}
-        </span>
-        <AskAiButton />
-      </div>
+      <PreviewToolbar
+        zoom={zoom}
+        onZoomChange={onZoomChange}
+        onFit={navigation.fit}
+        askAi
+        leading={
+          <>
+            {onInlineRename && (
+              <button
+                type="button"
+                disabled={!editingEnabled || !renameable || renderStatus !== "idle"}
+                title="Rename selected label (F2)"
+                data-inspector-trigger
+                onClick={() => {
+                  const target = root.current?.querySelector(`[data-c4-object-id="${CSS.escape(selectedKey ?? "")}"]`);
+                  if (selectedKey && target) onInlineRename(selectedKey, target);
+                }}
+              >
+                Rename label
+              </button>
+            )}
+          </>
+        }
+        status={
+          <span className="c4-keyboard-help" role="status" aria-live="polite">
+            {keyboardConnectFrom
+              ? "Choose a target and press Enter · Esc cancels"
+              : "Drag between elements to connect · C for keyboard"}
+          </span>
+        }
+      />
       <div
         className={`preview-viewport${renderStatus !== "idle" && svg ? " stale-preview" : ""}`}
         ref={navigation.viewportRef}

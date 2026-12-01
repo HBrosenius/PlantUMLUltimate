@@ -37,7 +37,6 @@ import {
 import { useRenderer } from "./render/use-renderer";
 import { decorateRemoteEditBadge } from "./render/remote-edit-badge";
 import { useDiagramNavigation, type InitialDiagramFit } from "./useDiagramNavigation";
-import { MAX_DIAGRAM_ZOOM, MIN_DIAGRAM_ZOOM } from "./diagram-zoom";
 import { appendDiagramLinkIcon } from "./render/diagram-link-icon";
 import { calculateProgressForecast, hasDelayedForecastTask } from "./gantt-progress-forecast";
 import { GanttForecastView } from "./app/lazy-panels";
@@ -49,7 +48,7 @@ import { prepareForecastApply, type ForecastApplyReview } from "./gantt-apply-fo
 import { GanttApplyForecastDialog } from "./GanttApplyForecastDialog";
 import { trackWindowPointerDrag, type WindowPointerDragHandlers } from "./pointer-drag";
 import { formatTimelineDate, timelineDateRangeOnScreen, timelineScreenColumns } from "./timeline-visible-range";
-import { AskAiButton } from "./features/ai-edits/AskAiButton";
+import { PreviewToolbar, type PreviewMenuItem } from "./PreviewToolbar";
 
 interface Props {
   sharedDates?: Map<string, ResolvedTaskDates>;
@@ -1280,6 +1279,33 @@ export function DiagramPreview({
     interactionHost.addEventListener("lostpointercapture", end);
   };
 
+  const moreItems: PreviewMenuItem[] = [
+    {
+      label: "Show selected",
+      disabled: !selectedTaskId || Boolean(progressForecast?.enabled),
+      title: "Scroll the selected task into view; source stays unchanged",
+      run: () => revealTask(selectedTaskId),
+    },
+    {
+      label: progressForecast?.enabled ? "Set forecast date to today" : "Go to today",
+      title: progressForecast?.enabled ? "Set the forecast date to today" : "Scroll today into view",
+      run: () =>
+        progressForecast?.enabled
+          ? onProgressForecastChange?.({
+              enabled: true,
+              remainingDays: progressForecast.remainingDays,
+              ...(progressForecast.timeZone ? { timeZone: progressForecast.timeZone } : {}),
+            })
+          : jumpToday(),
+    },
+    {
+      label: "Diagram options · filters & move policy",
+      checked: diagramOptionsOpen,
+      controls: "gantt-diagram-options",
+      run: () => setDiagramOptionsOpen((open) => !open),
+    },
+  ];
+
   return (
     <section
       className="preview gantt-preview"
@@ -1287,118 +1313,59 @@ export function DiagramPreview({
       aria-label="Diagram preview"
       data-render-status={renderStatus}
     >
-      <div className="preview-tools">
-        <div className="gantt-preview-tools-main">
-          <div className="gantt-control-group" role="group" aria-label="Task navigation">
-            <span className="gantt-control-label">Navigate</span>
-            <span
-              className="gantt-plan-navigation"
-              data-forecast-hidden={progressForecast?.enabled || undefined}
-              aria-hidden={progressForecast?.enabled || undefined}
-              inert={Boolean(progressForecast?.enabled)}
-            >
-              <button
-                data-inspector-trigger
-                onClick={() => adjacentTask(-1)}
-                aria-label="Previous task"
-                title="Select and reveal the previous task; source stays unchanged"
-              >
-                ↑
-              </button>
-              <button
-                data-inspector-trigger
-                onClick={() => adjacentTask(1)}
-                aria-label="Next task"
-                title="Select and reveal the next task; source stays unchanged"
-              >
-                ↓
-              </button>
-              <button
-                data-inspector-trigger
-                onClick={() => revealTask(selectedTaskId)}
-                disabled={!selectedTaskId}
-                aria-label="Jump to selected task"
-                title="Scroll the selected task into view; source stays unchanged"
-              >
-                Show selected
-              </button>
-            </span>
-            <button
-              onClick={() =>
-                progressForecast?.enabled
-                  ? onProgressForecastChange?.({
-                      enabled: true,
-                      remainingDays: progressForecast.remainingDays,
-                      ...(progressForecast.timeZone ? { timeZone: progressForecast.timeZone } : {}),
-                    })
-                  : jumpToday()
+      <PreviewToolbar
+        zoom={zoom}
+        onZoomChange={onZoomChange}
+        onFit={navigation.fit}
+        zoomHidden={Boolean(progressForecast?.enabled)}
+        askAi={showAskAi}
+        items={moreItems}
+        note={
+          gestureHintDismissed
+            ? undefined
+            : {
+                text: "Two-finger scroll pans; pinch zooms. View controls leave source unchanged. Time axis and task edits change the diagram. This is also in Help.",
+                dismissLabel: "Dismiss tip",
+                onDismiss: dismissGestureHint,
               }
-              aria-label={
-                progressForecast?.enabled ? `Set forecast date to today in ${forecastTimeZone}` : "Jump to today"
-              }
-              title={progressForecast?.enabled ? "Set the forecast date to today" : "Scroll today into view"}
-            >
-              Go to today
-            </button>
-          </div>
-          <div
-            className="gantt-control-group"
+        }
+        noteIndicator={!gestureHintDismissed}
+        leading={
+          <span
+            className="gantt-plan-navigation"
             role="group"
-            aria-label="Canvas zoom"
+            aria-label="Task navigation"
             data-forecast-hidden={progressForecast?.enabled || undefined}
             aria-hidden={progressForecast?.enabled || undefined}
             inert={Boolean(progressForecast?.enabled)}
           >
-            <span className="gantt-control-label">Canvas zoom</span>
             <button
-              type="button"
-              data-view-control
-              onClick={navigation.fit}
-              aria-label="Fit diagram"
-              title="Fit the diagram in the visible canvas"
+              data-inspector-trigger
+              onClick={() => adjacentTask(-1)}
+              aria-label="Previous task"
+              title="Select and reveal the previous task; source stays unchanged"
             >
-              Fit
+              ↑
             </button>
             <button
-              onClick={() => onZoomChange(Math.max(MIN_DIAGRAM_ZOOM, zoom - 0.1))}
-              data-view-control
-              aria-label="Zoom out"
+              data-inspector-trigger
+              onClick={() => adjacentTask(1)}
+              aria-label="Next task"
+              title="Select and reveal the next task; source stays unchanged"
             >
-              −
+              ↓
             </button>
-            <button
-              onClick={() => onZoomChange(1)}
-              data-view-control
-              aria-label={`Reset zoom, ${Math.round(zoom * 100)}%`}
-              title="Reset canvas zoom to 100%"
-            >
-              {Math.round(zoom * 100)}%
-            </button>
-            <button
-              onClick={() => onZoomChange(Math.min(MAX_DIAGRAM_ZOOM, zoom + 0.1))}
-              data-view-control
-              aria-label="Zoom in"
-            >
-              +
-            </button>
-          </div>
-          {showAskAi && <AskAiButton />}
-          {selectedDependencyIndex !== undefined && (
+          </span>
+        }
+        trailing={
+          selectedDependencyIndex !== undefined ? (
             <button onClick={onDependencyDelete} aria-label="Delete dependency">
               Delete link
             </button>
-          )}
-        </div>
-        <button
-          type="button"
-          className="gantt-options-toggle"
-          aria-expanded={diagramOptionsOpen}
-          onClick={() => setDiagramOptionsOpen((open) => !open)}
-        >
-          <span aria-hidden="true">{diagramOptionsOpen ? "▾" : "▸"}</span>
-          Diagram options · filters &amp; move policy
-        </button>
-        <div className="gantt-options" hidden={!diagramOptionsOpen}>
+          ) : undefined
+        }
+      >
+        <div id="gantt-diagram-options" className="gantt-options" hidden={!diagramOptionsOpen}>
           <div className="gantt-preview-tools-forecast" role="group" aria-label="Progress forecast controls">
             <span className="gantt-control-label">Forecast</span>
             {onProgressForecastChange && (
@@ -1510,18 +1477,7 @@ export function DiagramPreview({
             )}
           </div>
         </div>
-      </div>
-      {!gestureHintDismissed && (
-        <p className="gantt-controls-help">
-          <span>
-            Two-finger scroll pans; pinch zooms. View controls leave source unchanged. Time axis and task edits change
-            the diagram. This is also in Help.
-          </span>
-          <button type="button" onClick={dismissGestureHint} aria-label="Dismiss tip" title="Dismiss tip">
-            ×
-          </button>
-        </p>
-      )}
+      </PreviewToolbar>
       {jiraLinked.details.size > 0 && (
         <div className="jira-linked-bar" role="group" aria-label="Linked Jira issues">
           <span>

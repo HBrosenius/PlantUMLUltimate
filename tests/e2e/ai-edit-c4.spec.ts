@@ -1,4 +1,4 @@
-import { fitDiagram, prepareEditor, readEditorSource, setSource } from "./editor-helpers";
+import { fitDiagram, openPreviewMenu, prepareEditor, readEditorSource, setSource } from "./editor-helpers";
 import { expect, test, type Page } from "./coverage";
 import { mockAnthropic, type MockReply } from "./ai-mock";
 
@@ -105,9 +105,9 @@ test("sends a whole boundary from the properties panel, and the toolbar has Ask 
   await openC4(page);
   await mockAnthropic(page, [answer(WITH_CACHE)]);
   await enableAi(page);
-  await expect(
-    page.locator(".c4-preview .preview-tools").getByRole("button", { name: "Ask AI…", exact: true }),
-  ).toBeVisible();
+  await openPreviewMenu(page);
+  await expect(page.getByRole("menuitem", { name: "Ask AI…", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
   await hit(page, "shop").click();
   await expect(page.getByText("Boundary inspector")).toBeVisible();
   await page.getByRole("button", { name: "Ask AI to change this…", exact: true }).click();

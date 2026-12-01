@@ -111,9 +111,11 @@ test("keeps Sequence secondary message actions in a keyboard-accessible menu", a
     timeout: 45000,
   });
   await page.locator('[data-sequence-drag-hit][data-sequence-message-id="message-0"]').first().click();
-  const trigger = page.getByRole("button", { name: "Message actions", exact: true });
+  const trigger = page.locator(".preview-tools").getByRole("button", { name: "More view options", exact: true });
   await expect(trigger).toBeVisible();
   await trigger.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("menuitemcheckbox", { name: "Reorder", exact: true })).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("menuitem", { name: "From edge", exact: true })).toBeFocused();
   await page.keyboard.press("Escape");
