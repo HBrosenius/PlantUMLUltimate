@@ -1,4 +1,4 @@
-import { fitDiagram, prepareEditor, readEditorSource, setSource } from "./editor-helpers";
+import { fitDiagram, openPreviewMenu, prepareEditor, readEditorSource, setSource } from "./editor-helpers";
 import { expect, test, type Page } from "./coverage";
 import { mockAnthropic, type MockReply } from "./ai-mock";
 
@@ -102,9 +102,10 @@ test("sends a whole composite state from the properties panel, and the toolbar h
   await openState(page);
   await mockAnthropic(page, [answer(WITH_PAUSED)]);
   await enableAi(page);
-  await expect(
-    page.locator(".state-preview .preview-tools").getByRole("button", { name: "Ask AI…", exact: true }),
-  ).toBeVisible();
+  // Ask AI lives in the preview toolbar's More menu.
+  await openPreviewMenu(page);
+  await expect(page.getByRole("menuitem", { name: "Ask AI…", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
   await hit(page, "state:Working").click();
   await page.getByRole("button", { name: "Ask AI to change this…", exact: true }).click();
   // The composite's whole block, from its opening line to its closing brace.
