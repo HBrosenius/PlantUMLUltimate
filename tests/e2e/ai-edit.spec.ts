@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { prepareEditor, readEditorSource, setSource } from "./editor-helpers";
+import { clickPreviewMenuItem, openPreviewMenu, prepareEditor, readEditorSource, setSource } from "./editor-helpers";
 import { expect, test, type Page } from "./coverage";
 import { mockAnthropic, type MockReply } from "./ai-mock";
 
@@ -225,15 +225,15 @@ test("opens from the Sequence toolbar's Ask AI button with the selected message"
   await mockAnthropic(page, [answer(WITH_TIMEOUT)]);
   await enableAi(page);
   await page.locator("[data-sequence-message-id]").first().click({ force: true });
-  await page.locator(".preview-tools").getByRole("button", { name: "Ask AI…", exact: true }).click();
+  await clickPreviewMenuItem(page, "Ask AI…");
   await expect(aiDialog(page).getByText(/Selected lines \d+–\d+/)).toBeVisible();
 });
 
-test("the toolbar's Ask AI button points to Settings when the assistant is off", async ({ page }) => {
-  const requests = await mockAnthropic(page, [answer(WITH_TIMEOUT)]);
-  await page.locator(".preview-tools").getByRole("button", { name: "Ask AI…", exact: true }).click();
-  const settings = page.getByRole("dialog", { name: "Settings", exact: true });
-  await expect(settings.getByText(/The AI assistant can propose changes/)).toBeVisible();
-  await expect(aiDialog(page)).toHaveCount(0);
-  expect(requests).toHaveLength(0);
+test("the toolbar has no Ask AI command until the assistant is turned on", async ({ page }) => {
+  await openPreviewMenu(page);
+  await expect(page.getByRole("menuitem", { name: "Ask AI…", exact: true })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await enableAi(page);
+  await openPreviewMenu(page);
+  await expect(page.getByRole("menuitem", { name: "Ask AI…", exact: true })).toBeVisible();
 });

@@ -229,17 +229,6 @@
 .sequence-preview .preview-tools {
   overflow: visible;
 }
-.sequence-preview .sequence-selection-label {
-  order: 1;
-  flex-basis: 100%;
-  white-space: nowrap;
-  text-align: right;
-}
-.sequence-preview .action-menu > .application-menu-panel {
-  left: auto;
-  right: 0;
-  min-width: 160px;
-}
 
 .tab-type-badge {
   flex-shrink: 0;
@@ -306,10 +295,6 @@
   font-size: 11px;
   padding-inline: 4px;
 }
-.gantt-preview-tools-main > .gantt-control-group + .gantt-control-group {
-  border-left: 1px solid var(--line);
-  padding-left: 6px;
-}
 .gantt-context-controls {
   display: flex;
   flex-wrap: wrap;
@@ -323,26 +308,6 @@
 }
 .gantt-context-controls strong {
   font-size: 12px;
-}
-.gantt-controls-help {
-  margin: 0;
-  padding: 0 12px 6px;
-  color: var(--muted);
-  font-size: 11px;
-}
-.gantt-controls-help {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.gantt-controls-help button {
-  min-height: 0;
-  padding: 0 6px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font-size: 14px;
-  line-height: 1.2;
 }
 @media (max-width: 600px) {
   .gantt-context-controls .gantt-control-group {

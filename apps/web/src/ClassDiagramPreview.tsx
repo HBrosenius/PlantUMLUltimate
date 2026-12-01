@@ -14,7 +14,7 @@ import {
 import type { ClassDocument } from "@plantuml-studio/diagram-class";
 import type { RenderStatus } from "./model";
 import { useDiagramNavigation, type InitialDiagramFit } from "./useDiagramNavigation";
-import { MAX_DIAGRAM_ZOOM, MIN_DIAGRAM_ZOOM } from "./diagram-zoom";
+import { PreviewToolbar } from "./PreviewToolbar";
 
 const classInteractionSelector =
   ".class-semantic-hit,.class-connect-handle,.class-move-handle,.class-relationship-hit,.class-relationship-endpoint,.class-connection-preview,.class-package-drop-hit";
@@ -478,61 +478,49 @@ export function ClassDiagramPreview({
       data-render-status={renderStatus}
       aria-label={`${diagramKind === "component" ? "Component" : "Class"} diagram preview`}
     >
-      <div className="preview-tools">
-        {onInlineRename && (
-          <button
-            type="button"
-            disabled={
-              !selectedId ||
-              !(
-                document.entities.some((item) => item.id === selectedId) ||
-                document.packages.some((item) => item.id === selectedId)
-              ) ||
-              renderStatus !== "idle"
-            }
-            title="Rename selected label (F2)"
-            data-inspector-trigger
-            onClick={() => {
-              const target = root.current
-                ?.closest(".preview")
-                ?.querySelector(`[data-class-object-id="${CSS.escape(selectedId ?? "")}"]:not([data-class-member-id])`);
-              if (selectedId && target) onInlineRename(selectedId, target);
-            }}
-          >
-            Rename label
-          </button>
-        )}
-        <button
-          type="button"
-          data-view-control
-          onClick={navigation.fit}
-          aria-label="Fit diagram"
-          title="Fit the diagram in the visible canvas"
-        >
-          Fit
-        </button>
-        <button
-          onClick={() => onZoomChange(Math.max(MIN_DIAGRAM_ZOOM, zoom - 0.1))}
-          data-view-control
-          aria-label="Zoom out"
-        >
-          −
-        </button>
-        <button
-          onClick={() => onZoomChange(1)}
-          data-view-control
-          aria-label={`Reset zoom, ${Math.round(zoom * 100)}%`}
-          title="Reset canvas zoom to 100%"
-        >
-          {Math.round(zoom * 100)}%
-        </button>
-        <button
-          onClick={() => onZoomChange(Math.min(MAX_DIAGRAM_ZOOM, zoom + 0.1))}
-          data-view-control
-          aria-label="Zoom in"
-        >
-          +
-        </button>
+      <PreviewToolbar
+        zoom={zoom}
+        onZoomChange={onZoomChange}
+        onFit={navigation.fit}
+        leading={
+          <>
+            {onInlineRename && (
+              <button
+                type="button"
+                disabled={
+                  !selectedId ||
+                  !(
+                    document.entities.some((item) => item.id === selectedId) ||
+                    document.packages.some((item) => item.id === selectedId)
+                  ) ||
+                  renderStatus !== "idle"
+                }
+                title="Rename selected label (F2)"
+                data-inspector-trigger
+                onClick={() => {
+                  const target = root.current
+                    ?.closest(".preview")
+                    ?.querySelector(
+                      `[data-class-object-id="${CSS.escape(selectedId ?? "")}"]:not([data-class-member-id])`,
+                    );
+                  if (selectedId && target) onInlineRename(selectedId, target);
+                }}
+              >
+                Rename label
+              </button>
+            )}
+          </>
+        }
+        status={
+          <span className="usecase-keyboard-help">
+            {keyboardConnectFrom
+              ? `Choose another ${diagramKind === "component" ? "component" : "class"} and press Enter · Esc cancels`
+              : diagramKind === "component"
+                ? "Drop a component on a package to move it · drop it on another component to connect"
+                : "Drag the square handle to move · drag a blue anchor or press C to connect"}
+          </span>
+        }
+      >
         {document.packages.length > 0 && (
           <div
             className="class-package-tray"
@@ -558,14 +546,7 @@ export function ClassDiagramPreview({
             ))}
           </div>
         )}
-        <span className="usecase-keyboard-help">
-          {keyboardConnectFrom
-            ? `Choose another ${diagramKind === "component" ? "component" : "class"} and press Enter · Esc cancels`
-            : diagramKind === "component"
-              ? "Drop a component on a package to move it · drop it on another component to connect"
-              : "Drag the square handle to move · drag a blue anchor or press C to connect"}
-        </span>
-      </div>
+      </PreviewToolbar>
       <div
         className="preview-viewport"
         ref={navigation.viewportRef}

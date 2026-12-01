@@ -644,6 +644,81 @@
   padding-top: 24px;
 }
 
+/* The shared preview toolbar (PreviewToolbar.tsx): one row that never wraps or clips, a More menu for the
+   rest. Selectors carry the data attribute so they win over the per-kind .preview-tools rules above. */
+.preview-tools[data-preview-toolbar] {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: flex-start;
+  max-height: none;
+  overflow: visible;
+}
+.preview-tools-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  gap: 2px;
+}
+.preview-tools-row > *,
+.preview-zoom-group > button,
+.preview-tools-row > button {
+  flex: 0 0 auto;
+}
+.preview-tools-row button {
+  white-space: nowrap;
+}
+.preview-zoom-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.preview-tools-row > .preview-tools-status {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-inline: 6px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.preview-tools-status > * {
+  display: inline;
+}
+.preview-more-panel {
+  min-width: 200px;
+  max-width: min(320px, calc(100vw - 24px));
+}
+.preview-more-note {
+  display: grid;
+  margin-bottom: 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.preview-more-note p {
+  margin: 0;
+  padding: 4px 10px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.preview-more [data-more-indicator] {
+  position: relative;
+}
+.preview-more [data-more-indicator]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
 .scenario-base-navigation {
   display: flex;
   gap: 6px;
@@ -662,22 +737,6 @@
   transition: none;
 }
 
-/* Preserve canvas room while editing properties on laptop-sized displays. */
-@media (min-width: 900px) and (max-width: 1440px) {
-  .app:is(.has-side-inspector, .has-project-inspector) .gantt-controls-help {
-    display: none;
-  }
-}
-.gantt-options-toggle {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-}
-.gantt-options-toggle > span {
-  width: 10px;
-}
 .gantt-options {
   min-width: 0;
   flex-basis: 100%;

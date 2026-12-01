@@ -4,7 +4,6 @@ import { previewInteractionGuard } from "./preview-interaction-guard";
 import { PreviewRenderNotice } from "./render/PreviewRenderNotice";
 import type { RenderStatus } from "./model";
 import { useDiagramNavigation, type InitialDiagramFit } from "./useDiagramNavigation";
-import { MAX_DIAGRAM_ZOOM, MIN_DIAGRAM_ZOOM } from "./diagram-zoom";
 import { mindmapRenderOrder } from "./features/mindmap/mindmap-render-order";
 import {
   mindmapNodeAt,
@@ -18,6 +17,7 @@ import {
   type TreeNodeHitTarget,
   type TreeNodeHitTargetOptions,
 } from "./tree-preview/use-tree-node-hit-targets";
+import { PreviewToolbar } from "./PreviewToolbar";
 
 const MINDMAP_HIT_TARGET_OPTIONS: Omit<TreeNodeHitTargetOptions, "order"> = {
   attribute: "data-mindmap-node-id",
@@ -297,39 +297,7 @@ export function MindmapDiagramPreview({
   };
   return (
     <section className="preview mindmap-preview" aria-label="Mindmap diagram preview" data-render-status={renderStatus}>
-      <div className="preview-tools">
-        <button
-          type="button"
-          data-view-control
-          onClick={navigation.fit}
-          aria-label="Fit diagram"
-          title="Fit the diagram in the visible canvas"
-        >
-          Fit
-        </button>
-        <button
-          onClick={() => onZoomChange(Math.max(MIN_DIAGRAM_ZOOM, zoom - 0.1))}
-          data-view-control
-          aria-label="Zoom out"
-        >
-          −
-        </button>
-        <button
-          onClick={() => onZoomChange(1)}
-          data-view-control
-          aria-label={`Reset zoom, ${Math.round(zoom * 100)}%`}
-          title="Reset canvas zoom to 100%"
-        >
-          {Math.round(zoom * 100)}%
-        </button>
-        <button
-          onClick={() => onZoomChange(Math.min(MAX_DIAGRAM_ZOOM, zoom + 0.1))}
-          data-view-control
-          aria-label="Zoom in"
-        >
-          +
-        </button>
-      </div>
+      <PreviewToolbar zoom={zoom} onZoomChange={onZoomChange} onFit={navigation.fit} />
       <div
         className={`preview-viewport${renderStatus !== "idle" && svg ? " stale-preview" : ""}`}
         ref={navigation.viewportRef}

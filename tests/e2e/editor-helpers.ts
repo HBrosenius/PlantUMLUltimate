@@ -138,9 +138,26 @@ export async function pointInText(page: Page, lineIndex: number, needle: string)
     }, needle);
 }
 
+/** Opens the preview toolbar's "More view options" menu and returns it. */
+export async function openPreviewMenu(page: Page) {
+  const trigger = page.locator(".preview-tools").getByRole("button", { name: "More view options", exact: true });
+  await expect(trigger).toBeVisible();
+  if ((await trigger.getAttribute("aria-expanded")) !== "true") await trigger.click();
+  const menu = page.getByRole("menu", { name: "More view options" });
+  await expect(menu).toBeVisible();
+  return menu;
+}
+
+/** Runs a command from the preview toolbar's More menu (Ask AI…, Show selected, Go to today…). */
+export async function clickPreviewMenuItem(page: Page, name: string | RegExp) {
+  const menu = await openPreviewMenu(page);
+  await menu.locator('[role^="menuitem"]', { hasText: name }).click();
+}
+
 export async function openDiagramOptions(page: Page) {
-  const toggle = page.locator(".gantt-options-toggle");
-  await expect(toggle).toBeVisible();
-  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
-  await expect(page.locator(".gantt-options")).toBeVisible();
+  const panel = page.locator(".gantt-options");
+  if (await panel.isVisible()) return;
+  const menu = await openPreviewMenu(page);
+  await menu.getByRole("menuitemcheckbox", { name: /^Diagram options/ }).click();
+  await expect(panel).toBeVisible();
 }

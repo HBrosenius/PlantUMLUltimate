@@ -1,4 +1,4 @@
-import { prepareEditor, readEditorSource, setSource } from "./editor-helpers";
+import { clickPreviewMenuItem, prepareEditor, readEditorSource, setSource } from "./editor-helpers";
 import { expect, test, type Page } from "./coverage";
 import { mockAnthropic, type MockReply } from "./ai-mock";
 
@@ -123,7 +123,7 @@ test("starts from the toolbar's Ask AI button with the selected task", async ({ 
   await mockAnthropic(page, [answer(WITH_REVIEW)]);
   await enableAi(page);
   await page.locator("[data-task-id]").nth(1).click({ force: true });
-  await page.locator(".preview-tools").getByRole("button", { name: "Ask AI…", exact: true }).click();
+  await clickPreviewMenuItem(page, "Ask AI…");
   await expect(aiDialog(page).getByText(/Selected lines \d+–\d+/)).toBeVisible();
   await sendAndApply(page, "Add a code review step after Backend");
   expect(await readEditorSource(page)).toBe(WITH_REVIEW);

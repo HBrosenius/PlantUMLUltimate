@@ -6,9 +6,7 @@ import { requestAiEditDialog } from "./features/ai-edits/ai-edit-bridge";
 import type { RenderStatus } from "./model";
 import type { SequenceMessage, SequenceParticipant, SequenceStructure } from "@plantuml-studio/diagram-sequence";
 import { useDiagramNavigation, type InitialDiagramFit } from "./useDiagramNavigation";
-import { ActionMenu } from "./ActionMenu";
-import { MAX_DIAGRAM_ZOOM, MIN_DIAGRAM_ZOOM } from "./diagram-zoom";
-import { AskAiButton } from "./features/ai-edits/AskAiButton";
+import { PreviewToolbar, type PreviewMenuItem } from "./PreviewToolbar";
 
 export function SequenceDiagramPreview({
   initialFit,
@@ -674,79 +672,51 @@ export function SequenceDiagramPreview({
       onMessageReconnect(drag.id, dx < 0 ? "from" : "to", participantId);
     }
   };
+  const moreItems: PreviewMenuItem[] = [
+    {
+      label: "Reorder",
+      checked: orderTrayOpen,
+      controls: "sequence-order-tray",
+      run: () => setOrderTrayOpen((open) => !open),
+    },
+    ...(selectedMessage
+      ? [
+          {
+            label: "From edge",
+            run: () => onMessageExternalize(selectedMessage.id, "from", "["),
+          },
+          { label: "To edge", run: () => onMessageExternalize(selectedMessage.id, "to", "]") },
+          {
+            label: "Mark lost",
+            run: () => onMessageExternalize(selectedMessage.id, "to", "?"),
+          },
+        ]
+      : []),
+  ];
   return (
     <section
       className="preview sequence-preview"
       aria-label="Sequence diagram preview"
       data-render-status={renderStatus}
     >
-      <div className="preview-tools">
-        <button
-          type="button"
-          data-view-control
-          onClick={navigation.fit}
-          aria-label="Fit diagram"
-          title="Fit the diagram in the visible canvas"
-        >
-          Fit
-        </button>
-        <button
-          onClick={() => onZoomChange(Math.max(MIN_DIAGRAM_ZOOM, zoom - 0.1))}
-          data-view-control
-          aria-label="Zoom out"
-        >
-          −
-        </button>
-        <button
-          onClick={() => onZoomChange(1)}
-          data-view-control
-          aria-label={`Reset zoom, ${Math.round(zoom * 100)}%`}
-          title="Reset canvas zoom to 100%"
-        >
-          {Math.round(zoom * 100)}%
-        </button>
-        <button
-          onClick={() => onZoomChange(Math.min(MAX_DIAGRAM_ZOOM, zoom + 0.1))}
-          data-view-control
-          aria-label="Zoom in"
-        >
-          +
-        </button>
-        <button
-          className={orderTrayOpen ? "active" : ""}
-          aria-expanded={orderTrayOpen}
-          aria-controls="sequence-order-tray"
-          onClick={() => setOrderTrayOpen((open) => !open)}
-        >
-          Reorder
-        </button>
-        <AskAiButton />
-        {(selectedParticipant || selectedMessage || selectedStructure) && (
-          <span className="sequence-selection-label">
-            {selectedParticipant
-              ? `Participant: ${selectedParticipant.label}`
-              : selectedMessage
-                ? `Message: ${selectedMessage.label || "(unlabelled)"}`
-                : `Element: ${structureLabel(selectedStructure!)}`}
-          </span>
-        )}
-        {selectedMessage && (
-          <span data-inspector-trigger className="sequence-edge-actions">
-            <ActionMenu
-              label="Message actions"
-              actions={[
-                { label: "From edge", run: () => onMessageExternalize(selectedMessage.id, "from", "[") },
-                { label: "To edge", run: () => onMessageExternalize(selectedMessage.id, "to", "]") },
-                { label: "Mark lost", run: () => onMessageExternalize(selectedMessage.id, "to", "?") },
-                {
-                  label: "Ask AI to change this message…",
-                  run: () => requestAiEditDialog(selectedMessage.sourceRange),
-                },
-              ]}
-            />
-          </span>
-        )}
-      </div>
+      <PreviewToolbar
+        zoom={zoom}
+        onZoomChange={onZoomChange}
+        onFit={navigation.fit}
+        askAi
+        items={moreItems}
+        status={
+          selectedParticipant || selectedMessage || selectedStructure ? (
+            <span className="sequence-selection-label">
+              {selectedParticipant
+                ? `Participant: ${selectedParticipant.label}`
+                : selectedMessage
+                  ? `Message: ${selectedMessage.label || "(unlabelled)"}`
+                  : `Element: ${structureLabel(selectedStructure!)}`}
+            </span>
+          ) : undefined
+        }
+      />
       {orderTrayOpen && (
         <aside id="sequence-order-tray" className="sequence-order-tray" aria-label="Reorder Sequence items">
           <OrderList

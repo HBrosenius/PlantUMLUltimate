@@ -3,7 +3,7 @@ import { useMemo, useEffect, useLayoutEffect, useRef, useState, type MutableRefO
 import type { ActivityDocument } from "@plantuml-studio/diagram-activity";
 import type { RenderStatus } from "./model";
 import { useDiagramNavigation, type InitialDiagramFit } from "./useDiagramNavigation";
-import { MAX_DIAGRAM_ZOOM, MIN_DIAGRAM_ZOOM } from "./diagram-zoom";
+import { PreviewToolbar } from "./PreviewToolbar";
 
 export function ActivityDiagramPreview({
   onInlineRename,
@@ -223,61 +223,38 @@ export function ActivityDiagramPreview({
       aria-label="Activity diagram preview"
       data-render-status={renderStatus}
     >
-      <div className="preview-tools">
-        {onInlineRename && (
-          <button
-            type="button"
-            disabled={
-              !selectedId ||
-              !(
-                document.nodes.some((item) => item.kind === "action" && item.id === selectedId) ||
-                document.partitions.some((item) => item.id === selectedId)
-              ) ||
-              renderStatus !== "idle"
-            }
-            title="Rename selected label (F2)"
-            data-inspector-trigger
-            onClick={() => {
-              const target = root.current
-                ?.closest(".preview")
-                ?.querySelector(`[data-activity-object-id="${CSS.escape(selectedId ?? "")}"]`);
-              if (selectedId && target) onInlineRename(selectedId, target);
-            }}
-          >
-            Rename label
-          </button>
-        )}
-        <button
-          type="button"
-          data-view-control
-          onClick={navigation.fit}
-          aria-label="Fit diagram"
-          title="Fit the diagram in the visible canvas"
-        >
-          Fit
-        </button>
-        <button
-          onClick={() => onZoomChange(Math.max(MIN_DIAGRAM_ZOOM, zoom - 0.1))}
-          data-view-control
-          aria-label="Zoom out"
-        >
-          −
-        </button>
-        <button
-          onClick={() => onZoomChange(1)}
-          data-view-control
-          aria-label={`Reset zoom, ${Math.round(zoom * 100)}%`}
-          title="Reset canvas zoom to 100%"
-        >
-          {Math.round(zoom * 100)}%
-        </button>
-        <button
-          onClick={() => onZoomChange(Math.min(MAX_DIAGRAM_ZOOM, zoom + 0.1))}
-          data-view-control
-          aria-label="Zoom in"
-        >
-          +
-        </button>
+      <PreviewToolbar
+        zoom={zoom}
+        onZoomChange={onZoomChange}
+        onFit={navigation.fit}
+        leading={
+          <>
+            {onInlineRename && (
+              <button
+                type="button"
+                disabled={
+                  !selectedId ||
+                  !(
+                    document.nodes.some((item) => item.kind === "action" && item.id === selectedId) ||
+                    document.partitions.some((item) => item.id === selectedId)
+                  ) ||
+                  renderStatus !== "idle"
+                }
+                title="Rename selected label (F2)"
+                data-inspector-trigger
+                onClick={() => {
+                  const target = root.current
+                    ?.closest(".preview")
+                    ?.querySelector(`[data-activity-object-id="${CSS.escape(selectedId ?? "")}"]`);
+                  if (selectedId && target) onInlineRename(selectedId, target);
+                }}
+              >
+                Rename label
+              </button>
+            )}
+          </>
+        }
+      >
         {document.partitions.length > 0 && (
           <div className="class-package-tray" role="group" aria-label="Activity partitions">
             <span>Partitions</span>
@@ -376,7 +353,7 @@ export function ActivityDiagramPreview({
           </div>
         )}
         <span className="usecase-keyboard-help">Click an action to inspect it</span>
-      </div>
+      </PreviewToolbar>
       <div
         className="preview-viewport"
         ref={navigation.viewportRef}

@@ -231,9 +231,10 @@
 
 /* Forecast hides plan navigation without moving its toggle or the options panel. */
 .gantt-plan-navigation {
-  display: contents;
+  display: flex;
+  align-items: center;
 }
-.gantt-preview-tools-main [data-forecast-hidden="true"] {
+.preview-tools [data-forecast-hidden="true"] {
   visibility: hidden;
   pointer-events: none;
 }
