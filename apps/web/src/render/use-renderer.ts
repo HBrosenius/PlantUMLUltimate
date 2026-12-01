@@ -65,10 +65,48 @@ function recordWorkerTimings(message: FrameMessage): void {
 }
 const TIMEOUT_MS = 15_000;
 const RENDER_TIMEOUT_MS = 30_000;
-const SUPERSEDED_GRACE_MS = 500;
+/**
+ * How long a superseded render may keep the worker before it is treated as hung and the worker is
+ * replaced. A replacement costs about 130 ms (engine script load plus init), so a render that is
+ * merely slow is better finished (its result is dropped and the worker stays warm) than killed; only
+ * one that is still running after this long is assumed stuck, so a wedged engine cannot hold the
+ * newest edit for more than this.
+ */
+export const SUPERSEDED_GRACE_MS = 3000;
 const CACHE_BYTES = 20_000_000;
-const cacheKey = (documentId: string, source: string, includeKey = "") =>
-  JSON.stringify([documentId, source, includeKey]);
+const CACHE_ENTRIES = 50;
+const DOCUMENT_PREVIEWS = 20;
+const cacheKey = (layoutEngine: RendererLayoutEngine, source: string, includeKey = "") =>
+  JSON.stringify([layoutEngine, source, includeKey]);
+/**
+ * Finished diagrams, shared by every preview in the page (tabs, dialogs, comparisons) and keyed by
+ * what determines the picture: layout engine, source and expanded includes. A document id is not part
+ * of the key; a hit is restamped for the document that asks.
+ */
+const renderCache = new Map<string, RenderResult>();
+/** For tests: forgets every cached diagram. */
+export function clearRenderCache() {
+  renderCache.clear();
+}
+function rememberDocument(last: Map<string, RenderResult>, documentId: string, completed: RenderResult) {
+  last.delete(documentId);
+  last.set(documentId, completed);
+  if (last.size > DOCUMENT_PREVIEWS) last.delete(last.keys().next().value!);
+}
+function rememberRender(key: string, completed: RenderResult) {
+  renderCache.delete(key);
+  renderCache.set(key, completed);
+  let bytes = [...renderCache].reduce(
+    (total, [entry, value]) => total + 2 * (entry.length + (value.svg?.length ?? 0)),
+    0,
+  );
+  while (renderCache.size > CACHE_ENTRIES || bytes > CACHE_BYTES) {
+    const oldest = renderCache.entries().next().value;
+    if (!oldest) break;
+    bytes -= 2 * (oldest[0].length + (oldest[1].svg?.length ?? 0));
+    renderCache.delete(oldest[0]);
+  }
+}
 
 /** What the last expansion of a source found: each include and what went wrong with it. */
 export interface RenderIncludeInfo {
@@ -123,7 +161,8 @@ export function useRenderer(
   const busy = useRef<(() => boolean) | undefined>(undefined);
   const lastRenderMs = useRef<number | undefined>(undefined);
   const lastEditAt = useRef<number | undefined>(undefined);
-  const cache = useRef(new Map<string, RenderResult>());
+  // The newest picture each document of this preview has shown, so a tab switch keeps something to dim.
+  const lastByDocument = useRef(new Map<string, RenderResult>());
   const [status, setStatus] = useState<RenderStatus>("idle");
   const [result, setResult] = useState<RenderResult | undefined>();
   const [restart, setRestart] = useState(0);
@@ -392,19 +431,8 @@ export function useRenderer(
       }
       if (!completed.error) lastRenderMs.current = completed.durationMs;
       if (completed.svg) {
-        const key = cacheKey(request.documentId, request.source, request.includeKey);
-        cache.current.delete(key);
-        cache.current.set(key, completed);
-        let bytes = [...cache.current].reduce(
-          (total, [key, value]) => total + 2 * (key.length + (value.svg?.length ?? 0)),
-          0,
-        );
-        while (cache.current.size > 50 || bytes > CACHE_BYTES) {
-          const oldest = cache.current.entries().next().value;
-          if (!oldest) break;
-          bytes -= 2 * (oldest[0].length + (oldest[1].svg?.length ?? 0));
-          cache.current.delete(oldest[0]);
-        }
+        rememberRender(cacheKey(request.layoutEngine, request.source, request.includeKey), completed);
+        rememberDocument(lastByDocument.current, request.documentId, completed);
       }
       if (isCurrent(request)) {
         if (completed.error) fail(completed.error, request);
@@ -447,9 +475,11 @@ export function useRenderer(
     waitingForLoads.current = Boolean(initialPlan && initialPlan.pending.length > 0);
     publishIncludes(setIncludeInfo, initialPlan);
     // A preview already rendered for this exact source needs no debounce and no renderer.
-    const cached = cache.current.get(cacheKey(documentId, source, includeKey));
+    const cached = renderCache.get(cacheKey(layoutEngine, source, includeKey));
     if (cached) {
-      setResult({ ...cached, requestId: id });
+      const hit = { ...cached, documentId, requestId: id };
+      rememberDocument(lastByDocument.current, documentId, hit);
+      setResult(hit);
       setStatus("idle");
       return;
     }
@@ -457,8 +487,7 @@ export function useRenderer(
     // stale-preview styling, as for an edit in the same document) instead of an empty pane.
     setResult((previous) => {
       if (previous?.documentId === documentId) return previous;
-      let newest: RenderResult | undefined;
-      for (const value of cache.current.values()) if (value.documentId === documentId) newest = value;
+      const newest = lastByDocument.current.get(documentId);
       return newest ? { ...newest, requestId: id } : previous;
     });
     setStatus("rendering");
@@ -517,7 +546,7 @@ export function useRenderer(
   }, [enabled, source, documentId, layoutEngine, restart, includeSignature, includeVersion]);
 
   const retry = () => {
-    cache.current.delete(cacheKey(documentId, source, includeKeyRef.current));
+    renderCache.delete(cacheKey(layoutEngine, source, includeKeyRef.current));
     setRestart((value) => value + 1);
   };
   return {

@@ -1,3 +1,4 @@
+import { useKeepActiveTabVisible } from "./use-keep-active-tab-visible";
 import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
 import { parseState } from "@plantuml-studio/diagram-state";
 import { AppShellSkeleton } from "./AppShellSkeleton";
@@ -403,16 +404,12 @@ export function App() {
     if (hydrated) applyShellTheme(workspace.theme);
   }, [hydrated, workspace.theme]);
   const documentTabs = useRef<HTMLElement>(null);
-  useEffect(() => {
-    // Keep the active tab visible when the strip overflows (phones, many open documents).
-    if (!hydrated) return;
-    const frame = requestAnimationFrame(() => {
-      documentTabs.current
-        ?.querySelector<HTMLButtonElement>("button.active")
-        ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [hydrated, tabs.activeId]);
+  useKeepActiveTabVisible(
+    documentTabs,
+    tabs.activeId,
+    tabs.documents.map((document) => document.id).join("|"),
+    hydrated,
+  );
   const { captureBeforeCommit } = useWorkspaceFocus(workspace.source, workspaceElement);
   const lastDiagramFocus = useRef<HTMLElement | SVGElement | undefined>(undefined);
   const lastDiagramFocusSelector = useRef<string | undefined>(undefined);

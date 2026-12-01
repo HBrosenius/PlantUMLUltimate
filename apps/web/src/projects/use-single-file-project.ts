@@ -46,7 +46,8 @@ import {
   type ProjectIndexCache,
 } from "./project-index";
 import { EmbeddedProjectSaveCoordinator, settleSavedRevision } from "./embedded-project-save";
-import { createProjectReviewReport, reviewProjectChanges as buildProjectChangeReview } from "./project-change-review";
+// Loaded on demand: it pulls in semantic-review (45 KB), which only the project change review needs.
+const loadProjectChangeReview = () => import("./project-change-review");
 import { useEmbeddedProject } from "./use-embedded-project";
 import { useUnsavedProjectGuard } from "./use-unsaved-project-guard";
 import { embeddedDiagramDisplayName } from "./embedded-project";
@@ -796,13 +797,16 @@ export function useSingleFileProject({
   const reviewChanges = useCallback(async () => {
     if (!savedBaseline) return undefined;
     const current = await embedded.captureSaveSnapshot();
-    return current ? buildProjectChangeReview(savedBaseline, current.project) : undefined;
+    if (!current) return undefined;
+    const { reviewProjectChanges } = await loadProjectChangeReview();
+    return reviewProjectChanges(savedBaseline, current.project);
   }, [embedded, savedBaseline]);
   const exportReviewReport = useCallback(async () => {
     if (!savedBaseline) return;
     const current = await embedded.captureSaveSnapshot();
     if (!current) return;
-    const review = buildProjectChangeReview(savedBaseline, current.project);
+    const { createProjectReviewReport, reviewProjectChanges } = await loadProjectChangeReview();
+    const review = reviewProjectChanges(savedBaseline, current.project);
     const names = new Map(
       [...savedBaseline.diagrams, ...current.project.diagrams].map((diagram) => [diagram.id, diagram.name]),
     );
