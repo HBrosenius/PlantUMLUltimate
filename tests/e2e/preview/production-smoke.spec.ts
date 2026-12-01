@@ -31,6 +31,23 @@ test("allows the renderer bootstrap by hash, not unsafe-inline, and renders the 
   await expect(page.locator(".diagram svg")).not.toContainText("Syntax Error");
 });
 
+test("paints the static app-shell outline before the main chunk runs, then replaces it", async ({ page }) => {
+  // Hold the entry chunk back: whatever is on screen now came from index.html alone.
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/assets\/index-[^/]+\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  // "load" waits for the held module script, so only wait for the document to arrive.
+  await page.goto("/", { waitUntil: "commit" });
+  await expect(page.locator(".boot-shell-status")).toHaveText("Loading…");
+  await expect(page.locator(".boot-shell-preview")).toBeVisible();
+  release();
+  await expect(page.locator(".app .statusbar")).toBeVisible();
+  await expect(page.locator(".boot-shell")).toHaveCount(0);
+});
+
 test("preloads the engine, worker and sprites, and the engine is fetched once", async ({ page }) => {
   await prepareEditor(page);
   await waitForDiagramRender(page);

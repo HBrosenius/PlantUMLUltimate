@@ -1,5 +1,6 @@
 import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
 import { parseState } from "@plantuml-studio/diagram-state";
+import { AppShellSkeleton } from "./AppShellSkeleton";
 import { useAiEditLauncher } from "./features/ai-edits/use-ai-edit-launcher";
 import { buildPresentationData } from "./app/build-presentation-data";
 import { buildApplySemanticRename } from "./app/build-apply-semantic-rename";
@@ -2791,12 +2792,7 @@ export function App() {
     tabLabels,
     tabs,
   });
-  if (!hydrated)
-    return (
-      <main role="status" className="workspace-restoring">
-        Restoring workspace…
-      </main>
-    );
+  if (!hydrated) return <AppShellSkeleton message="Restoring workspace…" />;
 
   /** The one source editor; Stage mode mounts the same element inside its Source Lens. */
   const { renderSourceEditor } = buildSourceEditor({
