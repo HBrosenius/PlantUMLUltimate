@@ -1,9 +1,15 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { TextRange } from "@plantuml-studio/language-core";
 import { parseState, type StateDocument } from "@plantuml-studio/diagram-state";
 import type { DiagramKind } from "../../model";
 import type { AppDialog } from "../../use-app-dialog";
-import { stateSelectionFromKey, type StateFormKind, type StateSelection } from "./state-forms";
+import {
+  stateEditBlocker,
+  stateKey,
+  stateSelectionFromKey,
+  type StateFormKind,
+  type StateSelection,
+} from "./state-forms";
 import { useStateActions } from "./use-state-actions";
 import { useStateController } from "./use-state-controller";
 
@@ -33,6 +39,15 @@ interface UseStateEditorOptions {
 
 const confirmDelete = (message: string) => window.confirm(message);
 
+interface InlineRename {
+  id: string;
+  /** `label` edits the quoted label of a state that has one; `name` renames the state everywhere. */
+  mode: "name" | "label";
+  value: string;
+  source: string;
+  anchor: { left: number; bottom: number };
+}
+
 /**
  * Everything the app needs to edit a state diagram visually: the selection and the edit actions. `App` calls
  * this once and hands the result to the places that mount State UI, so the State logic stays in `features/state/`.
@@ -52,7 +67,7 @@ export function useStateEditor(
     select,
     reportMessage: setInteractionMessage,
   });
-  const { rangeOf } = actions;
+  const { rangeOf, inlineProblem } = actions;
 
   /** A shape was chosen on the canvas: select it, and say which source line to show. */
   const selectFromCanvas = useCallback(
@@ -68,6 +83,63 @@ export function useStateEditor(
       if (next) select(next);
     },
     [select],
+  );
+
+  const [inlineRename, setInlineRename] = useState<InlineRename>();
+  const returnFocus = useRef<string | undefined>(undefined);
+  /**
+   * Opens the editor over a state. It edits what the shape shows: the label when the state has one (the name is
+   * only an alias then), else the name, which is renamed everywhere it is written.
+   */
+  const startInlineRename = useCallback(
+    (id: string, anchor: Element): boolean => {
+      const node = document.states.find((item) => item.id === id);
+      const blocker = node ? stateEditBlocker(document, node) : "Select a state to rename it.";
+      if (!node || blocker) {
+        setInteractionMessage(blocker ?? "Select a state to rename it.");
+        return false;
+      }
+      const mode = node.label !== undefined ? "label" : "name";
+      returnFocus.current = stateKey(id);
+      const bounds = anchor.getBoundingClientRect();
+      setInlineRename({
+        id,
+        mode,
+        value: mode === "label" ? node.label! : node.id,
+        source,
+        anchor: { left: bounds.left, bottom: bounds.bottom },
+      });
+      return true;
+    },
+    [document, setInteractionMessage, source],
+  );
+  const closeInlineRename = useCallback(() => {
+    const key = returnFocus.current;
+    setInlineRename(undefined);
+    // The hit areas are drawn again after an edit, so the shape is looked up when the frame comes.
+    window.requestAnimationFrame(() =>
+      window.requestAnimationFrame(() => {
+        if (!key) return;
+        window.document
+          .querySelector<SVGElement>(`[data-state-object-id="${CSS.escape(key)}"][tabindex]`)
+          ?.focus({ preventScroll: true });
+      }),
+    );
+  }, []);
+  const applyInlineRename = useCallback(
+    (value: string): boolean => {
+      if (!inlineRename) return false;
+      const text = value.trim();
+      if (inlineRename.mode === "label") return !actions.setLabel(inlineRename.id, text);
+      const done = !actions.rename(inlineRename.id, text);
+      if (done) returnFocus.current = stateKey(text);
+      return done;
+    },
+    [actions, inlineRename],
+  );
+  const validateInlineRename = useCallback(
+    (value: string) => (inlineRename ? inlineProblem(inlineRename.id, inlineRename.mode, value) : undefined),
+    [inlineProblem, inlineRename],
   );
 
   const openAddNode = useCallback(
@@ -87,6 +159,11 @@ export function useStateEditor(
     source,
     selectFromCanvas,
     selectFromOutline,
+    inlineRename,
+    startInlineRename,
+    closeInlineRename,
+    applyInlineRename,
+    validateInlineRename,
     openAddNode,
     openAddTransition,
     openAddNote,

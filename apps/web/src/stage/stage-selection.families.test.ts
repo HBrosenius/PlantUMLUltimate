@@ -97,4 +97,31 @@ describe("stage selection for the other families", () => {
     })!;
     expect(dockActionsFor(boundary, h).map((action) => action.id)).toEqual(["rename", "delete"]);
   });
+
+  it("describes and acts on state selections, by their canvas keys", () => {
+    const remove = vi.fn();
+    const h = handlers({ "state-node": remove, "state-transition": remove, "state-note": remove });
+    const node = describeStageSelection({
+      diagramKind: "state",
+      items: { "state-node": { id: "state:Idle", label: "Idle", range: { from: 4, to: 30 } } },
+    })!;
+    expect(node).toMatchObject({ kind: "state-node", id: "state:Idle", label: "Idle" });
+    expect(node.anchor).toBe('[data-state-object-id="state:Idle"]');
+    expect(dockActionsFor(node, h).map((action) => action.id)).toEqual(["rename", "relate", "delete"]);
+    dockActionsFor(node, h)
+      .find((action) => action.id === "relate")!
+      .run();
+    expect(h.addLinked).toHaveBeenCalled();
+    const link = describeStageSelection({
+      diagramKind: "state",
+      items: { "state-transition": { id: "transition:transition-1", label: "go", range: { from: 40, to: 60 } } },
+    })!;
+    expect(link.anchor).toBe('[data-state-object-id="transition:transition-1"]');
+    expect(dockActionsFor(link, h).map((action) => action.id)).toEqual(["delete"]);
+    const note = describeStageSelection({
+      diagramKind: "state",
+      items: { "state-note": { id: "note:note-0", label: "Note", range: { from: 0, to: 80 } } },
+    })!;
+    expect(dockActionsFor(note, h).map((action) => action.id)).toEqual(["rename", "delete"]);
+  });
 });

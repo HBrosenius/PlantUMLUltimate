@@ -376,6 +376,62 @@ export function useStateActions({
     [document, removeNote, removeState, removeTransition, selection, stateById],
   );
 
+  // -- Canvas gestures ----------------------------------------------------------------------------
+
+  /** A drag from one state to another: writes `A --> B` (or `[*] --> B`, `A --> [*]`) and selects the new line. */
+  const connectByDrag = useCallback(
+    (from: string, to: string): StateActionResult => {
+      const error = apply(
+        () => insertTransition(source, document, { from, to }),
+        `Connect ${nameOf(from)} to ${nameOf(to)}`,
+        "changed",
+      );
+      if (!error) reportMessage("Added transition");
+      return error;
+    },
+    [apply, document, nameOf, reportMessage, source],
+  );
+  /** A drag of one end of a transition onto another state; the arrow is kept as written. */
+  const reconnectByDrag = useCallback(
+    (id: string, endpoint: "from" | "to", target: string): StateActionResult => {
+      const error = updateTransitionFields(
+        id,
+        endpoint === "from" ? { from: target } : { to: target },
+        "Reconnect transition",
+      );
+      if (!error) reportMessage(`Reconnected ${endpoint} end`);
+      return error;
+    },
+    [reportMessage, updateTransitionFields],
+  );
+  const moveByDrag = useCallback(
+    (id: string, parentId: string | undefined): StateActionResult => {
+      const error = moveTo(id, parentId);
+      if (!error)
+        reportMessage(
+          parentId ? `Moved ${nameOf(id)} into ${nameOf(parentId)}` : `Moved ${nameOf(id)} out of its composite`,
+        );
+      return error;
+    },
+    [moveTo, nameOf, reportMessage],
+  );
+
+  /** Why a name or label typed on the canvas would be refused, or nothing when it would be applied. */
+  const inlineProblem = useCallback(
+    (id: string, mode: "name" | "label", value: string): string | undefined => {
+      const state = stateById(id);
+      if (!state) return "This state is gone.";
+      try {
+        if (mode === "name") renameState(source, document, state, value.trim());
+        else updateState(source, document, state, { label: value.trim() ? value.trim() : null });
+        return undefined;
+      } catch (error) {
+        return failure(error);
+      }
+    },
+    [document, source, stateById],
+  );
+
   /** The source range a selection stands for, for showing it in the editor. */
   const rangeOf = useCallback(
     (item: StateSelection): TextRange | undefined => stateRangeOf(document, item),
@@ -400,6 +456,10 @@ export function useStateActions({
     removeTransition,
     removeNote,
     removeSelected,
+    connectByDrag,
+    reconnectByDrag,
+    moveByDrag,
+    inlineProblem,
     rangeOf,
   };
 }

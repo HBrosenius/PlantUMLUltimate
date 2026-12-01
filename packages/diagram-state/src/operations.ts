@@ -455,6 +455,10 @@ export function moveStateToScope(source: string, document: StateDocument, state:
     throw new Error(`${current.name} is in a concurrent region; moving states between regions isn't supported yet.`);
   if (parentId && (parentId === current.id || ancestors(document, parentId).includes(current.id)))
     throw new Error(`${current.name} cannot be moved into itself.`);
+  if (parentId && document.regions.some((item) => item.parentId === parentId))
+    throw new Error(
+      `${parentId} has concurrent regions, and ${current.name} would land in the last one; moving states into regions isn't supported yet.`,
+    );
   if (current.implicit) {
     const declared = declareImplicit(source, document, current);
     return moveStateToScope(declared.source, declared.document, declared.state, parentId);

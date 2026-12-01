@@ -773,6 +773,12 @@ export function WorkspaceDiagramPane({
               if (range) setSelectionRequest({ ...range });
             }}
             onBackgroundSelect={state.dismissInspector}
+            onInlineRename={commandReadOnly ? undefined : state.startInlineRename}
+            onDelete={(selection) => void state.removeSelected(selection)}
+            onConnect={(from, to) => void state.connectByDrag(from, to)}
+            onReconnect={(id, endpoint, target) => void state.reconnectByDrag(id, endpoint, target)}
+            onMove={(id, parentId) => void state.moveByDrag(id, parentId)}
+            onNotice={setInteractionMessage}
           />
         ) : (
           <WbsDiagramPreview

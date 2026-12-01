@@ -364,6 +364,10 @@ state A
     expect(() => moveStateToScope(regions, parseState(regions), state(parseState(regions), "Y"), undefined)).toThrow(
       /concurrent region/,
     );
+    const into = "@startuml\nstate R {\n  state X\n  --\n  state Y\n}\nstate Z\n@enduml";
+    expect(() => moveStateToScope(into, parseState(into), state(parseState(into), "Z"), "R")).toThrow(
+      /concurrent regions/,
+    );
     const dotted = "@startuml\nstate A.X\n@enduml";
     expect(() => moveStateToScope(dotted, parseState(dotted), state(parseState(dotted), "X"), undefined)).toThrow(
       /dotted/,
