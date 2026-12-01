@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "./coverage";
+import { readRecoveryJournal } from "./recovery-journal";
 
 const key = "plantuml-studio.workspace.recovery.v6";
 const source = (label: string) => `@startgantt\nProject starts 2026-09-01\n[${label}] lasts 2 days\n@endgantt`;
@@ -60,14 +61,9 @@ test("save completion belongs to its original document after tab switching", asy
   await page.locator(".document-tab > button:first-child").filter({ hasText: "B.pumlu" }).click();
   await page.evaluate(() => (window as unknown as { finishSave: () => void }).finishSave());
   await expect
-    .poll(() =>
-      page.evaluate(
-        (key) => JSON.parse(localStorage.getItem(key)!).documents.find((d: { id: string }) => d.id === "A").dirty,
-        key,
-      ),
-    )
+    .poll(async () => (await readRecoveryJournal(page)).documents.find((d) => d.id === "A")?.dirty)
     .toBe(false);
-  const documents = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).documents, key);
+  const { documents } = await readRecoveryJournal(page);
   expect(documents.find((d: { id: string }) => d.id === "B")).toMatchObject({ fileName: "B.pumlu", dirty: true });
 });
 test("reloading one window restores its own session", async ({ page, context }) => {
@@ -75,7 +71,7 @@ test("reloading one window restores its own session", async ({ page, context }) 
   const other = await context.newPage();
   await open(other);
   await other.locator(".cm-content").fill(source("OTHER"));
-  await expect.poll(() => other.evaluate((key) => localStorage.getItem(key), key)).toContain("OTHER");
+  await expect.poll(async () => JSON.stringify((await readRecoveryJournal(other)).documents)).toContain("OTHER");
   await page.reload();
   await expect(page.locator(".cm-content")).toContainText("[A]");
   await expect(page.locator(".cm-content")).not.toContainText("OTHER");

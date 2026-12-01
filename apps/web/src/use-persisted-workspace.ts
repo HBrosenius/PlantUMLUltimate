@@ -11,6 +11,7 @@ import {
   normalizeSession,
   saveWorkspace,
   saveWorkspaceRecovery,
+  saveSharedWorkspaceRecovery,
   saveWorkspaceNavigation,
   type DocumentSnapshot,
   type WorkspaceSession,
@@ -76,12 +77,17 @@ export function usePersistedWorkspace() {
     if (!hydrated) return;
     const writer = recoveryWriter.current;
     const flushRecovery = () => writer?.flush();
+    // The unscoped copy that a new browser tab starts from is written only when the page is hidden or
+    // closed; the per-document journal above is what protects each keystroke.
     const flush = () => {
       flushRecovery();
+      saveSharedWorkspaceRecovery(sessionRef.current);
       saveWorkspaceNavigation(sessionRef.current);
     };
     const hidden = () => {
-      if (document.visibilityState === "hidden") flushRecovery();
+      if (document.visibilityState !== "hidden") return;
+      flushRecovery();
+      void saveWorkspace(sessionRef.current, false, { shared: true }).catch(() => undefined);
     };
     window.addEventListener("pagehide", flush);
     document.addEventListener("visibilitychange", hidden);

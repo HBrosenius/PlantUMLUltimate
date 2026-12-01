@@ -2,7 +2,7 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { usePersistedWorkspace } from "./use-persisted-workspace";
-import { saveWorkspaceNavigation, saveWorkspaceRecovery } from "./workspace-storage";
+import { saveWorkspace, saveWorkspaceNavigation, saveWorkspaceRecovery } from "./workspace-storage";
 vi.mock("./workspace-storage", async (importOriginal) => {
   const original = await importOriginal<typeof import("./workspace-storage")>();
   return {
@@ -65,6 +65,23 @@ it("writes the final navigation position synchronously before page close", async
       }),
     );
   });
+});
+it("writes the shared legacy recovery copy only when the page is hidden or closed, not per edit", async () => {
+  const legacy = "plantuml-studio.workspace.recovery.v6";
+  localStorage.removeItem(legacy);
+  const { result } = renderHook(() => usePersistedWorkspace());
+  await waitFor(() => expect(result.current[2]).toBe(true));
+  for (const edit of ["a", "b", "c"]) {
+    act(() => result.current[1]((current) => ({ ...current, source: current.source + edit })));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  }
+  expect(localStorage.getItem(legacy)).toBeNull();
+  act(() => window.dispatchEvent(new Event("pagehide")));
+  expect(JSON.parse(localStorage.getItem(legacy)!).documents[0].source).toMatch(/abc$/);
+  Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+  act(() => document.dispatchEvent(new Event("visibilitychange")));
+  Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+  expect(vi.mocked(saveWorkspace)).toHaveBeenLastCalledWith(expect.anything(), false, { shared: true });
 });
 it("keeps inactive documents referentially stable while the active document is edited", async () => {
   const { result } = renderHook(() => usePersistedWorkspace());
