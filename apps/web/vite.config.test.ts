@@ -99,3 +99,199 @@ it("preloads the engine, worker and sprite assets the first preview fetches, and
     expect(tag.attrs).toMatchObject({ rel: "preload", as: "fetch", crossorigin: "anonymous" });
   }
 });
+
+const builtFiles = [
+  "/index.html",
+  "/openiconic.js",
+  "/manifest-local.webmanifest",
+  "/assets/index-BnPOM0C2.js",
+  "/assets/index-DXrovz_A.css",
+  "/assets/react-vendor-BuQOX7bh.js",
+  "/assets/editor-vendor-BZQ8Wimo.js",
+  "/assets/diagram-engines-bmLgL2eV.js",
+  "/assets/plantuml-CFsHeI4p.js",
+  "/assets/viz-global-C_AyN6D9.js",
+  "/assets/canonical.worker-xFjzgWzh.js",
+  "/assets/puml-theme-aws-orange-DpbTvCcX.js",
+  "/assets/SettingsDialog-BlgTOKtg.js",
+  "/assets/WbsDiagramPreview-CLYMPGvw.js",
+];
+
+it("precaches only the shell: the entry, its vendor chunks, styles, icons and the HTML", async () => {
+  const { isShellAsset } = await import("./vite.config");
+  for (const shell of [
+    "/",
+    "/index.html",
+    "/manifest.webmanifest",
+    "/theme-init.js",
+    "/favicon.svg",
+    "/icon-192.png",
+    "/icon-maskable-512.png",
+    "assets/index-BnPOM0C2.js",
+    "/assets/index-DXrovz_A.css",
+    "/assets/react-vendor-BuQOX7bh.js",
+    "/assets/editor-vendor-BZQ8Wimo.js",
+    "/assets/diagram-engines-bmLgL2eV.js",
+  ])
+    expect(isShellAsset(shell), shell).toBe(true);
+  for (const runtime of [
+    "/assets/plantuml-CFsHeI4p.js",
+    "/assets/viz-global-C_AyN6D9.js",
+    "/assets/canonical.worker-xFjzgWzh.js",
+    "/assets/puml-theme-aws-orange-DpbTvCcX.js",
+    "/assets/SettingsDialog-BlgTOKtg.js",
+    "/assets/collaboration-session-gCu5KRwx.js",
+    "/openiconic.js",
+    "/manifest-local.webmanifest",
+    "/guide/index.html",
+    "/service-worker.js",
+  ])
+    expect(isShellAsset(runtime), runtime).toBe(false);
+});
+
+it("generates a service worker that parses and names its cache from every built file", async () => {
+  const { serviceWorkerSource } = await import("./vite.config");
+  const source = serviceWorkerSource(builtFiles);
+  expect(() => new Function(source)).not.toThrow();
+  const name = (value: string) => value.match(/const CACHE = "(plantuml-ultimate-[0-9a-f]+)"/)![1];
+  // A deploy that changes any file, even one that is not precached, must install a new cache.
+  expect(name(serviceWorkerSource([...builtFiles, "/assets/ReportsDialog-Cplo3CPT.js"]))).not.toBe(name(source));
+  expect(name(serviceWorkerSource([...builtFiles].reverse()))).toBe(name(source));
+  expect(source).toContain('"/assets/index-BnPOM0C2.js"');
+  expect(source.match(/const SHELL = (\[.*\]);/)![1]).not.toContain("plantuml-CFsHeI4p");
+});
+
+type FakeResponse = { status: number; redirected: boolean; type: string; clone(): FakeResponse };
+
+function fakeResponse(overrides: Partial<FakeResponse> = {}): FakeResponse {
+  return { status: 200, redirected: false, type: "basic", clone: () => fakeResponse(overrides), ...overrides };
+}
+
+async function installWorker(
+  previous: Record<string, string[]>,
+  respond: (path: string) => FakeResponse,
+): Promise<{
+  stored: string[];
+  fetched: string[];
+  installed: Promise<void>;
+  message(data: unknown): Promise<unknown>;
+}> {
+  const { serviceWorkerSource } = await import("./vite.config");
+  const stores = new Map<string, Map<string, FakeResponse>>();
+  const store = (name: string) => stores.get(name) ?? stores.set(name, new Map()).get(name)!;
+  for (const [name, paths] of Object.entries(previous)) for (const path of paths) store(name).set(path, fakeResponse());
+  const caches = {
+    keys: async () => [...stores.keys()],
+    open: async (name: string) => ({
+      match: async (path: string) => store(name).get(path),
+      put: async (path: string, response: FakeResponse) => void store(name).set(path, response),
+    }),
+  };
+  const fetched: string[] = [];
+  const listeners: Record<string, (event: { waitUntil(work: Promise<unknown>): void }) => void> = {};
+  const self = {
+    addEventListener: (type: string, listener: (typeof listeners)[string]) => (listeners[type] = listener),
+  };
+  class FakeRequest {
+    constructor(
+      readonly url: string,
+      readonly init: { cache: string },
+    ) {}
+  }
+  const fetchFile = async (request: FakeRequest) => {
+    fetched.push(request.url);
+    return respond(request.url);
+  };
+  new Function("self", "caches", "fetch", "Request", serviceWorkerSource(builtFiles))(
+    self,
+    caches,
+    fetchFile,
+    FakeRequest,
+  );
+  let installed: Promise<void> = Promise.resolve();
+  listeners.install!({ waitUntil: (work) => void (installed = work as Promise<void>) });
+  const current = () => [...stores.entries()].find(([name]) => !(name in previous))?.[1] ?? new Map();
+  const message = (data: unknown) => {
+    let work: Promise<unknown> = Promise.resolve();
+    (listeners.message as (event: { data: unknown; waitUntil(work: Promise<unknown>): void }) => void)({
+      data,
+      waitUntil: (pending) => void (work = pending),
+    });
+    return work;
+  };
+  return {
+    fetched,
+    installed,
+    message,
+    get stored() {
+      return [...current().keys()].sort();
+    },
+  };
+}
+
+it("installs only the shell, storing the HTML for both / and /index.html", async () => {
+  const { isShellAsset } = await import("./vite.config");
+  const worker = await installWorker({}, () => fakeResponse());
+  await worker.installed;
+  expect(worker.fetched).not.toContain("/index.html");
+  expect(worker.fetched).toContain("/");
+  expect(worker.fetched.every((path) => isShellAsset(path))).toBe(true);
+  expect(worker.stored).toEqual(
+    expect.arrayContaining(["/", "/index.html", "/assets/index-BnPOM0C2.js", "/theme-init.js"]),
+  );
+  expect(worker.stored.some((path) => path.includes("plantuml-") || path.includes("Dialog"))).toBe(false);
+});
+
+it("copies hashed files from the previous cache instead of fetching them and always refetches unhashed ones", async () => {
+  const worker = await installWorker(
+    {
+      "plantuml-ultimate-old": [
+        "/assets/react-vendor-BuQOX7bh.js",
+        "/assets/plantuml-CFsHeI4p.js",
+        "/assets/Gone-AAAAAAAA.js",
+        "/theme-init.js",
+        "/openiconic.js",
+      ],
+    },
+    () => fakeResponse(),
+  );
+  await worker.installed;
+  expect(worker.fetched).not.toContain("/assets/react-vendor-BuQOX7bh.js");
+  expect(worker.fetched).toContain("/theme-init.js");
+  expect(worker.stored).toContain("/assets/react-vendor-BuQOX7bh.js");
+  // A runtime asset the user already fetched survives a deploy that did not change it ...
+  expect(worker.stored).toContain("/assets/plantuml-CFsHeI4p.js");
+  // ... but files the new build no longer ships, and unhashed runtime files, are not carried over.
+  expect(worker.stored).not.toContain("/assets/Gone-AAAAAAAA.js");
+  expect(worker.stored).not.toContain("/openiconic.js");
+});
+
+it("survives a failed shell file but not a missing or redirected HTML document", async () => {
+  const icon = await installWorker({}, (path) =>
+    path === "/icon-192.png" ? fakeResponse({ status: 404 }) : fakeResponse(),
+  );
+  await expect(icon.installed).resolves.toBeUndefined();
+  expect(icon.stored).not.toContain("/icon-192.png");
+  expect(icon.stored).toContain("/index.html");
+  const missing = await installWorker({}, (path) => (path === "/" ? fakeResponse({ status: 503 }) : fakeResponse()));
+  await expect(missing.installed).rejects.toThrow();
+  const redirected = await installWorker({}, (path) =>
+    path === "/" ? fakeResponse({ redirected: true }) : fakeResponse(),
+  );
+  await expect(redirected.installed).rejects.toThrow();
+});
+
+it("stores renderer assets the page reports from the HTTP cache, ignoring unknown paths and ones already cached", async () => {
+  const worker = await installWorker({}, () => fakeResponse());
+  await worker.installed;
+  const before = worker.fetched.length;
+  await worker.message({
+    type: "CACHE_ASSETS",
+    paths: ["/assets/plantuml-CFsHeI4p.js", "/openiconic.js", "/assets/index-BnPOM0C2.js", "/evil.js", 42],
+  });
+  const reported = worker.fetched.slice(before);
+  expect(reported).toEqual(["/assets/plantuml-CFsHeI4p.js", "/openiconic.js"]);
+  expect(worker.stored).toEqual(expect.arrayContaining(["/assets/plantuml-CFsHeI4p.js", "/openiconic.js"]));
+  await worker.message({ type: "CACHE_ASSETS", paths: ["/assets/plantuml-CFsHeI4p.js"] });
+  expect(worker.fetched.length).toBe(before + 2);
+});

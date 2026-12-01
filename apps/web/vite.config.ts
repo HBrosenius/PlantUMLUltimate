@@ -129,35 +129,97 @@ function isolatedRendererAssets(): Plugin {
   };
 }
 
+// Unhashed files at fixed paths: always refetched, never copied from an earlier cache.
+const SHELL_PATHS = new Set([
+  "/",
+  "/index.html",
+  "/manifest.webmanifest",
+  "/favicon.svg",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/icon-maskable-512.png",
+  "/icon-local.svg",
+  "/theme-init.js",
+]);
+// The entry chunk, its stylesheet and the vendor chunks it imports statically: with these and the HTML the
+// editor starts offline. Vite's content hashes are 8 characters of [A-Za-z0-9_-].
+const SHELL_ASSET =
+  /^\/assets\/(?:(?:index|react-vendor|editor-vendor|diagram-engines)-[\w-]{8}\.js|index-[\w-]{8}\.css)$/;
+
+/**
+ * Whether the service worker fetches a built file when it installs. Everything else (the 7 MB engine,
+ * Graphviz, the worker, themes, lazy dialog chunks) is cached on first use by the fetch handler: a
+ * visitor who never opens Reports should not download it, and the engine would otherwise be fetched
+ * twice on a first visit, once by the renderer and once by the install.
+ */
+export function isShellAsset(fileName: string): boolean {
+  const path = fileName.startsWith("/") ? fileName : `/${fileName}`;
+  return SHELL_PATHS.has(path) || SHELL_ASSET.test(path);
+}
+
 export function serviceWorkerSource(files: readonly string[]): string {
-  const paths = [
-    ...new Set([
-      "/",
-      "/index.html",
-      "/manifest.webmanifest",
-      "/favicon.svg",
-      "/icon-192.png",
-      "/icon-512.png",
-      "/icon-maskable-512.png",
-      "/icon-local.svg",
-      "/theme-init.js",
-      ...files,
-    ]),
-  ].sort();
+  const paths = [...new Set([...SHELL_PATHS, "/openiconic.js", ...files])].sort();
+  const shell = paths.filter(isShellAsset);
+  // Hashed files are identical under the same name, so an install can copy them from the previous cache.
+  const hashed = paths.filter((path) => path.startsWith("/assets/"));
+  // The cache name still covers every file, so each deploy that changes any of them installs a new cache.
   const version = paths
     .join("\n")
     .split("")
     .reduce((hash, character) => Math.imul(hash ^ character.charCodeAt(0), 16_777_619) >>> 0, 2_166_136_261)
     .toString(16);
   return `const CACHE = "plantuml-ultimate-${version}";
-const PRECACHE = ${JSON.stringify(paths)};
+const SHELL = ${JSON.stringify(shell)};
+const HASHED = ${JSON.stringify(hashed)};
+// Only a plain 200 from this origin is stored. A redirected response cannot answer a navigation, a partial
+// (206) one cannot be put in the cache, and an error page must not stand in for the file.
+const storable = (response) => response.status === 200 && !response.redirected && response.type === "basic";
 // The shell and other unhashed files must come from the network, not a stale HTTP cache entry: they
 // are the only source of the cached shell now. Hashed assets are immutable by name, so a copy the page
-// already downloaded (the 1.4 MB renderer engine, for one) is reused from the HTTP cache.
-const precacheRequest = (path) => new Request(path, { cache: path.startsWith("/assets/") ? "force-cache" : "reload" });
-self.addEventListener("install", (event) => event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE.map(precacheRequest)))));
+// already downloaded is reused from the HTTP cache.
+const installRequest = (path) => new Request(path, { cache: path.startsWith("/assets/") ? "force-cache" : "reload" });
+async function install() {
+  const cache = await caches.open(CACHE);
+  const copied = new Set();
+  // A deploy renames only the files whose content changed; carry the rest over instead of downloading them again.
+  for (const key of await caches.keys()) {
+    if (!key.startsWith("plantuml-ultimate-") || key === CACHE) continue;
+    const previous = await caches.open(key);
+    await Promise.all(HASHED.filter((path) => !copied.has(path)).map(async (path) => {
+      const response = await previous.match(path);
+      if (!response || copied.has(path)) return;
+      copied.add(path);
+      await cache.put(path, response);
+    }));
+  }
+  // "/index.html" is stored from the "/" response: some hosts redirect /index.html to /, and a redirected
+  // response is not storable.
+  const fetched = SHELL.filter((path) => path !== "/index.html" && !copied.has(path));
+  const results = await Promise.allSettled(fetched.map(async (path) => {
+    const response = await fetch(installRequest(path));
+    if (!storable(response)) throw new Error(path + " returned " + response.status);
+    if (path === "/") await cache.put("/index.html", response.clone());
+    await cache.put(path, response);
+  }));
+  // One missing icon or chunk is fetched on first use instead; without the HTML there is no offline start.
+  const root = results[fetched.indexOf("/")];
+  if (!root || root.status === "rejected") throw (root && root.reason) || new Error("/ was not installed");
+}
+self.addEventListener("install", (event) => event.waitUntil(install()));
 self.addEventListener("activate", (event) => event.waitUntil(Promise.all([caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith("plantuml-ultimate-") && key !== CACHE).map((key) => caches.delete(key)))), self.clients.claim()])));
-self.addEventListener("message", (event) => { if (event.data === "SKIP_WAITING") self.skipWaiting(); });
+self.addEventListener("message", (event) => {
+  const data = event.data;
+  if (data === "SKIP_WAITING") { self.skipWaiting(); return; }
+  // The page names renderer assets it has just downloaded itself. Storing them from the HTTP cache keeps a
+  // first visit offline-capable without the install downloading the 7 MB engine a second time.
+  if (!data || data.type !== "CACHE_ASSETS" || !Array.isArray(data.paths)) return;
+  const paths = data.paths.filter((path) => typeof path === "string" && (HASHED.includes(path) || path === "/openiconic.js"));
+  event.waitUntil(caches.open(CACHE).then((cache) => Promise.allSettled(paths.map(async (path) => {
+    if (await cache.match(path)) return;
+    const response = await fetch(new Request(path, { cache: "force-cache" }));
+    if (storable(response)) await cache.put(path, response);
+  }))));
+});
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
@@ -167,14 +229,18 @@ self.addEventListener("fetch", (event) => {
     if (url.pathname !== "/" && url.pathname !== "/index.html") return;
     // Cache-first shell: a stalled or slow network must never delay startup. When the shell is
     // cached, serve it at once and let the browser check for a newer service worker in the
-    // background; a new version installs with its full precache and is offered through the update prompt.
+    // background; a new version installs its shell and is offered through the update prompt.
     event.respondWith(caches.open(CACHE).then((cache) => cache.match("/index.html").then((cached) => {
       if (cached) { event.waitUntil(self.registration.update().catch(() => undefined)); return cached; }
-      return fetch(request).then((response) => { if (response.ok) cache.put("/index.html", response.clone()); return response; });
+      return fetch(request).then((response) => { if (storable(response)) event.waitUntil(cache.put("/index.html", response.clone()).catch(() => undefined)); return response; });
     })));
     return;
   }
-  event.respondWith(caches.match(url.pathname).then((cached) => cached || fetch(request).then((response) => { if (response.ok) { const copy = response.clone(); caches.open(CACHE).then((cache) => cache.put(url.pathname, copy)); } return response; })));
+  // Everything outside the shell is stored the first time it is used, then served from the cache.
+  event.respondWith(caches.match(url.pathname).then((cached) => cached || fetch(request).then((response) => {
+    if (storable(response)) { const copy = response.clone(); event.waitUntil(caches.open(CACHE).then((cache) => cache.put(url.pathname, copy)).catch(() => undefined)); }
+    return response;
+  })));
 });
 `;
 }

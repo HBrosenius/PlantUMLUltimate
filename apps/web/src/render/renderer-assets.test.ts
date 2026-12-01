@@ -33,3 +33,23 @@ it("retries a failed asset without downloading successful assets again", async (
   await expect(loadRendererAssets("graphviz")).resolves.toHaveProperty("graphviz");
   expect(fetch).toHaveBeenCalledTimes(5);
 });
+it("tells the service worker which renderer assets the page downloaded, by path, once it controls the page", async () => {
+  const { offerToServiceWorker } = await import("./renderer-assets");
+  const controller = { postMessage: vi.fn() };
+  offerToServiceWorker(["/assets/plantuml-abc.js", "/openiconic.js"], {
+    controller: controller as unknown as ServiceWorker,
+    ready: Promise.reject(new Error("unused")),
+  });
+  expect(controller.postMessage).toHaveBeenCalledWith({
+    type: "CACHE_ASSETS",
+    paths: ["/assets/plantuml-abc.js", "/openiconic.js"],
+  });
+  const active = { postMessage: vi.fn() };
+  offerToServiceWorker(["/assets/canonical.worker-def.js"], {
+    controller: null,
+    ready: Promise.resolve({ active } as unknown as ServiceWorkerRegistration),
+  });
+  await Promise.resolve();
+  expect(active.postMessage).toHaveBeenCalledWith({ type: "CACHE_ASSETS", paths: ["/assets/canonical.worker-def.js"] });
+  expect(() => offerToServiceWorker(["/x.js"], undefined)).not.toThrow();
+});
