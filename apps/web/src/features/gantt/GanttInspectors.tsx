@@ -3,8 +3,7 @@ import { DependencyInspector, type DependencyInspectorValue } from "../../Depend
 import { DividerInspector } from "../../DividerInspector";
 import { LegendInspector } from "../../LegendInspector";
 import { MilestoneInspector, type MilestoneInspectorValue } from "../../MilestoneInspector";
-import { TaskInspector } from "../../app/lazy-panels";
-import type { TaskInspectorValue } from "../../TaskInspector";
+import { TaskInspector, type TaskInspectorValue } from "../../TaskInspector";
 import { VerticalSeparatorInspector, type VerticalSeparatorValue } from "../../VerticalSeparatorInspector";
 import type { GanttCalendar } from "../../gantt-calendar";
 import type { LegendEntry } from "../../legend";

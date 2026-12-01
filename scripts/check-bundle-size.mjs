@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync, constants } from "node:zlib";
 
-/** Gzip size, in KiB (1024 bytes), of the main entry chunk. Measured 2026-12-01: 365.8 (was 397.0 before L2); budget is that plus ~5%. */
+/** Gzip size, in KiB (1024 bytes), of the main entry chunk. Measured 2026-12-01: 368.7 (was 397.0 before L2); budget is that plus ~5%. */
 export const MAIN_CHUNK_GZIP_BUDGET_KB = 385;
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), "..", "apps", "web", "dist");
