@@ -320,7 +320,11 @@ function librarySuggestion(target: string): string | undefined {
   if (parts.length < 2 || parts.some((part) => part === "")) return undefined;
   const root = parts[0]!;
   const fixedRoot =
-    root.toLowerCase() === "tupadr3" ? "tupadr3" : root.toUpperCase() === "C4" ? "C4" : closest(root, ["tupadr3"], 2);
+    root.toLowerCase() === "tupadr3" || root.toLowerCase() === "kubernetes"
+      ? root.toLowerCase()
+      : root.toUpperCase() === "C4"
+        ? "C4"
+        : closest(root, ["tupadr3", "kubernetes"], 2);
   if (!fixedRoot) return undefined;
   const rest = parts.slice(1);
   if (fixedRoot === "tupadr3" && rest.length === 2) rest[0] = closest(rest[0]!, tupadr3SetNames, 3) ?? rest[0]!;
@@ -330,7 +334,7 @@ function librarySuggestion(target: string): string | undefined {
 }
 
 const NOT_BUNDLED_HINT =
-  "Only the C4 library and the tupadr3 Font Awesome 5, Material, Devicons and Devicon icons are available offline.";
+  "Only the C4 library, the Kubernetes sprites and the tupadr3 Font Awesome 5, Material, Devicons and Devicon icons are available offline.";
 
 const limitMessage = `The included text is larger than ${MAX_EXPANDED_CHARS / 1_000_000} MB, so the rest was left out.`;
 

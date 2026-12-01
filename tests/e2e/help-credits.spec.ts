@@ -14,6 +14,7 @@ test("Help credits every bundled source and links to the full notices served by 
     "Material Design Icons",
     "Devicons",
     "Devicon",
+    "Kubernetes sprites",
     "PlantUML themes",
   ])
     await expect(help.getByRole("link", { name, exact: true })).toHaveAttribute("href", /^https:\/\//);
@@ -29,6 +30,7 @@ test("Help credits every bundled source and links to the full notices served by 
   expect(text).toContain("## Font Awesome 5 Free");
   expect(text).toContain("## Devicons");
   expect(text).toContain("## Devicon\n");
+  expect(text).toContain("## Kubernetes sprites");
   expect(text).toContain("converted to PlantUML sprites by tupadr3");
   expect(text).toContain("| superhero |");
   expect(text).not.toContain("sunlust");

@@ -64,6 +64,15 @@
       "licenceFile": "apps/web/src/render/stdlib/tupadr3/devicons2/LICENSE"
     },
     {
+      "id": "kubernetes-sprites",
+      "name": "Kubernetes sprites",
+      "use": "Kubernetes icons for diagrams (!include <kubernetes/...>), the PlantUML standard library's kubernetes files, generated as PlantUML sprites from the Kubernetes icons set (octo-technology/kubernetes-icons, now kubernetes/community icons). The Kubernetes logo is a registered trademark of The Linux Foundation.",
+      "copyright": "The plantuml-kubernetes-sprites and kubernetes-icons contributors (no copyright line in the licence file)",
+      "licence": "Apache License 2.0",
+      "url": "https://github.com/plantuml-stdlib/plantuml-kubernetes-sprites",
+      "licenceFile": "apps/web/src/render/stdlib/kubernetes/LICENSE"
+    },
+    {
       "id": "plantuml-themes",
       "name": "PlantUML themes",
       "use": "The bundled !theme files, from the PlantUML project. Each theme's author and licence are listed below.",

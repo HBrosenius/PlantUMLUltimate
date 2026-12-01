@@ -143,11 +143,41 @@ describe("the bundled C4 library", () => {
     }
   });
 
+  it("resolves the bundled Kubernetes sprite files offline, case-insensitively", async () => {
+    expect(libraryNameForTarget("kubernetes/k8s-sprites-unlabeled-25pct")).toBe(
+      "kubernetes/k8s-sprites-unlabeled-25pct.puml",
+    );
+    expect(libraryNameForTarget("Kubernetes/K8S-Skinparam")).toBe("kubernetes/k8s-skinparam.puml");
+    expect(libraryNameForTarget("kubernetes/nope")).toBeUndefined();
+    const result = await expand(wrap("!include <kubernetes/k8s-sprites-unlabeled-25pct>\nA -> B"));
+    expect(result.diagnostics).toEqual([]);
+    expect(result.text).toContain("sprite $pod [64x63/16z]");
+    expect(result.text).toContain("sprite $master [64x63/16z]");
+    const skin = await expand(wrap("!include <kubernetes/k8s-skinparam>\nA -> B"));
+    expect(skin.diagnostics).toEqual([]);
+    expect(skin.text).toContain("fontColor MediumBlue");
+  });
+
+  it("suggests the Kubernetes library for a misspelt name, and keeps the cloud vendor sets blocked", async () => {
+    const typo = await expand(wrap("!include <kubernets/k8s-skinparam>"));
+    expect(typo.diagnostics[0]?.message).toContain("Did you mean <kubernetes/k8s-skinparam>?");
+    for (const target of [
+      "awslib14/AWSCommon",
+      "azure/AzureCommon",
+      "gcp2026/GCPCommon",
+      "office/Servers/database_server",
+    ]) {
+      const blocked = await expand(wrap(`!include <${target}>`));
+      expect(blocked.diagnostics[0], target).toMatchObject({ kind: "blocked" });
+      expect(blocked.diagnostics[0]?.message, target).toContain("isn't bundled with PlantUML Ultimate");
+    }
+  });
+
   it("blocks standard library files that are not bundled", async () => {
     const result = await expand(wrap("!include <awslib/AWSCommon>"));
     expect(result.diagnostics[0]).toMatchObject({ kind: "blocked" });
     expect(result.diagnostics[0]?.message).toContain(
-      "Only the C4 library and the tupadr3 Font Awesome 5, Material, Devicons and Devicon icons are available offline",
+      "Only the C4 library, the Kubernetes sprites and the tupadr3 Font Awesome 5, Material, Devicons and Devicon icons are available offline",
     );
   });
 });

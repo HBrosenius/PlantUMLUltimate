@@ -34,6 +34,7 @@ describe("third-party notices", () => {
         "material-design-icons",
         "devicons",
         "devicon",
+        "kubernetes-sprites",
         "plantuml-themes",
       ]),
     );

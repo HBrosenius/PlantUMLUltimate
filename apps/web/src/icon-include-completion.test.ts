@@ -51,6 +51,25 @@ describe("icon include completion", () => {
     );
   });
 
+  it("offers the bundled Kubernetes files after <kubernetes/", async () => {
+    const doc = "!include <kubernetes/k8s-sprites-u";
+    const result = await complete(doc);
+    expect(result?.from).toBe(doc.length - "k8s-sprites-u".length);
+    expect(result?.options.map((option) => option.label).sort()).toEqual([
+      "k8s-skinparam",
+      "k8s-sprites-labeled-25pct",
+      "k8s-sprites-labeled-50pct",
+      "k8s-sprites-labeled-full",
+      "k8s-sprites-unlabeled-25pct",
+      "k8s-sprites-unlabeled-50pct",
+      "k8s-sprites-unlabeled-full",
+    ]);
+    expect(result?.options.find((option) => option.label === "k8s-sprites-unlabeled-25pct")?.detail).toBe(
+      "Kubernetes sprites, Apache 2.0",
+    );
+    expect(await complete("!include <kubernetes/k8s-skinparam>")).toBeNull();
+  });
+
   it("stays out of the way for other sets, other libraries and other lines", async () => {
     for (const doc of [
       "!include <tupadr3/govicons/",
