@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { MAX_DIAGRAM_ZOOM, zoomMetadataPatch } from "./diagram-zoom";
-import { fitDiagramZoom, initialDiagramZoom } from "./initial-diagram-zoom";
+import { fitDiagramZoom, initialDiagramZoom, INITIAL_FIT_MAX_ZOOM } from "./initial-diagram-zoom";
 
 it("fits compact diagrams without enlarging them", () => {
   expect(initialDiagramZoom(800, 600, 800, 600)).toBeCloseTo(568 / 600);
@@ -19,17 +19,19 @@ it("uses natural SVG size when CSS has stretched a narrow Sequence diagram", () 
   expect(initialDiagramZoom(300, 1200, 390, 600, 900)).toBeCloseTo(2.25);
 });
 
-it("opens a compact diagram exactly where Fit puts it, past the old 1.5x cap", () => {
-  // The 218x210 Sequence starter in a 375x482 phone pane: Fit gave 237 %, the opening zoom was capped at 150 %.
-  const fit = fitDiagramZoom(218, 210, 375, 482);
-  expect(fit).toBeCloseTo(343 / 218);
-  expect(initialDiagramZoom(218, 210, 375, 482, 218, true)).toBe(fit);
-  expect(initialDiagramZoom(300, 200, 800, 600, 300, true)).toBe(fitDiagramZoom(300, 200, 800, 600));
-  expect(initialDiagramZoom(300, 200, 800, 600, 300, true)).toBeGreaterThan(2);
+it("opens a compact diagram at Fit's zoom, capped at INITIAL_FIT_MAX_ZOOM", () => {
+  // A 300x200 diagram in a 568x500 pane: Fit gives 179 %, below the cap, so it opens exactly there.
+  const fit = fitDiagramZoom(300, 200, 568, 500);
+  expect(fit).toBeCloseTo(536 / 300);
+  expect(initialDiagramZoom(300, 200, 568, 500, 300, true)).toBe(fit);
+  // The 218x210 Sequence starter in a 635x602 desktop pane: Fit gives 271 %, the opening stops at 200 %.
+  expect(fitDiagramZoom(218, 210, 635, 602)).toBeCloseTo(570 / 210);
+  expect(initialDiagramZoom(218, 210, 635, 602, 218, true)).toBe(INITIAL_FIT_MAX_ZOOM);
+  expect(INITIAL_FIT_MAX_ZOOM).toBe(2);
 });
 
-it("bounds a tiny diagram's opening zoom by MAX_DIAGRAM_ZOOM, like Fit", () => {
-  expect(initialDiagramZoom(15, 15, 635, 602, 15, true)).toBe(MAX_DIAGRAM_ZOOM);
+it("lets Fit itself go past the opening cap, up to MAX_DIAGRAM_ZOOM", () => {
+  expect(initialDiagramZoom(15, 15, 635, 602, 15, true)).toBe(INITIAL_FIT_MAX_ZOOM);
   expect(fitDiagramZoom(15, 15, 635, 602)).toBe(MAX_DIAGRAM_ZOOM);
 });
 

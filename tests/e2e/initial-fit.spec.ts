@@ -37,6 +37,15 @@ async function fitPercent(page: Page) {
   return before;
 }
 
+/** Opening zoom is Fit's, capped at 200 % (INITIAL_FIT_MAX_ZOOM) so tiny starters stay diagram-sized. */
+function expectOpenedAtFit(opened: number, fit: number) {
+  const expected = Math.min(fit, 200);
+  expect(Math.abs(opened - expected)).toBeLessThanOrEqual(Math.max(3, expected * 0.03));
+}
+
+// A phone pane narrow enough that the starter's Fit zoom is below the 200 % opening cap, so a refit shows.
+const NARROW = { width: 300, height: 812 };
+
 // The pane is hidden or still settling while the first renders arrive; wait for the zoom to stop moving.
 async function settledZoom(page: Page) {
   let previous = -1;
@@ -60,9 +69,8 @@ for (const [name, size] of [
     await createSequence(page);
     const opened = await settledZoom(page);
     // The old opening zoom stopped at 150 %.
-    expect(opened).toBeGreaterThan(200);
-    const fit = await fitPercent(page);
-    expect(Math.abs(opened - fit)).toBeLessThanOrEqual(Math.max(3, fit * 0.03));
+    expect(opened).toBeGreaterThan(150);
+    expectOpenedAtFit(opened, await fitPercent(page));
   });
 }
 
@@ -73,24 +81,25 @@ test("a starter opened while the preview is hidden fits when the preview appears
   await expect(page.locator(".cm-content")).toBeVisible();
   await showDiagram(page);
   const opened = await settledZoom(page);
-  expect(opened).toBeGreaterThan(200);
-  const fit = await fitPercent(page);
-  expect(Math.abs(opened - fit)).toBeLessThanOrEqual(Math.max(3, fit * 0.03));
+  expect(opened).toBeGreaterThan(150);
+  expectOpenedAtFit(opened, await fitPercent(page));
 });
 
 test("a resize refits an untouched diagram but not one the user has zoomed", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await createSequence(page);
   const desktop = await settledZoom(page);
-  await page.setViewportSize({ width: 375, height: 812 });
+  await page.setViewportSize(NARROW);
   await showDiagram(page);
   // Untouched: the zoom follows the pane.
   await expect.poll(() => zoomPercent(page)).not.toBe(desktop);
   const phone = await settledZoom(page);
+  // A refit follows the pane each way. Whether a scrollbar is showing at that moment shifts the pane by a few
+  // pixels, so compare within 5 %.
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect.poll(() => zoomPercent(page)).toBe(desktop);
-  await page.setViewportSize({ width: 375, height: 812 });
-  await expect.poll(() => zoomPercent(page)).toBe(phone);
+  await expect.poll(async () => Math.abs((await zoomPercent(page)) - desktop) <= desktop * 0.05).toBe(true);
+  await page.setViewportSize(NARROW);
+  await expect.poll(async () => Math.abs((await zoomPercent(page)) - phone) <= phone * 0.05).toBe(true);
   // Touched: a zoom the user chose stays put through a resize.
   await page.getByRole("button", { name: "Zoom in", exact: true }).click();
   const chosen = await zoomPercent(page);
@@ -106,15 +115,13 @@ test("only a zoom the user chose is remembered across a reload", async ({ page }
   const desktop = await settledZoom(page);
   // Untouched: reopening in a phone-sized pane fits that pane instead of restoring the desktop zoom.
   await expect(page.locator(".statusbar")).toContainText("Browser recovery");
-  await page.setViewportSize({ width: 375, height: 812 });
+  await page.setViewportSize(NARROW);
   await page.waitForTimeout(500);
   await page.reload();
   await showDiagram(page);
   const reopened = await settledZoom(page);
   expect(reopened).not.toBe(desktop);
-  expect(reopened).toBeGreaterThan(200);
-  const fit = await fitPercent(page);
-  expect(Math.abs(reopened - fit)).toBeLessThanOrEqual(Math.max(3, fit * 0.03));
+  expectOpenedAtFit(reopened, await fitPercent(page));
   // Touched: zoom out once, reload, and the chosen zoom is restored.
   await page.getByRole("button", { name: "Zoom out", exact: true }).click();
   const chosen = await zoomPercent(page);

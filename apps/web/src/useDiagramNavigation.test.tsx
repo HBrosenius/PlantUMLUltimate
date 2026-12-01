@@ -465,10 +465,11 @@ it("waits for a hidden pane to open, then fits it like Fit and reports the fit a
 
 it("refits an untouched diagram when the pane is resized, and stops once the user zooms", async () => {
   const { viewport, calls, resize } = fitHarness();
+  // Wide pane: Fit would give 484 %, the opening stops at the 200 % cap.
   await resize(1000, 700);
-  expect(calls.at(-1)).toEqual({ zoom: 968 / 200, source: "auto" });
-  await resize(500, 700);
-  expect(calls.at(-1)).toEqual({ zoom: 468 / 200, source: "auto" });
+  expect(calls.at(-1)).toEqual({ zoom: 2, source: "auto" });
+  await resize(300, 700);
+  expect(calls.at(-1)).toEqual({ zoom: 268 / 200, source: "auto" });
   expect(calls.every((call) => call.source === "auto")).toBe(true);
   wheel(viewport, { deltaY: -120, ctrlKey: true });
   await act(async () => {

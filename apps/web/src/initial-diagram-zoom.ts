@@ -8,13 +8,16 @@ export function fitDiagramZoom(width: number, height: number, viewportWidth: num
   );
 }
 
+/** How far a diagram is enlarged when it opens. Fit itself is not capped; this keeps a two-box starter from opening as a poster. */
+export const INITIAL_FIT_MAX_ZOOM = 2;
+
 /**
  * Fit compact diagrams at natural size; prefer scrolling to making tall timelines or wide diagrams illegible.
  *
  * With `enlarge`, a compact diagram opens exactly where Fit would put it. Compact means the whole diagram already fits
  * the pane at its natural size (the Fit zoom is at least natural): there is nothing to scroll or shrink, so the only
  * question is how much to enlarge, and Fit's answer (bounded by `MAX_DIAGRAM_ZOOM`) is the one the user would get by
- * pressing Fit anyway. A diagram that does not fit at natural size keeps the readable-minimum rules below, because
+ * pressing Fit anyway, capped at `INITIAL_FIT_MAX_ZOOM` (200 %) so tiny starters stay diagram-sized. A diagram that does not fit at natural size keeps the readable-minimum rules below, because
  * fitting those would shrink tall timelines and wide plans until they are illegible.
  */
 export function initialDiagramZoom(
@@ -28,7 +31,7 @@ export function initialDiagramZoom(
   const naturalZoom = Math.min(MAX_DIAGRAM_ZOOM, intrinsicWidth / width);
   if (enlarge) {
     const fit = fitDiagramZoom(width, height, viewportWidth, viewportHeight);
-    if (fit >= naturalZoom) return fit;
+    if (fit >= naturalZoom) return Math.min(fit, Math.max(INITIAL_FIT_MAX_ZOOM, naturalZoom));
   }
   const widthFit = (viewportWidth - 32) / width;
   const heightFit = (viewportHeight - 32) / height;
