@@ -120,6 +120,16 @@ const ACTIVE_PROJECT = "active-project";
 const LEGACY_KEY = "plantuml-studio.workspace.v1";
 const RECOVERY_KEY = "plantuml-studio.workspace.recovery.v6";
 const NAVIGATION_KEY = "plantuml-studio.workspace.navigation.v1";
+/** Session shell (document order, active tab, layout) of the per-document recovery journal. */
+const JOURNAL_SHELL_KEY = "plantuml-studio.workspace.recovery.v7";
+/** One record per open document: `${JOURNAL_DOCUMENT_KEY}:${scope}:${documentId}`. */
+const JOURNAL_DOCUMENT_KEY = "plantuml-studio.workspace.recovery-doc.v1";
+/** The shared (unscoped) copies are only refreshed this often while the tab stays visible. */
+const SHARED_COPY_INTERVAL_MS = 30_000;
+/** Journal pruning is deferred off the write path and runs at most this often. */
+const PRUNE_INTERVAL_MS = 5 * 60_000;
+const PRUNE_DELAY_MS = 5_000;
+const JOURNAL_LIMIT = 100;
 const ACTIVE_PROJECT_LEGACY_KEY = "plantuml-studio.active-project.v1";
 export const AUTOMATIC_VERSION_LIMIT = 30;
 /** Automatic "before-restore" pins beyond this many become ordinary, prunable versions. */
@@ -412,23 +422,144 @@ function recoverySnapshot(snapshot: WorkspaceSession): WorkspaceSession {
   return { ...persistableWorkspace(snapshot), recoverySavedAt: lastRecoveryTime };
 }
 
-function pruneRecoveryJournals(): void {
+const journalDocumentPrefix = `${JOURNAL_DOCUMENT_KEY}:`;
+const journalDocumentKey = (documentId: string) => `${journalDocumentPrefix}${workspaceRecoveryScope()}:${documentId}`;
+const journalDocumentParts = (key: string) => {
+  const rest = key.slice(journalDocumentPrefix.length);
+  const split = rest.indexOf(":");
+  return { scope: rest.slice(0, split), documentId: rest.slice(split + 1) };
+};
+
+/** What the journal has already written for this tab, so an edit only serializes what changed. */
+const journal = {
+  documents: new Map<string, DocumentSnapshot>(),
+  shell: undefined as string | undefined,
+  oldFormatRemoved: false,
+};
+let lastSharedCopyAt = 0;
+let lastPruneAt = 0;
+let pruneTimer: ReturnType<typeof setTimeout> | undefined;
+
+function readJson(storage: Storage, key: string): Record<string, unknown> | undefined {
+  try {
+    const value = JSON.parse(storage.getItem(key) ?? "null");
+    return value && typeof value === "object" ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function pruneLocalJournals(): void {
   try {
     const storage = globalThis.localStorage;
     if (!storage) return;
-    for (const prefix of [RECOVERY_KEY, LEGACY_KEY, NAVIGATION_KEY]) {
-      const keys = Object.keys(storage).filter((key) => key.startsWith(`${prefix}:`));
-      if (keys.length <= 100) continue;
-      keys.sort(
-        (a, b) =>
-          Number(JSON.parse(storage.getItem(b)!).recoverySavedAt ?? JSON.parse(storage.getItem(b)!).savedAt ?? 0) -
-          Number(JSON.parse(storage.getItem(a)!).recoverySavedAt ?? JSON.parse(storage.getItem(a)!).savedAt ?? 0),
-      );
-      for (const key of keys.slice(100)) if (key !== scopedKey(prefix)) storage.removeItem(key);
+    const all = Object.keys(storage);
+    const documentKeys = all.filter((key) => key.startsWith(journalDocumentPrefix));
+    const own = workspaceRecoveryScope();
+    const savedAt = (key: string) => {
+      const value = readJson(storage, key);
+      if (!value) return 0;
+      if (key.startsWith(`${JOURNAL_SHELL_KEY}:`)) {
+        const scope = key.slice(JOURNAL_SHELL_KEY.length + 1);
+        return Math.max(
+          Number(value.recoverySavedAt ?? 0),
+          ...documentKeys
+            .filter((documentKey) => journalDocumentParts(documentKey).scope === scope)
+            .map((documentKey) => Number(readJson(storage, documentKey)?.recoverySavedAt ?? 0)),
+        );
+      }
+      return Number(value.recoverySavedAt ?? value.savedAt ?? 0);
+    };
+    for (const prefix of [RECOVERY_KEY, LEGACY_KEY, NAVIGATION_KEY, JOURNAL_SHELL_KEY]) {
+      const keys = all.filter((key) => key.startsWith(`${prefix}:`));
+      if (keys.length <= JOURNAL_LIMIT) continue;
+      const ranked = new Map(keys.map((key) => [key, savedAt(key)]));
+      keys.sort((a, b) => ranked.get(b)! - ranked.get(a)!);
+      for (const key of keys.slice(JOURNAL_LIMIT)) {
+        if (key === scopedKey(prefix)) continue;
+        storage.removeItem(key);
+        if (prefix === JOURNAL_SHELL_KEY) {
+          const scope = key.slice(JOURNAL_SHELL_KEY.length + 1);
+          for (const documentKey of documentKeys)
+            if (journalDocumentParts(documentKey).scope === scope) storage.removeItem(documentKey);
+        }
+      }
+    }
+    // A document record whose session shell is gone can never be restored.
+    const shells = new Set(
+      all
+        .filter((key) => key.startsWith(`${JOURNAL_SHELL_KEY}:`))
+        .map((key) => key.slice(JOURNAL_SHELL_KEY.length + 1)),
+    );
+    for (const key of documentKeys) {
+      const { scope } = journalDocumentParts(key);
+      if (scope !== own && !shells.has(scope)) storage.removeItem(key);
     }
   } catch {
     /* Quota/denial is reported by the save path. */
   }
+}
+
+async function pruneIndexedDbSessions(): Promise<void> {
+  const database = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(STORE, "readwrite");
+      const store = transaction.objectStore(STORE);
+      const keys = store.getAllKeys();
+      keys.onsuccess = () => {
+        if (keys.result.filter((key) => String(key).startsWith(`${CURRENT}:`)).length <= JOURNAL_LIMIT) return;
+        const sessions: Array<{ key: IDBValidKey; savedAt: number }> = [];
+        const cursor = store.openCursor();
+        cursor.onsuccess = () => {
+          const entry = cursor.result;
+          if (entry) {
+            if (String(entry.key).startsWith(`${CURRENT}:`))
+              sessions.push({ key: entry.key, savedAt: entry.value.recoverySavedAt ?? 0 });
+            entry.continue();
+          } else {
+            sessions.sort((a, b) => b.savedAt - a.savedAt);
+            for (const old of sessions.slice(JOURNAL_LIMIT)) store.delete(old.key);
+          }
+        };
+      };
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = transaction.onabort = () => reject(transaction.error ?? new Error("Prune aborted"));
+    });
+  } finally {
+    database.close();
+  }
+}
+
+/** Forgets what the journal has written and cancels a scheduled prune. For tests. */
+export function resetRecoveryJournalState(): void {
+  journal.documents.clear();
+  journal.shell = undefined;
+  journal.oldFormatRemoved = false;
+  lastSharedCopyAt = 0;
+  lastPruneAt = 0;
+  clearTimeout(pruneTimer);
+  pruneTimer = undefined;
+}
+
+/** Runs the journal pruning (localStorage and IndexedDB) now. Exported for tests. */
+export function pruneRecoveryJournals(): Promise<void> {
+  lastPruneAt = Date.now();
+  pruneLocalJournals();
+  return pruneIndexedDbSessions().catch(() => undefined);
+}
+
+/**
+ * Pruning walks every journal, so it never runs on the write path: it is scheduled a few seconds
+ * after a save and at most once every few minutes.
+ */
+function schedulePrune(): void {
+  if (pruneTimer !== undefined) return;
+  const wait = Math.max(PRUNE_DELAY_MS, lastPruneAt + PRUNE_INTERVAL_MS - Date.now());
+  pruneTimer = setTimeout(() => {
+    pruneTimer = undefined;
+    void pruneRecoveryJournals();
+  }, wait);
 }
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -693,6 +824,12 @@ async function loadWorkspaceSnapshot(): Promise<WorkspaceSession> {
     }
   }
   try {
+    const journaled = readJournal();
+    if (journaled) own.push(journaled);
+  } catch {
+    damaged.add(own);
+  }
+  try {
     const database = await openDatabase();
     try {
       await new Promise<void>((resolve, reject) => {
@@ -848,19 +985,132 @@ function writeRecoveryItem(key: string, value: string): boolean {
   }
 }
 
-/** Returns false when the synchronous recovery copy could not be written. */
-export function saveWorkspaceRecovery(snapshot: WorkspaceSession): boolean {
-  const value = JSON.stringify(recoverySnapshot(snapshot));
-  const saved = writeRecoveryItem(scopedKey(RECOVERY_KEY), value);
-  writeRecoveryItem(RECOVERY_KEY, value);
-  return saved;
+/**
+ * Reads this tab's per-document journal back into one session. Throws when a listed document
+ * record is missing or unreadable, so that loading falls through to the other saved copies.
+ */
+function readJournal(): WorkspaceSession | undefined {
+  const storage = globalThis.localStorage;
+  const raw = storage?.getItem(scopedKey(JOURNAL_SHELL_KEY));
+  if (!storage || !raw) return undefined;
+  const { documentIds, ...shell } = JSON.parse(raw) as { documentIds?: unknown; recoverySavedAt?: number };
+  if (!Array.isArray(documentIds)) throw new Error("Invalid recovery journal");
+  let recoverySavedAt = Number.isFinite(shell.recoverySavedAt) ? shell.recoverySavedAt! : 0;
+  const documents = documentIds.map((id) => {
+    const record = JSON.parse(storage.getItem(journalDocumentKey(String(id))) ?? "null") as {
+      recoverySavedAt?: number;
+      document?: DocumentSnapshot;
+    } | null;
+    if (!record?.document || typeof record.document.source !== "string") throw new Error("Missing recovery document");
+    if (Number.isFinite(record.recoverySavedAt)) recoverySavedAt = Math.max(recoverySavedAt, record.recoverySavedAt!);
+    return record.document;
+  });
+  return { ...shell, documents, recoverySavedAt } as unknown as WorkspaceSession;
 }
 
-export async function saveWorkspace(snapshot: WorkspaceSession, writeRecovery = true): Promise<void> {
+function nextRecoveryTime(): number {
+  lastRecoveryTime = Math.max(Date.now(), lastRecoveryTime + 1);
+  return lastRecoveryTime;
+}
+
+function removeRecoveryItem(key: string): void {
+  try {
+    globalThis.localStorage?.removeItem(key);
+  } catch {
+    /* Storage may be unavailable. */
+  }
+}
+
+/**
+ * Writes the synchronous recovery journal for this tab. Only documents whose snapshot changed since
+ * the last call are serialized (one record each), and the small session shell (tab order, active tab,
+ * layout) is written only when it changed, so an edit costs one document rather than the whole session.
+ * Returns false when a record could not be written; the stale journal is then removed so that loading
+ * falls through to the newer IndexedDB session.
+ */
+export function saveWorkspaceRecovery(snapshot: WorkspaceSession): boolean {
+  const { documents, activeDocumentId, recoverySavedAt: _previous, ...layout } = persistableWorkspace(snapshot);
+  const savedAt = nextRecoveryTime();
+  // If something else cleared this tab's journal (the user clearing site data), write everything again.
+  try {
+    if (journal.shell !== undefined && globalThis.localStorage?.getItem(scopedKey(JOURNAL_SHELL_KEY)) === null) {
+      journal.shell = undefined;
+      journal.documents.clear();
+    }
+  } catch {
+    /* Storage may be unavailable. */
+  }
+  let saved = true;
+  for (const document of documents) {
+    if (journal.documents.get(document.id) === document) continue;
+    if (writeRecoveryItem(journalDocumentKey(document.id), JSON.stringify({ recoverySavedAt: savedAt, document })))
+      journal.documents.set(document.id, document);
+    else {
+      saved = false;
+      journal.documents.delete(document.id);
+    }
+  }
+  if (!saved) {
+    removeRecoveryItem(scopedKey(JOURNAL_SHELL_KEY));
+    journal.shell = undefined;
+    return false;
+  }
+  const documentIds = documents.map((document) => document.id);
+  const shell = JSON.stringify([documentIds, activeDocumentId, layout]);
+  if (shell === journal.shell) return true;
+  if (
+    !writeRecoveryItem(
+      scopedKey(JOURNAL_SHELL_KEY),
+      JSON.stringify({ ...layout, activeDocumentId, documentIds, recoverySavedAt: savedAt }),
+    )
+  ) {
+    journal.shell = undefined;
+    return false;
+  }
+  journal.shell = shell;
+  // The first journal write replaces this tab's old whole-session copy.
+  if (!journal.oldFormatRemoved) {
+    removeRecoveryItem(scopedKey(RECOVERY_KEY));
+    journal.oldFormatRemoved = true;
+  }
+  const open = new Set(documentIds);
+  for (const id of [...journal.documents.keys()])
+    if (!open.has(id)) {
+      journal.documents.delete(id);
+      removeRecoveryItem(journalDocumentKey(id));
+    }
+  return true;
+}
+
+/**
+ * Writes the whole session to the unscoped recovery copy that a tab with no copy of its own (a new
+ * browser tab) starts from. It is rewritten when the page is hidden or closed and now and then while
+ * it stays visible, not on every keystroke.
+ */
+export function saveSharedWorkspaceRecovery(snapshot: WorkspaceSession): boolean {
+  lastSharedCopyAt = Date.now();
+  return writeRecoveryItem(RECOVERY_KEY, JSON.stringify(recoverySnapshot(snapshot)));
+}
+
+export interface SaveWorkspaceOptions {
+  /** Also refresh the shared copies (unscoped localStorage and IndexedDB records). */
+  shared?: boolean;
+}
+
+/**
+ * Backs the session up to IndexedDB with one `put` of this tab's record. The unscoped `current`
+ * record is a second copy of the same session, for tabs that have no record of their own, so it is
+ * refreshed only when `shared` is set, when the page is hidden, or every `SHARED_COPY_INTERVAL_MS`.
+ */
+export async function saveWorkspace(
+  snapshot: WorkspaceSession,
+  writeRecovery = true,
+  options: SaveWorkspaceOptions = {},
+): Promise<void> {
   const persistable = recoverySnapshot(snapshot);
-  const value = JSON.stringify(persistable);
-  const recovered = writeRecovery ? writeRecoveryItem(scopedKey(RECOVERY_KEY), value) : false;
-  if (writeRecovery) writeRecoveryItem(RECOVERY_KEY, value);
+  const recovered = writeRecovery ? saveWorkspaceRecovery(snapshot) : false;
+  const shared = Boolean(options.shared) || writeRecovery || Date.now() - lastSharedCopyAt >= SHARED_COPY_INTERVAL_MS;
+  if (shared) saveSharedWorkspaceRecovery(snapshot);
   try {
     const database = await openDatabase();
     await new Promise<void>((resolve, reject) => {
@@ -871,21 +1121,8 @@ export async function saveWorkspace(snapshot: WorkspaceSession, writeRecovery = 
       }, STORAGE_TIMEOUT_MS);
       // Protection can change while opening the database; never commit an obsolete plaintext copy.
       const current = persistableWorkspace(persistable);
-      transaction.objectStore(STORE).put(current, CURRENT);
       transaction.objectStore(STORE).put(current, scopedKey(CURRENT));
-      const sessions: Array<{ key: IDBValidKey; savedAt: number }> = [];
-      const cursor = transaction.objectStore(STORE).openCursor();
-      cursor.onsuccess = () => {
-        const entry = cursor.result;
-        if (entry) {
-          if (String(entry.key).startsWith(`${CURRENT}:`))
-            sessions.push({ key: entry.key, savedAt: entry.value.recoverySavedAt ?? 0 });
-          entry.continue();
-        } else {
-          sessions.sort((a, b) => b.savedAt - a.savedAt);
-          for (const entry of sessions.slice(100)) transaction.objectStore(STORE).delete(entry.key);
-        }
-      };
+      if (shared) transaction.objectStore(STORE).put(current, CURRENT);
       transaction.oncomplete = () => {
         clearTimeout(timer);
         resolve();
@@ -898,15 +1135,14 @@ export async function saveWorkspace(snapshot: WorkspaceSession, writeRecovery = 
     database.close();
     reportStorageWrite("workspace", true);
     reportWorkspaceBackend("indexeddb");
-    pruneRecoveryJournals();
   } catch (error) {
-    const fallback = JSON.stringify(persistableWorkspace(persistable));
-    const saved = writeRecoveryItem(scopedKey(LEGACY_KEY), fallback);
-    writeRecoveryItem(LEGACY_KEY, fallback);
+    // IndexedDB is unavailable: the per-document journal is the copy, so bring it up to date.
+    const saved = saveWorkspaceRecovery(snapshot);
     reportStorageWrite("workspace", saved || recovered);
     reportWorkspaceBackend(saved || recovered ? "localstorage" : "memory");
-    pruneRecoveryJournals();
     if (!saved && !recovered) throw error;
+  } finally {
+    schedulePrune();
   }
 }
 
@@ -1090,7 +1326,29 @@ export async function removePersistedDocument(documentId: string): Promise<void>
   try {
     const storage = globalThis.localStorage;
     if (!storage) return;
+    journal.documents.delete(documentId);
     for (const key of Object.keys(storage)) {
+      if (key.startsWith(journalDocumentPrefix)) {
+        if (journalDocumentParts(key).documentId === documentId) storage.removeItem(key);
+        continue;
+      }
+      if (key.startsWith(`${JOURNAL_SHELL_KEY}:`)) {
+        const shell = JSON.parse(storage.getItem(key) ?? "null");
+        if (Array.isArray(shell?.documentIds)) {
+          const documentIds = shell.documentIds.filter((id: unknown) => id !== documentId);
+          storage.setItem(
+            key,
+            JSON.stringify({
+              ...shell,
+              documentIds,
+              activeDocumentId: documentIds.includes(shell.activeDocumentId)
+                ? shell.activeDocumentId
+                : (documentIds[0] ?? ""),
+            }),
+          );
+        }
+        continue;
+      }
       if (![LEGACY_KEY, RECOVERY_KEY, NAVIGATION_KEY].some((prefix) => key === prefix || key.startsWith(`${prefix}:`)))
         continue;
       const raw = storage.getItem(key);

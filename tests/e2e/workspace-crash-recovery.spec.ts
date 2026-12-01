@@ -1,5 +1,6 @@
 import { openRibbonGroup, fillSource, prepareEditor, readEditorSource, source } from "./editor-helpers";
 import { expect, test } from "./coverage";
+import { readRecoveryJournal } from "./recovery-journal";
 
 const key = "plantuml-studio.workspace.recovery.v6";
 const first = source("[Unsaved delivery] lasts 3 days");
@@ -32,12 +33,10 @@ test("reopens unsaved tabs, their active selection and a scenario without Indexe
     .click();
   await fillSource(page, second);
   await expect
-    .poll(() =>
-      page.evaluate((key) => {
-        const saved = JSON.parse(localStorage.getItem(key)!);
-        return saved.documents.find((item: { id: string }) => item.id === saved.activeDocumentId)?.source;
-      }, key),
-    )
+    .poll(async () => {
+      const saved = await readRecoveryJournal(page);
+      return saved.documents.find((item) => item.id === saved.activeDocumentId)?.source;
+    })
     .toBe(second);
   await page.close();
   const reopened = await context.newPage();
@@ -93,6 +92,7 @@ for (const damaged of ["null", '{"recoverySavedAt":9007199254740991,"documents":
       ({ key, damaged }) => {
         localStorage.setItem(key, damaged);
         localStorage.setItem(`${key}:${history.state.plantumlRecovery}`, damaged);
+        localStorage.setItem(`plantuml-studio.workspace.recovery.v7:${history.state.plantumlRecovery}`, damaged);
       },
       { key, damaged },
     );
