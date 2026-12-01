@@ -90,3 +90,19 @@ export const LinkedWorkPreviewDialog = lazyFeature<
   () => import("../projects/LinkedWorkPreviewDialog").then((module) => ({ default: module.LinkedWorkPreviewDialog })),
   "the linked work preview",
 );
+
+export const ProposeChangeDialog = lazyFeature<
+  ComponentProps<typeof import("../features/git/ProposeChangeDialog").ProposeChangeDialog>
+>(
+  () => import("../features/git/ProposeChangeDialog").then((module) => ({ default: module.ProposeChangeDialog })),
+  "the propose-change dialog",
+  { silent: true },
+);
+
+export const ProposeNewFileDialog = lazyFeature<
+  ComponentProps<typeof import("../features/git/ProposeNewFileDialog").ProposeNewFileDialog>
+>(
+  () => import("../features/git/ProposeNewFileDialog").then((module) => ({ default: module.ProposeNewFileDialog })),
+  "the propose-new-file dialog",
+  { silent: true },
+);
