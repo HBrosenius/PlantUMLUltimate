@@ -158,3 +158,29 @@ test("lists C4 elements and relationships in the outline, searches and selects o
   );
   expect(await readEditorSource(page)).toBe(original);
 });
+
+test("lists states, transitions and notes in the outline, searches and selects one", async ({ page }) => {
+  test.setTimeout(60_000);
+  await prepareEditor(page);
+  await page.getByRole("button", { name: "New diagram tab", exact: true }).click();
+  const chooser = page.getByRole("dialog", { name: "Choose a diagram type" });
+  await chooser.getByRole("button", { name: "State diagram", exact: true }).click();
+  await chooser.getByRole("button", { name: "Create diagram", exact: true }).click();
+  await fillSource(
+    page,
+    "@startuml\n[*] --> Idle\nstate Busy {\n  [*] --> Inner\n}\nIdle --> Busy : go\nnote right of Idle : hello\n@enduml",
+  );
+  const original = await readEditorSource(page);
+  await openRibbonGroup(page, "View", "Navigation and panels");
+  await page.getByRole("button", { name: "Outline", exact: true }).click();
+  const modal = page.getByRole("dialog", { name: "Diagram outline", exact: true });
+  await expect(modal.getByRole("button", { name: /^Idle/ })).toBeVisible();
+  await expect(modal.getByRole("button", { name: /^Busy/ }).first()).toBeVisible();
+  await expect(modal.getByRole("button", { name: /^go/ })).toBeVisible();
+  await modal.getByLabel("Search diagram elements").fill("Inner");
+  await expect(modal.getByRole("button", { name: /^Inner/ })).toBeVisible();
+  await expect(modal.getByRole("button", { name: /^Idle/ })).toHaveCount(0);
+  await modal.getByRole("button", { name: /^Inner/ }).click();
+  await expect(page.getByRole("complementary", { name: "State inspector" }).getByLabel("Name")).toHaveValue("Inner");
+  expect(await readEditorSource(page)).toBe(original);
+});

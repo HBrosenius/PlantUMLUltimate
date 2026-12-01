@@ -52,9 +52,13 @@ export function useFocusRestoration({
                     ? "data-wbs-node-id"
                     : kind === "c4-element"
                       ? "data-c4-object-id"
-                      : undefined;
+                      : kind === "state"
+                        ? "data-state-object-id"
+                        : undefined;
+      // A state shape is keyed `state:NAME` on the canvas; every other kind is keyed by its own id.
+      const value = kind === "state" ? `state:${key}` : key;
       const selector = attribute
-        ? `[${attribute}="${CSS.escape(key)}"][tabindex], [${attribute}="${CSS.escape(key)}"] [tabindex]`
+        ? `[${attribute}="${CSS.escape(value)}"][tabindex], [${attribute}="${CSS.escape(value)}"] [tabindex]`
         : undefined;
       pendingDiagramFocusSelector.current = selector;
       window.requestAnimationFrame(() =>

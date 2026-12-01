@@ -44,6 +44,7 @@ export const diagramOutlineTypeLabels: Record<SemanticSymbolOccurrence["kind"], 
   "wbs-node": "WBS node",
   "mindmap-node": "Mindmap node",
   "c4-element": "Element",
+  state: "State",
 };
 
 export function buildDiagramOutlineEntries(
@@ -53,6 +54,8 @@ export function buildDiagramOutlineEntries(
 ): DiagramOutlineEntry[] {
   const groups = new Map<string, SemanticSymbolOccurrence[]>();
   for (const occurrence of occurrences) {
+    // A state diagram's outline is `state-outline.ts`: it keys entries by the canvas shapes and adds transitions.
+    if (occurrence.kind === "state") continue;
     const id = `${occurrence.kind}:${occurrence.key}`;
     const items = groups.get(id);
     if (items) items.push(occurrence);

@@ -124,7 +124,8 @@ const topics: Topic[] = [
     paragraphs: [
       'Start with New diagram → State diagram, or paste state diagram source: a transition with [*] on either side (for example [*] --> Idle) opens as a State diagram. Describe states with state Name, state "Long label" as Alias or implicitly through transitions, and connect them with -->; add a label after a colon, such as Idle --> Working : start.',
       "A composite state is a state with a { … } block. Use state name <<choice>>, <<fork>>, <<join>> or <<end>> for pseudo-states, and note left of Name : text to attach a note. left to right direction and hide empty description change the layout.",
-      "Add states, composite states, choices, forks, joins, transitions and notes from Insert, or click a state, transition or note on the canvas and change it in the properties panel; Diagram settings sets the direction, empty descriptions and title. Everything else stays in the source: the editor completes state names after an arrow, marks a missing } or a missing @enduml, and offers a quick fix. Dragging to connect and to move states between composites comes later.",
+      "Add states, composite states, choices, forks, joins, transitions and notes from Insert, or click a state, transition or note on the canvas and change it in the properties panel; Diagram settings sets the direction, empty descriptions and title. Everything else stays in the source: the editor completes state names after an arrow, marks a missing } or a missing @enduml, and offers a quick fix.",
+      "On the canvas, drag from a state (or from the initial [*]) to another state or to the final [*] to add a transition, drag either end of a selected transition to reconnect it, and drag the square handle of a state onto a composite to move it in, or onto empty canvas to move it out to the top level. Press F2 to rename in place (the label when the state has one, else the name, which is rewritten everywhere it is used), Delete to remove the selected state with its transitions and contents, a transition or a note, or C then Enter on another state to connect with the keyboard. Shapes the forms can't write back (fork and join bars, history, entry and exit points, anything from an !if or !procedure) answer a gesture with the reason. Rename symbol (F2 in the source) and Find references work on state names, and Shift- or Ctrl/⌘-click selects several states, transitions and notes to change their colour, copy, duplicate or delete them together.",
     ],
     example:
       "[*] --> Idle\nIdle --> Working : start\nstate Working {\n  [*] --> Running\n  Running --> Paused : pause\n  Paused --> Running : resume\n}\nWorking --> [*] : done",
@@ -239,6 +240,13 @@ function shortcuts(): Shortcut[] {
   add("c4", "F2", "Rename the focused C4 shape in place");
   add("c4", "C, then Enter on another element", "Connect the focused C4 element to another with the keyboard");
   add("c4", "Delete", "Delete the focused C4 shape");
+  add("state", "F2", "Rename the focused state in place");
+  add("state", "C, then Enter on another state", "Connect the focused state to another with the keyboard");
+  add("state", "Delete or Backspace", "Delete the focused state, transition or note");
+  add("state", "Drag from a state", "Drag onto another state or [*] to add a transition");
+  add("state", "Drag a transition end", "Reconnect the selected transition to another state");
+  add("state", "Drag the square handle", "Move a state into a composite, or out onto empty canvas");
+  add("state", `${apple ? "⌘" : "Ctrl+"}click`, "Toggle a state, transition or note in the selection");
   add("sequence", optionShortcut("P"), "Add participant…");
   add("sequence", optionShortcut("M"), "Add message…");
   return rows;

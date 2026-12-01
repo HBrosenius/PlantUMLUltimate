@@ -182,6 +182,8 @@ export function useSymbolNavigation({
         { kind: "wbs-node", key: closestValue("data-wbs-node-id") },
         { kind: "mindmap-node", key: closestValue("data-mindmap-node-id") },
         { kind: "c4-element", key: closestValue("data-c4-object-id") },
+        // Canvas keys read `state:NAME`; transitions, notes and unmatched shapes never name a declaration.
+        { kind: "state", key: closestValue("data-state-object-id")?.replace(/^state:/, "") },
       ];
       for (const candidate of candidates) {
         if (!candidate.key) continue;

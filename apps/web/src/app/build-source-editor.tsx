@@ -224,7 +224,8 @@ export function buildSourceEditor({
         workspace.diagramKind === "activity" ||
         workspace.diagramKind === "wbs" ||
         workspace.diagramKind === "mindmap" ||
-        workspace.diagramKind === "c4"
+        workspace.diagramKind === "c4" ||
+        workspace.diagramKind === "state"
           ? requestSymbolRename
           : undefined
       }
@@ -237,7 +238,8 @@ export function buildSourceEditor({
         workspace.diagramKind === "activity" ||
         workspace.diagramKind === "wbs" ||
         workspace.diagramKind === "mindmap" ||
-        workspace.diagramKind === "c4"
+        workspace.diagramKind === "c4" ||
+        workspace.diagramKind === "state"
           ? (position, x, y) => {
               if (!symbolAt(position)) return false;
               setSymbolMenu({ position, x, y });
@@ -315,8 +317,9 @@ export function buildSourceEditor({
         } else if (workspace.diagramKind === "state") {
           // The shape under the cursor is highlighted on the canvas; a source edit reports its cursor before the new
           // source is parsed, so the position is only looked up in the document it belongs to.
-          setSourceSymbol(undefined);
-          setSourceSymbolPosition(undefined);
+          const occurrence = sourceChanged ? undefined : symbolAt(position);
+          setSourceSymbol(occurrence ? { kind: occurrence.kind, key: occurrence.key } : undefined);
+          setSourceSymbolPosition(occurrence ? position : undefined);
           state.selectFromSource(sourceChanged ? undefined : position);
         } else {
           const occurrence = symbolAt(position);

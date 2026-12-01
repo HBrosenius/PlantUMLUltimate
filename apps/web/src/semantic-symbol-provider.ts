@@ -56,6 +56,14 @@ import {
   renameC4Alias,
   type C4SymbolOccurrence,
 } from "@plantuml-studio/diagram-c4";
+import {
+  STATE_NAME_PATTERN,
+  collectStateSymbolOccurrences,
+  parseState,
+  renameState,
+  updateState,
+  type StateSymbolOccurrence,
+} from "@plantuml-studio/diagram-state";
 import type { DiagramKind } from "./model";
 import { validateRenameValue } from "./rename-symbol-validation";
 
@@ -67,7 +75,8 @@ export type SemanticSymbolOccurrence =
   | ActivitySymbolOccurrence
   | WbsSymbolOccurrence
   | MindmapSymbolOccurrence
-  | C4SymbolOccurrence;
+  | C4SymbolOccurrence
+  | StateSymbolOccurrence;
 
 export type SemanticRenameMode =
   | "task"
@@ -91,7 +100,9 @@ export type SemanticRenameMode =
   | "WBS node"
   | "WBS node alias"
   | "Mindmap node"
-  | "C4 alias";
+  | "C4 alias"
+  | "State"
+  | "State label";
 
 export interface SemanticRenameRequest {
   occurrence: SemanticSymbolOccurrence;
@@ -166,8 +177,7 @@ function collectOccurrences(context: ProviderContext): SemanticSymbolOccurrence[
     case "c4":
       return collectC4SymbolOccurrences(context.source);
     case "state":
-      // Rename and references for State arrive with the editing slices.
-      return [];
+      return collectStateSymbolOccurrences(context.source, parseState(context.source));
     default: {
       const unreachable: never = context.diagramKind;
       throw new Error(`Unknown diagram kind: ${String(unreachable)}`);
@@ -234,6 +244,12 @@ function renameRequest(
     return parseC4(context.source).elements.some((item) => item.id === occurrence.key)
       ? { occurrence, mode: "C4 alias" }
       : undefined;
+  if (occurrence.kind === "state") {
+    // A state that is only used in transitions can still be renamed; the markers `[*]` and `[H]` have no name.
+    const state = parseState(context.source).states.find((item) => item.id === occurrence.key);
+    if (!state || state.synthetic) return undefined;
+    return { occurrence, mode: occurrence.declaration === "label" ? "State label" : "State" };
+  }
   if (occurrence.kind === "mindmap-node") {
     const node = parseMindmap(context.source).nodes.find((item) => item.id === occurrence.key);
     return node && !node.markdown ? { occurrence, mode: "Mindmap node" } : undefined;
@@ -252,6 +268,8 @@ function renameOccurrences(
   const target = request.occurrence;
   return occurrences.filter((item) => {
     if (item.kind !== target.kind || item.key !== target.key) return false;
+    // The quoted label is its own text; every other occurrence is the name or alias that the diagram refers to.
+    if (item.kind === "state") return (item.declaration === "label") === (request.mode === "State label");
     if (request.mode === "task alias") return normalizeTaskId(item.value) === target.key;
     const task = target.kind === "task" ? context.gantt.symbols.tasks.get(target.key) : undefined;
     if (request.mode === "task" && task?.alias) return item.range.from === task.labelRange.from;
@@ -425,6 +443,33 @@ function validateRename(
     // The same operation does the rename, so its refusals (a dot, a used alias, an expression) are shown as they are.
     const result = renameC4Alias(context.source, target.key, value);
     return result.ok ? undefined : result.message;
+  }
+  if (target.kind === "state") {
+    const document = parseState(context.source);
+    const state = document.states.find((candidate) => candidate.id === target.key);
+    if (!state) return "State not found";
+    if (request.mode === "State label")
+      return validateRenameValue(value, {
+        label: "State label",
+        forbidden: /["\r\n]/,
+        forbiddenMessage: "State labels cannot contain quotes or line breaks",
+      });
+    const message = validateRenameValue(value, {
+      label: "State name",
+      currentIdentity: state.id,
+      identities: document.states.filter((candidate) => candidate.id !== state.id).map((candidate) => candidate.id),
+      normalize: (candidate) => candidate.trim(),
+    });
+    if (message) return message;
+    if (!STATE_NAME_PATTERN.test(value.trim()))
+      return "State names start with a letter or underscore and contain only letters, digits and underscores";
+    // The same operation does the rename, so its refusals (a duplicated declaration) are shown as they are.
+    try {
+      renameState(context.source, document, state, value.trim());
+    } catch (error) {
+      return error instanceof Error ? error.message : "This state can't be renamed";
+    }
+    return undefined;
   }
   if (target.kind === "mindmap-node") {
     if (!parseMindmap(context.source).nodes.some((candidate) => candidate.id === target.key))
@@ -637,6 +682,22 @@ function rename(context: ProviderContext, request: SemanticRenameRequest, value:
     return result.source === context.source
       ? { error: "Rename made no changes" }
       : { source: result.source, nextKey: trimmed };
+  }
+  if (target.kind === "state") {
+    const document = parseState(context.source);
+    const state = document.states.find((candidate) => candidate.id === target.key);
+    if (!state) return { error: "State not found" };
+    try {
+      const source =
+        request.mode === "State label"
+          ? updateState(context.source, document, state, { label: trimmed })
+          : renameState(context.source, document, state, trimmed);
+      return source === context.source
+        ? { error: "Rename made no changes" }
+        : { source, nextKey: request.mode === "State label" ? state.id : trimmed };
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : "This state can't be renamed" };
+    }
   }
   if (target.kind === "mindmap-node") {
     const item = parseMindmap(context.source).nodes.find((candidate) => candidate.id === target.key);

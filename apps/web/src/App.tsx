@@ -2635,6 +2635,7 @@ export function App() {
       else if (item.attribute === "data-wbs-node-id") selectWbsNode(item.id);
       else if (item.attribute === "data-mindmap-node-id") mindmapSelection.selectNode(item.id);
       else if (item.attribute === "data-c4-object-id") c4.selectFromOutline(item.id);
+      else if (item.attribute === "data-state-object-id") state.selectFromOutline(item.id);
       else selectWbsRelationship(item.id);
     },
   });
@@ -2766,6 +2767,10 @@ export function App() {
     renameCapacity,
     renameC4Selection: (from, to) => {
       if (c4.selection?.kind === "element" && c4.selection.alias === from) c4.select({ kind: "element", alias: to });
+    },
+    renameStateSelection: (from, to) => {
+      if (stateSelection.selection?.kind === "state" && stateSelection.selection.id === from)
+        stateSelection.select({ kind: "state", id: to });
     },
     restoreRenamedDiagramFocus,
     setInteractionMessage,

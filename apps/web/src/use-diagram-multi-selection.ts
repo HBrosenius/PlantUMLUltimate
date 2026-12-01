@@ -6,6 +6,7 @@ import {
   copyDiagramItems,
   deleteC4Items,
   deleteMindmapItems,
+  deleteStateItems,
   setMindmapItemsBoxless,
   setMindmapItemsSide,
   diagramBulkItems,
@@ -328,6 +329,23 @@ export function useDiagramMultiSelection({
         if (!commit(result.source, `Delete ${result.applied} C4 ${result.applied === 1 ? "item" : "items"}`)) return;
         clear();
         report(`Deleted ${result.removed} C4 ${result.removed === 1 ? "item" : "items"}`);
+        return;
+      }
+      if (kind === "state") {
+        const result = deleteStateItems(source, keys);
+        if (!result.applied) return;
+        const extra = result.removed - result.applied;
+        if (
+          !window.confirm(
+            `Delete ${result.applied} selected ${result.applied === 1 ? "item" : "items"}${
+              extra > 0 ? ` and ${extra} connected or contained ${extra === 1 ? "item" : "items"}` : ""
+            }?`,
+          )
+        )
+          return;
+        if (!commit(result.source, `Delete ${result.applied} state ${result.applied === 1 ? "item" : "items"}`)) return;
+        clear();
+        report(`Deleted ${result.removed} state ${result.removed === 1 ? "item" : "items"}`);
         return;
       }
       if (kind !== "mindmap") return;

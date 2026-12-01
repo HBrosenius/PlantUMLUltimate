@@ -30,6 +30,8 @@ export interface buildApplySemanticRenameInputs {
   renameCapacity: (currentName: string, nextName: string) => void;
   /** An alias was renamed: a selection on the old alias follows it, so the properties panel stays open. */
   renameC4Selection?: (from: string, to: string) => void;
+  /** A state was renamed: a selection on the old name follows it, so the properties panel stays open. */
+  renameStateSelection?: (from: string, to: string) => void;
   restoreRenamedDiagramFocus: (kind: SemanticSymbolOccurrence["kind"], key: string | undefined) => void;
   setInteractionMessage: Dispatch<SetStateAction<string | undefined>>;
   setReferenceSymbol: Dispatch<
@@ -53,6 +55,7 @@ export function buildApplySemanticRename({
   referenceSymbol,
   renameCapacity,
   renameC4Selection,
+  renameStateSelection,
   restoreRenamedDiagramFocus,
   setInteractionMessage,
   setReferenceSymbol,
@@ -96,6 +99,7 @@ export function buildApplySemanticRename({
         setSourceHighlightedActivityId(result.nextKey);
       else if (target.occurrence.kind === "wbs-node") setSourceHighlightedWbsNodeId(result.nextKey);
       else if (target.occurrence.kind === "c4-element") renameC4Selection?.(target.occurrence.key, result.nextKey);
+      else if (target.occurrence.kind === "state") renameStateSelection?.(target.occurrence.key, result.nextKey);
     }
     if (referenceSymbol?.kind === target.occurrence.kind && referenceSymbol.key === target.occurrence.key)
       setReferenceSymbol({
