@@ -37,7 +37,12 @@ export type AppDialog =
       boundaryKind?: "System_Boundary" | "Container_Boundary" | "Enterprise_Boundary" | "Boundary" | "Deployment_Node";
     }
   | { kind: "add-c4-relationship" }
-  | { kind: "add-state-node"; nodeKind: "state" | "composite" | "choice" | "fork" | "join" }
+  | {
+      kind: "add-state-node";
+      nodeKind: "state" | "composite" | "choice" | "fork" | "join" | "entryPoint" | "exitPoint";
+    }
+  /** A transition into the history `[H]` (or, with `deep`, `[H*]`) of a composite. */
+  | { kind: "add-state-history"; deep?: boolean }
   /** `from` and `to` preselect an end; `[*]` is the initial state going out, the final state coming in. */
   | { kind: "add-state-transition"; from?: string; to?: string }
   | { kind: "add-state-note" }

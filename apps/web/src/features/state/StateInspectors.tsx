@@ -19,7 +19,11 @@ import {
   stateEditBlocker,
   stateKindOf,
   stateNoteBlocker,
+  stateCurrentPlaceKey,
   stateNoun,
+  statePlaceFromKey,
+  statePlaceOptions,
+  stateRegionCount,
   stateTargets,
   stateTransitionBlocker,
   stateWithin,
@@ -33,6 +37,92 @@ import type { StateActionResult } from "./use-state-actions";
 
 const capitalise = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
+/** Concurrent regions of a composite: add one (with the separator it is written with) or remove one. */
+function RegionControls({
+  state,
+  document,
+  disabled,
+  onAdd,
+  onRemove,
+}: {
+  state: StateNode;
+  document: StateDocument;
+  disabled: boolean;
+  onAdd(separator: "--" | "||"): StateActionResult;
+  onRemove(index: number, merge: boolean): StateActionResult;
+}) {
+  const [separator, setSeparator] = useState<"--" | "||">("--");
+  const [removing, setRemoving] = useState(0);
+  const [merge, setMerge] = useState(false);
+  const [error, setError] = useState<string>();
+  const count = stateRegionCount(document, state.id);
+  const writable = Boolean(state.openRange && state.closeRange);
+  const index = Math.min(removing, count - 1);
+  return (
+    <fieldset>
+      <legend>Regions</legend>
+      <small className="state-hint">
+        {count === 1 ? "One region (no concurrent regions)." : `${count} concurrent regions.`}
+      </small>
+      <div className="state-dialog-row">
+        <label>
+          Separator
+          <select
+            aria-label="Region separator"
+            value={separator}
+            disabled={disabled || !writable}
+            onChange={(event) => setSeparator(event.target.value as "--" | "||")}
+          >
+            <option value="--">-- (horizontal)</option>
+            <option value="||">|| (vertical)</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          disabled={disabled || !writable}
+          onClick={() => setError(onAdd(separator))}
+          title="Append a separator line, which starts a new region at the end"
+        >
+          Add region
+        </button>
+      </div>
+      {count > 1 && (
+        <>
+          <div className="state-dialog-row">
+            <label>
+              Region
+              <select
+                aria-label="Region to remove"
+                value={index}
+                disabled={disabled}
+                onChange={(event) => setRemoving(Number(event.target.value))}
+              >
+                {Array.from({ length: count }, (_, item) => (
+                  <option key={item} value={item}>
+                    Region {item + 1}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" disabled={disabled} onClick={() => setError(onRemove(index, merge))}>
+              Remove region
+            </button>
+          </div>
+          <label className="state-check">
+            <input type="checkbox" checked={merge} disabled={disabled} onChange={(e) => setMerge(e.target.checked)} />
+            Merge its contents into the neighbouring region
+          </label>
+        </>
+      )}
+      {error && (
+        <span className="field-error" role="alert">
+          {error}
+        </span>
+      )}
+    </fieldset>
+  );
+}
+
 export function StateNodeInspector({
   state,
   document,
@@ -42,6 +132,8 @@ export function StateNodeInspector({
   onDescription,
   onMove,
   onMakeComposite,
+  onAddRegion,
+  onRemoveRegion,
   onDelete,
   onClose,
 }: {
@@ -51,8 +143,10 @@ export function StateNodeInspector({
   onLabel(label: string): StateActionResult;
   onKind(kind: StatePlainKind): StateActionResult;
   onDescription(text: string): StateActionResult;
-  onMove(parent: string | undefined): StateActionResult;
+  onMove(parent: string | undefined, regionIndex?: number): StateActionResult;
   onMakeComposite(): StateActionResult;
+  onAddRegion(separator: "--" | "||"): StateActionResult;
+  onRemoveRegion(index: number, merge: boolean): StateActionResult;
   onDelete(): void;
   onClose(): void;
 }) {
@@ -116,13 +210,13 @@ export function StateNodeInspector({
               <legend>Placement</legend>
               <CommitSelect
                 label="Placed in"
-                value={state.parentId ?? ""}
+                value={stateCurrentPlaceKey(document, state)}
                 disabled={Boolean(blocker)}
-                options={[
-                  { value: "", label: "Top level" },
-                  ...containers.map((item) => ({ value: item.id, label: stateDisplayName(item) })),
-                ]}
-                onCommit={(value) => onMove(value || undefined)}
+                options={statePlaceOptions(document, containers)}
+                onCommit={(value) => {
+                  const place = statePlaceFromKey(value);
+                  return onMove(place.parentId, place.regionIndex);
+                }}
               />
               {!state.composite && state.kind === "state" && (
                 <div>
@@ -142,6 +236,15 @@ export function StateNodeInspector({
                 </div>
               )}
             </fieldset>
+            {state.composite && (
+              <RegionControls
+                state={state}
+                document={document}
+                disabled={Boolean(blocker)}
+                onAdd={onAddRegion}
+                onRemove={onRemoveRegion}
+              />
+            )}
             <div className="inspector-actions">
               <button type="button" className="danger" disabled={Boolean(blocker)} onClick={onDelete}>
                 Delete {state.composite ? "composite state" : "state"}

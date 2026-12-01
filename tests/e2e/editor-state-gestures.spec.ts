@@ -175,17 +175,20 @@ test("moves a state into a composite and out again with its handle", async ({ pa
   await expectSource(page, NESTED);
 });
 
-test("refuses a move across concurrent regions with a message, and writes nothing", async ({ page }) => {
+test("a drop on a composite with concurrent regions lands in its last region, and a state leaves a region", async ({
+  page,
+}) => {
   test.setTimeout(150_000);
   await openState(page, REGIONS);
+  // The picture does not expose where a region starts, so a drop on the frame takes the last region; the
+  // inspector's Placed in field chooses any other region.
   await dragBetween(page, await center(handle(page, "Z")), await insideFrame(page, "R"));
-  await expect(page.getByText(/concurrent regions/)).toBeVisible();
+  await expectSource(page, "@startuml\nstate R {\n  state P\n  --\n  state Q\n  state Z\n}\n@enduml");
+  await undo(page);
   await expectSource(page, REGIONS);
   await settle(page);
   await dragBetween(page, await center(handle(page, "Q")), await emptyPoint(page));
-  await expect(page.getByText(/in a concurrent region/)).toBeVisible();
-  await expectSource(page, REGIONS);
-  // The page is still there: the picture and its hit areas survive the refusal.
+  await expectSource(page, "@startuml\nstate R {\n  state P\n  --\n}\nstate Z\nstate Q\n@enduml");
   await expect(hit(page, "state:Z")).toBeAttached();
 });
 

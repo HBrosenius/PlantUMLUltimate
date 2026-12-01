@@ -1,3 +1,6 @@
+import { useMemo } from "react";
+import { parseState } from "@plantuml-studio/diagram-state";
+import { stateContainers } from "../features/state/state-forms";
 import { Ribbon, RibbonGroup } from "../Ribbon";
 import { FileMenu } from "../FileMenu";
 import { FileSaveStatus, type FileSaveState } from "../FileSaveStatus";
@@ -211,6 +214,11 @@ export function RibbonChrome({
   onProposeNewOnGitLab,
   gitLabEnabled,
 }: RibbonChromeProps) {
+  // History and entry or exit points belong to a composite state; the parse is cached for the editor's own use.
+  const stateHasComposite = useMemo(
+    () => workspace.diagramKind === "state" && stateContainers(parseState(workspace.source)).length > 0,
+    [workspace.diagramKind, workspace.source],
+  );
   // Stable identities let the memoised menus skip re-rendering on every edit.
   const addMenuHandlers = useStableHandlers({
     onTask: () => openDialog({ kind: "add-task" }),
@@ -260,6 +268,10 @@ export function RibbonChrome({
     onStateForkJoin: () => openDialog({ kind: "add-state-node", nodeKind: "fork" }),
     onStateTransition: () => openDialog({ kind: "add-state-transition" }),
     onStateNote: () => openDialog({ kind: "add-state-note" }),
+    onStateHistory: () => openDialog({ kind: "add-state-history" }),
+    onStateDeepHistory: () => openDialog({ kind: "add-state-history", deep: true }),
+    onStateEntryPoint: () => openDialog({ kind: "add-state-node", nodeKind: "entryPoint" }),
+    onStateExitPoint: () => openDialog({ kind: "add-state-node", nodeKind: "exitPoint" }),
     onIcon: () => openDialog({ kind: "insert-icon" }),
   });
   const undoSteps = useStableList(commandReadOnly ? NO_HISTORY_STEPS : activeHistory.undoDescriptions);
@@ -474,6 +486,7 @@ export function RibbonChrome({
               <AddMenu
                 inline
                 diagramKind={workspace.diagramKind}
+                stateHasComposite={stateHasComposite}
                 disabled={collaborationAppliesToActiveDiagram && collaboration?.role === "viewer"}
                 {...addMenuHandlers}
               />

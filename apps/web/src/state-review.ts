@@ -3,6 +3,7 @@ import {
   type StateDocument,
   type StateNode,
   type StateNote,
+  type StateRegion,
   type StateTransition,
 } from "@plantuml-studio/diagram-state";
 import type { TextRange } from "@plantuml-studio/language-core";
@@ -356,13 +357,17 @@ export function buildStateReview(leftSource: string, rightSource: string): State
     const moved = oldParent !== after.parentId;
     const from = parentName(left, before.parentId);
     const into = parentName(right, after.parentId);
-    const movement = moved
-      ? from && into
-        ? `moved from ${code(from)} into ${code(into)}`
-        : into
-          ? `moved into ${code(into)}`
-          : `moved out of ${code(from ?? "its composite")}`
-      : undefined;
+    const regionMoved = !moved && (before.regionIndex ?? 0) !== (after.regionIndex ?? 0);
+    const inRegion = after.regionIndex === undefined ? "" : ` (region ${after.regionIndex + 1})`;
+    const movement = regionMoved
+      ? `moved from region ${(before.regionIndex ?? 0) + 1} to region ${(after.regionIndex ?? 0) + 1}${into ? ` of ${code(into)}` : ""}`
+      : moved
+        ? from && into
+          ? `moved from ${code(from)} into ${code(into)}${inRegion}`
+          : into
+            ? `moved into ${code(into)}${inRegion}`
+            : `moved out of ${code(from ?? "its composite")}`
+        : undefined;
     if (!fields.length && !movement) continue;
     const names = fields.map(([name]) => name);
     const leftLines = declarationLines(left, before, false);
@@ -374,8 +379,14 @@ export function buildStateReview(leftSource: string, rightSource: string): State
       noun: movement && !fields.length ? "move" : KIND_NOUN[after.kind],
       title:
         movement && !fields.length
-          ? `Move ${KIND_NOUN[after.kind]} ${code(after.name)} ${into ? `into ${code(into)}` : `out of ${code(from ?? "its composite")}`}`
-          : `Change ${after.composite ? "composite state" : KIND_NOUN[after.kind]} ${code(after.name)}: ${[...names, ...(movement ? ["parent"] : [])].join(", ")}`,
+          ? `Move ${KIND_NOUN[after.kind]} ${code(after.name)} ${
+              regionMoved
+                ? `to region ${(after.regionIndex ?? 0) + 1}${into ? ` of ${code(into)}` : ""}`
+                : into
+                  ? `into ${code(into)}${inRegion}`
+                  : `out of ${code(from ?? "its composite")}`
+            }`
+          : `Change ${after.composite ? "composite state" : KIND_NOUN[after.kind]} ${code(after.name)}: ${[...names, ...(movement ? [regionMoved ? "region" : "parent"] : [])].join(", ")}`,
       detail: `${[...fields.map(([, text]) => text), ...(movement ? [movement] : [])].join("; ")}.`,
       leftLines,
       rightLines,
@@ -383,6 +394,51 @@ export function buildStateReview(leftSource: string, rightSource: string): State
       leftTargets: [stateTarget(before)],
       rightTargets: [stateTarget(after)],
     });
+  }
+
+  // -- Regions: separators added to or removed from a composite that exists on both sides -------------------------
+  const regionsByParent = (side: Side, rename: (id: string) => string) => {
+    const map = new Map<string, StateRegion[]>();
+    for (const item of side.document.regions) {
+      const key = rename(item.parentId);
+      map.set(key, [...(map.get(key) ?? []), item]);
+    }
+    return map;
+  };
+  const leftRegions = regionsByParent(left, normalize);
+  const rightRegions = regionsByParent(right, (id) => id);
+  const regionScoped = (side: Side, item: StateRegion) => scopedAt(side, [item.range]);
+  for (const parentId of new Set([...leftRegions.keys(), ...rightRegions.keys()])) {
+    const owner = right.explicit.get(parentId);
+    const before = leftRegions.get(parentId) ?? [];
+    const after = rightRegions.get(parentId) ?? [];
+    if (!owner || before.length === after.length) continue;
+    const ownerBefore = [...renames].find(([, to]) => to === parentId)?.[0] ?? parentId;
+    if (!left.explicit.has(ownerBefore)) continue;
+    for (const item of after.slice(before.length))
+      changes.push({
+        verb: "added",
+        noun: "region",
+        title: `Add region ${item.index + 1} to ${code(owner.name)}`,
+        detail: `A ${code(item.separator)} separator starts region ${item.index + 1} of ${code(owner.name)}, so it now has ${plural(item.index + 1, "concurrent region")}.`,
+        leftLines: new Set(),
+        rightLines: rangeLines(right, item.range),
+        scoped: regionScoped(right, item),
+        leftTargets: [],
+        rightTargets: [stateTarget(owner)],
+      });
+    for (const item of before.slice(after.length))
+      changes.push({
+        verb: "removed",
+        noun: "region",
+        title: `Remove region ${item.index + 1} from ${code(owner.name)}`,
+        detail: `The ${code(item.separator)} separator that started region ${item.index + 1} of ${code(owner.name)} is removed; its contents join the region before it.`,
+        leftLines: rangeLines(left, item.range),
+        rightLines: new Set(),
+        scoped: regionScoped(left, item),
+        leftTargets: [stateTarget(left.explicit.get(ownerBefore)!)],
+        rightTargets: [],
+      });
   }
 
   // -- Transitions -------------------------------------------------------------------------------------------------

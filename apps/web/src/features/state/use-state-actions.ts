@@ -1,15 +1,18 @@
 import { useCallback } from "react";
 import type { TextRange } from "@plantuml-studio/language-core";
 import {
+  addRegion,
   deleteNote,
   deleteState,
   deleteTransition,
+  insertHistoryTransition,
   insertNote,
   insertState,
   insertTransition,
   makeComposite,
   moveStateToScope,
   parseState,
+  removeRegion,
   renameState,
   reverseTransition,
   setStateDescription,
@@ -27,6 +30,7 @@ import {
   stateDisplayName,
   stateKindOf,
   stateRangeOf,
+  stateRegionCount,
   stateSelectionAtChange,
   stateWithin,
   type StateDirectionChoice,
@@ -44,6 +48,16 @@ export interface StateAddInput {
   description?: string;
   /** The composite to place the state in; missing for the top level. */
   parentId?: string;
+  /** The region of that composite (0 is the first); missing for the last one. */
+  regionIndex?: number;
+}
+
+export interface StateHistoryAddInput {
+  from: string;
+  /** The composite whose history is entered. */
+  compositeId: string;
+  deep: boolean;
+  label?: string;
 }
 
 export interface StateTransitionAddInput {
@@ -67,7 +81,7 @@ export interface UseStateActionsOptions {
   selection: StateSelection | undefined;
   commitSource(source: string, description: string): boolean;
   confirmDelete(message: string): boolean;
-  closeDialog(kind: "add-state-node" | "add-state-transition" | "add-state-note"): void;
+  closeDialog(kind: "add-state-node" | "add-state-transition" | "add-state-note" | "add-state-history"): void;
   select(selection: StateSelection | undefined): void;
   reportMessage(message: string): void;
 }
@@ -138,6 +152,7 @@ export function useStateActions({
               ...(description ? { description } : {}),
             },
             input.parentId,
+            input.regionIndex,
           );
           if (input.kind === "composite") {
             const parsed = parseState(next);
@@ -176,6 +191,29 @@ export function useStateActions({
       if (error) return error;
       closeDialog("add-state-transition");
       reportMessage("Added transition");
+      return undefined;
+    },
+    [apply, closeDialog, document, nameOf, reportMessage, source],
+  );
+
+  /** `X --> Comp[H]` (or `[H*]`): a transition into the history of a composite. */
+  const addHistory = useCallback(
+    (input: StateHistoryAddInput): StateActionResult => {
+      const label = input.label?.trim();
+      const error = apply(
+        () =>
+          insertHistoryTransition(source, document, {
+            from: input.from,
+            compositeId: input.compositeId,
+            ...(input.deep ? { deep: true } : {}),
+            ...(label ? { label } : {}),
+          }),
+        `Add ${input.deep ? "deep history" : "history"} of ${nameOf(input.compositeId)}`,
+        "changed",
+      );
+      if (error) return error;
+      closeDialog("add-state-history");
+      reportMessage(`Added ${input.deep ? "deep history" : "history"} transition`);
       return undefined;
     },
     [apply, closeDialog, document, nameOf, reportMessage, source],
@@ -249,12 +287,38 @@ export function useStateActions({
     [apply, document, nameOf, requireState, source],
   );
   const moveTo = useCallback(
-    (id: string, parentId: string | undefined): StateActionResult =>
+    (id: string, parentId: string | undefined, regionIndex?: number): StateActionResult =>
       apply(
-        () => moveStateToScope(source, document, requireState(id), parentId),
-        parentId ? `Move ${nameOf(id)} into ${nameOf(parentId)}` : `Move ${nameOf(id)} to the top level`,
+        () => moveStateToScope(source, document, requireState(id), parentId, regionIndex),
+        parentId
+          ? `Move ${nameOf(id)} into ${nameOf(parentId)}${regionIndex === undefined ? "" : `, region ${regionIndex + 1}`}`
+          : `Move ${nameOf(id)} to the top level`,
       ),
     [apply, document, nameOf, requireState, source],
+  );
+  /** Appends a concurrent region (a `--` or `||` line) to a composite. */
+  const addRegionTo = useCallback(
+    (id: string, separator: "--" | "||"): StateActionResult => {
+      const error = apply(
+        () => addRegion(source, document, requireState(id), separator),
+        `Add region to ${nameOf(id)}`,
+      );
+      if (!error) reportMessage(`Added region ${stateRegionCount(document, id) + 1} to ${nameOf(id)}`);
+      return error;
+    },
+    [apply, document, nameOf, reportMessage, requireState, source],
+  );
+  /** Removes a region; with `merge` its contents join the neighbouring region instead of blocking the removal. */
+  const removeRegionOf = useCallback(
+    (id: string, index: number, merge: boolean): StateActionResult => {
+      const error = apply(
+        () => removeRegion(source, document, requireState(id), index, { mergeContents: merge }),
+        `Remove region ${index + 1} of ${nameOf(id)}`,
+      );
+      if (!error) reportMessage(`Removed region ${index + 1} of ${nameOf(id)}`);
+      return error;
+    },
+    [apply, document, nameOf, reportMessage, requireState, source],
   );
   const makeCompositeOf = useCallback(
     (id: string): StateActionResult =>
@@ -441,12 +505,15 @@ export function useStateActions({
   return {
     addState,
     addTransition,
+    addHistory,
     addNote,
     rename,
     setLabel,
     setKind,
     setDescription,
     moveTo,
+    addRegionTo,
+    removeRegionOf,
     makeCompositeOf,
     updateTransitionFields,
     reverse,

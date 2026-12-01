@@ -10,6 +10,9 @@ import {
   STATE_START_END,
   stateContainers,
   stateDisplayName,
+  stateTargets,
+  statePlaceFromKey,
+  statePlaceOptions,
   statesInScope,
   suggestStateName,
   type StateDirectionChoice,
@@ -17,7 +20,13 @@ import {
   type StateLineStyleChoice,
   type StatePlacement,
 } from "./state-forms";
-import type { StateActionResult, StateAddInput, StateNoteAddInput, StateTransitionAddInput } from "./use-state-actions";
+import type {
+  StateActionResult,
+  StateAddInput,
+  StateHistoryAddInput,
+  StateNoteAddInput,
+  StateTransitionAddInput,
+} from "./use-state-actions";
 
 interface DialogProps {
   document: StateDocument;
@@ -28,20 +37,22 @@ interface DialogProps {
 function Placement({
   document,
   value,
+  top = true,
   onChange,
 }: {
   document: StateDocument;
   value: string;
+  /** Offer the top level; entry and exit points need a composite. */
+  top?: boolean;
   onChange(value: string): void;
 }) {
   return (
     <label>
       Place in
       <select value={value} onChange={(event) => onChange(event.target.value)}>
-        <option value="">Top level</option>
-        {stateContainers(document).map((item) => (
-          <option key={item.id} value={item.id}>
-            {stateDisplayName(item)}
+        {statePlaceOptions(document, stateContainers(document), top).map((item) => (
+          <option key={item.value} value={item.value}>
+            {item.label}
           </option>
         ))}
       </select>
@@ -98,13 +109,16 @@ export function AddStateNodeDialog({
   const [nameEdited, setNameEdited] = useState(false);
   const [label, setLabel] = useState("");
   const [description, setDescription] = useState("");
-  const [parent, setParent] = useState("");
+  const isPort = (value: StateFormKind) => value === "entryPoint" || value === "exitPoint";
+  const firstPlace = () => statePlaceOptions(document, stateContainers(document), false)[0]?.value ?? "";
+  const [parent, setParent] = useState(() => (isPort(initialKind) ? firstPlace() : ""));
   const [error, setError] = useState<string>();
   const dialog = useRef<HTMLFormElement>(null);
   useDialogFocus(dialog, onClose);
   const taken = document.states.map((item) => item.id);
   const holdsText = kind === "state" || kind === "composite";
   const title = `Add ${STATE_FORM_KIND_LABELS[kind].toLowerCase()}`;
+  const place = statePlaceFromKey(parent);
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
       <form
@@ -122,7 +136,8 @@ export function AddStateNodeDialog({
               kind,
               ...(holdsText && label.trim() ? { label } : {}),
               ...(holdsText && description.trim() ? { description } : {}),
-              ...(parent ? { parentId: parent } : {}),
+              ...(place.parentId ? { parentId: place.parentId } : {}),
+              ...(place.regionIndex !== undefined ? { regionIndex: place.regionIndex } : {}),
             }),
           );
         }}
@@ -130,7 +145,14 @@ export function AddStateNodeDialog({
         <h2>{title}</h2>
         <label>
           Type
-          <select value={kind} onChange={(event) => setKind(event.target.value as StateFormKind)}>
+          <select
+            value={kind}
+            onChange={(event) => {
+              const next = event.target.value as StateFormKind;
+              setKind(next);
+              if (isPort(next) && !parent) setParent(firstPlace());
+            }}
+          >
             {STATE_FORM_KINDS.map((item) => (
               <option key={item} value={item}>
                 {STATE_FORM_KIND_LABELS[item]}
@@ -176,13 +198,13 @@ export function AddStateNodeDialog({
             />
           </label>
         )}
-        <Placement document={document} value={parent} onChange={setParent} />
+        <Placement document={document} value={parent} top={!isPort(kind)} onChange={setParent} />
         <ErrorLine error={error} />
         <div className="dialog-actions">
           <button type="button" onClick={onClose}>
             Cancel
           </button>
-          <button className="primary" type="submit">
+          <button className="primary" type="submit" disabled={isPort(kind) && !parent}>
             {title}
           </button>
         </div>
@@ -309,6 +331,91 @@ export function AddStateTransitionDialog({
           </button>
           <button className="primary" type="submit" disabled={!from || !to || both}>
             Add transition
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+/** A transition into the history `[H]` or deep history `[H*]` of a composite state. */
+export function AddStateHistoryDialog({
+  initialDeep,
+  document,
+  onAdd,
+  onClose,
+}: DialogProps & { initialDeep: boolean; onAdd(value: StateHistoryAddInput): StateActionResult }) {
+  const composites = stateContainers(document);
+  const sources = stateTargets(document);
+  const [from, setFrom] = useState(sources.find((item) => !item.composite)?.id ?? sources[0]?.id ?? "");
+  const [compositeId, setCompositeId] = useState(composites[0]?.id ?? "");
+  const [deep, setDeep] = useState(initialDeep);
+  const [label, setLabel] = useState("");
+  const [error, setError] = useState<string>();
+  const dialog = useRef<HTMLFormElement>(null);
+  useDialogFocus(dialog, onClose);
+  return (
+    <div className="modal-backdrop" onMouseDown={onClose}>
+      <form
+        ref={dialog}
+        className="task-dialog state-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Add state history"
+        onMouseDown={(event) => event.stopPropagation()}
+        onSubmit={(event) => {
+          event.preventDefault();
+          setError(onAdd({ from, compositeId, deep, ...(label.trim() ? { label } : {}) }));
+        }}
+      >
+        <h2>{deep ? "Add deep history" : "Add history"}</h2>
+        <label>
+          History
+          <select value={deep ? "deep" : "shallow"} onChange={(event) => setDeep(event.target.value === "deep")}>
+            <option value="shallow">History [H]</option>
+            <option value="deep">Deep history [H*]</option>
+          </select>
+        </label>
+        <label>
+          From
+          <select aria-label="From" autoFocus required value={from} onChange={(event) => setFrom(event.target.value)}>
+            {sources.map((item) => (
+              <option key={item.id} value={item.id}>
+                {stateDisplayName(item)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Resume into
+          <select
+            aria-label="Resume into"
+            required
+            value={compositeId}
+            onChange={(event) => setCompositeId(event.target.value)}
+          >
+            {composites.map((item) => (
+              <option key={item.id} value={item.id}>
+                {stateDisplayName(item)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Label
+          <input
+            value={label}
+            onChange={(event) => setLabel(event.target.value)}
+            placeholder="Event [guard] / action"
+          />
+        </label>
+        <ErrorLine error={error} />
+        <div className="dialog-actions">
+          <button type="button" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="primary" type="submit" disabled={!from || !compositeId}>
+            {deep ? "Add deep history" : "Add history"}
           </button>
         </div>
       </form>

@@ -1,6 +1,11 @@
 import type { AppDialog } from "../../use-app-dialog";
 import { InlineLabelEditor } from "../../InlineLabelEditor";
-import { AddStateNodeDialog, AddStateNoteDialog, AddStateTransitionDialog } from "./StateDialogs";
+import {
+  AddStateHistoryDialog,
+  AddStateNodeDialog,
+  AddStateNoteDialog,
+  AddStateTransitionDialog,
+} from "./StateDialogs";
 import {
   StateNodeInspector,
   StateNoteInspector,
@@ -43,6 +48,14 @@ export function StatePanels({
           onClose={() => closeDialog("add-state-transition")}
         />
       )}
+      {dialog?.kind === "add-state-history" && (
+        <AddStateHistoryDialog
+          initialDeep={dialog.deep ?? false}
+          document={document}
+          onAdd={state.addHistory}
+          onClose={() => closeDialog("add-state-history")}
+        />
+      )}
       {dialog?.kind === "add-state-note" && (
         <AddStateNoteDialog document={document} onAdd={state.addNote} onClose={() => closeDialog("add-state-note")} />
       )}
@@ -58,8 +71,10 @@ export function StatePanels({
           onLabel={(label) => state.setLabel(selectedState.id, label)}
           onKind={(kind) => state.setKind(selectedState.id, kind)}
           onDescription={(text) => state.setDescription(selectedState.id, text)}
-          onMove={(parent) => state.moveTo(selectedState.id, parent)}
+          onMove={(parent, region) => state.moveTo(selectedState.id, parent, region)}
           onMakeComposite={() => state.makeCompositeOf(selectedState.id)}
+          onAddRegion={(separator) => state.addRegionTo(selectedState.id, separator)}
+          onRemoveRegion={(index, merge) => state.removeRegionOf(selectedState.id, index, merge)}
           onDelete={() => void state.removeState(selectedState)}
           onClose={state.clearSelection}
         />

@@ -214,22 +214,45 @@ describe("useStateActions", () => {
     expect(messages).toEqual(["Reconnected to end", "Reconnected from end"]);
   });
 
-  it("moves into and out of a composite, and reports a refusal across concurrent regions", () => {
+  it("moves into and out of a composite, into a chosen region, and reports a refusal", () => {
     const source =
-      "@startuml\nstate Box {\n  state In\n}\nstate Out\nstate R {\n  state P\n  --\n  state Q\n}\n@enduml";
+      "@startuml\nstate Box {\n  state In\n}\nstate Out\nstate R {\n  state P\n  --\n  state Q\n}\n[*] --> P\n@enduml";
     const { actions, commits, messages } = setup(source);
     act(() => void actions().moveByDrag("Out", "Box"));
     expect(commits[0]!.source).toContain("state Box {\n  state In\n  state Out\n}");
     act(() => void actions().moveByDrag("In", undefined));
     expect(commits[1]!.source).toContain("state Box {\n}\nstate Out\nstate R {");
+    act(() => void actions().moveTo("Out", "R", 0));
+    expect(commits[2]!.source).toContain("state R {\n  state P\n  state Out\n  --\n  state Q\n}");
+    expect(commits).toHaveLength(3);
+    expect(messages).toEqual(["Moved Out into Box", "Moved In out of its composite"]);
+  });
+
+  it("adds and removes regions, adds a history target and an entry point", () => {
+    const source = "@startuml\nstate R {\n  state P\n}\nstate Idle\n@enduml";
+    const { actions, commits } = setup(source);
+    act(() => void actions().addRegionTo("R", "||"));
+    expect(commits[0]!.source).toBe("@startuml\nstate R {\n  state P\n  ||\n}\nstate Idle\n@enduml");
+    act(() => void actions().addHistory({ from: "Idle", compositeId: "R", deep: true }));
+    expect(commits[1]!.source).toContain("Idle --> R[H*]\n@enduml");
+    act(() => void actions().addState({ name: "In1", kind: "entryPoint", parentId: "R", regionIndex: 0 }));
+    expect(commits[2]!.source).toContain("state R {\n  state P\n  state In1 <<entryPoint>>\n}");
+  });
+
+  it("removes an empty region, and says why a region with content is kept", () => {
+    const source = "@startuml\nstate R {\n  state P\n  --\n  state Q\n  --\n}\n@enduml";
+    const { actions, commits, messages } = setup(source);
     let refused: string | undefined;
     act(() => {
-      refused = actions().moveByDrag("Q", undefined);
+      refused = actions().removeRegionOf("R", 1, false);
     });
-    expect(refused).toMatch(/concurrent region/);
-    act(() => void actions().moveByDrag("Out", "R"));
-    expect(commits).toHaveLength(2);
-    expect(messages.at(-1)).toMatch(/concurrent regions/);
+    expect(refused).toMatch(/still has content/);
+    expect(commits).toHaveLength(0);
+    act(() => void actions().removeRegionOf("R", 2, false));
+    expect(commits[0]!.source).toBe("@startuml\nstate R {\n  state P\n  --\n  state Q\n}\n@enduml");
+    act(() => void actions().removeRegionOf("R", 1, true));
+    expect(commits[1]!.source).toBe("@startuml\nstate R {\n  state P\n  state Q\n  --\n}\n@enduml");
+    expect(messages.at(-1)).toBe("Removed region 2 of R");
   });
 
   it("checks a name or label typed on the canvas with the operation that would apply it", () => {

@@ -51,6 +51,11 @@ function AddMenuView({
   onStateForkJoin,
   onStateTransition,
   onStateNote,
+  onStateHistory,
+  onStateDeepHistory,
+  onStateEntryPoint,
+  onStateExitPoint,
+  stateHasComposite = false,
   onIcon,
 }: {
   diagramKind: DiagramKind;
@@ -100,6 +105,12 @@ function AddMenuView({
   onStateForkJoin(): void;
   onStateTransition(): void;
   onStateNote(): void;
+  onStateHistory(): void;
+  onStateDeepHistory(): void;
+  onStateEntryPoint(): void;
+  onStateExitPoint(): void;
+  /** History and the border points belong to a composite, so they are offered only when the diagram has one. */
+  stateHasComposite?: boolean;
   onIcon(): void;
 }) {
   const taskShortcut = optionShortcut("T");
@@ -501,7 +512,15 @@ function AddMenuView({
                   ["Fork/Join…", onStateForkJoin],
                   ["Transition…", onStateTransition],
                   ["Note…", onStateNote],
-                ] as const
+                  ...(stateHasComposite
+                    ? ([
+                        ["History…", onStateHistory],
+                        ["Deep history…", onStateDeepHistory],
+                        ["Entry point…", onStateEntryPoint],
+                        ["Exit point…", onStateExitPoint],
+                      ] as const)
+                    : []),
+                ] as ReadonlyArray<readonly [string, () => void]>
               ).map(([label, handler]) => (
                 <button
                   key={label}
