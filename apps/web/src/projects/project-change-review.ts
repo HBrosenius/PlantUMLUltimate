@@ -90,7 +90,8 @@ function changedDiagram(
           after.document.current.diagramKind === "gantt" ||
           after.document.current.diagramKind === "sequence" ||
           after.document.current.diagramKind === "component" ||
-          after.document.current.diagramKind === "c4";
+          after.document.current.diagramKind === "c4" ||
+          after.document.current.diagramKind === "state";
         return {
           mode: semantic ? ("semantic" as const) : ("source" as const),
           addedLines: diff.filter((line) => line.kind === "added").length,

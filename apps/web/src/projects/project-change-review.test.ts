@@ -82,6 +82,37 @@ describe("project change review", () => {
     ]);
   });
 
+  it("summarizes a state diagram's source change by states and transitions", async () => {
+    const source = "@startuml\nstate Idle\nstate Busy\nIdle --> Busy : go\n@enduml";
+    const base = await projectFromPlantUml(source, "gantt", "Machine");
+    const withKind = (diagram: (typeof base.diagrams)[number]) => ({
+      ...diagram,
+      document: { ...diagram.document, current: { ...diagram.document.current, diagramKind: "state" as const } },
+    });
+    const before = { ...base, diagrams: [withKind(base.diagrams[0]!)] };
+    const original = before.diagrams[0]!;
+    const after = {
+      ...before,
+      diagrams: [
+        {
+          ...original,
+          document: {
+            ...original.document,
+            current: {
+              ...original.document.current,
+              source: source.replace(": go", ": start"),
+            },
+          },
+        },
+      ],
+    };
+    const review = reviewProjectChanges(before, after);
+    expect(review.diagrams[0]!.sourceComparison).toMatchObject({
+      mode: "semantic",
+      summaries: [{ title: "Change transition `Idle` → `Busy`: label", confidence: "confirmed" }],
+    });
+  });
+
   it("reports added and deleted diagrams and relationship changes", async () => {
     const before = await fixture();
     const added = { ...before.diagrams[0]!, id: crypto.randomUUID(), name: "New work" };

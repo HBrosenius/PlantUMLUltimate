@@ -79,3 +79,22 @@ it("disables review application for viewers", async () => {
   await userEvent.click(screen.getByRole("checkbox", { name: "Select Change A duration from 2 to 3 days" }));
   expect(screen.getByRole("button", { name: "Apply selected (1)" })).toBeDisabled();
 });
+it("opens a state diagram in the semantic view and shows labels as text, never as markup", async () => {
+  const hostile = "<img src=x onerror=alert(1)>";
+  const base = '@startuml\nstate "Waiting" as Idle\nstate Busy\nIdle --> Busy : go\n@enduml';
+  const changed = base.replace('"Waiting"', `"${hostile}"`);
+  const p = props(base);
+  const version: DocumentVersion = { ...p.versions[0]!, source: base, diagramKind: "state", fileName: "m.puml" };
+  render(
+    <VersionHistoryDialog
+      {...p}
+      versions={[version, { ...version, id: "proposal", source: changed, label: "Proposal" }]}
+      diagramKind="state"
+      fileName="m.puml"
+    />,
+  );
+  await userEvent.selectOptions(screen.getByLabelText("Compare with"), "proposal");
+  expect(screen.getByRole("checkbox", { name: "Select Change state `Idle`: label" })).toBeEnabled();
+  expect(document.body.textContent).toContain(hostile);
+  expect(document.querySelector("img")).toBeNull();
+});
