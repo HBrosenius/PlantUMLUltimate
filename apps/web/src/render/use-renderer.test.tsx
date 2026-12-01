@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { useRenderer } from "./use-renderer";
+import { SUPERSEDED_GRACE_MS, clearRenderCache, useRenderer } from "./use-renderer";
+import { loadRendererAssets } from "./renderer-assets";
 import * as svgSanitizer from "./sanitize-svg";
 import { buildFontAtlas } from "./font-atlas";
 import { DEBOUNCE_MIN_MS } from "./render-debounce";
@@ -15,7 +16,10 @@ vi.mock("./font-atlas", () => ({ buildFontAtlas: vi.fn(async () => undefined) })
 const source = (label: string) => `@startgantt\n[${label}] lasts 2 days\n@endgantt`;
 const svg = (label: string) => `<svg xmlns="http://www.w3.org/2000/svg"><text>${label}</text></svg>`;
 
-beforeEach(() => vi.useFakeTimers());
+beforeEach(() => {
+  clearRenderCache();
+  vi.useFakeTimers();
+});
 afterEach(() => {
   cleanup();
   document.querySelectorAll("iframe").forEach((frame) => frame.remove());
@@ -57,6 +61,7 @@ async function setup() {
 
 it("ignores delayed success and error replies before showing the latest source", async () => {
   for (const stale of [{ svg: svg("Obsolete") }, { error: "Obsolete failure" }]) {
+    clearRenderCache();
     const { result, rerender, unmount, frame } = await setup();
     const original = frame.requests().at(-1)!;
     rerender({ text: source("Latest"), documentId: "A" });
@@ -83,7 +88,7 @@ it("cancels an obsolete render and sends only the latest queued edit without wai
   await advance();
   rerender({ text: source("Latest"), documentId: "A" });
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(600);
+    await vi.advanceTimersByTimeAsync(SUPERSEDED_GRACE_MS + 100);
   });
   expect(
     frame.outgoing.mock.calls.some(
@@ -122,7 +127,7 @@ it("cancels obsolete work when Undo restores a cached preview", async () => {
   const expensive = frame.requests().at(-1)!;
   rerender({ text: source("Original"), documentId: "A" });
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(600);
+    await vi.advanceTimersByTimeAsync(SUPERSEDED_GRACE_MS + 100);
   });
   expect(result.current.status).toBe("idle");
   expect(result.current.result?.source).toBe(source("Original"));
@@ -168,7 +173,7 @@ it("starts a fresh cancellation window after obsolete font preparation is abando
   expect(latest.source).toBe(source("Latest"));
   rerender({ text: source("Newest"), documentId: "A" });
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(600);
+    await vi.advanceTimersByTimeAsync(SUPERSEDED_GRACE_MS + 100);
   });
   expect(
     frame.outgoing.mock.calls.some(([message]) => message.type === "cancel" && message.requestId === latest.requestId),
@@ -182,7 +187,7 @@ it("keeps one renderer across tabs and rejects a late reply for the previous doc
   rerender({ text: source("Other document"), documentId: "B" });
   // The old render is still running; it is cancelled after the grace period and the new one follows.
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(700);
+    await vi.advanceTimersByTimeAsync(SUPERSEDED_GRACE_MS + 200);
   });
   // The same frame serves the other document: no second renderer is created.
   expect(document.querySelectorAll('iframe[title="Local PlantUML renderer"]')).toHaveLength(1);
@@ -420,4 +425,78 @@ it("keeps a document's newest preview visible while its changed source renders a
   // A document that was never rendered still shows nothing rather than another document's diagram.
   rerender({ text: source("C new"), documentId: "C" });
   expect(result.current.result).toBeUndefined();
+});
+
+it("keeps the frame and worker across document switches and does not cancel a render that finishes in time", async () => {
+  vi.mocked(loadRendererAssets).mockClear();
+  const { result, rerender, frame } = await setup();
+  const created = document.querySelectorAll("iframe").length;
+  for (const [step, id] of ["B", "C", "A", "B", "C"].entries()) {
+    const label = `Document ${id} edit ${step}`;
+    const before = frame.requests().at(-1)!;
+    rerender({ text: source(label), documentId: id });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    // The previous render is still running: it is let alone, then its stale result is dropped.
+    expect(frame.outgoing.mock.calls.some(([message]) => message.type === "cancel")).toBe(false);
+    await frame.receive({ type: "result", requestId: before.requestId, svg: svg("Stale") });
+    await advance();
+    const next = frame.requests().at(-1)!;
+    expect(next).toMatchObject({ documentId: id, source: source(label) });
+    await frame.receive({ type: "result", requestId: next.requestId, svg: svg(label) });
+    expect(result.current.result).toMatchObject({ documentId: id, svg: svg(label) });
+  }
+  expect(document.querySelectorAll("iframe")).toHaveLength(created);
+  expect(loadRendererAssets).toHaveBeenCalledTimes(1);
+  expect(frame.outgoing.mock.calls.some(([message]) => message.type === "dispose")).toBe(false);
+});
+
+it("never lands a result for one document in another, and serves a shared source from the cache", async () => {
+  const { result, rerender, frame } = await setup();
+  const forA = frame.requests().at(-1)!;
+  rerender({ text: source("Other"), documentId: "B" });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000);
+  });
+  // The reply for A arrives after B was requested.
+  await frame.receive({ type: "result", requestId: forA.requestId, svg: svg("A diagram") });
+  expect(result.current.result).toBeUndefined();
+  const forB = frame.requests().at(-1)!;
+  await frame.receive({ type: "result", requestId: forB.requestId, svg: svg("B diagram") });
+  expect(result.current.result).toMatchObject({ documentId: "B", svg: svg("B diagram") });
+  // Another document with the same source reuses B's picture without contacting the renderer.
+  const requests = frame.requests().length;
+  rerender({ text: source("Other"), documentId: "D" });
+  expect(result.current.result).toMatchObject({ documentId: "D", source: source("Other"), svg: svg("B diagram") });
+  expect(result.current.status).toBe("idle");
+  expect(frame.requests()).toHaveLength(requests);
+});
+
+it("replaces the worker when a superseded render is still running after the grace period", async () => {
+  const { rerender, frame } = await setup();
+  const hung = frame.requests().at(-1)!;
+  rerender({ text: source("Latest"), documentId: "A" });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(SUPERSEDED_GRACE_MS - 100);
+  });
+  expect(frame.outgoing.mock.calls.some(([message]) => message.type === "cancel")).toBe(false);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(300);
+  });
+  expect(
+    frame.outgoing.mock.calls.some(([message]) => message.type === "cancel" && message.requestId === hung.requestId),
+  ).toBe(true);
+  expect(frame.requests().at(-1)!.source).toBe(source("Latest"));
+});
+
+it("replaces the frame when the current render never answers", async () => {
+  const { result, frame } = await setup();
+  expect(frame.requests()).toHaveLength(1);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(31_000);
+  });
+  expect(result.current.status).toBe("error");
+  expect(result.current.result?.error).toMatch(/timed out/i);
+  expect(frame.element.isConnected).toBe(false);
 });

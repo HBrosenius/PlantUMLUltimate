@@ -42,7 +42,11 @@ function nativeTextContext(): ReturnType<typeof atlasContext> | undefined {
     return undefined;
   }
 }
-const nativeMetrics = Boolean(nativeTextContext());
+// Two measuring contexts live as long as the worker (one for sprite text, one for text boxes), so
+// each render reuses the canvas and its bounded measurement cache instead of building new ones.
+const nativeMeasurementContext = nativeTextContext();
+const nativeBoundsContext = nativeTextContext();
+const nativeMetrics = Boolean(nativeMeasurementContext);
 
 // TeaVM writes verbose parser timing to console.log. WebKit's inspector attaches
 // the multi-megabyte data URL to every log record, making themed renders crawl
@@ -151,8 +155,8 @@ self.onmessage = async (event: MessageEvent) => {
   }
   if (request.type !== "render" || !renderToString) return;
   fonts = request.fonts;
-  measurementContext = fonts ? atlasContext(fonts) : nativeTextContext()!;
-  boundsContext = fonts ? atlasContext(fonts) : nativeTextContext()!;
+  measurementContext = fonts ? atlasContext(fonts) : nativeMeasurementContext!;
+  boundsContext = fonts ? atlasContext(fonts) : nativeBoundsContext!;
   delete (globalThis as typeof globalThis & { _measureCtx?: unknown })._measureCtx;
   resetSpriteStats();
   boxStats.calls = 0;
