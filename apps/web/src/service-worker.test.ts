@@ -57,9 +57,7 @@ function startWorker(files: string[], network: (url: string, init?: RequestInit)
     addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
   };
   const fetchSpy = vi.fn((request: Request | string) =>
-    typeof request === "string"
-      ? network(request, {})
-      : network(request.url, { cache: (request as { cache?: RequestCache }).cache }),
+    typeof request === "string" ? network(request, {}) : network(request.url, { cache: request.cache }),
   );
   new Function("self", "caches", "fetch", "Request", "URL", serviceWorkerSource(files))(
     worker,
