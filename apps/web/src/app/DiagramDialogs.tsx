@@ -23,6 +23,7 @@ import {
   AddWbsNodeDialog,
   C4Panels,
   MindmapPanels,
+  StatePanels,
   WbsSettingsInspector,
   WbsNodeInspector,
   WbsRelinkDialog,
@@ -59,6 +60,7 @@ import type {
 import type { WbsNodeInput, WbsNode, WbsRelationship, WbsDocument } from "../../../../packages/diagram-wbs/src/model";
 import type { WbsInsertPosition } from "../features/wbs/WbsDialogs";
 import type { C4Editor } from "../features/c4/use-c4-editor";
+import type { StateEditor } from "../features/state/use-state-editor";
 import type { MindmapEditor } from "../features/mindmap/use-mindmap-editor";
 import type { AppDialog } from "../use-app-dialog";
 import type { ActiveCollaboration } from "../use-collaboration-lifecycle";
@@ -156,6 +158,7 @@ export interface DiagramDialogsProps {
   linkedGantt: DocumentSnapshot | undefined;
   linkedWbs: DocumentSnapshot | undefined;
   c4: C4Editor;
+  state: StateEditor;
   mindmap: MindmapEditor;
   linkedWorkPreview: LinkedWorkPreview | undefined;
   mapWbsProjectEdit: (node: WbsNode, source: string) => void;
@@ -309,6 +312,7 @@ export function DiagramDialogs({
   linkedGantt,
   linkedWbs,
   c4,
+  state,
   mindmap,
   linkedWorkPreview,
   mapWbsProjectEdit,
@@ -550,6 +554,9 @@ export function DiagramDialogs({
       )}
       {workspace.diagramKind === "c4" && (
         <C4Panels c4={c4} dialog={dialog} closeDialog={closeDialog} multiple={diagramMulti.multiple} />
+      )}
+      {workspace.diagramKind === "state" && (
+        <StatePanels state={state} dialog={dialog} closeDialog={closeDialog} multiple={diagramMulti.multiple} />
       )}
       {workspace.diagramKind === "mindmap" && (
         <MindmapPanels mindmap={mindmap} dialog={dialog} closeDialog={closeDialog} multiple={diagramMulti.multiple} />

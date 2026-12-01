@@ -43,6 +43,14 @@ function AddMenuView({
   onC4Boundary,
   onC4Node,
   onC4Relationship,
+  onStateState,
+  onStateComposite,
+  onStateInitial,
+  onStateFinal,
+  onStateChoice,
+  onStateForkJoin,
+  onStateTransition,
+  onStateNote,
   onIcon,
 }: {
   diagramKind: DiagramKind;
@@ -84,6 +92,14 @@ function AddMenuView({
   onC4Boundary(): void;
   onC4Node(): void;
   onC4Relationship(): void;
+  onStateState(): void;
+  onStateComposite(): void;
+  onStateInitial(): void;
+  onStateFinal(): void;
+  onStateChoice(): void;
+  onStateForkJoin(): void;
+  onStateTransition(): void;
+  onStateNote(): void;
   onIcon(): void;
 }) {
   const taskShortcut = optionShortcut("T");
@@ -474,13 +490,30 @@ function AddMenuView({
               </button>
             </>
           ) : diagramKind === "state" ? (
-            <button
-              role={inline ? undefined : "menuitem"}
-              disabled
-              title="State diagrams are edited in the source for now"
-            >
-              <span>Edit the source to add states</span>
-            </button>
+            <>
+              {(
+                [
+                  ["State…", onStateState],
+                  ["Composite state…", onStateComposite],
+                  ["Initial state", onStateInitial],
+                  ["Final state", onStateFinal],
+                  ["Choice…", onStateChoice],
+                  ["Fork/Join…", onStateForkJoin],
+                  ["Transition…", onStateTransition],
+                  ["Note…", onStateNote],
+                ] as const
+              ).map(([label, handler]) => (
+                <button
+                  key={label}
+                  role={inline ? undefined : "menuitem"}
+                  disabled={disabled}
+                  title={disabled ? "Viewing only" : undefined}
+                  onClick={() => run(handler)}
+                >
+                  <span>{label}</span>
+                </button>
+              ))}
+            </>
           ) : diagramKind === "mindmap" ? (
             <button
               aria-keyshortcuts="Alt+N"

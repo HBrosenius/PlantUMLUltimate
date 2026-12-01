@@ -68,6 +68,7 @@ export function useOutlineModeEffects({
       "data-mindmap-node-id",
       "data-wbs-relationship-id",
       "data-c4-object-id",
+      "data-state-object-id",
     ];
     const mark = () => {
       root.querySelectorAll("[data-outline-match]").forEach((element) => element.removeAttribute("data-outline-match"));

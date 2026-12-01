@@ -33,6 +33,7 @@ export interface useAppCommandsInputs {
   newDocument: () => void;
   openActivitySettingsFromToolbar: () => void;
   openC4SettingsFromToolbar: () => void;
+  openStateSettingsFromToolbar: () => void;
   openClassSettingsFromToolbar: () => void;
   openDialog: (next: AppDialog) => void;
   openDocument: () => Promise<void>;
@@ -125,6 +126,7 @@ export function useAppCommands({
   newDocument,
   openActivitySettingsFromToolbar,
   openC4SettingsFromToolbar,
+  openStateSettingsFromToolbar,
   openClassSettingsFromToolbar,
   openDialog,
   openDocument,
@@ -351,7 +353,25 @@ export function useAppCommands({
                       run: () => openDialog({ kind: "add-c4-relationship" }),
                     },
                   ]
-                : [];
+                : workspace.diagramKind === "state"
+                  ? (
+                      [
+                        ["state", "Add state…", { kind: "add-state-node", nodeKind: "state" }],
+                        ["composite", "Add composite state…", { kind: "add-state-node", nodeKind: "composite" }],
+                        ["initial", "Add initial state…", { kind: "add-state-transition", from: "[*]" }],
+                        ["final", "Add final state…", { kind: "add-state-transition", to: "[*]" }],
+                        ["choice", "Add choice…", { kind: "add-state-node", nodeKind: "choice" }],
+                        ["forkjoin", "Add fork or join…", { kind: "add-state-node", nodeKind: "fork" }],
+                        ["transition", "Add transition…", { kind: "add-state-transition" }],
+                        ["note", "Add state note…", { kind: "add-state-note" }],
+                      ] as const
+                    ).map(([id, label, dialog]) => ({
+                      id: `edit.add-state-${id}`,
+                      label,
+                      category: "Edit",
+                      run: () => openDialog(dialog),
+                    }))
+                  : [];
     const settingsCommand =
       workspace.diagramKind === "sequence"
         ? openSequenceSettings
@@ -363,7 +383,9 @@ export function useAppCommands({
               ? openActivitySettingsFromToolbar
               : workspace.diagramKind === "c4"
                 ? openC4SettingsFromToolbar
-                : undefined;
+                : workspace.diagramKind === "state"
+                  ? openStateSettingsFromToolbar
+                  : undefined;
     return [
       { id: "file.version-history", label: "Version history…", category: "File", run: () => void openVersionHistory() },
       {
@@ -637,6 +659,7 @@ export function useAppCommands({
     openSequenceSettings,
     openUseCaseSettingsFromToolbar,
     openC4SettingsFromToolbar,
+    openStateSettingsFromToolbar,
     openClassSettingsFromToolbar,
     openActivitySettingsFromToolbar,
     setJiraDialogOpen,

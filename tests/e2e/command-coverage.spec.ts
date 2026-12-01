@@ -22,6 +22,7 @@ test("palette creation commands match every diagram family", async ({ page }) =>
     ["Class", "Add entity…"],
     ["Component", "Add entity…"],
     ["C4", "Add person…"],
+    ["State", "Add state…"],
     ["Activity", "Add action…"],
   ]) {
     if (kind !== "Gantt") {

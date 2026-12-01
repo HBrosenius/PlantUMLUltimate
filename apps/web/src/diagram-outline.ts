@@ -26,7 +26,7 @@ export type DiagramOutlineTarget =
   | { type: "wbs-relationship"; id: string }
   /** A C4 element, boundary or relationship; it has no canvas shape, so selecting it reveals its source line. */
   | { type: "c4-element"; id: string }
-  /** A state, composite or transition; State has no canvas selection yet, so selecting it reveals its source line. */
+  /** A state, composite, transition or note, by the key its shape has on the canvas (`state:ID`, `transition:ID`, `note:ID`). */
   | { type: "state-object"; id: string };
 
 export const diagramOutlineTypeLabels: Record<SemanticSymbolOccurrence["kind"], string> = {
@@ -107,7 +107,7 @@ export function outlineTargetSelector(entry: DiagramOutlineEntry): string | unde
   const target = entry.target;
   // A C4 outline entry carries the key its shape has on the canvas: the alias, or `rel:N` for a relationship.
   if (target.type === "c4-element") return `[data-c4-object-id="${CSS.escape(target.id)}"]`;
-  if (target.type === "state-object") return undefined;
+  if (target.type === "state-object") return `[data-state-object-id="${CSS.escape(target.id)}"]`;
   let attribute: string | undefined;
   let key: string | number | undefined;
   if (target.type === "semantic") {

@@ -8,6 +8,7 @@ export function diagramFocusSelector(target: Element): string | undefined {
     "data-wbs-node-id",
     "data-mindmap-node-id",
     "data-c4-object-id",
+    "data-state-object-id",
   ]) {
     const owner = target.closest(`[${attribute}]`);
     const value = owner?.getAttribute(attribute);

@@ -1,0 +1,123 @@
+/* State canvas selection and the properties panel. Mirrors the C4 editing chunk (17). */
+.state-semantic-hit {
+  fill: transparent;
+  stroke: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+.state-semantic-hit:hover {
+  fill: rgb(37 99 235 / 7%);
+  stroke: rgb(37 99 235 / 45%);
+  stroke-width: 1.5;
+}
+.state-transition-hit {
+  fill: none;
+  stroke: rgb(37 99 235 / 0.001);
+  stroke-width: 14;
+  cursor: pointer;
+  pointer-events: stroke;
+}
+.state-transition-hit:hover {
+  stroke: rgb(37 99 235 / 24%);
+}
+.state-transition-hit.state-selected-object {
+  stroke: rgb(37 99 235 / 35%);
+}
+.state-selected-object {
+  fill: rgb(37 99 235 / 10%);
+  stroke: #2563eb;
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+.state-semantic-hit:focus-visible,
+.state-transition-hit:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.state-keyboard-help {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.state-inspector {
+  width: 360px;
+  padding: 16px;
+}
+.state-inspector header {
+  margin-bottom: 12px;
+}
+.state-inspector header > div {
+  display: grid;
+  gap: 3px;
+}
+.state-inspector header small {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+}
+.state-inspector form {
+  display: grid;
+  gap: 11px;
+}
+.state-inspector fieldset {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--bg) 52%, transparent);
+}
+.state-inspector legend {
+  padding: 0 6px;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+}
+.state-inspector fieldset label {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+.state-inspector textarea {
+  resize: vertical;
+  font: inherit;
+}
+.state-inspector .inspector-actions {
+  position: sticky;
+  bottom: -16px;
+  margin: 0 -16px -16px;
+  padding: 11px 16px 14px;
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  backdrop-filter: blur(8px);
+}
+.state-readonly-note {
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.state-hint {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+.state-dialog textarea {
+  resize: vertical;
+  font: inherit;
+}
+.state-dialog-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+}

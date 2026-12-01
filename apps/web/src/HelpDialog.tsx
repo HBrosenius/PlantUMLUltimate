@@ -124,7 +124,7 @@ const topics: Topic[] = [
     paragraphs: [
       'Start with New diagram → State diagram, or paste state diagram source: a transition with [*] on either side (for example [*] --> Idle) opens as a State diagram. Describe states with state Name, state "Long label" as Alias or implicitly through transitions, and connect them with -->; add a label after a colon, such as Idle --> Working : start.',
       "A composite state is a state with a { … } block. Use state name <<choice>>, <<fork>>, <<join>> or <<end>> for pseudo-states, and note left of Name : text to attach a note. left to right direction and hide empty description change the layout.",
-      "State diagrams are edited in the source for now. The editor completes state names after an arrow, marks a missing } or a missing @enduml, and offers a quick fix. The outline lists the states and transitions; selecting one highlights its line in the source. Selecting and editing on the canvas comes later.",
+      "Add states, composite states, choices, forks, joins, transitions and notes from Insert, or click a state, transition or note on the canvas and change it in the properties panel; Diagram settings sets the direction, empty descriptions and title. Everything else stays in the source: the editor completes state names after an arrow, marks a missing } or a missing @enduml, and offers a quick fix. Dragging to connect and to move states between composites comes later.",
     ],
     example:
       "[*] --> Idle\nIdle --> Working : start\nstate Working {\n  [*] --> Running\n  Running --> Paused : pause\n  Paused --> Running : resume\n}\nWorking --> [*] : done",

@@ -71,6 +71,7 @@ import { useWbsActions } from "./features/wbs/use-wbs-actions";
 import { useWbsController } from "./features/wbs/use-wbs-controller";
 import { useC4Editor, useC4Selection } from "./features/c4/use-c4-editor";
 import { c4AiEditRange } from "./features/c4/c4-forms";
+import { useStateEditor, useStateSelection } from "./features/state/use-state-editor";
 import { useMindmapEditor, useMindmapSelection } from "./features/mindmap/use-mindmap-editor";
 import { parseActivitySettings } from "./activity-settings";
 import type { ActivityDialogKind } from "./features/activity/ActivityDialogs";
@@ -603,6 +604,7 @@ export function App() {
   } = useWbsController(workspace.diagramKind, wbsDocument);
   const mindmapSelection = useMindmapSelection(workspace.diagramKind, workspace.source);
   const c4Selection = useC4Selection(workspace.diagramKind, workspace.source);
+  const stateSelection = useStateSelection(workspace.diagramKind, workspace.source);
   useEffect(() => {
     if (!pendingProjectWbsSelection || tabs.activeId !== pendingProjectWbsSelection.tabId) return;
     if (
@@ -1315,6 +1317,7 @@ export function App() {
   const clearDiagramMultiSelection = useRef<() => void>(() => {});
   const dismissMindmapInspectors = mindmapSelection.dismissInspectors;
   const dismissC4Inspector = c4Selection.dismissInspector;
+  const dismissStateInspector = stateSelection.dismissInspector;
   const dismissPropertyInspectors = useCallback(() => {
     dismissInspectorSelection();
     dismissSequenceInspector();
@@ -1323,10 +1326,12 @@ export function App() {
     dismissActivityInspector();
     dismissMindmapInspectors();
     dismissC4Inspector();
+    dismissStateInspector();
     setFocusNoteTaskId(undefined);
   }, [
     dismissActivityInspector,
     dismissC4Inspector,
+    dismissStateInspector,
     dismissMindmapInspectors,
     dismissClassInspector,
     dismissInspectorSelection,
@@ -1383,6 +1388,8 @@ export function App() {
     mindmapSelection.settingsOpen || undefined,
     c4Selection.selectedKey,
     c4Selection.settingsOpen || undefined,
+    stateSelection.selectedKey,
+    stateSelection.settingsOpen || undefined,
     legendInspectorOpen || undefined,
   ];
   const propertySelection = propertySelections.some((value) => value !== undefined)
@@ -1439,7 +1446,9 @@ export function App() {
       !classSettingsOpen &&
       !activitySettingsOpen &&
       !c4Selection.selectedKey &&
-      !c4Selection.settingsOpen
+      !c4Selection.settingsOpen &&
+      !stateSelection.selectedKey &&
+      !stateSelection.settingsOpen
     )
       return;
     // An inspector opened by a click (a palette command, a toolbar button) registers this listener while that
@@ -1453,7 +1462,7 @@ export function App() {
       if (event.composedPath().some((item) => item instanceof Element && item.matches(".task-inspector"))) return;
       // View-only controls (fit, zoom) adjust the view around the selection and must not dismiss its inspector.
       const inspectorTrigger =
-        "[data-inspector-trigger], [data-view-control], [data-task-id], [data-dependency-index], [data-divider-index], [data-vertical-separator-index], [data-sequence-participant-id], [data-sequence-message-id], [data-sequence-message-endpoint], [data-sequence-structure-id], [data-sequence-structure-endpoint], [data-usecase-object-id], [data-usecase-connect-from], [data-usecase-move-id], [data-usecase-relationship-endpoint], [data-class-object-id], [data-class-connect-from], [data-activity-object-id], [data-wbs-node-id], [data-wbs-connect-from], [data-wbs-relationship-id], [data-wbs-relationship-endpoint], [data-c4-object-id], [data-c4-connect-from], [data-c4-move-id], [data-c4-relationship-endpoint]";
+        "[data-inspector-trigger], [data-view-control], [data-task-id], [data-dependency-index], [data-divider-index], [data-vertical-separator-index], [data-sequence-participant-id], [data-sequence-message-id], [data-sequence-message-endpoint], [data-sequence-structure-id], [data-sequence-structure-endpoint], [data-usecase-object-id], [data-usecase-connect-from], [data-usecase-move-id], [data-usecase-relationship-endpoint], [data-class-object-id], [data-class-connect-from], [data-activity-object-id], [data-wbs-node-id], [data-wbs-connect-from], [data-wbs-relationship-id], [data-wbs-relationship-endpoint], [data-c4-object-id], [data-c4-connect-from], [data-c4-move-id], [data-c4-relationship-endpoint], [data-state-object-id]";
       if (target instanceof Element && target.closest(inspectorTrigger)) return;
       if (event.composedPath().some((item) => item instanceof Element && item.matches(inspectorTrigger))) return;
       dismissAllInspectors();
@@ -1478,6 +1487,8 @@ export function App() {
     selectedVerticalSeparatorIndex,
     c4Selection.selectedKey,
     c4Selection.settingsOpen,
+    stateSelection.selectedKey,
+    stateSelection.settingsOpen,
   ]);
 
   const selectTask = (taskId: string) => {
@@ -1645,7 +1656,7 @@ export function App() {
         c4.selectFromOutline(entry.target.id);
         break;
       case "state-object":
-        // State has no canvas selection yet: the source line was already revealed above.
+        state.selectFromOutline(entry.target.id);
         break;
     }
   };
@@ -2012,6 +2023,13 @@ export function App() {
     openDialog,
     closeDialog,
   });
+  const state = useStateEditor(stateSelection, {
+    source: workspace.source,
+    commitSource,
+    setInteractionMessage,
+    openDialog,
+    closeDialog,
+  });
 
   const confirmUseCaseDelete = useCallback((message: string) => window.confirm(message), []);
   const closeUseCaseDialog = useCallback(
@@ -2327,6 +2345,7 @@ export function App() {
   const gitLabEnabled = useGitLabEnabled();
   const { commands } = useAppCommands({
     openC4SettingsFromToolbar: c4Selection.openSettings,
+    openStateSettingsFromToolbar: stateSelection.openSettings,
     openFromGitHub,
     openFromGitLab: gitLabEnabled ? openFromGitLab : undefined,
     proposeOnGit: activeDocument.githubOrigin ? proposeOnGit : undefined,
@@ -2479,6 +2498,8 @@ export function App() {
     mindmapSelection.settingsOpen ||
     c4Selection.selectedKey ||
     c4Selection.settingsOpen ||
+    stateSelection.selectedKey ||
+    stateSelection.settingsOpen ||
     sequenceSettingsOpen ||
     useCaseSettingsOpen ||
     classSettingsOpen ||
@@ -2800,6 +2821,7 @@ export function App() {
     selectWbsFromSource,
     mindmap,
     c4,
+    state,
     selectionRequest,
     sequenceDocument,
     setProblemPreview,
@@ -2835,7 +2857,8 @@ export function App() {
     activitySettingsOpen ||
     wbsSettingsOpen ||
     mindmapSelection.settingsOpen ||
-    c4Selection.settingsOpen;
+    c4Selection.settingsOpen ||
+    stateSelection.settingsOpen;
   const stageHidesInspector = stageActive && !stageInspectorOpen && !stageUtilityPanelOpen && !diagramMulti.multiple;
   const { stageDockActions, stageAddItems } = buildStageDock({
     addClassMember,
@@ -2997,6 +3020,7 @@ export function App() {
           openWbsSettingsFromToolbar={openWbsSettingsFromToolbar}
           openMindmapSettingsFromToolbar={mindmapSelection.openSettingsFromToolbar}
           openC4SettingsFromToolbar={c4Selection.openSettings}
+          openStateSettingsFromToolbar={stateSelection.openSettings}
           parseResult={parseResult}
           project={project}
           projectInspectorOpen={projectInspectorOpen}
@@ -3115,6 +3139,7 @@ export function App() {
           moveUseCaseElementByDrag={moveUseCaseElementByDrag}
           mindmap={mindmap}
           c4={c4}
+          state={state}
           moveWbsNode={moveWbsNode}
           openClassMemberMenu={openClassMemberMenu}
           openDateActionMenu={openDateActionMenu}
@@ -3285,6 +3310,7 @@ export function App() {
           addWbsNode={addWbsNode}
           mindmap={mindmap}
           c4={c4}
+          state={state}
           applyProjectSettings={applyProjectSettings}
           applyWbsNode={applyWbsNode}
           applyWbsRelationshipColor={applyWbsRelationshipColor}

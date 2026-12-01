@@ -37,6 +37,10 @@ export type AppDialog =
       boundaryKind?: "System_Boundary" | "Container_Boundary" | "Enterprise_Boundary" | "Boundary" | "Deployment_Node";
     }
   | { kind: "add-c4-relationship" }
+  | { kind: "add-state-node"; nodeKind: "state" | "composite" | "choice" | "fork" | "join" }
+  /** `from` and `to` preselect an end; `[*]` is the initial state going out, the final state coming in. */
+  | { kind: "add-state-transition"; from?: string; to?: string }
+  | { kind: "add-state-note" }
   | { kind: "add-sequence-participant" }
   | { kind: "add-sequence-message" }
   | { kind: "add-sequence-structure"; structureKind: SequenceStructureKind };

@@ -43,6 +43,7 @@ import type { GanttScheduleMode } from "../features/gantt/use-gantt-controller";
 import type { SchedulePreview } from "../SchedulePreviewDialog";
 import type { Dispatch, SetStateAction } from "react";
 import type { C4Editor } from "../features/c4/use-c4-editor";
+import type { StateEditor } from "../features/state/use-state-editor";
 import type { MindmapEditor } from "../features/mindmap/use-mindmap-editor";
 import type { UseCaseDocument } from "../../../../packages/diagram-usecase/src/model";
 
@@ -114,6 +115,7 @@ export interface WorkspaceDiagramPaneProps {
   moveUseCaseElementByDrag: (elementId: string, packageId: string) => void;
   mindmap: MindmapEditor;
   c4: C4Editor;
+  state: StateEditor;
   moveWbsNode: (nodeId: string, parentId?: string, beforeId?: string, side?: "left" | "right") => void;
   openDateActionMenu: (date: string) => void;
   openMember: (documentId: string) => void;
@@ -319,6 +321,7 @@ export function WorkspaceDiagramPane({
   moveUseCaseElementByDrag,
   mindmap,
   c4,
+  state,
   moveWbsNode,
   openDateActionMenu,
   openMember,
@@ -754,6 +757,7 @@ export function WorkspaceDiagramPane({
           />
         ) : workspace.diagramKind === "state" ? (
           <StateDiagramPreview
+            editingEnabled={result?.source === workspace.source}
             initialFit={initialDiagramFit}
             svg={previewSvg}
             zoom={workspace.zoom}
@@ -761,6 +765,14 @@ export function WorkspaceDiagramPane({
             renderStatus={status}
             renderError={result?.error}
             onRenderRetry={retryRender}
+            document={state.document}
+            source={workspace.source}
+            selectedKey={diagramMulti.multiple ? undefined : (state.selectedKey ?? state.sourceHighlightedKey)}
+            onSelect={(selection) => {
+              const range = state.selectFromCanvas(selection);
+              if (range) setSelectionRequest({ ...range });
+            }}
+            onBackgroundSelect={state.dismissInspector}
           />
         ) : (
           <WbsDiagramPreview
