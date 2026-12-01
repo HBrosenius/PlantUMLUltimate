@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { previewInteractionGuard } from "./preview-interaction-guard";
 import { preserveDiagramLinkHitAreas } from "./render/link-hit-areas";
 import { PreviewRenderNotice } from "./render/PreviewRenderNotice";
@@ -40,7 +41,7 @@ export function SequenceDiagramPreview({
   svg?: string | undefined;
   initialFit?: InitialDiagramFit | undefined;
   zoom: number;
-  onZoomChange(zoom: number): void;
+  onZoomChange(zoom: number, source?: "auto"): void;
   renderStatus: RenderStatus;
   renderError?: string | undefined;
   onRenderRetry(): void;
@@ -808,27 +809,32 @@ export function SequenceDiagramPreview({
           </div>
         )}
       </div>
-      {aiMenu && (
-        <div
-          role="menu"
-          aria-label="Diagram item actions"
-          className="application-menu ai-context-menu"
-          style={{ position: "fixed", left: aiMenu.x, top: aiMenu.y, zIndex: 50 }}
-          onPointerDown={(event) => event.stopPropagation()}
-        >
-          <button
-            type="button"
-            role="menuitem"
-            autoFocus
-            onClick={() => {
-              requestAiEditDialog({ from: aiMenu.from, to: aiMenu.to });
-              setAiMenu(undefined);
-            }}
+      {aiMenu &&
+        // Portalled: the preview is its own stacking context, so a fixed menu inside it opens under the side
+        // inspector when the click lands near it.
+        createPortal(
+          <div
+            role="menu"
+            aria-label="Diagram item actions"
+            className="application-menu ai-context-menu"
+            style={{ position: "fixed", left: aiMenu.x, top: aiMenu.y, zIndex: 50 }}
+            onPointerDown={(event) => event.stopPropagation()}
           >
-            Ask AI to change this…
-          </button>
-        </div>
-      )}
+            <button
+              type="button"
+              role="menuitem"
+              autoFocus
+              onClick={() => {
+                requestAiEditDialog({ from: aiMenu.from, to: aiMenu.to });
+                setAiMenu(undefined);
+              }}
+            >
+              Ask AI to change this…
+            </button>
+          </div>,
+          // Inside .app, which carries the theme variables the menu is styled with.
+          document.querySelector(".app") ?? document.body,
+        )}
       <output ref={dragFeedbackRef} className="interaction-feedback" hidden />
       <div ref={dragGhostRef} className="sequence-drag-ghost" aria-hidden="true" hidden />
       <PreviewRenderNotice

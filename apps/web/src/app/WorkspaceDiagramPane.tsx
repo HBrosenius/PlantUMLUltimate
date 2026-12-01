@@ -264,7 +264,7 @@ export interface WorkspaceDiagramPaneProps {
   };
   taskViewActive: boolean;
   toggleTaskSelection: (taskId: string) => void;
-  update: <K extends keyof WorkspaceSnapshot>(key: K, value: WorkspaceSnapshot[K]) => void;
+  update: <K extends keyof WorkspaceSnapshot>(key: K, value: WorkspaceSnapshot[K], source?: "auto") => void;
   useCaseDocument: UseCaseDocument;
   viewMode: ViewMode;
   wbsDependencyWarnings: Map<string, string>;
@@ -435,7 +435,7 @@ export function WorkspaceDiagramPane({
             verticalSeparators={parseResult.document.verticalSeparators}
             source={workspace.source}
             zoom={workspace.zoom}
-            onZoomChange={(zoom) => update("zoom", zoom)}
+            onZoomChange={(zoom, source) => update("zoom", zoom, source)}
             selectedTaskId={selectedTaskId}
             highlightedTaskId={mobileRevealActive?.kind === "gantt" ? mobileRevealActive.id : sourceHighlightedTaskId}
             remoteEditTaskId={collaborationAppliesToActiveDiagram ? remoteEditFlash?.taskId : undefined}
@@ -593,7 +593,7 @@ export function WorkspaceDiagramPane({
             initialFit={initialDiagramFit}
             svg={previewSvg}
             zoom={workspace.zoom}
-            onZoomChange={(zoom) => update("zoom", zoom)}
+            onZoomChange={(zoom, source) => update("zoom", zoom, source)}
             renderStatus={status}
             renderError={result?.error}
             onRenderRetry={retryRender}
@@ -627,7 +627,7 @@ export function WorkspaceDiagramPane({
             initialFit={initialDiagramFit}
             svg={previewSvg}
             zoom={workspace.zoom}
-            onZoomChange={(zoom) => update("zoom", zoom)}
+            onZoomChange={(zoom, source) => update("zoom", zoom, source)}
             renderStatus={status}
             renderError={result?.error}
             onRenderRetry={retryRender}
@@ -654,7 +654,7 @@ export function WorkspaceDiagramPane({
             diagramKind={workspace.diagramKind}
             svg={previewSvg}
             zoom={workspace.zoom}
-            onZoomChange={(zoom) => update("zoom", zoom)}
+            onZoomChange={(zoom, source) => update("zoom", zoom, source)}
             renderStatus={status}
             renderError={result?.error}
             onRenderRetry={retryRender}
@@ -681,7 +681,7 @@ export function WorkspaceDiagramPane({
             initialFit={initialDiagramFit}
             svg={previewSvg}
             zoom={workspace.zoom}
-            onZoomChange={(zoom) => update("zoom", zoom)}
+            onZoomChange={(zoom, source) => update("zoom", zoom, source)}
             renderStatus={status}
             renderError={result?.error}
             onRenderRetry={retryRender}
@@ -711,7 +711,7 @@ export function WorkspaceDiagramPane({
             document={mindmap.document}
             selectedId={diagramMulti.multiple ? undefined : mindmap.selectedNodeId}
             zoom={workspace.zoom}
-            onZoomChange={(zoom) => update("zoom", zoom)}
+            onZoomChange={(zoom, source) => update("zoom", zoom, source)}
             renderStatus={status}
             renderError={result?.error}
             onRenderRetry={retryRender}
@@ -739,7 +739,7 @@ export function WorkspaceDiagramPane({
             initialFit={initialDiagramFit}
             svg={previewSvg}
             zoom={workspace.zoom}
-            onZoomChange={(zoom) => update("zoom", zoom)}
+            onZoomChange={(zoom, source) => update("zoom", zoom, source)}
             renderStatus={status}
             renderError={result?.error}
             onRenderRetry={retryRender}
@@ -761,7 +761,7 @@ export function WorkspaceDiagramPane({
             initialFit={initialDiagramFit}
             svg={previewSvg}
             zoom={workspace.zoom}
-            onZoomChange={(zoom) => update("zoom", zoom)}
+            onZoomChange={(zoom, source) => update("zoom", zoom, source)}
             renderStatus={status}
             renderError={result?.error}
             onRenderRetry={retryRender}
@@ -803,7 +803,7 @@ export function WorkspaceDiagramPane({
             renderStatus={status}
             renderError={result?.error}
             onRenderRetry={retryRender}
-            onZoomChange={(zoom) => update("zoom", zoom)}
+            onZoomChange={(zoom, source) => update("zoom", zoom, source)}
             onSelect={(id) => {
               setMobileReveal(undefined);
               selectWbsNode(id);

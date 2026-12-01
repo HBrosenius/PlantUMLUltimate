@@ -387,3 +387,97 @@ it("waits for delayed SVG overflow and preserves scroll through later SVG replac
   act(() => window.dispatchEvent(new Event("pagehide")));
   expect(save).toHaveBeenLastCalledWith({ left: 95, top: 210 }, true);
 });
+
+// An untouched diagram fits the pane once the pane has a stable size, refits when the pane changes, and reports
+// those fits as "auto" so they are not persisted as the user's zoom.
+function fitHarness() {
+  const pane = { width: 0, height: 0 };
+  const calls: Array<{ zoom: number; source: "auto" | undefined }> = [];
+  const observers: Array<() => void> = [];
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: () => void) {
+        observers.push(callback);
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const initialFit = { documentId: "starter", fit: true, scroll: undefined, onScrollChange: vi.fn() };
+  function Fitted() {
+    const [zoom, setZoom] = useState(1);
+    const navigation = useDiagramNavigation(
+      zoom,
+      (next, source) => {
+        calls.push({ zoom: next, source });
+        setZoom(next);
+      },
+      { svg: "<svg />", initialFit },
+    );
+    return (
+      <div ref={navigation.viewportRef} data-testid="viewport">
+        <output>{zoom}</output>
+        <div className="diagram">
+          <svg />
+        </div>
+      </div>
+    );
+  }
+  const view = render(<Fitted />);
+  const viewport = view.getByTestId("viewport");
+  const svg = viewport.querySelector("svg")!;
+  Object.defineProperties(viewport, {
+    clientWidth: { get: () => pane.width },
+    clientHeight: { get: () => pane.height },
+  });
+  viewport.getBoundingClientRect = () => ({ width: pane.width, height: pane.height }) as DOMRect;
+  Object.defineProperty(svg, "viewBox", { value: { baseVal: { width: 200 } } });
+  // A 200x100 diagram, scaled by the current zoom like the real CSS transform.
+  svg.getBoundingClientRect = () => {
+    const zoom = Number(viewport.querySelector("output")?.textContent);
+    return { width: 200 * zoom, height: 100 * zoom } as DOMRect;
+  };
+  const resize = async (width: number, height: number) => {
+    pane.width = width;
+    pane.height = height;
+    await act(async () => {
+      observers.forEach((callback) => callback());
+      await vi.advanceTimersByTimeAsync(100);
+    });
+  };
+  return { viewport, calls, resize };
+}
+
+it("waits for a hidden pane to open, then fits it like Fit and reports the fit as automatic", async () => {
+  const { viewport, calls, resize } = fitHarness();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(200);
+  });
+  expect(calls).toEqual([]);
+  // Still collapsing: too small to fit against.
+  await resize(375, 40);
+  expect(calls).toEqual([]);
+  await resize(375, 482);
+  expect(calls).toEqual([{ zoom: (375 - 32) / 200, source: "auto" }]);
+  expect(viewport.querySelector("output")?.textContent).toBe(String((375 - 32) / 200));
+});
+
+it("refits an untouched diagram when the pane is resized, and stops once the user zooms", async () => {
+  const { viewport, calls, resize } = fitHarness();
+  // Wide pane: Fit would give 484 %, the opening stops at the 200 % cap.
+  await resize(1000, 700);
+  expect(calls.at(-1)).toEqual({ zoom: 2, source: "auto" });
+  await resize(300, 700);
+  expect(calls.at(-1)).toEqual({ zoom: 268 / 200, source: "auto" });
+  expect(calls.every((call) => call.source === "auto")).toBe(true);
+  wheel(viewport, { deltaY: -120, ctrlKey: true });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000);
+  });
+  const touched = calls.at(-1)!;
+  expect(touched.source).toBeUndefined();
+  const count = calls.length;
+  await resize(1000, 700);
+  expect(calls).toHaveLength(count);
+});

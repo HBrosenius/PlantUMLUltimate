@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
 
-import { initialDiagramZoom } from "./initial-diagram-zoom";
+import { fitDiagramZoom, initialDiagramZoom } from "./initial-diagram-zoom";
 import { MAX_DIAGRAM_ZOOM, MIN_DIAGRAM_ZOOM } from "./diagram-zoom";
 import { useDiagramFocusContinuity } from "./use-diagram-focus-continuity";
 
@@ -11,6 +11,11 @@ function stageFitZoom(width: number, height: number, viewport: HTMLElement): num
   return Math.max(MIN_DIAGRAM_ZOOM, Math.min(STAGE_MAX_FIT_ZOOM, fill));
 }
 
+/** A pane smaller than this on either axis is still collapsing or hidden; the initial fit waits for it to open. */
+const MIN_FIT_PANE = 64;
+/** About a second of frames: zoom transitions are far shorter, so a mismatch that outlasts this is not one. */
+const MAX_TRANSITION_FRAMES = 60;
+
 export interface InitialDiagramFit {
   documentId: string;
   fit?: boolean;
@@ -20,7 +25,7 @@ export interface InitialDiagramFit {
 
 export function useDiagramNavigation(
   zoom: number,
-  onZoomChange: (zoom: number) => void,
+  onZoomChange: (zoom: number, source?: "auto") => void,
   options?: { svg?: string | undefined; initialFit?: InitialDiagramFit | undefined },
 ) {
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -279,32 +284,91 @@ export function useDiagramNavigation(
 
   const fittedDocument = useRef<string | undefined>(undefined);
   useEffect(() => {
+    const viewport = viewportRef.current;
     if (
       options?.initialFit?.fit === false ||
+      !viewport ||
       !initialDocumentId ||
       fittedDocument.current === initialDocumentId ||
-      !options?.svg ||
-      wheelRef.current
+      !options?.svg
     )
       return;
-    const viewport = viewportRef.current;
-    const svg = viewport?.querySelector<SVGSVGElement>(".diagram svg");
-    if (!viewport || !svg || !viewport.clientWidth || !viewport.clientHeight) return;
-    const bounds = svg.getBoundingClientRect();
-    if (!bounds.width || !bounds.height) return;
-    fittedDocument.current = initialDocumentId;
-    const next = initialDiagramZoom(
-      bounds.width / zoomRef.current,
-      bounds.height / zoomRef.current,
-      viewport.clientWidth,
-      viewport.clientHeight,
-      svg.viewBox.baseVal.width || svg.width.baseVal.value || bounds.width / zoomRef.current,
-      true,
-    );
-    autoFitRef.current = { documentId: initialDocumentId, zoom: next };
-    zoomChangeRef.current(next);
-    viewport.scrollLeft = 0;
-    viewport.scrollTop = 0;
+    // The pane can be 0x0 (hidden behind the mobile work list, a collapsed split, a background tab) or still
+    // settling when the SVG arrives. Fit only once it has had the same non-trivial size on two consecutive frames,
+    // and keep waiting (the observer wakes us) while it is hidden.
+    let frame: number | undefined;
+    let last: string | undefined;
+    let stableFrames = 0;
+    let transitionFrames = 0;
+    const settle = () => {
+      frame = undefined;
+      if (fittedDocument.current === initialDocumentId) return;
+      const svg = viewport.querySelector<SVGSVGElement>(".diagram svg");
+      const diagram = viewport.querySelector<HTMLElement>(".diagram");
+      const rect = viewport.getBoundingClientRect();
+      const bounds = svg?.getBoundingClientRect();
+      const hidden =
+        !svg ||
+        !diagram ||
+        !bounds?.width ||
+        !bounds.height ||
+        viewport.clientWidth < MIN_FIT_PANE ||
+        viewport.clientHeight < MIN_FIT_PANE;
+      // A diagram still transitioning from another zoom (a restored one, say) has no settled natural size to
+      // measure. Unlike a hidden pane, nothing will resize to wake us when it ends, so keep checking each frame,
+      // for at most MAX_TRANSITION_FRAMES.
+      const transitioning =
+        !hidden &&
+        transitionFrames < MAX_TRANSITION_FRAMES &&
+        diagram.offsetWidth > 0 &&
+        Math.abs(diagram.getBoundingClientRect().width - diagram.offsetWidth * zoomRef.current) >
+          Math.max(1, zoomRef.current);
+      if (transitioning) {
+        transitionFrames += 1;
+        last = undefined;
+        stableFrames = 0;
+        frame = requestAnimationFrame(settle);
+        return;
+      }
+      const key = hidden
+        ? undefined
+        : `${Math.round(rect.width)}x${Math.round(rect.height)}:${Math.round(bounds.width)}`;
+      if (key === undefined || key !== last) {
+        last = key;
+        stableFrames = 0;
+        if (key !== undefined) frame = requestAnimationFrame(settle);
+        return;
+      }
+      if (++stableFrames < 2) {
+        frame = requestAnimationFrame(settle);
+        return;
+      }
+      if (wheelRef.current || !svg || !bounds) return;
+      fittedDocument.current = initialDocumentId;
+      observer?.disconnect();
+      const next = initialDiagramZoom(
+        bounds.width / zoomRef.current,
+        bounds.height / zoomRef.current,
+        viewport.clientWidth,
+        viewport.clientHeight,
+        svg.viewBox.baseVal.width || svg.width.baseVal.value || bounds.width / zoomRef.current,
+        true,
+      );
+      autoFitRef.current = { documentId: initialDocumentId, zoom: next };
+      zoomChangeRef.current(next, "auto");
+      viewport.scrollLeft = 0;
+      viewport.scrollTop = 0;
+    };
+    const wake = () => {
+      if (frame === undefined) frame = requestAnimationFrame(settle);
+    };
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(wake);
+    observer?.observe(viewport);
+    wake();
+    return () => {
+      observer?.disconnect();
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    };
   }, [initialDocumentId, options?.svg, options?.initialFit?.fit]);
 
   // Keep an automatically fitted diagram fitted when the pane is resized, until the user zooms, pans or clicks in the diagram.
@@ -313,6 +377,7 @@ export function useDiagramNavigation(
     if (!viewport || typeof ResizeObserver === "undefined") return;
     let size: string | undefined;
     let frame: number | undefined;
+    let refitTransitionFrames = 0;
     const refit = () => {
       frame = undefined;
       const auto = autoFitRef.current;
@@ -321,6 +386,21 @@ export function useDiagramNavigation(
       if (!viewport.clientWidth || !viewport.clientHeight) return;
       const bounds = svg.getBoundingClientRect();
       if (!bounds.width || !bounds.height) return;
+      // Mid-transition (a resize right after another refit), the rendered size is not zoom × natural size yet:
+      // measure once it has landed, as the initial fit does.
+      const diagram = viewport.querySelector<HTMLElement>(".diagram");
+      if (
+        refitTransitionFrames < MAX_TRANSITION_FRAMES &&
+        diagram &&
+        diagram.offsetWidth > 0 &&
+        Math.abs(diagram.getBoundingClientRect().width - diagram.offsetWidth * zoomRef.current) >
+          Math.max(1, zoomRef.current)
+      ) {
+        refitTransitionFrames += 1;
+        frame = requestAnimationFrame(refit);
+        return;
+      }
+      refitTransitionFrames = 0;
       const next = auto.stage
         ? stageFitZoom(bounds.width / zoomRef.current, bounds.height / zoomRef.current, viewport)
         : initialDiagramZoom(
@@ -333,7 +413,7 @@ export function useDiagramNavigation(
           );
       if (Math.abs(next - zoomRef.current) < 0.005) return;
       autoFitRef.current = { documentId: auto.documentId, zoom: next, ...(auto.stage ? { stage: true } : {}) };
-      zoomChangeRef.current(next);
+      zoomChangeRef.current(next, "auto");
     };
     // Compare the border box so scrollbars appearing after a zoom change cannot retrigger a fit.
     const observer = new ResizeObserver(() => {
@@ -493,13 +573,11 @@ export function useDiagramNavigation(
       // Fit fills the pane (enlarging compact diagrams too); 100 % stays the natural size.
       const next = keepFollowingPane
         ? stageFitZoom(bounds.width / displayedZoom, bounds.height / displayedZoom, viewport)
-        : Math.max(
-            MIN_DIAGRAM_ZOOM,
-            Math.min(
-              MAX_DIAGRAM_ZOOM,
-              (viewport.clientWidth - 32) / (bounds.width / displayedZoom),
-              (viewport.clientHeight - 32) / (bounds.height / displayedZoom),
-            ),
+        : fitDiagramZoom(
+            bounds.width / displayedZoom,
+            bounds.height / displayedZoom,
+            viewport.clientWidth,
+            viewport.clientHeight,
           );
       // Stage mode keeps the diagram fitted to the pane (until the user zooms or pans) after a fit.
       autoFitRef.current =

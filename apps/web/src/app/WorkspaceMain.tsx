@@ -287,7 +287,7 @@ export interface WorkspaceMainProps {
   taskTablePercent: number;
   taskViewActive: boolean;
   toggleTaskSelection: (taskId: string) => void;
-  update: <K extends keyof WorkspaceSnapshot>(key: K, value: WorkspaceSnapshot[K]) => void;
+  update: <K extends keyof WorkspaceSnapshot>(key: K, value: WorkspaceSnapshot[K], source?: "auto") => void;
   updateLinkedSource: (
     document: { id: string; source: string },
     next: string,

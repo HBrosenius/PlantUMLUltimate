@@ -113,16 +113,26 @@ test("initial fitting completes for every preview family", async ({ page }) => {
         .click();
     }
     await expect(page.locator(".diagram svg")).toBeVisible();
+    // The automatic fit is stored as the document's zoom but is not the user's choice, so it stays uninitialised
+    // (and refits next time) until the user zooms.
+    const stored = () =>
+      page.evaluate(async () => {
+        const modulePath = "/src/workspace-storage.ts";
+        const storage = await import(modulePath);
+        const workspace = await storage.loadWorkspace();
+        const active = workspace.documents.find(
+          (document: { id: string }) => document.id === workspace.activeDocumentId,
+        );
+        return { zoom: Math.round((active?.zoom ?? 0) * 100), initialized: active?.zoomInitialized };
+      });
     await expect
-      .poll(() =>
-        page.evaluate(async () => {
-          const modulePath = "/src/workspace-storage.ts";
-          const storage = await import(modulePath);
-          const workspace = await storage.loadWorkspace();
-          return workspace.documents.find((document: { id: string }) => document.id === workspace.activeDocumentId)
-            ?.zoomInitialized;
-        }),
-      )
+      .poll(async () => {
+        const shown = parseInt((await page.getByRole("button", { name: /Reset zoom/ }).textContent()) ?? "0", 10);
+        const saved = await stored();
+        return saved.zoom === shown && saved.initialized !== true;
+      })
       .toBe(true);
+    await page.getByRole("button", { name: "Fit diagram", exact: true }).click();
+    await expect.poll(async () => (await stored()).initialized).toBe(true);
   }
 });

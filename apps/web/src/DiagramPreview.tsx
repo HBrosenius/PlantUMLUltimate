@@ -62,7 +62,7 @@ interface Props {
   source: string;
   initialFit?: InitialDiagramFit | undefined;
   zoom: number;
-  onZoomChange(zoom: number): void;
+  onZoomChange(zoom: number, source?: "auto"): void;
   /** Show the "Ask AI…" button in the toolbar; off for embedded previews such as delivery scenarios. */
   showAskAi?: boolean;
   selectedTaskId?: string | undefined;
