@@ -57,6 +57,16 @@ describe("revision-aware personal review", () => {
       ).state,
     ).toBe("Stale");
   });
+  it("anchors review notes on states of a state diagram", () => {
+    const state: PresentationDocument = {
+      ...doc,
+      kind: "state",
+      source: "@startuml\nstate Idle\nstate Busy\nIdle --> Busy : go\n@enduml",
+    };
+    const anchor = presentationTargets(state).find((item) => item.label.includes("Busy"))!;
+    expect(anchor).toBeDefined();
+    expect(resolvePresentationAnchor(state, anchor).state).not.toBe("Stale");
+  });
   it("round trips notes and named views without changing source or leaking to another document", () => {
     const data = emptyPresentationReview(),
       anchor = presentationTargets(doc)[0]!;
