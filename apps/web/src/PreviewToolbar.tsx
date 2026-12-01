@@ -175,6 +175,9 @@ function PreviewMoreMenu({
             event.preventDefault();
             event.stopPropagation();
             setOpen(false);
+          } else if (event.key === "Tab" && open) {
+            // Focus moves into the menu a frame after it opens; a Tab before then still leaves it closed.
+            setOpen(false);
           }
         }}
       >

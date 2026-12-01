@@ -158,6 +158,7 @@ test.describe("overflow menu", () => {
     // Tab leaves the menu closed, and a click elsewhere closes it.
     await page.keyboard.press("Enter");
     await expect(menu).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "Dismiss tip" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(menu).toHaveCount(0);
     await trigger.click();
