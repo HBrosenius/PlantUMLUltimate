@@ -364,6 +364,10 @@ export function useAppCommands({
                         ["forkjoin", "Add fork or join…", { kind: "add-state-node", nodeKind: "fork" }],
                         ["transition", "Add transition…", { kind: "add-state-transition" }],
                         ["note", "Add state note…", { kind: "add-state-note" }],
+                        ["history", "Add history…", { kind: "add-state-history" }],
+                        ["deephistory", "Add deep history…", { kind: "add-state-history", deep: true }],
+                        ["entrypoint", "Add entry point…", { kind: "add-state-node", nodeKind: "entryPoint" }],
+                        ["exitpoint", "Add exit point…", { kind: "add-state-node", nodeKind: "exitPoint" }],
                       ] as const
                     ).map(([id, label, dialog]) => ({
                       id: `edit.add-state-${id}`,

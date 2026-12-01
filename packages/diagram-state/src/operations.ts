@@ -6,11 +6,13 @@ import { collectStateSymbolOccurrences } from "./symbols";
 export type StateDirection = "left" | "right" | "up" | "down";
 export type StateLineStyle = "dashed" | "dotted" | "bold" | "hidden";
 export type StatePlainKind = "state" | "choice" | "fork" | "join" | "end";
+/** Pseudo-states on the border of a composite: `state X <<entryPoint>>` and `<<exitPoint>>`. */
+export type StatePortKind = "entryPoint" | "exitPoint";
 
 export interface StateInput {
   name: string;
   label?: string;
-  kind?: StatePlainKind;
+  kind?: StatePlainKind | StatePortKind;
   /** A stereotype other than the one that `kind` stands for. */
   stereotype?: string;
   /** One `Name : line` statement per line. */
@@ -62,8 +64,10 @@ interface Edit extends TextRange {
 }
 
 const MAX_SOURCE_LENGTH = 100_000;
-const KIND_STEREOTYPES: Record<StatePlainKind, string | undefined> = {
+const KIND_STEREOTYPES: Record<StatePlainKind | StatePortKind, string | undefined> = {
   state: undefined,
+  entryPoint: "entryPoint",
+  exitPoint: "exitPoint",
   choice: "choice",
   fork: "fork",
   join: "join",
@@ -141,9 +145,18 @@ function requireState(document: StateDocument, state: StateNode): StateNode {
 
 const reference = (state: StateNode) => state.id;
 
-/** The line start where lines belonging to a scope are appended: before the closing brace, or before `@enduml`. */
-function scopeInsertion(source: string, document: StateDocument, parentId?: string): { at: number; indent: string } {
+/**
+ * The line start where lines belonging to a scope are appended: before the closing brace, or before `@enduml`. With
+ * a region index in a composite that has separators, it is the line start of the separator that ends that region.
+ */
+function scopeInsertion(
+  source: string,
+  document: StateDocument,
+  parentId?: string,
+  regionIndex?: number,
+): { at: number; indent: string } {
   if (!parentId) {
+    if (regionIndex !== undefined && regionIndex !== 0) throw new Error("The top level has no regions.");
     const match = /^[ \t]*@enduml\b/im.exec(source);
     return { at: match ? match.index : source.length, indent: "" };
   }
@@ -154,7 +167,15 @@ function scopeInsertion(source: string, document: StateDocument, parentId?: stri
   const at = lineStart(source, parent.closeRange.from);
   if (at <= lineStart(source, parent.openRange.from))
     throw new Error(`${parentId} is written on one line; open it over several lines first.`);
-  return { at, indent: `${indentAt(source, parent.openRange.from)}  ` };
+  const indent = `${indentAt(source, parent.openRange.from)}  `;
+  if (regionIndex !== undefined) {
+    const separators = document.regions.filter((item) => item.parentId === parentId);
+    if (!Number.isInteger(regionIndex) || regionIndex < 0 || regionIndex > separators.length)
+      throw new Error(`${parentId} has no region ${regionIndex + 1}.`);
+    const next = separators.find((item) => item.index === regionIndex + 1);
+    if (next) return { at: lineStart(source, next.range.from), indent };
+  }
+  return { at, indent };
 }
 
 function insertLines(source: string, at: number, indent: string, lines: string[]): Edit {
@@ -221,11 +242,19 @@ function declarationText(input: StateInput): string {
   return `state ${head}${stereotype ? ` <<${stereotype}>>` : ""}`;
 }
 
-export function insertState(source: string, document: StateDocument, input: StateInput, parentId?: string): string {
+export function insertState(
+  source: string,
+  document: StateDocument,
+  input: StateInput,
+  parentId?: string,
+  regionIndex?: number,
+): string {
+  if ((input.kind === "entryPoint" || input.kind === "exitPoint") && !parentId)
+    throw new Error("An entry or exit point sits on the border of a composite state.");
   const statement = declarationText(input);
   const existing = document.states.find((item) => item.id === input.name);
   if (existing && !existing.implicit) throw new Error(`A state named ${input.name} already exists.`);
-  const { at, indent } = scopeInsertion(source, document, parentId);
+  const { at, indent } = scopeInsertion(source, document, parentId, regionIndex);
   const lines = [statement];
   for (const line of (input.description ?? "").split(/\r?\n/))
     if (line.trim()) lines.push(`${input.name} : ${line.trim()}`);
@@ -440,30 +469,58 @@ export function makeComposite(source: string, document: StateDocument, state: St
   return applyEdits(source, document, edits);
 }
 
+const regionCount = (document: StateDocument, parentId: string | undefined) =>
+  parentId ? document.regions.filter((item) => item.parentId === parentId).length : 0;
+
+/** Whether a transition end is the `[*]` marker of a scope. */
+const isStartOrEnd = (document: StateDocument, id: string) =>
+  document.states.some(
+    (item) => item.id === id && item.synthetic && (item.kind === "initial" || item.kind === "final"),
+  );
+
 /**
- * Moves the declaration of a state (with its body, for a composite) into another composite or to the top level.
- * Simple names are global, so transitions, notes and descriptions stay where they are.
+ * Moves the declaration of a state (with its body, for a composite) into another composite, into a region of one,
+ * or to the top level. Simple names are global, so transitions, notes and descriptions stay where they are; the
+ * one exception is a `[*]` marker, which belongs to the region it is written in, so a state connected to one can't
+ * leave that region. Without a region index a composite with regions takes the state in its last region.
  */
-export function moveStateToScope(source: string, document: StateDocument, state: StateNode, parentId?: string): string {
+export function moveStateToScope(
+  source: string,
+  document: StateDocument,
+  state: StateNode,
+  parentId?: string,
+  regionIndex?: number,
+): string {
   const current = requireState(document, state);
   if (current.synthetic) throw new Error("[*] and history pseudo-states stay in their scope.");
-  if (current.parentId === parentId) return source;
   if (current.qualifier) throw new Error(`${current.name} is declared with a dotted name; move it in the source.`);
   if (current.duplicates?.length)
     throw new Error(`${current.name} is declared more than once, so it can't be moved. Remove the duplicates first.`);
-  if (current.parentId && document.regions.some((item) => item.parentId === current.parentId))
-    throw new Error(`${current.name} is in a concurrent region; moving states between regions isn't supported yet.`);
   if (parentId && (parentId === current.id || ancestors(document, parentId).includes(current.id)))
     throw new Error(`${current.name} cannot be moved into itself.`);
-  if (parentId && document.regions.some((item) => item.parentId === parentId))
+  const targetRegions = regionCount(document, parentId);
+  const target = regionIndex ?? targetRegions;
+  const here = current.regionIndex ?? 0;
+  if (current.parentId === parentId && (regionIndex === undefined || target === here)) return source;
+  if (regionIndex !== undefined && regionIndex > targetRegions)
+    throw new Error(`${parentId ?? "The top level"} has no region ${regionIndex + 1}.`);
+  const leavesRegion = regionCount(document, current.parentId) > 0 || targetRegions > 0;
+  if (
+    leavesRegion &&
+    document.transitions.some(
+      (item) =>
+        (item.from === current.id && isStartOrEnd(document, item.to)) ||
+        (item.to === current.id && isStartOrEnd(document, item.from)),
+    )
+  )
     throw new Error(
-      `${parentId} has concurrent regions, and ${current.name} would land in the last one; moving states into regions isn't supported yet.`,
+      `${current.name} is connected to the [*] marker of its region, so it can't change region. Remove that transition first.`,
     );
   if (current.implicit) {
     const declared = declareImplicit(source, document, current);
-    return moveStateToScope(declared.source, declared.document, declared.state, parentId);
+    return moveStateToScope(declared.source, declared.document, declared.state, parentId, regionIndex);
   }
-  const { at, indent } = scopeInsertion(source, document, parentId);
+  const { at, indent } = scopeInsertion(source, document, parentId, regionIndex);
   const block = lineSpan(
     source,
     current.openRange && current.closeRange
@@ -481,6 +538,80 @@ export function moveStateToScope(source: string, document: StateDocument, state:
     return `${indent}${keep}${line.slice(lead.length)}`;
   });
   return applyEdits(source, document, [{ ...block, text: "" }, insertLines(source, at, "", moved)]);
+}
+
+// --- regions --------------------------------------------------------------------------------------------------
+
+export type StateRegionSeparator = "--" | "||";
+
+function requireComposite(document: StateDocument, composite: StateNode): StateNode {
+  const found = requireState(document, composite);
+  if (!found.composite || found.synthetic) throw new Error(`${found.name} is not a composite state.`);
+  return found;
+}
+
+/** Appends a separator line, which starts a new empty region at the end of the composite. */
+export function addRegion(
+  source: string,
+  document: StateDocument,
+  composite: StateNode,
+  separator: StateRegionSeparator = "--",
+): string {
+  const found = requireComposite(document, composite);
+  if (separator !== "--" && separator !== "||") throw new Error("A region separator is -- or ||.");
+  const { at, indent } = scopeInsertion(source, document, found.id);
+  return applyEdits(source, document, [insertLines(source, at, indent, [separator])]);
+}
+
+/** Whether the lines of a region hold anything but blanks and comments. */
+function regionHasContent(source: string, document: StateDocument, composite: StateNode, index: number): boolean {
+  const separators = document.regions.filter((item) => item.parentId === composite.id);
+  const from = index === 0 ? composite.openRange!.to : separators.find((item) => item.index === index)!.range.to;
+  const to = separators.find((item) => item.index === index + 1)?.range.from ?? composite.closeRange!.from;
+  return source
+    .slice(from, to)
+    .split(/\r?\n/)
+    .some((line) => {
+      const text = line.trim();
+      return text !== "" && !text.startsWith("'");
+    });
+}
+
+/**
+ * Removes the separator that starts region `index` (the first region is 0, and removing it removes the separator
+ * after it). A region with states, transitions or notes in it is refused unless `mergeContents` says that they
+ * should join the neighbouring region.
+ */
+export function removeRegion(
+  source: string,
+  document: StateDocument,
+  composite: StateNode,
+  index: number,
+  options: { mergeContents?: boolean } = {},
+): string {
+  const found = requireComposite(document, composite);
+  const separators = document.regions.filter((item) => item.parentId === found.id);
+  if (!separators.length) throw new Error(`${found.name} has no regions.`);
+  if (!Number.isInteger(index) || index < 0 || index > separators.length)
+    throw new Error(`${found.name} has no region ${index + 1}.`);
+  if (regionHasContent(source, document, found, index) && !options.mergeContents)
+    throw new Error(
+      `Region ${index + 1} of ${found.name} still has content. Move or delete it first, or merge it into the neighbouring region.`,
+    );
+  const separator = separators.find((item) => item.index === Math.max(index, 1))!;
+  return applyEdits(source, document, [{ ...lineSpan(source, separator.range), text: "" }]);
+}
+
+/** The region of the child of `scopeId` that holds `id` (or `id` itself), when the scope has regions. */
+function regionWithin(document: StateDocument, scopeId: string | undefined, id: string): number | undefined {
+  if (!scopeId || !regionCount(document, scopeId)) return undefined;
+  let node = document.states.find((item) => item.id === id);
+  const seen = new Set<string>();
+  while (node && node.parentId !== scopeId && !seen.has(node.id)) {
+    seen.add(node.id);
+    node = document.states.find((item) => item.id === node!.parentId);
+  }
+  return node?.regionIndex;
 }
 
 // --- arrows and transitions -----------------------------------------------------------------------------------
@@ -569,8 +700,17 @@ function transitionScope(document: StateDocument, from: string, to: string): str
   return commonScope(document, from, to);
 }
 
-/** Writes `A --> B : label` in the deepest scope that contains both ends. */
-export function insertTransition(source: string, document: StateDocument, input: StateTransitionInput): string {
+/**
+ * Writes `A --> B : label` in the deepest scope that contains both ends. A composite with regions takes the line in
+ * `regionIndex`; without one, a `[*]` transition goes into the region of its state (the marker belongs to the
+ * region it is written in) and any other line into the last region.
+ */
+export function insertTransition(
+  source: string,
+  document: StateDocument,
+  input: StateTransitionInput,
+  regionIndex?: number,
+): string {
   const from = endpointText(document, input.from);
   const to = endpointText(document, input.to);
   const label = input.label?.trim();
@@ -580,9 +720,59 @@ export function insertTransition(source: string, document: StateDocument, input:
     ...(input.color ? { color: input.color } : {}),
     ...(input.lineStyle ? { lineStyle: input.lineStyle } : {}),
   });
-  const { at, indent } = scopeInsertion(source, document, transitionScope(document, input.from, input.to));
+  const scope = transitionScope(document, input.from, input.to);
+  const marker = input.from === "[*]" ? input.to : input.to === "[*]" ? input.from : undefined;
+  const { at, indent } = scopeInsertion(
+    source,
+    document,
+    scope,
+    regionIndex ?? (marker ? regionWithin(document, scope, marker) : undefined),
+  );
   return applyEdits(source, document, [
     insertLines(source, at, indent, [`${from} ${arrow} ${to}${label ? ` : ${label}` : ""}`]),
+  ]);
+}
+
+export interface StateHistoryInput {
+  /** The state the transition starts at. */
+  from: string;
+  /** The composite whose history is entered. */
+  compositeId: string;
+  /** `[H*]`, the deep history, instead of `[H]`. */
+  deep?: boolean;
+  label?: string;
+  direction?: StateDirection;
+  color?: string;
+  lineStyle?: StateLineStyle;
+}
+
+/**
+ * Writes a transition into the history of a composite: `X --> Comp[H]` next to the two, or `X --> [H]` inside the
+ * composite when X is part of it. The history marker needs no declaration of its own.
+ */
+export function insertHistoryTransition(
+  source: string,
+  document: StateDocument,
+  input: StateHistoryInput,
+  regionIndex?: number,
+): string {
+  const composite = requireComposite(document, { id: input.compositeId } as StateNode);
+  const from = document.states.find((item) => item.id === input.from);
+  if (!from || from.synthetic) throw new Error("Start the transition at a named state.");
+  const label = input.label?.trim();
+  if (label) assertLine(label, "A label");
+  const arrow = rewriteStateArrow("-->", {
+    ...(input.direction ? { direction: input.direction } : {}),
+    ...(input.color ? { color: input.color } : {}),
+    ...(input.lineStyle ? { lineStyle: input.lineStyle } : {}),
+  });
+  const marker = input.deep ? "[H*]" : "[H]";
+  const inside = ancestors(document, from.id).includes(composite.id);
+  const scope = inside ? composite.id : commonScope(document, from.id, composite.id);
+  const target = inside ? marker : `${reference(composite)}${marker}`;
+  const { at, indent } = scopeInsertion(source, document, scope, regionIndex ?? regionWithin(document, scope, from.id));
+  return applyEdits(source, document, [
+    insertLines(source, at, indent, [`${reference(from)} ${arrow} ${target}${label ? ` : ${label}` : ""}`]),
   ]);
 }
 
@@ -661,12 +851,14 @@ function noteLines(document: StateDocument, input: StateNoteInput): string[] {
   return body.length === 1 ? [`${header} : ${body[0]}`] : [header, ...body.map((line) => `  ${line}`), "end note"];
 }
 
-export function insertNote(source: string, document: StateDocument, input: StateNoteInput): string {
-  const { at, indent } = scopeInsertion(
-    source,
-    document,
-    document.states.find((item) => item.id === input.targetId)?.parentId,
-  );
+export function insertNote(
+  source: string,
+  document: StateDocument,
+  input: StateNoteInput,
+  regionIndex?: number,
+): string {
+  const target = document.states.find((item) => item.id === input.targetId);
+  const { at, indent } = scopeInsertion(source, document, target?.parentId, regionIndex ?? target?.regionIndex);
   return applyEdits(source, document, [insertLines(source, at, indent, noteLines(document, input))]);
 }
 

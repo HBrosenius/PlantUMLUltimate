@@ -56,6 +56,10 @@ const actions = () => ({
   onStateForkJoin: vi.fn(),
   onStateTransition: vi.fn(),
   onStateNote: vi.fn(),
+  onStateHistory: vi.fn(),
+  onStateDeepHistory: vi.fn(),
+  onStateEntryPoint: vi.fn(),
+  onStateExitPoint: vi.fn(),
   onIcon: vi.fn(),
 });
 

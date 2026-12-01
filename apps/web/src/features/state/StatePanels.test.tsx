@@ -44,7 +44,21 @@ describe("state dialogs", () => {
       "Choice",
       "Fork",
       "Join",
+      "Entry point",
+      "Exit point",
     ]);
+  });
+
+  it("places an entry point in a composite and sends the region with it", () => {
+    const regions = parseState("@startuml\nstate Review {\n  state A\n  --\n  state B\n}\n@enduml");
+    const onAdd = vi.fn(() => undefined);
+    render(<AddStateNodeDialog initialKind="entryPoint" document={regions} onAdd={onAdd} onClose={() => {}} />);
+    const place = screen.getByLabelText("Place in") as HTMLSelectElement;
+    expect([...place.options].map((item) => item.text)).toEqual(["Review, region 1", "Review, region 2"]);
+    fireEvent.change(place, { target: { value: "Review#1" } });
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "In1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add entry point" }));
+    expect(onAdd).toHaveBeenCalledWith({ name: "In1", kind: "entryPoint", parentId: "Review", regionIndex: 1 });
   });
 
   it("shows the reason a state was refused and stays open", () => {
@@ -108,6 +122,8 @@ describe("state inspectors", () => {
         onDescription={() => undefined}
         onMove={() => undefined}
         onMakeComposite={() => undefined}
+        onAddRegion={() => undefined}
+        onRemoveRegion={() => undefined}
         onDelete={() => {}}
         onClose={() => {}}
       />,
@@ -126,6 +142,62 @@ describe("state inspectors", () => {
     expect([...placed.options].map((item) => item.value)).toEqual(["", "Review"]);
   });
 
+  it("offers each region of a composite as a place and edits regions of a composite", () => {
+    const regions = parseState("@startuml\nstate Review {\n  state A\n  --\n  state B\n}\nstate Idle\n@enduml");
+    const onMove = vi.fn(() => undefined);
+    const onAddRegion = vi.fn(() => undefined);
+    const onRemoveRegion = vi.fn(() => "Region 2 of Review still has content.");
+    const view = render(
+      <StateNodeInspector
+        state={regions.states.find((item) => item.id === "Idle")!}
+        document={regions}
+        onRename={() => undefined}
+        onLabel={() => undefined}
+        onKind={() => undefined}
+        onDescription={() => undefined}
+        onMove={onMove}
+        onMakeComposite={() => undefined}
+        onAddRegion={onAddRegion}
+        onRemoveRegion={onRemoveRegion}
+        onDelete={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    const placed = screen.getByLabelText("Placed in") as HTMLSelectElement;
+    expect([...placed.options].map((item) => item.textContent)).toEqual([
+      "Top level",
+      "Review, region 1",
+      "Review, region 2",
+    ]);
+    fireEvent.change(placed, { target: { value: "Review#1" } });
+    expect(onMove).toHaveBeenCalledWith("Review", 1);
+    view.unmount();
+
+    render(
+      <StateNodeInspector
+        state={regions.states.find((item) => item.id === "Review")!}
+        document={regions}
+        onRename={() => undefined}
+        onLabel={() => undefined}
+        onKind={() => undefined}
+        onDescription={() => undefined}
+        onMove={() => undefined}
+        onMakeComposite={() => undefined}
+        onAddRegion={onAddRegion}
+        onRemoveRegion={onRemoveRegion}
+        onDelete={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Region separator"), { target: { value: "||" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add region" }));
+    expect(onAddRegion).toHaveBeenCalledWith("||");
+    fireEvent.change(screen.getByLabelText("Region to remove"), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Remove region" }));
+    expect(onRemoveRegion).toHaveBeenCalledWith(1, false);
+    expect(screen.getByRole("alert").textContent).toContain("still has content");
+  });
+
   it("shows a [*] marker as read-only", () => {
     render(
       <StateNodeInspector
@@ -137,6 +209,8 @@ describe("state inspectors", () => {
         onDescription={() => undefined}
         onMove={() => undefined}
         onMakeComposite={() => undefined}
+        onAddRegion={() => undefined}
+        onRemoveRegion={() => undefined}
         onDelete={() => {}}
         onClose={() => {}}
       />,

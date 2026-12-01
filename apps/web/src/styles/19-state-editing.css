@@ -176,3 +176,12 @@
   align-items: end;
   gap: 8px;
 }
+.state-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+.state-check input {
+  width: auto;
+}

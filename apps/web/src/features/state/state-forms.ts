@@ -12,9 +12,17 @@ import {
 /** What the Add dialogs and inspectors know about states, in the words of the forms. */
 
 /** The kinds the Add dialog offers. A composite is a state that gets braces. */
-export type StateFormKind = "state" | "composite" | "choice" | "fork" | "join";
+export type StateFormKind = "state" | "composite" | "choice" | "fork" | "join" | "entryPoint" | "exitPoint";
 
-export const STATE_FORM_KINDS: readonly StateFormKind[] = ["state", "composite", "choice", "fork", "join"];
+export const STATE_FORM_KINDS: readonly StateFormKind[] = [
+  "state",
+  "composite",
+  "choice",
+  "fork",
+  "join",
+  "entryPoint",
+  "exitPoint",
+];
 
 export const STATE_FORM_KIND_LABELS: Record<StateFormKind, string> = {
   state: "State",
@@ -22,6 +30,8 @@ export const STATE_FORM_KIND_LABELS: Record<StateFormKind, string> = {
   choice: "Choice",
   fork: "Fork",
   join: "Join",
+  entryPoint: "Entry point",
+  exitPoint: "Exit point",
 };
 
 /** The kinds a state can be changed to in the inspector (a composite stays a state). */
@@ -176,7 +186,7 @@ export function stateEditBlocker(document: StateDocument, state: StateNode): str
     return state.kind === "initial" || state.kind === "final"
       ? "This is the [*] marker of its scope. Add or remove transitions to change it."
       : "History markers can only be edited in the source.";
-  if (!EDITABLE_STATE_KINDS.includes(state.kind) && state.kind !== "state")
+  if (!EDITABLE_STATE_KINDS.includes(state.kind) && state.kind !== "entryPoint" && state.kind !== "exitPoint")
     return "This kind of pseudo-state can only be edited in the source.";
   if (
     document.protectedRanges.some((range) => state.sourceRange.from >= range.from && state.sourceRange.to <= range.to)
@@ -226,6 +236,64 @@ export function stateContainers(document: StateDocument): StateNode[] {
   );
 }
 
+// -- Places: a composite, or one region of a composite that has concurrent regions -----------------------------
+
+export interface StatePlace {
+  parentId?: string;
+  regionIndex?: number;
+}
+
+/**
+ * The value of a "Place in" choice: `""` is the top level, `Comp` a composite without regions and `Comp#1` the
+ * second region of one that has them. State names have no `#`, so a key never clashes with a name.
+ */
+export function statePlaceKey(place: StatePlace): string {
+  if (!place.parentId) return "";
+  return place.regionIndex === undefined ? place.parentId : `${place.parentId}#${place.regionIndex}`;
+}
+
+export function statePlaceFromKey(key: string): StatePlace {
+  const at = key.indexOf("#");
+  if (at < 0) return key ? { parentId: key } : {};
+  const regionIndex = Number(key.slice(at + 1));
+  return Number.isInteger(regionIndex) && regionIndex >= 0
+    ? { parentId: key.slice(0, at), regionIndex }
+    : { parentId: key.slice(0, at) };
+}
+
+/** How many concurrent regions a composite has (1 when it has no separator). */
+export function stateRegionCount(document: StateDocument, compositeId: string): number {
+  return document.regions.filter((item) => item.parentId === compositeId).length + 1;
+}
+
+/** The place a state is in now, as a key that `statePlaceOptions` offers. */
+export function stateCurrentPlaceKey(document: StateDocument, state: StateNode): string {
+  if (!state.parentId) return "";
+  return stateRegionCount(document, state.parentId) > 1
+    ? statePlaceKey({ parentId: state.parentId, regionIndex: state.regionIndex ?? 0 })
+    : state.parentId;
+}
+
+/** The composites (and each region of one that has regions) a state can be placed in; `top` adds the top level. */
+export function statePlaceOptions(
+  document: StateDocument,
+  containers: StateNode[],
+  top = true,
+): Array<{ value: string; label: string }> {
+  const options = top ? [{ value: "", label: "Top level" }] : [];
+  for (const item of containers) {
+    const regions = stateRegionCount(document, item.id);
+    if (regions === 1) options.push({ value: item.id, label: stateDisplayName(item) });
+    else
+      for (let index = 0; index < regions; index += 1)
+        options.push({
+          value: statePlaceKey({ parentId: item.id, regionIndex: index }),
+          label: `${stateDisplayName(item)}, region ${index + 1}`,
+        });
+  }
+  return options;
+}
+
 /** A state and everything inside it. */
 export function stateWithin(document: StateDocument, id: string): Set<string> {
   const result = new Set([id]);
@@ -270,6 +338,10 @@ export function stateNoun(node: StateNode): string {
       return "join";
     case "end":
       return "end state";
+    case "entryPoint":
+      return "entry point";
+    case "exitPoint":
+      return "exit point";
     case "initial":
       return "initial state";
     case "final":

@@ -5,12 +5,15 @@ import {
   deleteNote,
   deleteState,
   deleteTransition,
+  addRegion,
+  insertHistoryTransition,
   insertNote,
   insertState,
   insertTransition,
   makeComposite,
   moveStateToScope,
   parseState,
+  removeRegion,
   renameState,
   reverseTransition,
   rewriteStateArrow,
@@ -357,17 +360,9 @@ state A
       "@startuml\nstate Box {\n  state A\n}\nA --> B\n@enduml",
     );
   });
-  it("refuses moving into itself, out of a region, and a dotted or duplicated declaration", () => {
+  it("refuses moving into itself and a dotted or duplicated declaration", () => {
     const document = parseState(COMPOSITE);
     expect(() => moveStateToScope(COMPOSITE, document, state(document, "Outer"), "Outer")).toThrow(/into itself/);
-    const regions = "@startuml\nstate R {\n  state X\n  --\n  state Y\n}\n@enduml";
-    expect(() => moveStateToScope(regions, parseState(regions), state(parseState(regions), "Y"), undefined)).toThrow(
-      /concurrent region/,
-    );
-    const into = "@startuml\nstate R {\n  state X\n  --\n  state Y\n}\nstate Z\n@enduml";
-    expect(() => moveStateToScope(into, parseState(into), state(parseState(into), "Z"), "R")).toThrow(
-      /concurrent regions/,
-    );
     const dotted = "@startuml\nstate A.X\n@enduml";
     expect(() => moveStateToScope(dotted, parseState(dotted), state(parseState(dotted), "X"), undefined)).toThrow(
       /dotted/,
@@ -789,6 +784,200 @@ describe("operations over the S0 fixtures", () => {
           { label: "resume" },
         ),
       history.replace("Other --> Comp[H]", "Other --> Comp[H] : resume"),
+    );
+  });
+});
+
+describe("regions and history", () => {
+  const REGIONS = `@startuml
+state Review {
+  [*] --> Draft
+  state Draft
+  --
+  state Check
+  Check --> Done
+  ||
+  state Done
+}
+state Idle
+Idle --> Review
+@enduml`;
+
+  it("adds a separator at the end of a composite, keeping indentation and the line endings", () => {
+    check(
+      REGIONS,
+      (s, d) => addRegion(s, d, state(d, "Review"), "||"),
+      REGIONS.replace("  state Done\n}", "  state Done\n  ||\n}"),
+    );
+    const nested = "@startuml\nstate Outer {\n    state In {\n      state X\n    }\n}\n@enduml";
+    check(
+      nested,
+      (s, d) => addRegion(s, d, state(d, "In")),
+      "@startuml\nstate Outer {\n    state In {\n      state X\n      --\n    }\n}\n@enduml",
+    );
+    const plain = "@startuml\nstate A\n@enduml";
+    expect(() => addRegion(plain, parseState(plain), state(parseState(plain), "A"))).toThrow(/not a composite/);
+  });
+
+  it("removes only the separator line of an empty or merged region", () => {
+    const empty = "@startuml\nstate R {\n  state X\n  --\n}\n@enduml";
+    check(empty, (s, d) => removeRegion(s, d, state(d, "R"), 1), "@startuml\nstate R {\n  state X\n}\n@enduml");
+    expect(() => removeRegion(REGIONS, parseState(REGIONS), state(parseState(REGIONS), "Review"), 1)).toThrow(
+      /still has content/,
+    );
+    check(
+      REGIONS,
+      (s, d) => removeRegion(s, d, state(d, "Review"), 1, { mergeContents: true }),
+      REGIONS.replace("  --\n", ""),
+    );
+    // Removing the first region removes the separator after it.
+    check(
+      REGIONS,
+      (s, d) => removeRegion(s, d, state(d, "Review"), 0, { mergeContents: true }),
+      REGIONS.replace("  --\n", ""),
+    );
+    const none = "@startuml\nstate R {\n  state X\n}\n@enduml";
+    expect(() => removeRegion(none, parseState(none), state(parseState(none), "R"), 1)).toThrow(/no regions/);
+    expect(() => removeRegion(REGIONS, parseState(REGIONS), state(parseState(REGIONS), "Review"), 5)).toThrow(
+      /no region 6/,
+    );
+  });
+
+  it("inserts states and transitions into a chosen region", () => {
+    check(
+      REGIONS,
+      (s, d) => insertState(s, d, { name: "Extra" }, "Review", 0),
+      REGIONS.replace("  state Draft\n", "  state Draft\n  state Extra\n"),
+    );
+    check(
+      REGIONS,
+      (s, d) => insertState(s, d, { name: "Extra" }, "Review", 1),
+      REGIONS.replace("  Check --> Done\n", "  Check --> Done\n  state Extra\n"),
+    );
+    check(
+      REGIONS,
+      (s, d) => insertState(s, d, { name: "Extra" }, "Review"),
+      REGIONS.replace("  state Done\n", "  state Done\n  state Extra\n"),
+    );
+    check(
+      REGIONS,
+      (s, d) => insertTransition(s, d, { from: "Draft", to: "Check" }, 0),
+      REGIONS.replace("  state Draft\n", "  state Draft\n  Draft --> Check\n"),
+    );
+    expect(() => insertState(REGIONS, parseState(REGIONS), { name: "Extra" }, "Review", 3)).toThrow(/no region 4/);
+    expect(() => insertState(REGIONS, parseState(REGIONS), { name: "Extra" }, undefined, 1)).toThrow(/no regions/);
+  });
+
+  it("writes a [*] transition into the region of its state and a note into the region of its target", () => {
+    check(
+      REGIONS,
+      (s, d) => insertTransition(s, d, { from: "[*]", to: "Check" }),
+      REGIONS.replace("  Check --> Done\n", "  Check --> Done\n  [*] --> Check\n"),
+    );
+    check(
+      REGIONS,
+      (s, d) => insertNote(s, d, { targetId: "Draft", placement: "right", text: "hi" }),
+      REGIONS.replace("  state Draft\n", "  state Draft\n  note right of Draft : hi\n"),
+    );
+  });
+
+  it("moves a state between regions, into a region of another composite, and out", () => {
+    check(
+      REGIONS,
+      (s, d) => moveStateToScope(s, d, state(d, "Check"), "Review", 0),
+      `@startuml
+state Review {
+  [*] --> Draft
+  state Draft
+  state Check
+  --
+  Check --> Done
+  ||
+  state Done
+}
+state Idle
+Idle --> Review
+@enduml`,
+    );
+    check(
+      REGIONS,
+      (s, d) => moveStateToScope(s, d, state(d, "Done"), "Review", 1),
+      `@startuml
+state Review {
+  [*] --> Draft
+  state Draft
+  --
+  state Check
+  Check --> Done
+  state Done
+  ||
+}
+state Idle
+Idle --> Review
+@enduml`,
+    );
+    check(
+      REGIONS,
+      (s, d) => moveStateToScope(s, d, state(d, "Idle"), "Review", 1),
+      REGIONS.replace("state Idle\nIdle --> Review", "Idle --> Review").replace(
+        "  Check --> Done\n",
+        "  Check --> Done\n  state Idle\n",
+      ),
+    );
+    check(
+      REGIONS,
+      (s, d) => moveStateToScope(s, d, state(d, "Check"), undefined),
+      REGIONS.replace("  state Check\n", "").replace("Idle --> Review\n", "Idle --> Review\nstate Check\n"),
+    );
+    // Same region, or no region given inside the same composite: nothing to do.
+    const document = parseState(REGIONS);
+    expect(moveStateToScope(REGIONS, document, state(document, "Check"), "Review", 1)).toBe(REGIONS);
+    expect(moveStateToScope(REGIONS, document, state(document, "Check"), "Review")).toBe(REGIONS);
+  });
+
+  it("refuses to move a state away from the [*] marker of its region, and into a missing region", () => {
+    const document = parseState(REGIONS);
+    expect(() => moveStateToScope(REGIONS, document, state(document, "Draft"), "Review", 1)).toThrow(/\[\*\] marker/);
+    expect(() => moveStateToScope(REGIONS, document, state(document, "Idle"), "Review", 7)).toThrow(/no region 8/);
+  });
+
+  it("inserts entry and exit points on a composite", () => {
+    check(
+      REGIONS,
+      (s, d) => insertState(s, d, { name: "In1", kind: "entryPoint" }, "Review", 0),
+      REGIONS.replace("  state Draft\n", "  state Draft\n  state In1 <<entryPoint>>\n"),
+    );
+    const plain = "@startuml\nstate R {\n  state X\n}\n@enduml";
+    check(
+      plain,
+      (s, d) => insertState(s, d, { name: "Out1", kind: "exitPoint" }, "R"),
+      "@startuml\nstate R {\n  state X\n  state Out1 <<exitPoint>>\n}\n@enduml",
+    );
+    expect(() => insertState(plain, parseState(plain), { name: "P", kind: "entryPoint" })).toThrow(/composite/);
+    const after = insertState(plain, parseState(plain), { name: "Out1", kind: "exitPoint" }, "R");
+    expect(parseState(after).states.find((item) => item.id === "Out1")?.kind).toBe("exitPoint");
+  });
+
+  it("writes a history target next to the composite or inside it", () => {
+    check(
+      REGIONS,
+      (s, d) => insertHistoryTransition(s, d, { from: "Idle", compositeId: "Review" }),
+      REGIONS.replace("Idle --> Review\n", "Idle --> Review\nIdle --> Review[H]\n"),
+    );
+    check(
+      REGIONS,
+      (s, d) => insertHistoryTransition(s, d, { from: "Idle", compositeId: "Review", deep: true, label: "resume" }),
+      REGIONS.replace("Idle --> Review\n", "Idle --> Review\nIdle --> Review[H*] : resume\n"),
+    );
+    check(
+      REGIONS,
+      (s, d) => insertHistoryTransition(s, d, { from: "Check", compositeId: "Review" }),
+      REGIONS.replace("  Check --> Done\n", "  Check --> Done\n  Check --> [H]\n"),
+    );
+    const written = insertHistoryTransition(REGIONS, parseState(REGIONS), { from: "Idle", compositeId: "Review" });
+    expect(parseState(written).states.find((item) => item.id === "Review:history")?.kind).toBe("history");
+    expect(() => insertHistoryTransition(REGIONS, parseState(REGIONS), { from: "Idle", compositeId: "Idle" })).toThrow(
+      /not a composite/,
     );
   });
 });
