@@ -1,12 +1,20 @@
 // Pure logic behind the icon picker: searching the bundled tupadr3 icon names and building the source edit that
 // inserts one (the includes, then a macro line). Nothing here touches the DOM, a file or the network.
 import { TUPADR3_SET_CREDITS, tupadr3Target } from "./render/tupadr3-library";
+import {
+  KUBERNETES_DEFAULT_INCLUDE,
+  KUBERNETES_LABELS,
+  KUBERNETES_SET,
+  isKubernetesSpriteTarget,
+} from "./render/kubernetes-sprites";
 
 export interface IconEntry {
   set: string;
   name: string;
   /** The name with case and every `_`, `-` and space removed: what searches compare against. */
   key: string;
+  /** Extra words that also match a search (for example `service` for the Kubernetes sprite `svc`). */
+  alt?: string;
 }
 
 /** Lower case, with `_`, `-` and whitespace dropped, so `arrow circle`, `arrow-circle` and `arrow_circle` agree. */
@@ -22,6 +30,18 @@ export function normalizeIconSearch(text: string): string {
 export function iconEntries(set: string, names: Iterable<string>): IconEntry[] {
   return [...names].map((name) => ({ set, name, key: normalizeIconSearch(name) }));
 }
+
+/** The Kubernetes sprites as picker entries; their label (`Service` for `svc`) is searchable too. */
+export function kubernetesEntries(names: Iterable<string>): IconEntry[] {
+  return [...names].map((name) => {
+    const label = KUBERNETES_LABELS[name];
+    const entry: IconEntry = { set: KUBERNETES_SET, name, key: normalizeIconSearch(name) };
+    if (label) entry.alt = normalizeIconSearch(label);
+    return entry;
+  });
+}
+
+export const KUBERNETES_CREDIT = "Kubernetes icons, Apache 2.0";
 
 export interface IconSearchResult {
   /** The best `limit` matches. */
@@ -49,7 +69,7 @@ export function searchIcons(
     if (!needle) inside.push(entry);
     else if (entry.key === needle) exact.push(entry);
     else if (entry.key.startsWith(needle)) prefix.push(entry);
-    else if (entry.key.includes(needle)) inside.push(entry);
+    else if (entry.key.includes(needle) || entry.alt?.includes(needle)) inside.push(entry);
   }
   const byName = (a: IconEntry, b: IconEntry) =>
     a.name < b.name ? -1 : a.name > b.name ? 1 : a.set < b.set ? -1 : a.set > b.set ? 1 : 0;
@@ -59,11 +79,14 @@ export function searchIcons(
 
 /** `FA5_USER` for the Font Awesome 5 icon `user`: how the bundled icon file names its macro. */
 export function iconMacroName(set: string, name: string): string {
+  if (set === KUBERNETES_SET) return `<$${name}>`;
   return `${TUPADR3_SET_CREDITS[set]?.prefix ?? set.toUpperCase()}_${name.toUpperCase()}`;
 }
 
 /** `arrow_circle-left` as `Arrow circle left`, for the label of the new element. */
-export function iconLabel(name: string): string {
+export function iconLabel(name: string, set?: string): string {
+  const known = set === KUBERNETES_SET ? KUBERNETES_LABELS[name] : undefined;
+  if (known) return known;
   const words = name.split(/[_-]+/).filter(Boolean).join(" ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
@@ -110,10 +133,14 @@ const isInclude = (line: string) => {
   return trimmed.startsWith("!") && trimmed.slice(1).trimStart().toLowerCase().startsWith("include");
 };
 
-/** True when some line already includes this bundled item (`common`, or an icon of a set). */
+/**
+ * True when some line already includes this bundled item (`common`, an icon of a set, or `kubernetes` for any
+ * Kubernetes sprite file, whatever its size or variant).
+ */
 function hasInclude(lines: readonly string[], wanted: string): boolean {
   return lines.some((line) => {
     const target = angledTarget(line);
+    if (wanted === KUBERNETES_SET) return target !== undefined && isKubernetesSpriteTarget(target);
     const parsed = target === undefined ? undefined : tupadr3Target(target);
     if (!parsed) return false;
     return wanted === "common"
@@ -123,6 +150,9 @@ function hasInclude(lines: readonly string[], wanted: string): boolean {
 }
 
 /**
+ * A Kubernetes sprite instead adds `!include <kubernetes/k8s-sprites-unlabeled-25pct>` (unless some Kubernetes sprite
+ * file is already included) and `rectangle "<$pod>\nPod" as pod_icon`, since those sprites are drawn inside a label.
+ *
  * The source with the icon added: `!include <tupadr3/common>` and `!include <tupadr3/<set>/<name>>` after
  * `@startuml` (the icon include after the last include above the new line), each only when not already there,
  * and `PREFIX_NAME(alias, "Label")` on its own line at `offset`, a blank line there being used up. A cursor
@@ -148,16 +178,19 @@ export function insertIcon(source: string, offset: number, set: string, name: st
   if (end === lines.length && lines.length > 1 && isBlank(lines[end - 1]!)) end -= 1;
 
   const alias = uniqueIconAlias(source, name);
-  const macro = `${iconMacroName(set, name)}(${alias}, "${iconLabel(name)}")`;
+  const kubernetes = set === KUBERNETES_SET;
+  const macro = kubernetes
+    ? `rectangle "${iconMacroName(set, name)}\\n${iconLabel(name, set)}" as ${alias}`
+    : `${iconMacroName(set, name)}(${alias}, "${iconLabel(name)}")`;
   const inside = (start < 0 || cursorLine > start) && cursorLine < end;
   // `after` is the index of the line the macro goes below; a blank line at the cursor is replaced instead.
   const replaceBlank = inside && isBlank(lines[cursorLine]!);
   const macroAfter = inside ? (replaceBlank ? cursorLine - 1 : cursorLine) : end - 1;
 
   const common = "tupadr3/common";
-  const icon = `tupadr3/${set}/${name}`;
-  const addCommon = !hasInclude(lines, "common");
-  const addIcon = !hasInclude(lines, `${set}/${name}`);
+  const icon = kubernetes ? KUBERNETES_DEFAULT_INCLUDE : `tupadr3/${set}/${name}`;
+  const addCommon = !kubernetes && !hasInclude(lines, "common");
+  const addIcon = !hasInclude(lines, kubernetes ? KUBERNETES_SET : `${set}/${name}`);
   const added: string[] = [];
   const inserts = new Map<number, string[]>();
   const put = (after: number, text: string) => inserts.set(after, [...(inserts.get(after) ?? []), text]);

@@ -6,7 +6,17 @@ import {
   tupadr3Credit,
   tupadr3SetNames,
 } from "./render/tupadr3-library";
-import { iconEntries, iconMacroName, insertIcon, searchIcons, spriteMaskPixels, type IconEntry } from "./icon-picker";
+import { KUBERNETES_SET, loadKubernetesSprites } from "./render/kubernetes-sprites";
+import {
+  KUBERNETES_CREDIT,
+  iconEntries,
+  iconMacroName,
+  insertIcon,
+  kubernetesEntries,
+  searchIcons,
+  spriteMaskPixels,
+  type IconEntry,
+} from "./icon-picker";
 import { useDialogFocus } from "./use-dialog-focus";
 
 /** Icons drawn at once; the rest are reached by narrowing the search. */
@@ -20,6 +30,17 @@ function previewUrl(set: string, name: string): Promise<string | undefined> {
   let known = previews.get(key);
   if (!known) {
     known = (async () => {
+      if (set === KUBERNETES_SET) {
+        const sprite = (await loadKubernetesSprites()).find((candidate) => candidate.name === name);
+        if (!sprite) return undefined;
+        const [{ decodeZ }, { pngDataUrl }] = await Promise.all([
+          import("./render/tupadr3-icons"),
+          import("./render/sprite-canvas"),
+        ]);
+        const levels = decodeZ(sprite.z);
+        if (levels.length !== sprite.width * sprite.height) return undefined;
+        return pngDataUrl(sprite.width, sprite.height, spriteMaskPixels(levels));
+      }
       const entry = await loadTupadr3Entry(set, name);
       if (entry === undefined) return undefined;
       const detail = typeof entry === "string" ? { z: entry } : entry;
@@ -80,12 +101,13 @@ export function IconPickerDialog({
   const [active, setActive] = useState(0);
   const [error, setError] = useState("");
 
-  // The two indexes are loaded when the picker opens, and not before.
+  // The indexes (and the Kubernetes sprite file) are loaded when the picker opens, and not before.
   useEffect(() => {
     let current = true;
-    Promise.all(
-      tupadr3SetNames.map((name) => loadTupadr3Index(name).then((index) => iconEntries(name, Object.keys(index)))),
-    )
+    Promise.all([
+      ...tupadr3SetNames.map((name) => loadTupadr3Index(name).then((index) => iconEntries(name, Object.keys(index)))),
+      loadKubernetesSprites().then((sprites) => kubernetesEntries(sprites.map((sprite) => sprite.name))),
+    ])
       .then((lists) => {
         if (current) setEntries(lists.flat());
       })
@@ -147,8 +169,10 @@ export function IconPickerDialog({
       >
         <h2>Insert icon</h2>
         <p className="icon-picker-hint">
-          Searches the bundled Font Awesome 5, Material, Devicons and Devicon icons offline. Insert adds the includes
-          and one line of source, and Undo takes them back together.
+          Searches the bundled Font Awesome 5, Material, Devicons, Devicon and Kubernetes icons offline. Insert adds the
+          includes and one line of source, and Undo takes them back together. A Kubernetes icon is inserted as a
+          rectangle labelled with its sprite, using the unlabeled 25 percent sprite file unless the diagram already
+          includes one.
         </p>
         {readOnly && <p role="alert">This diagram is read-only.</p>}
         <div className="icon-picker-controls">
@@ -185,6 +209,7 @@ export function IconPickerDialog({
                   {TUPADR3_SET_CREDITS[name]?.name ?? name}
                 </option>
               ))}
+              <option value={KUBERNETES_SET}>Kubernetes</option>
             </select>
           </label>
         </div>
@@ -198,7 +223,7 @@ export function IconPickerDialog({
               id={optionId(entry)}
               role="option"
               aria-selected={index === activeIndex}
-              aria-label={`${entry.name}, ${tupadr3Credit(entry.set) ?? entry.set}`}
+              aria-label={`${entry.name}, ${entry.set === KUBERNETES_SET ? KUBERNETES_CREDIT : (tupadr3Credit(entry.set) ?? entry.set)}`}
               className={index === activeIndex ? "icon-picker-option active" : "icon-picker-option"}
               title={`${entry.name} (${iconMacroName(entry.set, entry.name)})`}
               onClick={() => setActive(index)}
