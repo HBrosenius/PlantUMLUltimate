@@ -5,6 +5,7 @@ import {
   iconLabel,
   iconMacroName,
   insertIcon,
+  kubernetesEntries,
   normalizeIconSearch,
   offsetOfLineColumn,
   searchIcons,
@@ -156,6 +157,52 @@ describe("insertIcon", () => {
     const source = "@startuml\nA --> B\n@enduml\n";
     const lines = insertIcon(source, source.length, ...user).source.split("\n");
     expect(lines.slice(-3)).toEqual(['FA5_USER(user_icon, "User")', "@enduml", ""]);
+  });
+});
+
+describe("Kubernetes icons", () => {
+  const pod = ["kubernetes", "pod"] as const;
+
+  it("names the sprite reference, the label and the search words", () => {
+    expect(iconMacroName(...pod)).toBe("<$pod>");
+    expect(iconLabel("svc", "kubernetes")).toBe("Service");
+    expect(iconLabel("something_else", "kubernetes")).toBe("Something else");
+    const found = searchIcons(kubernetesEntries(["svc", "pod", "deploy"]), "service", "", 10).shown;
+    expect(found.map((e) => e.name)).toEqual(["svc"]);
+    expect(searchIcons(kubernetesEntries(["svc", "pod"]), "svc", "kubernetes", 10).shown[0]?.name).toBe("svc");
+  });
+
+  it("adds the default sprite include and a rectangle with the sprite in its label", () => {
+    const result = insertIcon("@startuml\nA --> B\n@enduml", 0, ...pod);
+    expect(result.source.split("\n")).toEqual([
+      "@startuml",
+      "!include <kubernetes/k8s-sprites-unlabeled-25pct>",
+      "A --> B",
+      'rectangle "<$pod>\\nPod" as pod_icon',
+      "@enduml",
+    ]);
+    expect(result.addedIncludes).toEqual(["!include <kubernetes/k8s-sprites-unlabeled-25pct>"]);
+  });
+
+  it("does not add the include when any Kubernetes sprite file is already included", () => {
+    for (const file of ["k8s-sprites-labeled-full", "K8S-Sprites-Unlabeled-25pct"]) {
+      const source = `@startuml\n!include <kubernetes/${file}>\n@enduml`;
+      const result = insertIcon(source, 0, "kubernetes", "svc");
+      expect(result.addedIncludes).toEqual([]);
+      expect(result.source.split("\n")).toEqual([
+        "@startuml",
+        `!include <kubernetes/${file}>`,
+        'rectangle "<$svc>\\nService" as svc_icon',
+        "@enduml",
+      ]);
+    }
+  });
+
+  it("is not satisfied by the skinparam file and adds no tupadr3 include", () => {
+    const source = "@startuml\n!include <kubernetes/k8s-skinparam>\n@enduml";
+    const result = insertIcon(source, 0, ...pod);
+    expect(result.addedIncludes).toEqual(["!include <kubernetes/k8s-sprites-unlabeled-25pct>"]);
+    expect(result.source).not.toContain("tupadr3");
   });
 });
 

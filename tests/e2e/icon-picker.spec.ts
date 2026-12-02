@@ -97,6 +97,64 @@ test("the icon picker finds an icon, previews it and inserts the includes and ma
   expect(outside).toEqual([]);
 });
 
+test("the icon picker inserts a Kubernetes sprite once and the diagram renders it offline", async ({ page }) => {
+  test.setTimeout(120_000);
+  const outside: string[] = [];
+  page.on("request", (request) => {
+    if (/^https?:/.test(request.url()) && !["127.0.0.1", "localhost"].includes(new URL(request.url()).hostname))
+      outside.push(request.url());
+  });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+
+  await prepareEditor(page);
+  await newComponentDiagram(page);
+  await fillSource(page, "@startuml\n[Web] --> [Api]\n@enduml");
+
+  const picker = await openPicker(page);
+  const search = picker.getByRole("combobox", { name: "Search icons" });
+  await picker.getByLabel("Icon set").selectOption("kubernetes");
+  await expect(picker.getByRole("status")).toContainText("Showing 33 of 33 icons.");
+  // The label is searchable too: "service" finds the sprite named svc.
+  await search.fill("service");
+  const option = picker.getByRole("option", { name: "svc, Kubernetes icons, Apache 2.0", exact: true });
+  await expect(option).toBeVisible();
+  await expect(option.locator(".icon-picker-preview")).toHaveAttribute("data-ready", "true");
+  await search.fill("pod");
+  await expect(
+    picker.getByRole("listbox", { name: "Icons" }).getByRole("option", { selected: true }),
+  ).toHaveAccessibleName("pod, Kubernetes icons, Apache 2.0");
+  await search.press("Enter");
+  await expect(picker).toBeHidden();
+
+  expect((await readEditorSource(page)).split("\n")).toEqual([
+    "@startuml",
+    "!include <kubernetes/k8s-sprites-unlabeled-25pct>",
+    "[Web] --> [Api]",
+    'rectangle "<$pod>\\nPod" as pod_icon',
+    "@enduml",
+  ]);
+  await expect(page.locator(".diagram svg")).toContainText("Pod", { timeout: 60_000 });
+  await expect.poll(() => pngImageCount(page), { timeout: 60_000 }).toBe(1);
+  await expect(page.locator(".render-notice.error")).toHaveCount(0);
+
+  // A second Kubernetes icon reuses the include.
+  const again = await openPicker(page);
+  await again.getByLabel("Icon set").selectOption("kubernetes");
+  await again.getByRole("combobox", { name: "Search icons" }).fill("deploy");
+  await again.getByRole("button", { name: "Insert deploy" }).click();
+  await expect(again).toBeHidden();
+  const lines = (await readEditorSource(page)).split("\n");
+  expect(lines.filter((line) => line.startsWith("!include"))).toEqual([
+    "!include <kubernetes/k8s-sprites-unlabeled-25pct>",
+  ]);
+  expect(lines).toContain('rectangle "<$deploy>\\nDeployment" as deploy_icon');
+  await expect.poll(() => pngImageCount(page), { timeout: 60_000 }).toBe(2);
+
+  expect(errors).toEqual([]);
+  expect(outside).toEqual([]);
+});
+
 test("the icon picker is keyboard operable and closes with Escape", async ({ page }) => {
   await prepareEditor(page);
   await newComponentDiagram(page);
