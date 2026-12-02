@@ -180,7 +180,11 @@ test("keeps a generated task's dependency and position when completion changes",
   await expect(inspector.getByRole("textbox", { name: "Name" })).toHaveValue("Content inventory");
   const startBefore = await inspector.getByLabel("Start", { exact: true }).inputValue();
   await inspector.getByLabel("Progress (%)").fill("40");
+  // Check the typed value landed before committing it. On webkit CI the field has once stayed empty after
+  // fill (cause not found); this makes such a failure show here instead of as a timeout after the reopen.
+  await expect(inspector.getByLabel("Progress (%)")).toHaveValue("40");
   await inspector.getByLabel("Progress (%)").blur();
+  await expect(code).toContainText("is 40% completed");
   await expect(code).toContainText(dependency);
   await expect(inspector.getByLabel("Start", { exact: true })).toHaveValue(startBefore);
   await expect(inspector.getByLabel("Linked task")).toHaveValue("wbs_discovery");
