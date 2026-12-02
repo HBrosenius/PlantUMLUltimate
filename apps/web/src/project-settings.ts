@@ -26,6 +26,20 @@ export interface ProjectSettings {
   showLegend: boolean;
 }
 
+/** Why these settings cannot be applied to the diagram yet, or undefined when they can. */
+export function projectSettingsProblem(value: ProjectSettings): string | undefined {
+  const zoom = value.scaleZoom === "" ? undefined : Number(value.scaleZoom);
+  if (zoom !== undefined && (!Number.isInteger(zoom) || zoom < 1))
+    return "Time-axis spacing must be a positive whole number";
+  if (value.highlightToday && (!value.todayColor.trim() || /\s/.test(value.todayColor.trim())))
+    return "Today color must be a PlantUML color name or hex value";
+  if (value.dateRules.some((rule) => !rule.from || !rule.to || rule.to < rule.from))
+    return "Calendar dates need a valid start and end date";
+  if (value.dateRules.some((rule) => rule.state === "colored" && (!rule.color?.trim() || /\s/.test(rule.color.trim()))))
+    return "Highlighted dates need a PlantUML color name or hex value";
+  return undefined;
+}
+
 export const WEEKDAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
 
 const iso = (value: string) => value.replaceAll("/", "-");
@@ -139,7 +153,10 @@ export function updateProjectSettings(source: string, value: ProjectSettings): s
   if (value.footer.trim()) block.push(`footer ${value.footer.trim()}`);
   if (value.caption.trim()) block.push(`caption ${value.caption.trim()}`);
   if (value.startDate) block.push(`Project starts ${value.startDate}`);
-  block.push(`printscale ${value.scale}${value.scaleZoom ? ` zoom ${value.scaleZoom}` : ""}`);
+  // Only write what differs: a default scale or legend state the source never stated stays unwritten.
+  const hadScale = lines.some((line) => /^\s*(?:printscale|ganttscale|projectscale)\s/i.test(line));
+  if (hadScale || value.scale !== "daily" || value.scaleZoom)
+    block.push(`printscale ${value.scale}${value.scaleZoom ? ` zoom ${value.scaleZoom}` : ""}`);
   for (const index of [...value.closedWeekdays].sort()) block.push(`${WEEKDAY_NAMES[index]} are closed`);
   for (const rule of value.dateRules)
     block.push(
@@ -149,7 +166,11 @@ export function updateProjectSettings(source: string, value: ProjectSettings): s
   if (value.hideFootbox) block.push("hide footbox");
   if (value.hideResourceNames) block.push("hide resources names");
   if (value.hideResourceFootbox) block.push("hide resources footbox");
-  block.push(`' plantuml-ultimate: legend ${value.showLegend ? "shown" : "hidden"}`);
+  const hadLegendMarker = lines.some((line) => /^\s*'\s*plantuml-ultimate:\s*legend\s/i.test(line));
+  // Per line rather than one multiline regex over the source, which can backtrack on long whitespace runs.
+  const legendInSource = lines.some((line) => line.trim().toLowerCase() === "legend");
+  if (hadLegendMarker || value.showLegend !== legendInSource)
+    block.push(`' plantuml-ultimate: legend ${value.showLegend ? "shown" : "hidden"}`);
   remaining.splice(insertAt - removedBefore, 0, ...block);
   return remaining.join(newline);
 }

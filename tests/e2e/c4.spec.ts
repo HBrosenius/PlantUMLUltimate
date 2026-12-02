@@ -63,7 +63,7 @@ test("C4 examples are offered in the chooser", async ({ page }) => {
   await prepareEditor(page);
   await page.getByRole("button", { name: "New diagram tab", exact: true }).click();
   const dialog = chooser(page);
-  await dialog.getByRole("button", { name: "Examples", exact: true }).click();
+  await dialog.getByRole("tab", { name: "Examples", exact: true }).click();
   await dialog.getByLabel("Example diagram type").selectOption("c4");
   for (const title of ["C4 System context", "C4 Container", "C4 Component", "C4 Dynamic", "C4 Deployment"])
     await expect(dialog.getByRole("button", { name: new RegExp(title) })).toBeVisible();

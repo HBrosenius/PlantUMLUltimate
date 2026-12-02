@@ -105,3 +105,12 @@ it("links the refreshed demos alongside the full course", () => {
   expect(screen.getAllByRole("link", { name: /^Demo ·/ })).toHaveLength(6);
   expect(screen.queryByRole("link", { name: "03 · Gantt tasks and progress" })).toBeNull();
 });
+
+it("documents State gestures next to the other diagram kinds", () => {
+  render(<HelpDialog kind="state" onClose={vi.fn()} />);
+  fireEvent.change(screen.getByLabelText("Search Help"), { target: { value: "keyboard connection" } });
+  expect(screen.getByText("Cancel a drag or a keyboard connection in progress")).toBeTruthy();
+  expect(screen.getByText("Select the focused state, or finish a keyboard connection on it")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Search Help"), { target: { value: "reconnect" } });
+  expect(screen.getByText("Reconnect the selected transition to another state")).toBeTruthy();
+});

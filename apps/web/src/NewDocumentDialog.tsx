@@ -6,6 +6,8 @@ import { starterSource } from "./use-workspace-documents";
 import { C4_STARTERS, c4StarterSource, type C4Level } from "./c4-starters";
 import { useDialogFocus } from "./use-dialog-focus";
 
+type StartRoute = "create" | "open" | "examples";
+
 const OPTIONS: Array<{ kind: DiagramKind; title: string; description: string }> = [
   { kind: "wbs", title: "WBS diagram", description: "Break a project into visual work packages and deliverables." },
   { kind: "gantt", title: "Gantt diagram", description: "Plan tasks, milestones, dependencies, and resources." },
@@ -64,7 +66,7 @@ export function NewDocumentDialog({
 }) {
   const dialog = useRef<HTMLDivElement>(null);
   const [destination, setDestination] = useState(onAddToDocument ? "document" : "separate");
-  const [route, setRoute] = useState<"create" | "open" | "examples">("create");
+  const [route, setRoute] = useState<StartRoute>("create");
   const [selectedKind, setSelectedKind] = useState<DiagramKind>("sequence");
   const [c4Level, setC4Level] = useState<C4Level>("container");
   const [selectedExample, setSelectedExample] = useState<StarterExample>();
@@ -144,24 +146,47 @@ export function NewDocumentDialog({
           <h2 id="new-document-title">Create a diagram</h2>
           <p>Choose a type or try an example. PlantUML source stays editable.</p>
         </header>
-        <nav className="start-routes" aria-label="Start options">
-          <button
-            type="button"
-            data-dialog-autofocus
-            aria-pressed={route === "create"}
-            onClick={() => setRoute("create")}
-          >
-            Create
-          </button>
-          {(onOpen || onOpenRecent) && (
-            <button type="button" aria-pressed={route === "open"} onClick={() => setRoute("open")}>
-              Open
-            </button>
-          )}
-          <button type="button" aria-pressed={route === "examples"} onClick={() => setRoute("examples")}>
-            Examples
-          </button>
-        </nav>
+        <div
+          className="start-routes"
+          role="tablist"
+          aria-label="Start options"
+          onKeyDown={(event) => {
+            const routes: StartRoute[] =
+              onOpen || onOpenRecent ? ["create", "open", "examples"] : ["create", "examples"];
+            const at = routes.indexOf(route);
+            const next =
+              event.key === "ArrowRight"
+                ? routes[(at + 1) % routes.length]
+                : event.key === "ArrowLeft"
+                  ? routes[(at + routes.length - 1) % routes.length]
+                  : event.key === "Home"
+                    ? routes[0]
+                    : event.key === "End"
+                      ? routes[routes.length - 1]
+                      : undefined;
+            if (!next) return;
+            event.preventDefault();
+            setRoute(next);
+            event.currentTarget.querySelector<HTMLElement>(`[data-route="${next}"]`)?.focus();
+          }}
+        >
+          {(["create", "open", "examples"] as const)
+            .filter((id) => id !== "open" || onOpen || onOpenRecent)
+            .map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                data-route={id}
+                data-dialog-autofocus={id === "create" ? true : undefined}
+                aria-selected={route === id}
+                tabIndex={route === id ? 0 : -1}
+                onClick={() => setRoute(id)}
+              >
+                {id === "create" ? "Create" : id === "open" ? "Open" : "Examples"}
+              </button>
+            ))}
+        </div>
         <section hidden={route !== "create"} className="diagram-kind-section" aria-labelledby="diagram-kind-title">
           <div className="diagram-kind-heading">
             <div>

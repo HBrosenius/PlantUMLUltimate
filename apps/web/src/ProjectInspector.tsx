@@ -1,7 +1,14 @@
 import { InspectorPanel } from "./InspectorPanel";
 import { useEffect, useId, useRef, useState } from "react";
-import { WEEKDAY_NAMES, type ProjectSettings } from "./project-settings";
+import { WEEKDAY_NAMES, projectSettingsProblem, type ProjectSettings } from "./project-settings";
 import { ColorField, ColorSwatch } from "./ColorField";
+
+/** Settings without row ids: applied drafts and re-parsed source differ only in generated ids. */
+const shape = (value: ProjectSettings) =>
+  JSON.stringify({
+    ...value,
+    dateRules: value.dateRules.map(({ from, to, state, color }) => [from, to, state, color]),
+  });
 
 export function ProjectInspector({
   settings,
@@ -22,14 +29,32 @@ export function ProjectInspector({
     addExceptionRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [focusClosedDay]);
   const previousSettings = useRef(JSON.stringify(settings));
+  const lastApplied = useRef(shape(settings));
+  const problem = projectSettingsProblem(value);
+  // Edits apply as they are made, like the Task inspector: choices and dates at once, free text when the field is
+  // left, so each change is one Undo step rather than one per keystroke.
+  const apply = (next: ProjectSettings) => {
+    const serialized = shape(next);
+    if (serialized === lastApplied.current || projectSettingsProblem(next)) return;
+    lastApplied.current = serialized;
+    onApply(next);
+  };
   useEffect(() => {
     const snapshot = JSON.stringify(settings);
     if (snapshot === previousSettings.current) return;
     previousSettings.current = snapshot;
+    // Our own applied edit coming back from the source keeps the draft (and its row identities and focus).
+    if (shape(settings) === lastApplied.current) return;
+    lastApplied.current = shape(settings);
     setValue(settings);
   }, [settings]);
-  const update = <K extends keyof ProjectSettings>(key: K, next: ProjectSettings[K]) =>
-    setValue((current) => ({ ...current, [key]: next }));
+  const update = <K extends keyof ProjectSettings>(key: K, next: ProjectSettings[K], applyNow = false) => {
+    const updated = { ...value, [key]: next };
+    setValue(updated);
+    if (applyNow) apply(updated);
+  };
+  const updateNow = <K extends keyof ProjectSettings>(key: K, next: ProjectSettings[K]) => update(key, next, true);
+  const blurApply = () => apply(value);
   const mondayFirstWeekdays = [1, 2, 3, 4, 5, 6, 0];
   const weekdayId = useId();
   return (
@@ -37,6 +62,7 @@ export function ProjectInspector({
       closeOnOutsideEscape
       className="task-inspector project-inspector"
       aria-label="Project and calendar inspector"
+      invalidDraft={Boolean(problem)}
     >
       <header>
         <strong>Calendar &amp; schedule</strong>
@@ -44,23 +70,32 @@ export function ProjectInspector({
           ×
         </button>
       </header>
+      {problem && (
+        <p className="field-error" role="status">
+          {problem}
+        </p>
+      )}
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          onApply(value);
+          apply(value);
         }}
       >
         <fieldset>
           <legend>Timeline</legend>
           <label>
             Project starts
-            <input type="date" value={value.startDate} onChange={(event) => update("startDate", event.target.value)} />
+            <input
+              type="date"
+              value={value.startDate}
+              onChange={(event) => updateNow("startDate", event.target.value)}
+            />
           </label>
           <label>
             Time axis
             <select
               value={value.scale}
-              onChange={(event) => update("scale", event.target.value as ProjectSettings["scale"])}
+              onChange={(event) => updateNow("scale", event.target.value as ProjectSettings["scale"])}
             >
               {["daily", "weekly", "monthly", "quarterly", "yearly"].map((scale) => (
                 <option key={scale}>{scale}</option>
@@ -76,10 +111,12 @@ export function ProjectInspector({
               placeholder="PlantUML default"
               value={value.scaleZoom}
               onChange={(event) => update("scaleZoom", event.target.value)}
+              onBlur={blurApply}
             />
           </label>
           <p className="calculated-hint">
-            Time axis changes the time axis in diagram source when you Apply. Canvas zoom only changes the canvas view.
+            Time axis changes the time axis in diagram source as you change it. Canvas zoom only changes the canvas
+            view.
           </p>
         </fieldset>
         <fieldset>
@@ -96,7 +133,7 @@ export function ProjectInspector({
                     aria-label={day.slice(0, 1).toUpperCase() + day.slice(1)}
                     checked={value.closedWeekdays.includes(index)}
                     onChange={(event) =>
-                      update(
+                      updateNow(
                         "closedWeekdays",
                         event.target.checked
                           ? [...value.closedWeekdays, index]
@@ -121,7 +158,7 @@ export function ProjectInspector({
                   type="date"
                   value={rule.from}
                   onChange={(event) =>
-                    update(
+                    updateNow(
                       "dateRules",
                       value.dateRules.map((item) =>
                         item.id === rule.id ? { ...item, from: event.target.value } : item,
@@ -134,7 +171,7 @@ export function ProjectInspector({
                   type="date"
                   value={rule.to}
                   onChange={(event) =>
-                    update(
+                    updateNow(
                       "dateRules",
                       value.dateRules.map((item) => (item.id === rule.id ? { ...item, to: event.target.value } : item)),
                     )
@@ -144,7 +181,7 @@ export function ProjectInspector({
                   aria-label="Date state"
                   value={rule.state}
                   onChange={(event) =>
-                    update(
+                    updateNow(
                       "dateRules",
                       value.dateRules.map((item) =>
                         item.id === rule.id ? { ...item, state: event.target.value as "closed" | "opened" } : item,
@@ -159,7 +196,7 @@ export function ProjectInspector({
                   type="button"
                   aria-label="Remove date rule"
                   onClick={() =>
-                    update(
+                    updateNow(
                       "dateRules",
                       value.dateRules.filter((item) => item.id !== rule.id),
                     )
@@ -172,6 +209,7 @@ export function ProjectInspector({
           <button
             type="button"
             onClick={() =>
+              // A new row stays a draft until its dates are edited.
               update("dateRules", [
                 ...value.dateRules,
                 { id: `rule-${Date.now()}`, from: value.startDate, to: value.startDate, state: "closed" },
@@ -194,7 +232,7 @@ export function ProjectInspector({
                   type="date"
                   value={rule.from}
                   onChange={(event) =>
-                    update(
+                    updateNow(
                       "dateRules",
                       value.dateRules.map((item) =>
                         item.id === rule.id
@@ -210,7 +248,7 @@ export function ProjectInspector({
                   title="Use the same date for a single highlighted day"
                   value={rule.to}
                   onChange={(event) =>
-                    update(
+                    updateNow(
                       "dateRules",
                       value.dateRules.map((item) => (item.id === rule.id ? { ...item, to: event.target.value } : item)),
                     )
@@ -229,6 +267,7 @@ export function ProjectInspector({
                         ),
                       )
                     }
+                    onBlur={blurApply}
                   />
                   <ColorSwatch value={rule.color ?? ""} />
                 </span>
@@ -236,7 +275,7 @@ export function ProjectInspector({
                   type="button"
                   aria-label="Remove highlighted date"
                   onClick={() =>
-                    update(
+                    updateNow(
                       "dateRules",
                       value.dateRules.filter((item) => item.id !== rule.id),
                     )
@@ -270,7 +309,7 @@ export function ProjectInspector({
             <input
               type="checkbox"
               checked={value.showLegend}
-              onChange={(event) => update("showLegend", event.target.checked)}
+              onChange={(event) => updateNow("showLegend", event.target.checked)}
             />
             Show color legend
           </label>
@@ -278,7 +317,7 @@ export function ProjectInspector({
             <input
               type="checkbox"
               checked={value.highlightToday}
-              onChange={(event) => update("highlightToday", event.target.checked)}
+              onChange={(event) => updateNow("highlightToday", event.target.checked)}
             />
             Highlight today
           </label>
@@ -289,13 +328,14 @@ export function ProjectInspector({
               placeholder="#AAF or LightBlue"
               value={value.todayColor}
               onChange={(color) => update("todayColor", color)}
+              onBlur={blurApply}
             />
           )}
           <label className="check">
             <input
               type="checkbox"
               checked={value.hideFootbox}
-              onChange={(event) => update("hideFootbox", event.target.checked)}
+              onChange={(event) => updateNow("hideFootbox", event.target.checked)}
             />
             Hide timeline footer (footbox)
           </label>
@@ -303,7 +343,7 @@ export function ProjectInspector({
             <input
               type="checkbox"
               checked={value.hideResourceNames}
-              onChange={(event) => update("hideResourceNames", event.target.checked)}
+              onChange={(event) => updateNow("hideResourceNames", event.target.checked)}
             />
             Hide resource names
           </label>
@@ -311,7 +351,7 @@ export function ProjectInspector({
             <input
               type="checkbox"
               checked={value.hideResourceFootbox}
-              onChange={(event) => update("hideResourceFootbox", event.target.checked)}
+              onChange={(event) => updateNow("hideResourceFootbox", event.target.checked)}
             />
             Hide resource footer (footbox)
           </label>
@@ -328,6 +368,7 @@ export function ProjectInspector({
               placeholder="Optional project title"
               value={value.title}
               onChange={(event) => update("title", event.target.value)}
+              onBlur={blurApply}
             />
           </label>
           <label>
@@ -337,6 +378,7 @@ export function ProjectInspector({
               placeholder="Optional page header"
               value={value.header}
               onChange={(event) => update("header", event.target.value)}
+              onBlur={blurApply}
             />
           </label>
           <label>
@@ -346,6 +388,7 @@ export function ProjectInspector({
               placeholder="Optional page footer"
               value={value.footer}
               onChange={(event) => update("footer", event.target.value)}
+              onBlur={blurApply}
             />
           </label>
           <label>
@@ -355,17 +398,10 @@ export function ProjectInspector({
               placeholder="Optional diagram caption"
               value={value.caption}
               onChange={(event) => update("caption", event.target.value)}
+              onBlur={blurApply}
             />
           </label>
         </fieldset>
-        <div className="inspector-actions">
-          <button type="button" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="primary">
-            Apply changes
-          </button>
-        </div>
       </form>
     </InspectorPanel>
   );

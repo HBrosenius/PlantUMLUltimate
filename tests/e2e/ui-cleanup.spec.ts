@@ -35,19 +35,15 @@ test("keeps both toolbars usable across desktop and phone layouts", async ({ pag
   }
 });
 
-test("protects staged properties until applied or explicitly discarded", async ({ page }) => {
+test("calendar edits apply when the field is left, including when Close is clicked", async ({ page }) => {
   await prepareEditor(page);
   await openRibbonGroup(page, "Plan", "Planning tools");
   await page.getByRole("button", { name: "Calendar & schedule" }).click();
   const panel = page.getByRole("complementary", { name: "Project and calendar inspector" });
   await panel.getByLabel("Diagram title", { exact: true }).fill("Unapplied draft");
-  page.once("dialog", (dialog) => dialog.dismiss());
   await panel.getByRole("button", { name: "Close project inspector" }).click();
-  await expect(panel).toBeVisible();
-  await expect(panel.getByLabel("Diagram title", { exact: true })).toHaveValue("Unapplied draft");
-  await panel.getByRole("button", { name: "Apply changes", exact: true }).click();
-  await expect(page.locator(".cm-content")).toContainText("Unapplied draft");
   await expect(panel).toBeHidden();
+  await expect(page.locator(".cm-content")).toContainText("Unapplied draft");
 });
 
 test("does not discard invalid automatic task changes on close", async ({ page }) => {
@@ -157,9 +153,10 @@ test("keeps controls and properties reachable at doubled UI scale", async ({ pag
   await page.getByRole("button", { name: "Calendar & schedule", exact: true }).click();
   const panel = page.getByRole("complementary", { name: "Project and calendar inspector" });
   await panel.getByLabel("Diagram title", { exact: true }).fill("Large UI");
-  await panel.getByRole("button", { name: "Apply changes", exact: true }).click();
-  await expect(panel).toBeHidden();
+  await panel.getByLabel("Diagram title", { exact: true }).press("Tab");
   await expect(page.locator(".cm-content")).toContainText("Large UI");
+  await panel.getByRole("button", { name: "Close project inspector" }).click();
+  await expect(panel).toBeHidden();
   const save = await page.getByRole("button", { name: "Save", exact: true }).boundingBox();
   expect(save!.x + save!.width).toBeLessThanOrEqual(1280);
 });
@@ -178,16 +175,11 @@ test("gives Calendar, Workload, Issues, and task properties one side-panel owner
   await expect(workload).toBeHidden();
   await expect(page.locator(".task-inspector:visible")).toHaveCount(1);
   await page.screenshot({ path: testInfo.outputPath("calendar-exclusive.png") });
-  await calendar.getByLabel("Diagram title", { exact: true }).fill("Retained draft");
-  page.once("dialog", (dialog) => dialog.dismiss());
-  await openRibbonGroup(page, "Plan", "Planning tools");
-  await page.getByRole("button", { name: "Workload", exact: true }).click();
-  await expect(calendar.getByLabel("Diagram title", { exact: true })).toHaveValue("Retained draft");
-  await expect(workload).toBeHidden();
-  page.once("dialog", (dialog) => dialog.accept());
+  await calendar.getByLabel("Diagram title", { exact: true }).fill("Applied on leaving");
   await openRibbonGroup(page, "Plan", "Planning tools");
   await page.getByRole("button", { name: "Workload", exact: true }).click();
   await expect(workload).toBeVisible();
+  await expect(page.locator(".cm-content")).toContainText("title Applied on leaving");
   await expect(calendar).toBeHidden();
   await expect(page.locator(".task-inspector:visible")).toHaveCount(1);
   expect((await page.getByRole("region", { name: "Diagram preview" }).boundingBox())!.width).toBeGreaterThan(200);
