@@ -17,7 +17,7 @@ describe("ProjectInspector drafts", () => {
     );
     fireEvent.change(screen.getByLabelText("Diagram title"), { target: { value: "Release roadmap — 2026" } });
     rerender(<ProjectInspector settings={parseProjectSettings(source)} onApply={onApply} onClose={onClose} />);
-    fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
+    fireEvent.blur(screen.getByLabelText("Diagram title"));
     expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ title: "Release roadmap — 2026" }));
   });
 
@@ -36,5 +36,34 @@ describe("ProjectInspector drafts", () => {
       />,
     );
     expect((screen.getByLabelText("Diagram title") as HTMLInputElement).value).toBe("Updated source title");
+  });
+
+  it("applies each edit once, without Apply or Cancel buttons", () => {
+    const onApply = vi.fn();
+    const onClose = vi.fn();
+    render(<ProjectInspector settings={parseProjectSettings(source)} onApply={onApply} onClose={onClose} />);
+    expect(screen.queryByRole("button", { name: /apply/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    const title = screen.getByLabelText("Diagram title");
+    for (const text of ["R", "Re", "Rel"]) fireEvent.change(title, { target: { value: text } });
+    expect(onApply).not.toHaveBeenCalled();
+    fireEvent.blur(title);
+    expect(onApply).toHaveBeenCalledTimes(1);
+    fireEvent.blur(title);
+    expect(onApply).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Saturday" }));
+    expect(onApply).toHaveBeenCalledTimes(2);
+    expect(onApply.mock.calls[1]![0].closedWeekdays).toContain(6);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("holds back an invalid draft and says why", () => {
+    const onApply = vi.fn();
+    render(<ProjectInspector settings={parseProjectSettings(source)} onApply={onApply} onClose={vi.fn()} />);
+    const spacing = screen.getByLabelText("Time-axis spacing");
+    fireEvent.change(spacing, { target: { value: "0" } });
+    fireEvent.blur(spacing);
+    expect(onApply).not.toHaveBeenCalled();
+    expect(screen.getByText(/positive whole number/)).toBeTruthy();
   });
 });

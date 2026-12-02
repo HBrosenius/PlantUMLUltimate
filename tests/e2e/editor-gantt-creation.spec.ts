@@ -120,7 +120,7 @@ test("edits the diagram title from project settings", async ({ page }) => {
     "Sun",
   ]);
   await page.getByLabel("Diagram title").fill("Release roadmap — 2026");
-  await page.getByRole("button", { name: "Apply changes", exact: true }).click();
+  await page.getByLabel("Diagram title").blur();
   await expect(page.locator(".cm-content")).toContainText("title Release roadmap — 2026");
   await expect(page.locator(".diagram svg")).toContainText("Release roadmap — 2026", { timeout: 20_000 });
 });
@@ -134,7 +134,7 @@ test("adds a colored critical date from project settings", async ({ page }) => {
   await highlights.getByLabel("Highlight date").fill("2026-09-18");
   await highlights.getByLabel("Highlight through date").fill("2026-09-18");
   await highlights.getByLabel("Highlight color").fill("#ef4444");
-  await page.getByRole("button", { name: "Apply" }).click();
+  await highlights.getByLabel("Highlight color").blur();
   await expect(page.locator(".cm-content")).toContainText("2026-09-18 is colored in #ef4444");
 });
 

@@ -26,6 +26,20 @@ export interface ProjectSettings {
   showLegend: boolean;
 }
 
+/** Why these settings cannot be applied to the diagram yet, or undefined when they can. */
+export function projectSettingsProblem(value: ProjectSettings): string | undefined {
+  const zoom = value.scaleZoom === "" ? undefined : Number(value.scaleZoom);
+  if (zoom !== undefined && (!Number.isInteger(zoom) || zoom < 1))
+    return "Time-axis spacing must be a positive whole number";
+  if (value.highlightToday && (!value.todayColor.trim() || /\s/.test(value.todayColor.trim())))
+    return "Today color must be a PlantUML color name or hex value";
+  if (value.dateRules.some((rule) => !rule.from || !rule.to || rule.to < rule.from))
+    return "Calendar dates need a valid start and end date";
+  if (value.dateRules.some((rule) => rule.state === "colored" && (!rule.color?.trim() || /\s/.test(rule.color.trim()))))
+    return "Highlighted dates need a PlantUML color name or hex value";
+  return undefined;
+}
+
 export const WEEKDAY_NAMES = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
 
 const iso = (value: string) => value.replaceAll("/", "-");

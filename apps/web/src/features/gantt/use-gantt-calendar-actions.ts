@@ -1,7 +1,12 @@
 import { useCallback } from "react";
 import { parseGantt } from "@plantuml-studio/diagram-gantt";
 import { removeLegend, synchronizeLegend } from "../../legend";
-import { parseProjectSettings, updateProjectSettings, type ProjectSettings } from "../../project-settings";
+import {
+  parseProjectSettings,
+  projectSettingsProblem,
+  updateProjectSettings,
+  type ProjectSettings,
+} from "../../project-settings";
 
 interface Options {
   source: string;
@@ -9,12 +14,11 @@ interface Options {
   commit(source: string, description: string): boolean;
   setHighlightDate(date: string | undefined): void;
   closeDateMenu(): void;
-  closeProjectInspector(): void;
   report(message: string): void;
 }
 
 export function useGanttCalendarActions(options: Options) {
-  const { source, highlightDate, commit, setHighlightDate, closeDateMenu, closeProjectInspector, report } = options;
+  const { source, highlightDate, commit, setHighlightDate, closeDateMenu, report } = options;
 
   const applyTimelineDateHighlight = useCallback(
     (color: string) => {
@@ -92,36 +96,20 @@ export function useGanttCalendarActions(options: Options) {
 
   const applyProjectSettings = useCallback(
     (value: ProjectSettings) => {
-      const zoom = value.scaleZoom === "" ? undefined : Number(value.scaleZoom);
-      if (zoom !== undefined && (!Number.isInteger(zoom) || zoom < 1)) {
-        report("Time-axis spacing must be a positive whole number");
-        return;
-      }
-      if (value.highlightToday && (!value.todayColor.trim() || /\s/.test(value.todayColor.trim()))) {
-        report("Today color must be a PlantUML color name or hex value");
-        return;
-      }
-      if (value.dateRules.some((rule) => !rule.from || !rule.to || rule.to < rule.from)) {
-        report("Calendar dates need a valid start and end date");
-        return;
-      }
-      if (
-        value.dateRules.some(
-          (rule) => rule.state === "colored" && (!rule.color?.trim() || /\s/.test(rule.color.trim())),
-        )
-      ) {
-        report("Highlighted dates need a PlantUML color name or hex value");
+      const problem = projectSettingsProblem(value);
+      if (problem) {
+        report(problem);
         return;
       }
       const settingsSource = updateProjectSettings(source, value);
       const nextSource = value.showLegend
         ? synchronizeLegend(settingsSource, parseGantt(settingsSource).document.tasks)
         : removeLegend(settingsSource);
+      // The inspector stays open: edits apply as they are made and Undo reverts each one.
       if (!commit(nextSource, "Update project calendar")) return;
-      closeProjectInspector();
       report("Updated project calendar");
     },
-    [closeProjectInspector, commit, report, source],
+    [commit, report, source],
   );
 
   return {

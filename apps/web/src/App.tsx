@@ -2235,7 +2235,6 @@ export function App() {
     confirmDelete: confirmGanttTaskDelete,
   });
   const closeGanttDateMenu = useCallback(() => setDateMenuFor(undefined), [setDateMenuFor]);
-  const closeGanttProjectInspector = useCallback(() => setProjectInspectorOpen(false), [setProjectInspectorOpen]);
   const {
     applyTimelineDateHighlight,
     clearTimelineDateHighlight,
@@ -2248,7 +2247,6 @@ export function App() {
     commit: commitGeneratedSource,
     setHighlightDate,
     closeDateMenu: closeGanttDateMenu,
-    closeProjectInspector: closeGanttProjectInspector,
     report: setInteractionMessage,
   });
   const {

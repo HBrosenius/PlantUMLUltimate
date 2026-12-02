@@ -25,11 +25,8 @@ for (const width of [614, 1280, 1440]) {
     expect(await inspector.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toMatch(/rgba\([^)]*, 0\./);
     await expect(inspector.getByRole("button", { name: "Close project inspector" })).toBeInViewport();
     await inspector.getByRole("combobox", { name: "Time axis", exact: true }).selectOption("weekly");
-    await expect(inspector.getByRole("status")).toContainText("Unapplied changes");
-    page.once("dialog", (dialog) => dialog.dismiss());
-    await page.keyboard.press("Escape");
-    await expect(inspector).toBeVisible();
-    await inspector.getByRole("button", { name: "Apply changes", exact: true }).click();
+    await expect(page.locator(".cm-content")).toContainText("printscale weekly");
+    await inspector.getByRole("button", { name: "Close project inspector" }).click();
     await expect(inspector).toBeHidden();
     await openRibbonGroup(page, "Plan", "Planning tools");
     await page.getByRole("button", { name: "Calendar & schedule", exact: true }).click();
