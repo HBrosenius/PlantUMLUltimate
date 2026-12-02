@@ -77,7 +77,7 @@ const topics: Topic[] = [
     paragraphs: [
       "Click a task box or name to open its inspector. Drag horizontally to move between dates, vertically to reorder, or drag the right edge to resize duration. The target row turns green. Hold Shift while dragging to snap movement to weeks.",
       "Drag the round right anchor to another task to create a dependency. Click a dependency line to inspect or delete it. Hover a task for dates, people and dependency navigation.",
-      "Calendar & schedule controls working days. Workload shows resource workload and capacity. In Settings (⚙) → Gantt preferences, resource over-allocation warnings can be disabled for team assignees; workload details remain available.",
+      "Calendar & schedule controls working days, the time axis and highlighted dates; its edits apply as you make them and Undo reverts each one. Workload shows resource workload and capacity. In Settings (⚙) → Gantt preferences, resource over-allocation warnings can be disabled for team assignees; workload details remain available.",
       "When moving tasks controls whether downstream dated tasks move automatically. Relative PlantUML tasks follow their predecessor. Cascade changes and diagram edits are recorded as single undo operations.",
       "Plan → Reports offers Task check-in, coordinator summaries, Delivery outlook, Progress forecast, Critical path and other reports. Report scope is independent of canvas filters. What-if scenario tests draft changes before review and apply.",
       "Type [ on a new line to complete an existing task.",
@@ -124,7 +124,7 @@ const topics: Topic[] = [
     paragraphs: [
       'Start with New diagram → State diagram, or paste state diagram source: a transition with [*] on either side (for example [*] --> Idle) opens as a State diagram. Describe states with state Name, state "Long label" as Alias or implicitly through transitions, and connect them with -->; add a label after a colon, such as Idle --> Working : start.',
       "A composite state is a state with a { … } block. Use state name <<choice>>, <<fork>>, <<join>> or <<end>> for pseudo-states, and note left of Name : text to attach a note. left to right direction and hide empty description change the layout.",
-      "Add states, composite states, choices, forks, joins, transitions and notes from Insert, or click a state, transition or note on the canvas and change it in the properties panel; Diagram settings sets the direction, empty descriptions and title. Everything else stays in the source: the editor completes state names after an arrow, marks a missing } or a missing @enduml, and offers a quick fix.",
+      "Add states, composite states, choices, forks, joins, transitions, history ([H] and [H*]) and notes from Insert, or click a state, transition or note on the canvas and change it in the properties panel (a composite there also adds or removes concurrent regions); Diagram settings sets the direction, empty descriptions and title. Everything else stays in the source: the editor completes state names after an arrow, marks a missing } or a missing @enduml, and offers a quick fix.",
       "On the canvas, drag from a state (or from the initial [*]) to another state or to the final [*] to add a transition, drag either end of a selected transition to reconnect it, and drag the square handle of a state onto a composite to move it in, or onto empty canvas to move it out to the top level. Press F2 to rename in place (the label when the state has one, else the name, which is rewritten everywhere it is used), Delete to remove the selected state with its transitions and contents, a transition or a note, or C then Enter on another state to connect with the keyboard. Shapes the forms can't write back (fork and join bars, history, entry and exit points, anything from an !if or !procedure) answer a gesture with the reason. Rename symbol (F2 in the source) and Find references work on state names, and Shift- or Ctrl/⌘-click selects several states, transitions and notes to change their colour, copy, duplicate or delete them together.",
     ],
     example:
@@ -247,6 +247,8 @@ function shortcuts(): Shortcut[] {
   add("state", "Drag from a state", "Drag onto another state or [*] to add a transition");
   add("state", "Drag a transition end", "Reconnect the selected transition to another state");
   add("state", "Drag the square handle", "Move a state into a composite, or out onto empty canvas");
+  add("state", "Escape", "Cancel a drag or a keyboard connection in progress");
+  add("state", "Enter or Space", "Select the focused state, or finish a keyboard connection on it");
   add("state", `${apple ? "⌘" : "Ctrl+"}click`, "Toggle a state, transition or note in the selection");
   add("sequence", optionShortcut("P"), "Add participant…");
   add("sequence", optionShortcut("M"), "Add message…");
