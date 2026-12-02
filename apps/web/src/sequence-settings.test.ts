@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseSequenceSettings, updateSequenceSettings } from "./sequence-settings";
+import { parseSequenceSettings, sequenceSettingsProblem, updateSequenceSettings } from "./sequence-settings";
 
 describe("Sequence settings", () => {
   it("parses presentation, visibility, activation, and numbering settings", () => {
@@ -32,8 +32,10 @@ describe("Sequence settings", () => {
       autonumberIncrement: "2",
       autonumberFormat: "00",
     });
-    expect(updated).toContain('title New\nhide footbox\nautonumber 10 2 "00"');
-    expect(updated).toContain("A -> B: Request\nautonumber stop");
+    // Changed settings are rewritten where they are; the new one goes after the settings that follow @startuml.
+    expect(updated).toBe(
+      '@startuml\ntitle New\nautonumber 10 2 "00"\nhide footbox\nA -> B: Request\nautonumber stop\nA --> B: Quiet\nautonumber resume\n@enduml',
+    );
     expect(updated).toContain("autonumber resume");
     expect(updated).not.toContain("title Old");
   });
@@ -72,6 +74,36 @@ describe("Sequence settings", () => {
     });
     expect(updateSequenceSettings(source, { ...parsed, arrowColor: "#DC2626" })).toContain(
       "skinparam sequenceArrowColor #DC2626",
+    );
+  });
+
+  it("changes nothing when no setting differs", () => {
+    const source = "@startuml\nA -> B\ntitle   Late title  \nskinparam maxMessageSize 80\n@enduml";
+    expect(updateSequenceSettings(source, parseSequenceSettings(source))).toBe(source);
+  });
+
+  it("writes only the edited setting: no default lines and no moved lines", () => {
+    const source = "@startuml\nA -> B\nautonumber 5\nC -> D\ntitle Late title\n@enduml";
+    const updated = updateSequenceSettings(source, { ...parseSequenceSettings(source), title: "Renamed" });
+    expect(updated).toBe("@startuml\nA -> B\nautonumber 5\nC -> D\ntitle Renamed\n@enduml");
+    const toggled = updateSequenceSettings(source, { ...parseSequenceSettings(source), hideFootbox: true });
+    expect(toggled).toBe("@startuml\nhide footbox\nA -> B\nautonumber 5\nC -> D\ntitle Late title\n@enduml");
+  });
+
+  it("removes a cleared setting where it is and keeps CRLF line endings", () => {
+    const source = "@startuml\r\ntitle Old\r\nhide footbox\r\nA -> B\r\n@enduml";
+    const updated = updateSequenceSettings(source, { ...parseSequenceSettings(source), hideFootbox: false });
+    expect(updated).toBe("@startuml\r\ntitle Old\r\nA -> B\r\n@enduml");
+  });
+
+  it("explains why a setting cannot be written yet", () => {
+    const base = parseSequenceSettings("@startuml\n@enduml");
+    expect(sequenceSettingsProblem(base)).toBeUndefined();
+    expect(sequenceSettingsProblem({ ...base, maxMessageSize: "wide" })).toBe(
+      "Message wrap width must be a whole number.",
+    );
+    expect(sequenceSettingsProblem({ ...base, autonumber: true, autonumberStart: "x" })).toBe(
+      "Autonumber start must be a whole number.",
     );
   });
 });

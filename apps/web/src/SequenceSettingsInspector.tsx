@@ -1,7 +1,8 @@
 import { InspectorPanel } from "./InspectorPanel";
-import { useId, useState } from "react";
+import { useId } from "react";
+import { useAutoApply } from "./use-auto-apply";
 import { ColorField, SharedColorDatalist } from "./ColorField";
-import type { SequenceSettings } from "./sequence-settings";
+import { sequenceSettingsProblem, type SequenceSettings } from "./sequence-settings";
 
 export function SequenceSettingsInspector({
   settings,
@@ -12,22 +13,31 @@ export function SequenceSettingsInspector({
   onApply(value: SequenceSettings): void;
   onClose(): void;
 }) {
-  const [value, setValue] = useState(settings);
   const colorListId = useId();
-  const update = <K extends keyof SequenceSettings>(key: K, next: SequenceSettings[K]) =>
-    setValue((current) => ({ ...current, [key]: next }));
+  const { value, edit, apply, form } = useAutoApply(settings, {
+    valid: (next) => sequenceSettingsProblem(next) === undefined,
+    onApply: (next) => onApply(next),
+  });
+  const problem = sequenceSettingsProblem(value);
+  const update = <K extends keyof SequenceSettings>(key: K, next: SequenceSettings[K], applyNow = false) =>
+    edit({ ...value, [key]: next }, applyNow);
   const color = (label: string, key: keyof SequenceSettings, placeholder: string) => (
     <ColorField
       label={label}
       value={value[key] as string}
       onChange={(next) => update(key, next as never)}
+      onBlur={() => apply()}
       placeholder={placeholder}
       datalistId={colorListId}
     />
   );
 
   return (
-    <InspectorPanel className="task-inspector sequence-settings-inspector" aria-label="Sequence settings">
+    <InspectorPanel
+      className="task-inspector sequence-settings-inspector"
+      aria-label="Sequence settings"
+      invalidDraft={Boolean(problem)}
+    >
       <header>
         <div>
           <strong>Sequence settings</strong>
@@ -37,26 +47,38 @@ export function SequenceSettingsInspector({
           ×
         </button>
       </header>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          onApply(value);
-        }}
-      >
+      {problem && (
+        <p className="field-error" role="status">
+          {problem}
+        </p>
+      )}
+      <form {...form}>
         <fieldset>
           <legend>General</legend>
           <label>
             Diagram title
-            <input value={value.title} onChange={(event) => update("title", event.target.value)} />
+            <input
+              value={value.title}
+              onChange={(event) => update("title", event.target.value)}
+              onBlur={() => apply()}
+            />
           </label>
           <div className="sequence-settings-grid">
             <label>
               Page header
-              <input value={value.header} onChange={(event) => update("header", event.target.value)} />
+              <input
+                value={value.header}
+                onChange={(event) => update("header", event.target.value)}
+                onBlur={() => apply()}
+              />
             </label>
             <label>
               Page footer
-              <input value={value.footer} onChange={(event) => update("footer", event.target.value)} />
+              <input
+                value={value.footer}
+                onChange={(event) => update("footer", event.target.value)}
+                onBlur={() => apply()}
+              />
             </label>
           </div>
           <div className="sequence-setting-toggles">
@@ -64,7 +86,7 @@ export function SequenceSettingsInspector({
               <input
                 type="checkbox"
                 checked={value.autoactivate}
-                onChange={(event) => update("autoactivate", event.target.checked)}
+                onChange={(event) => update("autoactivate", event.target.checked, true)}
               />
               <span>Automatically activate lifelines</span>
             </label>
@@ -72,7 +94,7 @@ export function SequenceSettingsInspector({
               <input
                 type="checkbox"
                 checked={value.hideFootbox}
-                onChange={(event) => update("hideFootbox", event.target.checked)}
+                onChange={(event) => update("hideFootbox", event.target.checked, true)}
               />
               <span>Hide participant footers (footboxes)</span>
             </label>
@@ -80,7 +102,7 @@ export function SequenceSettingsInspector({
               <input
                 type="checkbox"
                 checked={value.hideUnlinked}
-                onChange={(event) => update("hideUnlinked", event.target.checked)}
+                onChange={(event) => update("hideUnlinked", event.target.checked, true)}
               />
               <span>Hide unlinked participants</span>
             </label>
@@ -93,7 +115,7 @@ export function SequenceSettingsInspector({
             <input
               type="checkbox"
               checked={value.autonumber}
-              onChange={(event) => update("autonumber", event.target.checked)}
+              onChange={(event) => update("autonumber", event.target.checked, true)}
             />
             <span>Enable autonumbering</span>
           </label>
@@ -105,6 +127,7 @@ export function SequenceSettingsInspector({
                   type="number"
                   value={value.autonumberStart}
                   onChange={(event) => update("autonumberStart", event.target.value)}
+                  onBlur={() => apply()}
                   placeholder="1"
                 />
               </label>
@@ -114,6 +137,7 @@ export function SequenceSettingsInspector({
                   type="number"
                   value={value.autonumberIncrement}
                   onChange={(event) => update("autonumberIncrement", event.target.value)}
+                  onBlur={() => apply()}
                   placeholder="1"
                 />
               </label>
@@ -122,6 +146,7 @@ export function SequenceSettingsInspector({
                 <input
                   value={value.autonumberFormat}
                   onChange={(event) => update("autonumberFormat", event.target.value)}
+                  onBlur={() => apply()}
                   placeholder="000"
                 />
               </label>
@@ -133,14 +158,18 @@ export function SequenceSettingsInspector({
           <legend>Layout</legend>
           <div className="sequence-setting-toggles">
             <label className="checkbox-row">
-              <input type="checkbox" checked={value.teoz} onChange={(event) => update("teoz", event.target.checked)} />
+              <input
+                type="checkbox"
+                checked={value.teoz}
+                onChange={(event) => update("teoz", event.target.checked, true)}
+              />
               <span>Enable Teoz layout engine</span>
             </label>
             <label className="checkbox-row">
               <input
                 type="checkbox"
                 checked={value.responseBelowArrow}
-                onChange={(event) => update("responseBelowArrow", event.target.checked)}
+                onChange={(event) => update("responseBelowArrow", event.target.checked, true)}
               />
               <span>Place response text below arrows</span>
             </label>
@@ -150,7 +179,7 @@ export function SequenceSettingsInspector({
             <select
               value={value.messageAlignment}
               onChange={(event) =>
-                update("messageAlignment", event.target.value as SequenceSettings["messageAlignment"])
+                update("messageAlignment", event.target.value as SequenceSettings["messageAlignment"], true)
               }
             >
               <option value="">Default</option>
@@ -167,6 +196,7 @@ export function SequenceSettingsInspector({
                 min="1"
                 value={value.maxMessageSize}
                 onChange={(event) => update("maxMessageSize", event.target.value)}
+                onBlur={() => apply()}
                 placeholder="Default"
               />
             </label>
@@ -177,6 +207,7 @@ export function SequenceSettingsInspector({
                 min="0"
                 value={value.participantPadding}
                 onChange={(event) => update("participantPadding", event.target.value)}
+                onBlur={() => apply()}
                 placeholder="Default"
               />
             </label>
@@ -187,6 +218,7 @@ export function SequenceSettingsInspector({
                 min="0"
                 value={value.boxPadding}
                 onChange={(event) => update("boxPadding", event.target.value)}
+                onBlur={() => apply()}
                 placeholder="Default"
               />
             </label>
@@ -206,15 +238,6 @@ export function SequenceSettingsInspector({
           {color("Fragment border", "groupBorderColor", "#64748B")}
           <SharedColorDatalist id={colorListId} />
         </fieldset>
-
-        <div className="inspector-actions">
-          <button type="button" onClick={() => setValue(settings)}>
-            Reset
-          </button>
-          <button className="primary" type="submit">
-            Apply
-          </button>
-        </div>
       </form>
     </InspectorPanel>
   );

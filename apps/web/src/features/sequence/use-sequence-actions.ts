@@ -44,7 +44,6 @@ interface UseSequenceActionsOptions {
   selectParticipant(id: string | undefined): void;
   selectMessage(id: string | undefined, updatedDocument?: SequenceDocument): void;
   selectStructure(id: string | undefined): void;
-  closeSettings(): void;
   reportMessage(message: string): void;
 }
 
@@ -63,7 +62,6 @@ export function useSequenceActions(options: UseSequenceActionsOptions) {
     selectParticipant,
     selectMessage,
     selectStructure,
-    closeSettings,
     reportMessage,
   } = options;
 
@@ -259,11 +257,12 @@ export function useSequenceActions(options: UseSequenceActionsOptions) {
   );
   const applySequenceSettings = useCallback(
     (value: SequenceSettings) => {
-      commitSource(updateSequenceSettings(source, value), "Update Sequence settings");
-      closeSettings();
+      const next = updateSequenceSettings(source, value);
+      if (next === source) return;
+      commitSource(next, "Update Sequence settings");
       reportMessage("Updated Sequence settings");
     },
-    [closeSettings, commitSource, reportMessage, source],
+    [commitSource, reportMessage, source],
   );
 
   return {

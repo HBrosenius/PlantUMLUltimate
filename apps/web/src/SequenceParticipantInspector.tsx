@@ -1,5 +1,6 @@
 import { InspectorPanel } from "./InspectorPanel";
-import { useEffect, useId, useState } from "react";
+import { useId } from "react";
+import { useAutoApply } from "./use-auto-apply";
 import type { SequenceParticipant, SequenceParticipantKind } from "@plantuml-studio/diagram-sequence";
 import { ColorField, SharedColorDatalist } from "./ColorField";
 import { SequenceParticipantKindSelect } from "./SequenceParticipantKindSelect";
@@ -35,20 +36,27 @@ export function SequenceParticipantInspector({
   onClose,
 }: {
   participant: SequenceParticipant;
-  onApply(value: SequenceParticipantInspectorValue): void;
+  onApply(value: SequenceParticipantInspectorValue, previous: SequenceParticipantInspectorValue): void;
   onDelete(): void;
   onClose(): void;
 }) {
-  const [value, setValue] = useState(() => participantValue(participant));
   const colorListId = useId();
-  useEffect(() => setValue(participantValue(participant)), [participant]);
+  const { value, edit, apply, form } = useAutoApply(participantValue(participant), {
+    valid: (next) => Boolean(next.label.trim()),
+    onApply,
+  });
   const update = <K extends keyof SequenceParticipantInspectorValue>(
     key: K,
     next: SequenceParticipantInspectorValue[K],
-  ) => setValue((current) => ({ ...current, [key]: next }));
+    applyNow = false,
+  ) => edit({ ...value, [key]: next }, applyNow);
   const nameMissing = !value.label.trim();
   return (
-    <InspectorPanel className="task-inspector sequence-participant-inspector" aria-label="Participant inspector">
+    <InspectorPanel
+      className="task-inspector sequence-participant-inspector"
+      aria-label="Participant inspector"
+      invalidDraft={nameMissing}
+    >
       <header>
         <div>
           <strong>Participant inspector</strong>
@@ -58,18 +66,10 @@ export function SequenceParticipantInspector({
           ×
         </button>
       </header>
-      <p className="inspector-note">
-        Changes are applied together with Apply. Close to leave this panel; unapplied changes require confirmation.
-      </p>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          onApply(value);
-        }}
-      >
+      <form {...form}>
         <label>
           Shape
-          <SequenceParticipantKindSelect value={value.kind} onChange={(kind) => update("kind", kind)} />
+          <SequenceParticipantKindSelect value={value.kind} onChange={(kind) => update("kind", kind, true)} />
         </label>
         <label>
           Name
@@ -79,6 +79,7 @@ export function SequenceParticipantInspector({
             aria-describedby={nameMissing ? "participant-name-error" : undefined}
             value={value.label}
             onChange={(event) => update("label", event.target.value)}
+            onBlur={() => apply()}
           />
           {nameMissing && (
             <span id="participant-name-error" className="field-error" role="alert">
@@ -88,11 +89,12 @@ export function SequenceParticipantInspector({
         </label>
         <label>
           Alias
-          <input value={value.alias} onChange={(event) => update("alias", event.target.value)} />
+          <input value={value.alias} onChange={(event) => update("alias", event.target.value)} onBlur={() => apply()} />
         </label>
         <ColorField
           value={value.color}
           onChange={(color) => update("color", color)}
+          onBlur={() => apply()}
           placeholder="#LightBlue or #f97316"
           namePrefix="#"
           datalistId={colorListId}
@@ -102,6 +104,7 @@ export function SequenceParticipantInspector({
           <input
             value={value.stereotype}
             onChange={(event) => update("stereotype", event.target.value)}
+            onBlur={() => apply()}
             placeholder="Service"
           />
         </label>
@@ -111,6 +114,7 @@ export function SequenceParticipantInspector({
             maxLength={1}
             value={value.spotCharacter}
             onChange={(event) => update("spotCharacter", event.target.value)}
+            onBlur={() => apply()}
             placeholder="C"
           />
         </label>
@@ -118,6 +122,7 @@ export function SequenceParticipantInspector({
           label="Spot color"
           value={value.spotColor}
           onChange={(color) => update("spotColor", color)}
+          onBlur={() => apply()}
           placeholder="#LightBlue or #ADD1B2"
           namePrefix="#"
           datalistId={colorListId}
@@ -129,17 +134,12 @@ export function SequenceParticipantInspector({
             type="number"
             value={value.order ?? ""}
             onChange={(event) => update("order", event.target.value === "" ? undefined : Number(event.target.value))}
+            onBlur={() => apply()}
           />
         </label>
         <div className="inspector-actions">
           <button type="button" className="danger" onClick={onDelete}>
             Delete participant
-          </button>
-          <button type="button" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="primary" disabled={nameMissing}>
-            Apply
           </button>
         </div>
       </form>

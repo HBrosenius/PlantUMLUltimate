@@ -2191,7 +2191,6 @@ export function App() {
     selectParticipant: setSelectedSequenceParticipantId,
     selectMessage: setSelectedSequenceMessageId,
     selectStructure: setSelectedSequenceStructureId,
-    closeSettings: closeSequenceSettings,
     reportMessage: setInteractionMessage,
   });
   const closeGanttTaskDialog = useCallback((kind: "task" | "milestone") => closeDialog(`add-${kind}`), [closeDialog]);

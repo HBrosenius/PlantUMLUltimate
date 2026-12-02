@@ -1,6 +1,7 @@
 import { InspectorPanel } from "./InspectorPanel";
 /* eslint-disable react-refresh/only-export-components */
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
+import { useAutoApply } from "./use-auto-apply";
 import type { SequenceMessage } from "@plantuml-studio/diagram-sequence";
 
 export const ARROW_TYPES = [
@@ -55,30 +56,36 @@ export function SequenceMessageInspector({
 }: {
   message: SequenceMessage;
   participants: string[];
-  onApply(value: SequenceMessageInspectorValue): void;
+  /** `previous` is what the source held before this edit. */
+  onApply(value: SequenceMessageInspectorValue, previous: SequenceMessageInspectorValue): void;
   onDelete(): void;
   onClose(): void;
 }) {
-  const [value, setValue] = useState(() => messageValue(message));
-  useEffect(() => setValue(messageValue(message)), [message]);
-  const update = <K extends keyof SequenceMessageInspectorValue>(key: K, next: SequenceMessageInspectorValue[K]) =>
-    setValue((current) => ({ ...current, [key]: next }));
+  const { value, edit, apply, form } = useAutoApply(messageValue(message), {
+    valid: (next) => Boolean(next.from.trim()) && Boolean(next.to.trim()) && Boolean(next.arrow.trim()),
+    onApply,
+  });
+  const update = <K extends keyof SequenceMessageInspectorValue>(
+    key: K,
+    next: SequenceMessageInspectorValue[K],
+    applyNow = false,
+  ) => edit({ ...value, [key]: next }, applyNow);
   const fromMissing = !value.from.trim();
   const toMissing = !value.to.trim();
+  const arrowMissing = !value.arrow.trim();
   return (
-    <InspectorPanel className="task-inspector sequence-message-inspector" aria-label="Message inspector">
+    <InspectorPanel
+      className="task-inspector sequence-message-inspector"
+      aria-label="Message inspector"
+      invalidDraft={fromMissing || toMissing || arrowMissing}
+    >
       <header>
         <strong>Message inspector</strong>
         <button onClick={onClose} aria-label="Close message inspector">
           ×
         </button>
       </header>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          onApply(value);
-        }}
-      >
+      <form {...form}>
         <datalist id="message-inspector-participants">
           {participants.map((name) => (
             <option key={name} value={name} />
@@ -93,6 +100,7 @@ export function SequenceMessageInspector({
             list="message-inspector-participants"
             value={value.from}
             onChange={(event) => update("from", event.target.value)}
+            onBlur={() => apply()}
           />
           {fromMissing && (
             <span id="message-from-error" className="field-error" role="alert">
@@ -109,6 +117,7 @@ export function SequenceMessageInspector({
             list="message-inspector-participants"
             value={value.to}
             onChange={(event) => update("to", event.target.value)}
+            onBlur={() => apply()}
           />
           {toMissing && (
             <span id="message-to-error" className="field-error" role="alert">
@@ -123,6 +132,8 @@ export function SequenceMessageInspector({
             value={value.arrow}
             choices={ARROW_TYPES}
             onChange={(arrow) => update("arrow", arrow)}
+            onChoose={(arrow) => update("arrow", arrow, true)}
+            onCustomBlur={() => apply()}
             renderPreview={(arrow) => <ArrowPreview arrow={arrow} />}
           />
         </label>
@@ -133,27 +144,32 @@ export function SequenceMessageInspector({
             value={value.modifiers}
             choices={LIFECYCLE_TYPES}
             onChange={(modifiers) => update("modifiers", modifiers)}
+            onChoose={(modifiers) => update("modifiers", modifiers, true)}
+            onCustomBlur={() => apply()}
             renderPreview={(modifier) => <LifecyclePreview modifier={modifier} />}
           />
         </label>
         <label>
           Message text
-          <textarea rows={4} value={value.label} onChange={(event) => update("label", event.target.value)} />
+          <textarea
+            rows={4}
+            value={value.label}
+            onChange={(event) => update("label", event.target.value)}
+            onBlur={() => apply()}
+          />
         </label>
         <label>
           Anchor
           <input
             value={value.anchor}
             onChange={(event) => update("anchor", event.target.value)}
+            onBlur={() => apply()}
             placeholder="Optional Teoz anchor"
           />
         </label>
         <div className="inspector-actions">
           <button type="button" className="danger" onClick={onDelete}>
             Delete message
-          </button>
-          <button type="submit" className="primary" disabled={fromMissing || toMissing}>
-            Apply
           </button>
         </div>
       </form>
@@ -166,6 +182,8 @@ export function VisualChoiceSelect({
   value,
   choices,
   onChange,
+  onChoose,
+  onCustomBlur,
   renderPreview,
   allowCustom = true,
   showSyntax = true,
@@ -174,6 +192,10 @@ export function VisualChoiceSelect({
   value: string;
   choices: readonly { value: string; label: string }[];
   onChange(value: string): void;
+  /** Picking a listed choice (rather than typing custom syntax); defaults to `onChange`. */
+  onChoose?: ((value: string) => void) | undefined;
+  /** The custom syntax field was left. */
+  onCustomBlur?: (() => void) | undefined;
   renderPreview(value: string): React.ReactNode;
   allowCustom?: boolean | undefined;
   showSyntax?: boolean | undefined;
@@ -227,7 +249,7 @@ export function VisualChoiceSelect({
               key={choice.value || "none"}
               onClick={(event) => {
                 event.preventDefault();
-                onChange(choice.value);
+                (onChoose ?? onChange)(choice.value);
                 setCustomEditing(false);
                 setOpen(false);
               }}
@@ -261,6 +283,7 @@ export function VisualChoiceSelect({
           required={ariaLabel === "Arrow type"}
           value={value}
           onChange={(event) => onChange(event.target.value)}
+          onBlur={onCustomBlur}
         />
       )}
     </div>
