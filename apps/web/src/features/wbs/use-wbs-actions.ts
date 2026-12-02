@@ -3,6 +3,7 @@ import { applySourceEdits } from "@plantuml-studio/diagram-gantt";
 import type { WbsDocument, WbsNode, WbsNodeInput, WbsRelationship } from "@plantuml-studio/diagram-wbs";
 import { applicationWbsAdapter } from "../../diagram-adapters";
 import type { WbsInsertPosition } from "./WbsDialogs";
+import { setWbsTitle } from "./wbs-settings";
 
 interface UseWbsActionsOptions {
   source: string;
@@ -219,14 +220,8 @@ export function useWbsActions({
 
   const applyWbsSettings = useCallback(
     (value: { title: string }) => {
-      let updated = source
-        .replace(/^\s*title\s+.*(?:\r?\n)?/im, "")
-        .replace(/^\s*(?:left side|right side|(?:left to right|top to bottom) direction)\s*(?:\r?\n)?/im, "");
-      const start = /^\s*@startwbs\b.*$/im.exec(updated);
-      if (!start) return;
-      const at = start.index + start[0].length;
-      const settings = value.title.trim() ? `\ntitle ${value.title.trim()}` : "";
-      updated = `${updated.slice(0, at)}${settings}${updated.slice(at)}`;
+      const updated = setWbsTitle(source, value.title);
+      if (updated === source) return;
       commitSource(updated, "Update WBS settings");
       reportMessage("Updated WBS settings");
     },

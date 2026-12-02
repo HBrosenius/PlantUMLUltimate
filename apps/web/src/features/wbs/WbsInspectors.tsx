@@ -4,6 +4,8 @@ import type { WbsDocument, WbsNode, WbsNodeInput, WbsRelationship } from "@plant
 import { ColorField } from "../../ColorField";
 import { IconField } from "../../IconField";
 import { mergeChangedFields } from "../../inspector-sync";
+import { useAutoApply } from "../../use-auto-apply";
+import { wbsTitleOf } from "./wbs-settings";
 
 export function WbsNodeInspector({
   node,
@@ -215,7 +217,14 @@ export function WbsSettingsInspector({
   onApply(value: { title: string }): void;
   onClose(): void;
 }) {
-  const [title, setTitle] = useState(source.match(/^\s*title\s+(.+)$/im)?.[1] ?? "");
+  const {
+    value: title,
+    edit,
+    apply,
+  } = useAutoApply(wbsTitleOf(source), {
+    onApply: (next) => onApply({ title: next }),
+    shape: (next) => next.trim(),
+  });
   return (
     <InspectorPanel className="task-inspector" aria-label="WBS settings">
       <header>
@@ -226,11 +235,18 @@ export function WbsSettingsInspector({
       </header>
       <label>
         Diagram title
-        <input value={title} onChange={(event) => setTitle(event.target.value)} />
+        <input
+          value={title}
+          onChange={(event) => edit(event.target.value)}
+          onBlur={() => apply()}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            apply();
+          }}
+        />
       </label>
-      <div className="inspector-actions">
-        <button onClick={() => onApply({ title })}>Apply</button>
-      </div>
+      <p className="calculated-hint">Changes are saved when you leave the field.</p>
     </InspectorPanel>
   );
 }
@@ -250,7 +266,14 @@ export function WbsRelationshipInspector({
   onDelete(): void;
   onClose(): void;
 }) {
-  const [color, setColor] = useState(relationship.color ?? "");
+  const {
+    value: color,
+    edit,
+    apply,
+  } = useAutoApply(relationship.color ?? "", {
+    onApply: (next) => onApply(next),
+    shape: (next) => next.trim(),
+  });
   const from = document.nodes.find((node) => node.alias === relationship.from)?.label ?? relationship.from;
   const to = document.nodes.find((node) => node.alias === relationship.to)?.label ?? relationship.to;
   return (
@@ -269,9 +292,8 @@ export function WbsRelationshipInspector({
           {dependencyStatus}
         </p>
       )}
-      <ColorField label="Arrow color" value={color} onChange={setColor} />
+      <ColorField label="Arrow color" value={color} onChange={(next) => edit(next)} onBlur={() => apply()} />
       <div className="inspector-actions">
-        <button onClick={() => onApply(color)}>Apply</button>
         <button className="danger" onClick={onDelete}>
           Delete arrow
         </button>
