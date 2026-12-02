@@ -5,7 +5,7 @@ import { compareDeliveryScenarios } from "./delivery-scenario";
 import { addCanonicalGanttOverlay } from "./render/canonical-gantt-overlay";
 import { useRenderer } from "./render/use-renderer";
 import { useDialogFocus } from "./use-dialog-focus";
-import { diffVersionSources } from "./version-diff";
+import { diffVersionSources } from "@plantuml-studio/review-core";
 import { applyScenarioVisualOperation, updateScenarioTask, type ScenarioTaskInput } from "./delivery-scenario-edit";
 import { DiagramPreview } from "./DiagramPreview";
 import { parseGanttCalendar } from "./gantt-calendar";

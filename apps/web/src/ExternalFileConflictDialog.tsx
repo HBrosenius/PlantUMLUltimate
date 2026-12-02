@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { resolveThreeWayMerge, threeWayMerge } from "./external-file-merge";
-import { diffVersionSources } from "./version-diff";
+import { diffVersionSources } from "@plantuml-studio/review-core";
 import { useDialogFocus } from "./use-dialog-focus";
 
 export function ExternalFileConflictDialog({

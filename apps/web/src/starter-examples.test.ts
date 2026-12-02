@@ -9,7 +9,7 @@ import { parseWbs } from "@plantuml-studio/diagram-wbs";
 import { parseState } from "@plantuml-studio/diagram-state";
 import { parseC4 } from "./c4-source";
 import { diagnosticsForDiagram } from "./diagram-diagnostics";
-import { detectDiagramKind } from "./diagram-kind";
+import { detectDiagramKind } from "@plantuml-studio/review-core";
 import type { DiagramKind } from "./model";
 import { exampleFileName, STARTER_EXAMPLES } from "./starter-examples";
 

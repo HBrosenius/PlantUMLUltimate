@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DiagramKind } from "../../model";
-import { buildReviewGroups } from "../../semantic-review";
+import { buildReviewGroups } from "@plantuml-studio/review-core";
 import { useDialogFocus } from "../../use-dialog-focus";
 import { describeGitError, targetOfOrigin, useGitProvider, wordingFor } from "./git-hosts";
 import { isSafeOriginLink, originVersion, type GitOrigin } from "./git-origin";

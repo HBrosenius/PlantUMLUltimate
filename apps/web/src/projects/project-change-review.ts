@@ -1,7 +1,6 @@
 import type { PortableProject, PortableProjectDiagram, PortableProjectLink } from "@plantuml-studio/document-format";
 import { reverseImpact } from "@plantuml-studio/project-model";
-import { buildReviewGroups, createUnifiedPatch } from "../semantic-review";
-import { diffVersionSources } from "../version-diff";
+import { buildReviewGroups, createUnifiedPatch, diffVersionSources } from "@plantuml-studio/review-core";
 
 export type DiagramChangeKind = "added" | "deleted" | "renamed" | "source" | "history" | "settings";
 

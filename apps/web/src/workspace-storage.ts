@@ -1,7 +1,7 @@
 import { normalizeGitOrigin, type GitOrigin } from "./features/git/git-origin";
 import { MAX_DIAGRAM_ZOOM, MIN_DIAGRAM_ZOOM } from "./diagram-zoom";
 import { applySourceEdits, parseGantt, type SourceEdit } from "@plantuml-studio/diagram-gantt";
-import { normalizeDiagramKind } from "./diagram-kind";
+import { normalizeDiagramKind } from "@plantuml-studio/review-core";
 import { DEFAULT_SOURCE, type DiagramKind, type Theme, type ViewMode } from "./model";
 import { validForecastTimeZone } from "./forecast-date";
 import { reportRecoveryRead, reportStorageWrite, reportWorkspaceBackend } from "./storage-health";

@@ -2,7 +2,6 @@ import { validateGeneratedSource } from "./generated-source-validation";
 import { ReviewPanel } from "./ReviewPanel";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { DocumentVersion } from "./workspace-storage";
-import { diffVersionSources } from "./version-diff";
 import { useDialogFocus } from "./use-dialog-focus";
 import { useRenderer } from "./render/use-renderer";
 import { sanitizeSvg } from "./render/sanitize-svg";
@@ -11,10 +10,11 @@ import {
   applyReviewGroups,
   buildReviewGroups,
   createReviewReport,
+  detectDiagramKind,
+  diffVersionSources,
   createUnifiedPatch,
   type ReviewTarget,
-} from "./semantic-review";
-import { detectDiagramKind } from "./diagram-kind";
+} from "@plantuml-studio/review-core";
 import { useDiagramNavigation } from "./useDiagramNavigation";
 import { addCanonicalGanttOverlay } from "./render/canonical-gantt-overlay";
 import { parseGantt } from "@plantuml-studio/diagram-gantt";

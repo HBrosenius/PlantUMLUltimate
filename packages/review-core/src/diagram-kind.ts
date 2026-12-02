@@ -1,5 +1,7 @@
-import type { DiagramKind } from "./model";
-import { isC4Source } from "./c4-source";
+import { isC4Source } from "@plantuml-studio/diagram-c4";
+
+export type DiagramKind =
+  "gantt" | "sequence" | "usecase" | "class" | "component" | "activity" | "wbs" | "mindmap" | "c4" | "state";
 
 const SEQUENCE_DECLARATION = /^\s*(?:participant|actor|boundary|control|entity|database|collections|queue)\b/im;
 const SEQUENCE_STATEMENT =

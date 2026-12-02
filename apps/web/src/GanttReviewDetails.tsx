@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { parseGantt, type GanttTask } from "@plantuml-studio/diagram-gantt";
-import { applyReviewGroups, type ReviewGroup } from "./semantic-review";
+import { applyReviewGroups, type ReviewGroup } from "@plantuml-studio/review-core";
 
 function fields(task: GanttTask | undefined): Record<string, string> {
   if (!task) return {};

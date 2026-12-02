@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  type DiagramKind,
   detectDiagramKind,
   hasStateTransitionSignal,
   normalizeDiagramKind,
@@ -14,7 +15,6 @@ import sequenceExamples from "../../../tests/fixtures/official-plantuml/sequence
 import stateExamples from "../../../tests/fixtures/official-plantuml/state.json";
 import usecaseExamples from "../../../tests/fixtures/official-plantuml/usecase.json";
 import wbsExamples from "../../../tests/fixtures/official-plantuml/wbs.json";
-import type { DiagramKind } from "./model";
 
 describe("state detection", () => {
   it("detects a transition with [*] on either side as State", () => {
@@ -52,9 +52,9 @@ describe("state detection", () => {
 
   it("scans long inputs in linear time", () => {
     const long = `@startuml\n${"state ".repeat(20000)}\n${"-".repeat(50000)}\n${" ".repeat(50000)}[*]\n@enduml`;
-    const started = performance.now();
+    const started = Date.now();
     detectDiagramKind(long);
-    expect(performance.now() - started).toBeLessThan(1000);
+    expect(Date.now() - started).toBeLessThan(1000);
   });
 
   it("is checked after C4 and before Activity", () => {

@@ -1,6 +1,6 @@
 # B6: Diagram review in pull requests — plan
 
-Status: decided 2026-11-24 (see [section 7](#7-decisions)); **R0 done 2026-12-01** ([findings](diagram-review-r0-spike.md): both gates pass, R1 is next). R4 stays gated on the owner creating the npm and GitHub organisations. Nothing is shipped; only throwaway spike scripts exist. Builds on [feature strategy, set 5](feature-strategy.md#5-repository-checks-and-drift-detection), [semantic review](semantic-review.md), [snapshots](snapshots-plan.md) and the [GitHub](git-integration-plan.md) and [GitLab](gitlab-integration-plan.md) integrations.
+Status: decided 2026-11-24 (see [section 7](#7-decisions)); **R0 done 2026-12-01** ([findings](diagram-review-r0-spike.md): both gates pass); **R1 done 2026-12-02** (the review logic now lives in the private `packages/review-core`, Node-safe and tested without a DOM; R2 is next). R4 stays gated on the owner creating the npm and GitHub organisations. Nothing is shipped; only throwaway spike scripts exist. Builds on [feature strategy, set 5](feature-strategy.md#5-repository-checks-and-drift-detection), [semantic review](semantic-review.md), [snapshots](snapshots-plan.md) and the [GitHub](git-integration-plan.md) and [GitLab](gitlab-integration-plan.md) integrations.
 
 ## 0. Why this, and why now
 

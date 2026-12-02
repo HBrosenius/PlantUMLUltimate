@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { validateGeneratedSource } from "../../generated-source-validation";
 import { ReviewPanel } from "../../ReviewPanel";
 import { useDialogFocus } from "../../use-dialog-focus";
-import { applyReviewGroups } from "../../semantic-review";
+import { applyReviewGroups } from "@plantuml-studio/review-core";
 import type { DiagramKind } from "../../model";
 import { getAiAssistantState, getAiKey, subscribeAiAssistant } from "./ai-settings";
 import { instructionWithAnswers, runAiEdit, type AiEditOutcome, type AiEditPhase } from "./ai-edit-session";

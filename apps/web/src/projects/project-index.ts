@@ -10,7 +10,7 @@ import {
   type ProjectManifest,
   type ResolvableDeclaration,
 } from "@plantuml-studio/project-model";
-import { detectDiagramKind } from "../diagram-kind";
+import { detectDiagramKind } from "@plantuml-studio/review-core";
 import type { DiagramKind } from "../model";
 
 export type ProjectMemberInput =

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildReviewGroups } from "../../semantic-review";
+import { buildReviewGroups } from "@plantuml-studio/review-core";
 import { createGitHubClient, GitHubError } from "./github-client";
 import { normalizeGitHubOrigin, type GitHubOrigin } from "./github-origin";
 import { createReviewMarkdown, defaultProposalBranch, escapeMarkdown, proposeChange } from "./github-propose";

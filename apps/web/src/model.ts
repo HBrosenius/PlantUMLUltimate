@@ -1,8 +1,7 @@
 export type ViewMode = "code" | "split" | "diagram" | "stage";
 export type Theme = "light" | "dark" | "system";
 export type RenderStatus = "idle" | "rendering" | "error";
-export type DiagramKind =
-  "gantt" | "sequence" | "usecase" | "class" | "component" | "activity" | "wbs" | "mindmap" | "c4" | "state";
+export type { DiagramKind } from "@plantuml-studio/review-core";
 
 export interface RenderRequest {
   requestId: number;

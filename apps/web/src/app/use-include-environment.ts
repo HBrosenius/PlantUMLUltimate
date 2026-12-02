@@ -5,7 +5,7 @@ import type { ProjectDirectoryHandle } from "../projects/folder-project";
 import { originProvider, originServer, type GitOrigin } from "../features/git/git-origin";
 import { providerForTarget, targetOfOrigin } from "../features/git/git-hosts";
 import { GitProviderError } from "../features/git/git-provider";
-import { detectDiagramKind } from "../diagram-kind";
+import { detectDiagramKind } from "@plantuml-studio/review-core";
 import {
   hashText,
   notifyIncludeEnvironment,

@@ -1,0 +1,12 @@
+/**
+ * The diagram review, free of any browser API: semantic change groups, the unified patch, the Markdown form of a
+ * review, kind detection and version diffs. The web app and (later) the review CLI share it. This package's
+ * tsconfig has no DOM library, so anything that needs a browser global fails to compile here.
+ */
+export * from "./c4-review";
+export * from "./diagram-kind";
+export * from "./plantuml-theme";
+export * from "./review-markdown";
+export * from "./semantic-review";
+export * from "./state-review";
+export * from "./version-diff";

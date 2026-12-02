@@ -12,7 +12,7 @@ import {
   type CollaborationParticipant,
   type CollaborationRole,
 } from "./collaboration";
-import { detectDiagramKind } from "./diagram-kind";
+import { detectDiagramKind } from "@plantuml-studio/review-core";
 import type { DiagramKind } from "./model";
 import type { DocumentVersionOverride, RecordDocumentVersion } from "./use-document-versions";
 import type { DocumentSnapshot, WorkspaceSnapshot } from "./workspace-storage";

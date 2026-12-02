@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { applyReviewGroups } from "../../semantic-review";
+import { applyReviewGroups } from "@plantuml-studio/review-core";
 import { checkProposal, groupsOutsideSelection, reviewProposal } from "./proposal-checks";
 import { interpretProposalRender } from "./use-proposal-render-check";
 

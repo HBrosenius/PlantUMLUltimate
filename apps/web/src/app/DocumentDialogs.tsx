@@ -6,7 +6,7 @@ import { UnsavedProjectDialog } from "../projects/UnsavedProjectDialog";
 import { DateActionMenu } from "../DateActionMenu";
 import { parseProjectSettings } from "../project-settings";
 import { DocumentSettingsDialog } from "../DocumentSettingsDialog";
-import { plantUmlTheme, setPlantUmlTheme } from "../plantuml-theme";
+import { plantUmlTheme, setPlantUmlTheme } from "@plantuml-studio/review-core";
 import { ExternalFileConflictDialog } from "../ExternalFileConflictDialog";
 import { HighlightDateDialog } from "../HighlightDateDialog";
 import type {
