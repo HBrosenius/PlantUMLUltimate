@@ -217,7 +217,7 @@ test("creates and visually edits a WBS diagram", async ({ page, browserName }) =
   const settings = page.getByRole("complementary", { name: "WBS settings" });
   await expect(settings.getByRole("button", { name: "Apply" })).toHaveCount(0);
   await settings.getByLabel("Diagram title").fill("Delivery breakdown");
-  await settings.getByLabel("Diagram title").press("Tab");
+  await settings.getByLabel("Diagram title").press("Enter");
   await expect(page.locator(".cm-content")).toContainText("title Delivery breakdown");
 });
 

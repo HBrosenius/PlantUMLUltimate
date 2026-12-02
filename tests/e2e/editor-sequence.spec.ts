@@ -988,9 +988,11 @@ test("keeps Sequence inspector edits on the selected message after preceding sou
     const from = view.state.doc.toString().indexOf("Alice -> Bob: First");
     view.dispatch({ changes: { from, insert: "Alice -> Bob: Inserted\n" } });
   });
+  await expect(page.locator('[data-sequence-drag-hit][aria-label="Drag message Inserted"]')).toBeAttached();
   await expect(inspector.getByLabel("Message text")).toHaveValue("Selected");
   await inspector.getByLabel("Message text").fill("Edited selection");
   await inspector.getByLabel("Message text").press("Tab");
+  await expect(inspector.getByLabel("Message text")).not.toBeFocused();
   await expect(page.locator(".cm-content")).toContainText("Bob -> Alice: Edited selection");
   await expect(inspector.getByLabel("Message text")).toHaveValue("Edited selection");
   await expect(page.locator(".cm-content")).toContainText("Alice -> Bob: First");

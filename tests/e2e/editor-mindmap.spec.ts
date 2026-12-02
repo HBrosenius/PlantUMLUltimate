@@ -213,7 +213,7 @@ test("edits the diagram settings", async ({ page }) => {
   await expect(panel.getByRole("button", { name: "Apply" })).toHaveCount(0);
   // Each edit applies by itself and a new line goes right after the start tag, so enter them last to first.
   await panel.getByLabel("Legend").fill("Key");
-  await panel.getByLabel("Legend").press("Tab");
+  await panel.getByLabel("Legend").press("Shift+Tab");
   await expect.poll(() => readEditorSource(page)).toContain("legend\nKey\nendlegend");
   await panel.getByLabel("Footer").fill("Bottom");
   await panel.getByLabel("Footer").press("Tab");
