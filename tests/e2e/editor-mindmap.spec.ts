@@ -210,13 +210,24 @@ test("edits the diagram settings", async ({ page }) => {
   await expect(panel).toBeVisible();
   const directions = await panel.getByLabel("Direction").locator("option").allTextContents();
   expect(directions.some((text) => /bottom to top/i.test(text))).toBe(false);
-  await panel.getByLabel("Direction").selectOption("top-to-bottom");
-  await panel.getByLabel("Diagram title").fill("Roadmap");
-  await panel.getByLabel("Caption").fill("Figure 1");
-  await panel.getByLabel("Header").fill("Top");
-  await panel.getByLabel("Footer").fill("Bottom");
+  await expect(panel.getByRole("button", { name: "Apply" })).toHaveCount(0);
+  // Each edit applies by itself and a new line goes right after the start tag, so enter them last to first.
   await panel.getByLabel("Legend").fill("Key");
-  await panel.getByRole("button", { name: "Apply" }).click();
+  await panel.getByLabel("Legend").press("Tab");
+  await expect.poll(() => readEditorSource(page)).toContain("legend\nKey\nendlegend");
+  await panel.getByLabel("Footer").fill("Bottom");
+  await panel.getByLabel("Footer").press("Tab");
+  await expect.poll(() => readEditorSource(page)).toContain("footer Bottom");
+  await panel.getByLabel("Header").fill("Top");
+  await panel.getByLabel("Header").press("Tab");
+  await expect.poll(() => readEditorSource(page)).toContain("header Top");
+  await panel.getByLabel("Caption").fill("Figure 1");
+  await panel.getByLabel("Caption").press("Tab");
+  await expect.poll(() => readEditorSource(page)).toContain("caption Figure 1");
+  await panel.getByLabel("Diagram title").fill("Roadmap");
+  await panel.getByLabel("Diagram title").press("Tab");
+  await expect.poll(() => readEditorSource(page)).toContain("title Roadmap");
+  await panel.getByLabel("Direction").selectOption("top-to-bottom");
   await expect
     .poll(() => readEditorSource(page))
     .toBe(
@@ -240,16 +251,18 @@ test("edits the diagram settings", async ({ page }) => {
   await expect(page.locator(".mindmap-diagram svg")).not.toContainText("Syntax Error");
   await expect(page.locator(".mindmap-diagram svg")).toContainText("Roadmap");
 
-  // Clearing a setting removes its line, and undo brings the whole change back in one step.
-  await page.getByRole("button", { name: "Diagram settings", exact: true }).click();
+  // Clearing a setting removes its line, and each edit is its own Undo step. The panel stays open.
+  await expect(settings(page)).toBeVisible();
   await settings(page).getByLabel("Diagram title").fill("");
-  await settings(page).getByLabel("Direction").selectOption("");
-  await settings(page).getByRole("button", { name: "Apply" }).click();
+  await settings(page).getByLabel("Diagram title").press("Tab");
   await expect.poll(() => readEditorSource(page)).not.toContain("title Roadmap");
+  await settings(page).getByLabel("Direction").selectOption("");
   await expect.poll(() => readEditorSource(page)).not.toContain("top to bottom direction");
   await page.getByRole("button", { name: "Undo", exact: true }).click();
-  await expect.poll(() => readEditorSource(page)).toContain("title Roadmap");
   await expect.poll(() => readEditorSource(page)).toContain("top to bottom direction");
+  await expect.poll(() => readEditorSource(page)).not.toContain("title Roadmap");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect.poll(() => readEditorSource(page)).toContain("title Roadmap");
 });
 
 test("a Markdown-form mindmap offers the convert path instead of editing", async ({ page }) => {
