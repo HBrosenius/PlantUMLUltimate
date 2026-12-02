@@ -1,5 +1,6 @@
 import { InspectorPanel } from "./InspectorPanel";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { useAutoApply } from "./use-auto-apply";
 import type { LegendEntry } from "./legend";
 
 export function LegendInspector({
@@ -13,7 +14,9 @@ export function LegendInspector({
   onApply(entries: readonly LegendEntry[]): void;
   onClose(): void;
 }) {
-  const [value, setValue] = useState(() => entries.map((entry) => ({ ...entry })));
+  const { value, edit, apply, form } = useAutoApply<readonly LegendEntry[]>(entries, {
+    onApply: (next) => onApply(next),
+  });
   const focusedInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
     focusedInput.current?.focus();
@@ -27,12 +30,7 @@ export function LegendInspector({
           ×
         </button>
       </header>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          onApply(value);
-        }}
-      >
+      <form {...form}>
         <p className="inspector-note">Entries follow the colors currently used by tasks and milestones.</p>
         {value.length ? (
           value.map((entry, index) => (
@@ -49,23 +47,19 @@ export function LegendInspector({
                 aria-label={`Legend label for ${entry.color}`}
                 value={entry.label}
                 onChange={(event) =>
-                  setValue((current) =>
-                    current.map((item, itemIndex) =>
+                  edit(
+                    value.map((item, itemIndex) =>
                       itemIndex === index ? { ...item, label: event.target.value } : item,
                     ),
                   )
                 }
+                onBlur={() => apply()}
               />
             </label>
           ))
         ) : (
           <p className="inspector-note">Assign a color to an item to create the legend.</p>
         )}
-        <div className="inspector-actions">
-          <button type="submit" className="primary">
-            Apply
-          </button>
-        </div>
       </form>
     </InspectorPanel>
   );

@@ -1,6 +1,6 @@
 import { InspectorPanel } from "./InspectorPanel";
-import { useEffect, useState } from "react";
 import type { GanttDivider } from "@plantuml-studio/diagram-gantt";
+import { useAutoApply } from "./use-auto-apply";
 
 export function DividerInspector({
   divider,
@@ -13,23 +13,30 @@ export function DividerInspector({
   onDelete(): void;
   onClose(): void;
 }) {
-  const [label, setLabel] = useState(divider.label);
+  const {
+    value: label,
+    edit,
+    apply,
+    form,
+  } = useAutoApply(divider.label, {
+    valid: (next) => Boolean(next.trim()),
+    onApply: (next) => onApply(next),
+    shape: (next) => next,
+  });
   const labelMissing = !label.trim();
-  useEffect(() => setLabel(divider.label), [divider.label]);
   return (
-    <InspectorPanel className="task-inspector divider-inspector" aria-label="Divider inspector">
+    <InspectorPanel
+      className="task-inspector divider-inspector"
+      aria-label="Divider inspector"
+      invalidDraft={labelMissing}
+    >
       <header>
         <strong>Divider inspector</strong>
         <button onClick={onClose} aria-label="Close divider inspector">
           ×
         </button>
       </header>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          onApply(label);
-        }}
-      >
+      <form {...form}>
         <label>
           Name
           <input
@@ -38,7 +45,8 @@ export function DividerInspector({
             aria-invalid={labelMissing}
             aria-describedby={labelMissing ? "divider-name-error" : undefined}
             value={label}
-            onChange={(event) => setLabel(event.target.value)}
+            onChange={(event) => edit(event.target.value)}
+            onBlur={() => apply()}
           />
           {labelMissing && (
             <span id="divider-name-error" className="field-error" role="alert">
@@ -49,9 +57,6 @@ export function DividerInspector({
         <div className="inspector-actions">
           <button type="button" className="danger" onClick={onDelete}>
             Delete divider
-          </button>
-          <button type="submit" className="primary" disabled={labelMissing}>
-            Apply
           </button>
         </div>
       </form>

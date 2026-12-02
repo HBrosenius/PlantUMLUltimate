@@ -16,6 +16,7 @@ import {
   type SourceEdit,
 } from "@plantuml-studio/diagram-gantt";
 import type { MilestoneInspectorValue } from "../../MilestoneInspector";
+import { editMilestoneSource } from "../../milestone-edit";
 import type { SchedulePreview } from "../../SchedulePreviewDialog";
 import type { TaskInspectorValue } from "../../TaskInspector";
 import { applicationGanttAdapter } from "../../diagram-adapters";
@@ -389,48 +390,13 @@ export function useGanttScheduleActions(options: Options) {
   );
 
   const applyMilestoneInspector = useCallback(
-    (value: MilestoneInspectorValue) => {
+    (value: MilestoneInspectorValue, previous: MilestoneInspectorValue) => {
       if (!selectedTaskId) return;
-      if (value.mode === "fixed" && !value.date) return report("Milestone date is required");
-      if (value.mode === "relative" && !value.referenceLabel) return report("Choose a relative task or milestone");
-      let nextSource = source;
-      let currentId = selectedTaskId;
-      const current = () => parseGantt(nextSource).document.symbols.tasks.get(currentId);
-      const original = current();
-      if (!original) return;
-      const renamed = renameTask(nextSource, parseGantt(nextSource).document, original, value.label);
-      if (renamed.unavailableReason) return report(renamed.unavailableReason);
-      nextSource = applySourceEdits(nextSource, renamed.edits);
-      currentId = original.alias ? original.id : normalizeTaskId(value.label);
-      const task = current();
-      if (!task) return;
-      const milestoneStatement =
-        value.mode === "fixed"
-          ? `happens ${value.date}`
-          : `happens at [${value.referenceLabel}]'s ${value.referenceAnchor}`;
-      nextSource = applySourceEdits(
-        nextSource,
-        setTaskDeclaration(nextSource, task, "milestone", milestoneStatement).edits,
-      );
-      const colored = current();
-      if (colored)
-        nextSource = applySourceEdits(
-          nextSource,
-          setTaskDeclaration(
-            nextSource,
-            colored,
-            "color",
-            value.color.trim() ? `is colored in ${value.color.trim()}` : undefined,
-          ).edits,
-        );
-      const noted = current();
-      if (noted) {
-        const noteOperation = setNote(nextSource, noted.sourceRange, noted.notes, value.note, value.notePosition);
-        if (noteOperation.unavailableReason) return report(noteOperation.unavailableReason);
-        nextSource = applySourceEdits(nextSource, noteOperation.edits);
-      }
-      if (!commit(nextSource, `Update ${value.label.trim()}`)) return;
-      selectTask(currentId);
+      const edit = editMilestoneSource(source, selectedTaskId, value, previous);
+      if ("problem" in edit) return report(edit.problem);
+      if (edit.source === source) return;
+      if (!commit(edit.source, `Update ${value.label.trim()}`)) return;
+      selectTask(edit.taskId);
       report(`Updated milestone ${value.label.trim()}`);
     },
     [commit, report, selectTask, selectedTaskId, source],

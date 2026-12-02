@@ -1,5 +1,5 @@
 import { InspectorPanel } from "./InspectorPanel";
-import { useState } from "react";
+import { useAutoApply } from "./use-auto-apply";
 import type { GanttTask, GanttVerticalSeparator } from "@plantuml-studio/diagram-gantt";
 
 export interface VerticalSeparatorValue {
@@ -22,32 +22,36 @@ export function VerticalSeparatorInspector({
   onDelete(): void;
   onClose(): void;
 }) {
-  const [value, setValue] = useState<VerticalSeparatorValue>({
-    taskLabel: separator.taskLabel,
-    anchor: separator.anchor,
-    offset: separator.offset,
-    direction: separator.direction,
-  });
+  const { value, edit, apply, form } = useAutoApply<VerticalSeparatorDraft>(
+    {
+      taskLabel: separator.taskLabel,
+      anchor: separator.anchor,
+      offset: String(separator.offset),
+      direction: separator.direction,
+    },
+    {
+      valid: (draft) => offsetProblem(draft.offset) === undefined,
+      onApply: (draft) => onApply({ ...draft, offset: Number(draft.offset) }),
+    },
+  );
+  const problem = offsetProblem(value.offset);
+  const offset = Number(value.offset);
   return (
-    <InspectorPanel className="task-inspector vertical-separator-inspector" aria-label="Vertical separator inspector">
+    <InspectorPanel
+      className="task-inspector vertical-separator-inspector"
+      aria-label="Vertical separator inspector"
+      invalidDraft={Boolean(problem)}
+    >
       <header>
         <strong>Vertical separator</strong>
         <button onClick={onClose} aria-label="Close vertical separator inspector">
           ×
         </button>
       </header>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          onApply(value);
-        }}
-      >
+      <form {...form}>
         <label>
           Relative to task
-          <select
-            value={value.taskLabel}
-            onChange={(event) => setValue((current) => ({ ...current, taskLabel: event.target.value }))}
-          >
+          <select value={value.taskLabel} onChange={(event) => edit({ ...value, taskLabel: event.target.value }, true)}>
             {tasks.map((task) => (
               <option key={task.id} value={task.alias?.value ?? task.label}>
                 {task.label}
@@ -59,7 +63,7 @@ export function VerticalSeparatorInspector({
           Task boundary
           <select
             value={value.anchor}
-            onChange={(event) => setValue((current) => ({ ...current, anchor: event.target.value as "start" | "end" }))}
+            onChange={(event) => edit({ ...value, anchor: event.target.value as "start" | "end" }, true)}
           >
             <option value="start">Start</option>
             <option value="end">End</option>
@@ -71,18 +75,24 @@ export function VerticalSeparatorInspector({
             type="number"
             min="0"
             step="1"
+            aria-invalid={Boolean(problem)}
+            aria-describedby={problem ? "separator-offset-error" : undefined}
             value={value.offset}
-            onChange={(event) => setValue((current) => ({ ...current, offset: Number(event.target.value) }))}
+            onChange={(event) => edit({ ...value, offset: event.target.value })}
+            onBlur={() => apply()}
           />
+          {problem && (
+            <span id="separator-offset-error" className="field-error" role="alert">
+              {problem}
+            </span>
+          )}
         </label>
-        {value.offset > 0 && (
+        {offset > 0 && (
           <label>
             Direction
             <select
               value={value.direction}
-              onChange={(event) =>
-                setValue((current) => ({ ...current, direction: event.target.value as "after" | "before" }))
-              }
+              onChange={(event) => edit({ ...value, direction: event.target.value as "after" | "before" }, true)}
             >
               <option value="after">After</option>
               <option value="before">Before</option>
@@ -93,11 +103,14 @@ export function VerticalSeparatorInspector({
           <button type="button" className="danger" onClick={onDelete}>
             Delete separator
           </button>
-          <button type="submit" className="primary">
-            Apply
-          </button>
         </div>
       </form>
     </InspectorPanel>
   );
+}
+
+type VerticalSeparatorDraft = Omit<VerticalSeparatorValue, "offset"> & { offset: string };
+
+function offsetProblem(offset: string): string | undefined {
+  return /^\d{1,6}$/.test(offset) ? undefined : "Enter the offset as a whole number of days, zero or more.";
 }
