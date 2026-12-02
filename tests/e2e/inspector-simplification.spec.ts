@@ -57,7 +57,7 @@ test("calendar leads with project schedule and protects staged edits", async ({ 
   await calendar.getByLabel("Diagram title", { exact: true }).fill("Release plan");
   // Free text applies when the field is left, as one Undo step.
   expect(await readEditorSource(page)).toBe(original);
-  await calendar.getByLabel("Diagram title", { exact: true }).blur();
+  await calendar.getByLabel("Diagram title", { exact: true }).press("Tab");
   await expect(page.locator(".cm-content")).toContainText("title Release plan");
   await expect(calendar.getByRole("status", { name: "Property commit status" })).toContainText("Diagram updated");
   await page.getByRole("button", { name: "Undo", exact: true }).click();

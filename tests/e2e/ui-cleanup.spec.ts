@@ -153,7 +153,7 @@ test("keeps controls and properties reachable at doubled UI scale", async ({ pag
   await page.getByRole("button", { name: "Calendar & schedule", exact: true }).click();
   const panel = page.getByRole("complementary", { name: "Project and calendar inspector" });
   await panel.getByLabel("Diagram title", { exact: true }).fill("Large UI");
-  await panel.getByLabel("Diagram title", { exact: true }).blur();
+  await panel.getByLabel("Diagram title", { exact: true }).press("Tab");
   await expect(page.locator(".cm-content")).toContainText("Large UI");
   await panel.getByRole("button", { name: "Close project inspector" }).click();
   await expect(panel).toBeHidden();

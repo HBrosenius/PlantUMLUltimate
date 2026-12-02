@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "./coverage";
-import { prepareEditor, fillSource, readEditorSource, source } from "./editor-helpers";
+import { prepareEditor, fillSource, readEditorSource, source, waitForDiagramRender } from "./editor-helpers";
 
 async function category(page: Page, name: string) {
   await page.getByRole("tab", { name, exact: true }).click();
@@ -17,6 +17,8 @@ async function group(page: Page, name: string) {
 test("categories preserve views and inspectors; ribbon and persistent controls precede documents", async ({ page }) => {
   await prepareEditor(page);
   await fillSource(page, source("[A] lasts 2 days\n[B] lasts 3 days"));
+  // Calendar edits apply as they are made; let the typed source reach the document first so it cannot overwrite them.
+  await waitForDiagramRender(page);
   const initial = await readEditorSource(page);
   await category(page, "Plan");
   await group(page, "Planning tools");

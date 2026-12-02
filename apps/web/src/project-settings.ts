@@ -153,7 +153,10 @@ export function updateProjectSettings(source: string, value: ProjectSettings): s
   if (value.footer.trim()) block.push(`footer ${value.footer.trim()}`);
   if (value.caption.trim()) block.push(`caption ${value.caption.trim()}`);
   if (value.startDate) block.push(`Project starts ${value.startDate}`);
-  block.push(`printscale ${value.scale}${value.scaleZoom ? ` zoom ${value.scaleZoom}` : ""}`);
+  // Only write what differs: a default scale or legend state the source never stated stays unwritten.
+  const hadScale = lines.some((line) => /^\s*(?:printscale|ganttscale|projectscale)\s/i.test(line));
+  if (hadScale || value.scale !== "daily" || value.scaleZoom)
+    block.push(`printscale ${value.scale}${value.scaleZoom ? ` zoom ${value.scaleZoom}` : ""}`);
   for (const index of [...value.closedWeekdays].sort()) block.push(`${WEEKDAY_NAMES[index]} are closed`);
   for (const rule of value.dateRules)
     block.push(
@@ -163,7 +166,10 @@ export function updateProjectSettings(source: string, value: ProjectSettings): s
   if (value.hideFootbox) block.push("hide footbox");
   if (value.hideResourceNames) block.push("hide resources names");
   if (value.hideResourceFootbox) block.push("hide resources footbox");
-  block.push(`' plantuml-ultimate: legend ${value.showLegend ? "shown" : "hidden"}`);
+  const hadLegendMarker = lines.some((line) => /^\s*'\s*plantuml-ultimate:\s*legend\s/i.test(line));
+  const legendInSource = /(^|\n)\s*legend\s*$/im.test(source);
+  if (hadLegendMarker || value.showLegend !== legendInSource)
+    block.push(`' plantuml-ultimate: legend ${value.showLegend ? "shown" : "hidden"}`);
   remaining.splice(insertAt - removedBefore, 0, ...block);
   return remaining.join(newline);
 }

@@ -80,4 +80,34 @@ describe("project settings", () => {
     });
     expect(updateProjectSettings(source, value)).toContain("2026-09-10 to 2026-09-12 are colored in Salmon");
   });
+
+  it("writes only what differs: editing the start date adds no scale or legend lines", () => {
+    const source = "@startgantt\nProject starts 2026-09-01\n[Build] lasts 2 days\n@endgantt";
+    const edited = updateProjectSettings(source, { ...parseProjectSettings(source), startDate: "2026-09-02" });
+    expect(edited).toBe("@startgantt\nProject starts 2026-09-02\n[Build] lasts 2 days\n@endgantt");
+    const back = updateProjectSettings(edited, { ...parseProjectSettings(edited), startDate: "2026-09-01" });
+    expect(back).toBe(source);
+  });
+
+  it("keeps and updates an existing printscale line", () => {
+    const source = "@startgantt\nprintscale weekly\n[Build] lasts 2 days\n@endgantt";
+    const settings = parseProjectSettings(source);
+    expect(updateProjectSettings(source, settings)).toBe(source);
+    expect(updateProjectSettings(source, { ...settings, scale: "monthly" })).toContain("printscale monthly");
+    expect(updateProjectSettings(source, { ...settings, scale: "daily" })).toContain("printscale daily");
+  });
+
+  it("writes the scale once it moves away from the default", () => {
+    const source = "@startgantt\n[Build] lasts 2 days\n@endgantt";
+    const settings = parseProjectSettings(source);
+    expect(updateProjectSettings(source, { ...settings, scale: "weekly" })).toContain("printscale weekly");
+    expect(updateProjectSettings(source, { ...settings, scaleZoom: "2" })).toContain("printscale daily zoom 2");
+  });
+
+  it("keeps an existing legend marker and writes one only when the legend state differs", () => {
+    const marked = "@startgantt\n' plantuml-ultimate: legend hidden\n[Build] lasts 2 days\n@endgantt";
+    expect(updateProjectSettings(marked, parseProjectSettings(marked))).toBe(marked);
+    const plain = "@startgantt\n[Build] lasts 2 days\n@endgantt";
+    expect(updateProjectSettings(plain, parseProjectSettings(plain))).toBe(plain);
+  });
 });
