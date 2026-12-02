@@ -6,13 +6,13 @@ test("starts with actions, exposes examples and keeps learning optional", async 
   const chooser = page.getByRole("dialog", { name: "Choose a diagram type" });
   await expect(chooser).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Welcome to PlantUML Ultimate" })).toHaveCount(0);
-  await chooser.getByRole("button", { name: "Open", exact: true }).click();
+  await chooser.getByRole("tab", { name: "Open", exact: true }).click();
   await expect(chooser.getByRole("button", { name: "Open file…", exact: true })).toBeVisible();
-  await chooser.getByRole("button", { name: "Examples", exact: true }).click();
+  await chooser.getByRole("tab", { name: "Examples", exact: true }).click();
   await chooser.getByLabel("Example diagram type").selectOption("sequence");
   await expect(chooser.getByRole("button", { name: /Login with OAuth/ })).toBeInViewport();
   await expect(chooser.locator("#start-learning")).toHaveCount(0);
-  await chooser.getByRole("button", { name: "Create", exact: true }).click();
+  await chooser.getByRole("tab", { name: "Create", exact: true }).click();
   await chooser.evaluate((element) => {
     element.scrollTop = 0;
   });
