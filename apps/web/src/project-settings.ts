@@ -167,7 +167,8 @@ export function updateProjectSettings(source: string, value: ProjectSettings): s
   if (value.hideResourceNames) block.push("hide resources names");
   if (value.hideResourceFootbox) block.push("hide resources footbox");
   const hadLegendMarker = lines.some((line) => /^\s*'\s*plantuml-ultimate:\s*legend\s/i.test(line));
-  const legendInSource = /(^|\n)\s*legend\s*$/im.test(source);
+  // Per line rather than one multiline regex over the source, which can backtrack on long whitespace runs.
+  const legendInSource = lines.some((line) => line.trim().toLowerCase() === "legend");
   if (hadLegendMarker || value.showLegend !== legendInSource)
     block.push(`' plantuml-ultimate: legend ${value.showLegend ? "shown" : "hidden"}`);
   remaining.splice(insertAt - removedBefore, 0, ...block);
