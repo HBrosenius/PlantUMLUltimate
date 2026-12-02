@@ -17,7 +17,7 @@ import {
 import { C4_STARTERS } from "./c4-starters";
 import { reviewProposal } from "./features/ai-edits/proposal-checks";
 import { createReviewMarkdown } from "./features/git/git-propose";
-import { applyReviewGroups, buildReviewGroups, type ReviewGroup } from "./semantic-review";
+import { applyReviewGroups, buildReviewGroups, type ReviewGroup } from "@plantuml-studio/review-core";
 
 const BASE = `@startuml
 !include <C4/C4_Container>

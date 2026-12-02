@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, expect, it, vi } from "vitest";
 import { ReviewPanel } from "./ReviewPanel";
-import { buildReviewGroups } from "./semantic-review";
+import { buildReviewGroups } from "@plantuml-studio/review-core";
 
 afterEach(cleanup);
 const left = "@startuml\nA -> B : one\n@enduml";

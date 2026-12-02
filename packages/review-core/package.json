@@ -1,0 +1,21 @@
+{
+  "name": "@plantuml-studio/review-core",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@plantuml-studio/diagram-c4": "*",
+    "@plantuml-studio/diagram-class": "*",
+    "@plantuml-studio/diagram-gantt": "*",
+    "@plantuml-studio/diagram-sequence": "*",
+    "@plantuml-studio/diagram-state": "*",
+    "@plantuml-studio/language-core": "*"
+  }
+}

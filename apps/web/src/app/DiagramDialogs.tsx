@@ -6,7 +6,7 @@ import { originProvider } from "../features/git/git-origin";
 import { OpenFromGitDialog } from "../features/git/OpenFromGitDialog";
 import { NewDocumentDialog } from "../NewDocumentDialog";
 import { starterSource } from "../use-workspace-documents";
-import { setPlantUmlTheme } from "../plantuml-theme";
+import { setPlantUmlTheme } from "@plantuml-studio/review-core";
 import { parseGantt, renameTask, applySourceEdits } from "@plantuml-studio/diagram-gantt";
 import { applicationWbsAdapter } from "../diagram-adapters";
 import { convertWbsToGantt } from "../wbs-gantt";

@@ -12,7 +12,7 @@ import {
   DEFAULT_WBS_SOURCE,
   type DiagramKind,
 } from "./model";
-import { setPlantUmlTheme } from "./plantuml-theme";
+import { setPlantUmlTheme } from "@plantuml-studio/review-core";
 import { c4StarterSource } from "./c4-starters";
 import { exampleFileName, type StarterExample } from "./starter-examples";
 import { parseWorkspaceBackupBundle, prepareWorkspaceRestore, serializeWorkspaceBackup } from "./workspace-backup";

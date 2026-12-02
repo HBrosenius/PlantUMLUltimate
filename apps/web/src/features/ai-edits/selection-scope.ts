@@ -1,4 +1,4 @@
-import { diffVersionSources } from "../../version-diff";
+import { diffVersionSources } from "@plantuml-studio/review-core";
 import type { AiSelection } from "./prompt";
 
 const DECLARATION = /^\s*(?:participant|actor|boundary|control|entity|database|collections|queue)\b/i;

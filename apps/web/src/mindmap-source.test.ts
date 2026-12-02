@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { decodeProject, encodeProject, projectFromPlantUml } from "@plantuml-studio/document-format";
 import { diagnosticsForDiagram, quickFixesForDiagram } from "./diagram-diagnostics";
-import { detectDiagramKind, normalizeDiagramKind } from "./diagram-kind";
+import { detectDiagramKind, normalizeDiagramKind } from "@plantuml-studio/review-core";
 import { diagramTagSuffix, isTreeKind } from "./diagram-tags";
 import { importedDiagramKind } from "./import-source";
 import { buildDiagramOutlineEntries } from "./diagram-outline";

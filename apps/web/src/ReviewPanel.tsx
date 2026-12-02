@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { GanttReviewDetails } from "./GanttReviewDetails";
 import type { DiagramKind } from "./model";
-import type { ReviewGroup } from "./semantic-review";
+import type { ReviewGroup } from "@plantuml-studio/review-core";
 
 /**
  * The semantic review list: change groups with checkboxes, details and "show" actions. It is controlled and

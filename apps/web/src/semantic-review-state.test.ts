@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { reviewProposal } from "./features/ai-edits/proposal-checks";
 import { createReviewMarkdown } from "./features/git/git-propose";
-import { applyReviewGroups, buildReviewGroups, type ReviewGroup } from "./semantic-review";
+import { applyReviewGroups, buildReviewGroups, type ReviewGroup } from "@plantuml-studio/review-core";
 
 const BASE = `@startuml
 title Machine

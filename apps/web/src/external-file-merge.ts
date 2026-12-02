@@ -1,4 +1,4 @@
-import { diffVersionSources } from "./version-diff";
+import { diffVersionSources } from "@plantuml-studio/review-core";
 
 interface ChangeHunk {
   start: number;

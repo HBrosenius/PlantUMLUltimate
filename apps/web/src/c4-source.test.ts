@@ -3,7 +3,7 @@ import { c4Diagnostics, c4QuickFixes, c4Snippet } from "./c4-language";
 import { c4OutlineEntries } from "./c4-outline";
 import { C4_MACROS, c4Macro, isC4Source, parseC4, parseC4Arguments } from "./c4-source";
 import { C4_STARTERS } from "./c4-starters";
-import { detectDiagramKind, normalizeDiagramKind } from "./diagram-kind";
+import { detectDiagramKind, normalizeDiagramKind } from "@plantuml-studio/review-core";
 import { loadBundledLibraryFile } from "./render/include-library";
 import { expandIncludes, prepareIncludes } from "./render/includes";
 import { diagnosticsForDiagram } from "./diagram-diagnostics";

@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
 import { GanttReviewDetails } from "./GanttReviewDetails";
-import { buildReviewGroups } from "./semantic-review";
+import { buildReviewGroups } from "@plantuml-studio/review-core";
 afterEach(cleanup);
 it("shows the result of this group rather than unrelated changes to the same task", async () => {
   const before = "@startgantt\n[A] lasts 2 days\n\n[A] is 0% complete\n@endgantt";

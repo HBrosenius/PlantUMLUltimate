@@ -1,6 +1,6 @@
 import { applySourceEdits, parseGantt, setTaskLinks, setTaskResources } from "@plantuml-studio/diagram-gantt";
 import { diagnosticsForDiagram } from "./diagram-diagnostics";
-import { detectDiagramKind } from "./diagram-kind";
+import { detectDiagramKind } from "@plantuml-studio/review-core";
 import { importedDiagramKind } from "./import-source";
 import type { DiagramKind } from "./model";
 

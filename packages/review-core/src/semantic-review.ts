@@ -8,7 +8,7 @@ import {
 } from "@plantuml-studio/diagram-class";
 import { buildC4Review, describeC4Hunk, type C4ReviewTarget } from "./c4-review";
 import { buildStateReview, describeStateHunk, type StateReviewTarget } from "./state-review";
-import type { DiagramKind } from "./model";
+import type { DiagramKind } from "./diagram-kind";
 import { diffVersionSources, type VersionDiffLine } from "./version-diff";
 import { plantUmlTheme } from "./plantuml-theme";
 

@@ -5,7 +5,7 @@ import { parseState } from "@plantuml-studio/diagram-state";
 import { analyzeDiagram } from "../../diagram-diagnostics";
 import { resolveThreeWayMerge, threeWayMerge } from "../../external-file-merge";
 import type { DiagramKind } from "../../model";
-import { buildReviewGroups, type ReviewGroup } from "../../semantic-review";
+import { buildReviewGroups, type ReviewGroup } from "@plantuml-studio/review-core";
 import {
   SELECTION_END_MARKER,
   SELECTION_START_MARKER,

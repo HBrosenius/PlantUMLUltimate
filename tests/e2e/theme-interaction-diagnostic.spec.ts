@@ -1,5 +1,5 @@
 import { expect, test } from "./coverage";
-import { PLANTUML_THEMES } from "../../apps/web/src/plantuml-theme";
+import { PLANTUML_THEMES } from "../../packages/review-core/src/plantuml-theme";
 import { prepareEditor, setSource, source } from "./editor-helpers";
 
 // Preserve every theme's assertions while allowing independent sharding.

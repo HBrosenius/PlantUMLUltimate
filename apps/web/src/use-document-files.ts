@@ -10,7 +10,7 @@ import {
   type MutableRefObject,
   type SetStateAction,
 } from "react";
-import { detectDiagramKind, reclassifyStoredKind } from "./diagram-kind";
+import { detectDiagramKind, reclassifyStoredKind } from "@plantuml-studio/review-core";
 import {
   decodeDocument,
   encodeDocument,

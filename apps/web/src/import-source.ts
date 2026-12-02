@@ -1,4 +1,4 @@
-import { detectDiagramKind } from "./diagram-kind";
+import { detectDiagramKind } from "@plantuml-studio/review-core";
 import type { DiagramKind } from "./model";
 
 export function importedDiagramKind(source: string): DiagramKind {

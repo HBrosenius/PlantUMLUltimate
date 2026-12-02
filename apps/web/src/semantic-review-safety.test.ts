@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { applyReviewGroups, buildReviewGroups } from "./semantic-review";
+import { applyReviewGroups, buildReviewGroups } from "@plantuml-studio/review-core";
 import { validateGeneratedSource } from "./generated-source-validation";
 
 it("recognizes an aliased label rename as one identity", () => {

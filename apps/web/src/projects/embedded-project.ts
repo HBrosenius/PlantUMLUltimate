@@ -1,6 +1,6 @@
 import { hashSource, type PortableProject } from "@plantuml-studio/document-format";
 import { assemblePortableDocument } from "../document-format/portable-document";
-import { reclassifyStoredKind } from "../diagram-kind";
+import { reclassifyStoredKind } from "@plantuml-studio/review-core";
 import type { DiagramKind } from "../model";
 import { loadDocumentVersions, type DocumentSnapshot } from "../workspace-storage";
 

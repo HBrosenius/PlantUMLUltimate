@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { DiagramKind } from "./model";
-import { PLANTUML_THEMES, setPlantUmlTheme } from "./plantuml-theme";
+import { PLANTUML_THEMES, setPlantUmlTheme } from "@plantuml-studio/review-core";
 import { rendererLayoutEngineForDiagramKind, useRenderer } from "./render/use-renderer";
 import { THEME_PREVIEW_SOURCES } from "./theme-preview-sources";
 

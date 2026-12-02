@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { useDialogFocus } from "../use-dialog-focus";
-import { diffVersionSources } from "../version-diff";
+import { diffVersionSources } from "@plantuml-studio/review-core";
 
 export interface LinkedWorkPreview {
   label: string;

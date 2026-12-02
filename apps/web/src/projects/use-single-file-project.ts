@@ -35,7 +35,7 @@ import {
   type WritableFileHandle,
 } from "../file-service";
 import { liveProjectFromSharedDocument, sharedDocumentFromProject, type SharedDocument } from "../shared-document";
-import { detectDiagramKind } from "../diagram-kind";
+import { detectDiagramKind } from "@plantuml-studio/review-core";
 import { starterSource } from "../use-workspace-documents";
 import type { DocumentSnapshot } from "../workspace-storage";
 import type { DiagramKind } from "../model";
