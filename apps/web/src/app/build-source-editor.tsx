@@ -184,6 +184,7 @@ export function buildSourceEditor({
       readOnly={collaborationAppliesToActiveDiagram && collaboration?.role === "viewer"}
       onFormatSource={openFormatSource}
       onChange={(source) => commitSource(source, SOURCE_EDIT_DESCRIPTION, false)}
+      onRenderPending={(source) => update("source", source)}
       onApplyFix={(source, label) => {
         setRepairCategoryFilter((current) => (current ? { ...current, source } : undefined));
         commitSource(source, `Apply fix: ${label}`, false);

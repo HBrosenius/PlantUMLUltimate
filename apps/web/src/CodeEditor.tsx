@@ -10,7 +10,16 @@ import { errorLocations, nextErrorIndex } from "./error-navigation";
 import { sourceFixPreview } from "./source-fix-preview";
 import { sourceFixOutcome } from "./source-fix-outcome";
 import { sourceFixDiagnosticPreview } from "./source-fix-diagnostic-preview";
-import { startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import {
+  startTransition,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Annotation,
   Compartment,
@@ -54,6 +63,8 @@ interface Props {
   diagramKind: DiagramKind;
   value: string;
   onChange(value: string): void;
+  /** Renders a typed change that has been published but not yet rendered; see CodeEditor's capture listener. */
+  onRenderPending?: ((value: string) => void) | undefined;
   onApplyFix?: (source: string, label: string) => void;
   onFormatSource?: (() => void) | undefined;
   onCursorChange(
@@ -313,6 +324,7 @@ export function CodeEditor({
   diagramKind,
   value,
   onChange,
+  onRenderPending,
   onApplyFix,
   onFormatSource,
   onCursorChange,
@@ -351,6 +363,9 @@ export function CodeEditor({
   const previewTooltipFixes = useCallback((diagnostic: Diagnostic) => previewDiagnosticRef.current(diagnostic), []);
   const navigateErrorRef = useRef<(direction: 1 | -1) => boolean>(() => false);
   const onChangeRef = useRef(onChange);
+  const onRenderPendingRef = useRef(onRenderPending);
+  /** A typed change was published to the document but the `value` prop has not caught up with it yet. */
+  const unrenderedSource = useRef(false);
   const onApplyFixRef = useRef(onApplyFix);
   const applyingFix = useRef<string | undefined>(undefined);
   const onCursorRef = useRef(onCursorChange);
@@ -459,6 +474,7 @@ export function CodeEditor({
     [fixSnapshotFor],
   );
   onChangeRef.current = onChange;
+  onRenderPendingRef.current = onRenderPending;
   onApplyFixRef.current = onApplyFix;
   onCursorRef.current = onCursorChange;
   onRenameRef.current = onRenameRequest;
@@ -585,20 +601,15 @@ export function CodeEditor({
               setErrorAnnouncement("");
               const source = update.state.doc.toString();
               const kind = kindRef.current;
-              // CodeMirror reports typed input from its DOM observer, outside a discrete browser event, so React
-              // would render the new source at default priority. An inspector control used right afterwards
-              // fires a discrete event that renders first and would compute its edit from the previous source,
-              // then overwrite the typed text. Render the typed change synchronously so every commit builds on it.
-              const typed = update.transactions.some((transaction) => transaction.annotation(Transaction.userEvent));
-              const publish = (publishChange: () => void) => (typed ? flushSync(publishChange) : publishChange());
+              // Typed input reaches React at default priority; see the capture listener below for why that matters.
+              if (update.transactions.some((transaction) => transaction.annotation(Transaction.userEvent)))
+                unrenderedSource.current = true;
               if (applyingFix.current && onApplyFixRef.current) {
-                const label = applyingFix.current;
-                const applyFix = onApplyFixRef.current;
-                publish(() => applyFix(source, label));
+                onApplyFixRef.current(source, applyingFix.current);
                 // Applying a fix moves focus to the next one, so its list must be current in the same render.
                 refreshFixes(kind, source);
               } else {
-                publish(() => onChangeRef.current(source));
+                onChangeRef.current(source);
                 // Render the keystroke first; the quick-fix analysis runs in the transition that follows.
                 startTransition(() => refreshFixes(kind, source));
               }
@@ -652,6 +663,31 @@ export function CodeEditor({
       effects: editable.current.reconfigure([EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)]),
     });
   }, [readOnly]);
+
+  useLayoutEffect(() => {
+    if (unrenderedSource.current && view.current?.state.doc.toString() === value) unrenderedSource.current = false;
+  }, [value]);
+
+  // CodeMirror reports typed input from its DOM observer, outside a discrete browser event (WebKit), so React renders
+  // the new source at default priority. A control outside the editor handles a discrete event first, from the
+  // previous source, and its absolute write would replace the typed text. So when such an event is about to be
+  // handled (capture phase runs before React's root listener) and a typed change has not rendered yet, render it
+  // first. Keystrokes themselves stay at default priority.
+  useEffect(() => {
+    const renderPending = (event: Event) => {
+      const editor = view.current;
+      if (!unrenderedSource.current || !editor) return;
+      if (event.target instanceof Node && host.current?.contains(event.target)) return;
+      unrenderedSource.current = false;
+      const source = editor.state.doc.toString();
+      flushSync(() => onRenderPendingRef.current?.(source));
+    };
+    const types = ["pointerdown", "mousedown", "touchstart", "keydown", "focusin", "input", "change", "click"];
+    for (const type of types) window.addEventListener(type, renderPending, true);
+    return () => {
+      for (const type of types) window.removeEventListener(type, renderPending, true);
+    };
+  }, []);
 
   useEffect(() => {
     const editor = view.current;

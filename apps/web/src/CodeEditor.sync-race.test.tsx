@@ -20,7 +20,13 @@ function Harness({ onSource }: { onSource: (source: string) => void }) {
   onSource(source);
   return (
     <>
-      <CodeEditor diagramKind="gantt" value={source} onChange={setSource} onCursorChange={() => {}} />
+      <CodeEditor
+        diagramKind="gantt"
+        value={source}
+        onChange={setSource}
+        onRenderPending={setSource}
+        onCursorChange={() => {}}
+      />
       <button type="button" onClick={() => setSource(`${source}\n' inspector`)}>
         Inspector edit
       </button>
@@ -50,6 +56,8 @@ describe("typed editor changes and inspector commits", () => {
       changes: { from: 0, insert: "' typed\n" },
       annotations: Transaction.userEvent.of("input.type"),
     });
+    // Typing alone is not rendered synchronously: keystrokes stay at default priority.
+    expect(latest).toBe("@startgantt\n@endgantt");
     // The inspector is used immediately, before any scheduler task has had a chance to run.
     rendered.getByText("Inspector edit").click();
     await vi.advanceTimersByTimeAsync(50);
