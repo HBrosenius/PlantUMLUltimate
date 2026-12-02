@@ -11,7 +11,16 @@ import { sourceFixPreview } from "./source-fix-preview";
 import { sourceFixOutcome } from "./source-fix-outcome";
 import { sourceFixDiagnosticPreview } from "./source-fix-diagnostic-preview";
 import { startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { Annotation, Compartment, EditorState, Prec, StateEffect, StateField, type Text } from "@codemirror/state";
+import {
+  Annotation,
+  Compartment,
+  EditorState,
+  Prec,
+  StateEffect,
+  StateField,
+  Transaction,
+  type Text,
+} from "@codemirror/state";
 import { Decoration, EditorView, keymap, tooltips, WidgetType, type DecorationSet } from "@codemirror/view";
 import { gotoLine } from "@codemirror/search";
 import { indentWithTab, isolateHistory } from "@codemirror/commands";
@@ -576,12 +585,20 @@ export function CodeEditor({
               setErrorAnnouncement("");
               const source = update.state.doc.toString();
               const kind = kindRef.current;
+              // CodeMirror reports typed input from its DOM observer, outside a discrete browser event, so React
+              // would render the new source at default priority. An inspector control used right afterwards
+              // fires a discrete event that renders first and would compute its edit from the previous source,
+              // then overwrite the typed text. Render the typed change synchronously so every commit builds on it.
+              const typed = update.transactions.some((transaction) => transaction.annotation(Transaction.userEvent));
+              const publish = (publishChange: () => void) => (typed ? flushSync(publishChange) : publishChange());
               if (applyingFix.current && onApplyFixRef.current) {
-                onApplyFixRef.current(source, applyingFix.current);
+                const label = applyingFix.current;
+                const applyFix = onApplyFixRef.current;
+                publish(() => applyFix(source, label));
                 // Applying a fix moves focus to the next one, so its list must be current in the same render.
                 refreshFixes(kind, source);
               } else {
-                onChangeRef.current(source);
+                publish(() => onChangeRef.current(source));
                 // Render the keystroke first; the quick-fix analysis runs in the transition that follows.
                 startTransition(() => refreshFixes(kind, source));
               }
