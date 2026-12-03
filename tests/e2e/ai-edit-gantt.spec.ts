@@ -62,7 +62,7 @@ test("changes a Gantt task from its right-click menu, reviews the groups, applie
   const dialog = aiDialog(page);
   await expect(dialog.getByText(/Selected lines \d+–\d+/)).toBeVisible();
   await sendAndApply(page, "Add a code review step after Backend");
-  expect(await readEditorSource(page)).toBe(WITH_REVIEW);
+  await expect.poll(() => readEditorSource(page)).toBe(WITH_REVIEW);
   expect(requests).toHaveLength(1);
   expect(requests[0]!.body.system[0]!.text).toContain("Gantt diagram rules");
   expect(requests[0]!.body.messages[0]!.content).toContain("Diagram type: gantt");
@@ -92,7 +92,7 @@ test("starts from the Gantt task inspector and shows Gantt review details", asyn
   await review.getByLabel("I have reviewed the changes outside my selection.").check();
   await review.getByRole("button", { name: "Apply all changes" }).click();
   await expect(dialog).toBeHidden();
-  expect(await readEditorSource(page)).toBe(WITH_REVIEW);
+  await expect.poll(() => readEditorSource(page)).toBe(WITH_REVIEW);
 });
 
 test("asks the user a question before changing the plan, then proposes", async ({ page }) => {
@@ -126,7 +126,7 @@ test("starts from the toolbar's Ask AI button with the selected task", async ({ 
   await clickPreviewMenuItem(page, "Ask AI…");
   await expect(aiDialog(page).getByText(/Selected lines \d+–\d+/)).toBeVisible();
   await sendAndApply(page, "Add a code review step after Backend");
-  expect(await readEditorSource(page)).toBe(WITH_REVIEW);
+  await expect.poll(() => readEditorSource(page)).toBe(WITH_REVIEW);
 });
 
 test("offers Ask AI in Stage's top bar for the selected task", async ({ page }) => {

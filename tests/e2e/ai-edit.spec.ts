@@ -87,7 +87,7 @@ test("adds a timeout path to a message from the right-click menu, applies it, an
   await expect(apply).toBeEnabled();
   await apply.click();
   await expect(dialog).toBeHidden();
-  expect(await readEditorSource(page)).toBe(WITH_TIMEOUT);
+  await expect.poll(() => readEditorSource(page)).toBe(WITH_TIMEOUT);
 
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect.poll(() => readEditorSource(page)).toBe(ORIGINAL);

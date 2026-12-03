@@ -80,8 +80,13 @@ export function InspectorPanel({
     };
     refreshStatus.current = refresh;
     refresh();
+    // This listener sits below React's root listener, so it sees an input or change first. A microtask would then run
+    // between that and React's own handling of the event, and the status update it makes is flushed synchronously
+    // there (it is made inside a discrete event). That render writes the controlled field's old value back over what
+    // was just typed, and React then finds no change to report: the keystroke is lost. A task runs after React has
+    // handled the event.
     const changed = (event: Event) =>
-      queueMicrotask(() => {
+      window.setTimeout(() => {
         const field = event.target;
         if (
           event.type === "change" &&
