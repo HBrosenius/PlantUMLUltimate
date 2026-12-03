@@ -36,7 +36,6 @@ export function MindmapPanels({
       )}
       {mindmap.settingsOpen && (
         <MindmapSettingsInspector
-          key={JSON.stringify(mindmap.settings)}
           document={document}
           initial={mindmap.settings}
           onApply={mindmap.applySettings}

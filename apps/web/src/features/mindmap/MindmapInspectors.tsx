@@ -10,6 +10,7 @@ import { ColorField } from "../../ColorField";
 import { IconField } from "../../IconField";
 import { InspectorPanel } from "../../InspectorPanel";
 import { mergeChangedFields } from "../../inspector-sync";
+import { useAutoApply } from "../../use-auto-apply";
 import type { MindmapSettings } from "./use-mindmap-actions";
 
 const ICON_PATTERN = /^[$&][\w-]+$/;
@@ -253,12 +254,22 @@ export function MindmapSettingsInspector({
   onConvert?(): void;
   onClose(): void;
 }) {
-  const [direction, setDirection] = useState<MindmapDirection | "">(initial.direction ?? "");
-  const [title, setTitle] = useState(initial.title);
-  const [caption, setCaption] = useState(initial.caption);
-  const [header, setHeader] = useState(initial.header);
-  const [footer, setFooter] = useState(initial.footer);
-  const [legend, setLegend] = useState(initial.legend);
+  const normalized = (text: string) => text.replace(/\r\n?/g, "\n").trim();
+  const { value, edit, apply } = useAutoApply(initial, {
+    onApply: (next) => onApply(next),
+    // The same text the writer compares by, so trailing whitespace alone is not an edit.
+    shape: (next) =>
+      JSON.stringify({
+        ...next,
+        title: normalized(next.title),
+        caption: normalized(next.caption),
+        header: normalized(next.header),
+        footer: normalized(next.footer),
+        legend: normalized(next.legend),
+      }),
+  });
+  const update = <K extends keyof MindmapSettings>(key: K, next: MindmapSettings[K], applyNow = false) =>
+    edit({ ...value, [key]: next }, applyNow);
   // A document can already use the direction the app does not offer; keep it selectable so it is not lost.
   const directions: readonly MindmapDirection[] =
     document.direction && !MINDMAP_OFFERED_DIRECTIONS.includes(document.direction.value)
@@ -285,44 +296,70 @@ export function MindmapSettingsInspector({
       )}
       <label>
         Direction
-        <select value={direction} onChange={(event) => setDirection(event.target.value as MindmapDirection | "")}>
+        <select
+          value={value.direction ?? ""}
+          onChange={(event) =>
+            update("direction", (event.target.value || undefined) as MindmapDirection | undefined, true)
+          }
+        >
           <option value="">Default (left to right)</option>
-          {directions.map((value) => (
-            <option key={value} value={value}>
-              {DIRECTION_LABELS[value]}
+          {directions.map((direction) => (
+            <option key={direction} value={direction}>
+              {DIRECTION_LABELS[direction]}
             </option>
           ))}
         </select>
       </label>
       <label>
         Diagram title
-        <textarea rows={2} value={title} onChange={(event) => setTitle(event.target.value)} />
+        <textarea
+          rows={2}
+          value={value.title}
+          onChange={(event) => update("title", event.target.value)}
+          onBlur={() => apply()}
+        />
       </label>
       <label>
         Caption
-        <input value={caption} onChange={(event) => setCaption(event.target.value)} />
+        <input
+          value={value.caption}
+          onChange={(event) => update("caption", event.target.value)}
+          onBlur={() => apply()}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            apply();
+          }}
+        />
       </label>
       <label>
         Header
-        <textarea rows={2} value={header} onChange={(event) => setHeader(event.target.value)} />
+        <textarea
+          rows={2}
+          value={value.header}
+          onChange={(event) => update("header", event.target.value)}
+          onBlur={() => apply()}
+        />
       </label>
       <label>
         Footer
-        <textarea rows={2} value={footer} onChange={(event) => setFooter(event.target.value)} />
+        <textarea
+          rows={2}
+          value={value.footer}
+          onChange={(event) => update("footer", event.target.value)}
+          onBlur={() => apply()}
+        />
       </label>
       <label>
         Legend
-        <textarea rows={3} value={legend} onChange={(event) => setLegend(event.target.value)} />
+        <textarea
+          rows={3}
+          value={value.legend}
+          onChange={(event) => update("legend", event.target.value)}
+          onBlur={() => apply()}
+        />
       </label>
-      <div className="inspector-actions">
-        <button
-          onClick={() =>
-            onApply({ direction: direction === "" ? undefined : direction, title, caption, header, footer, legend })
-          }
-        >
-          Apply
-        </button>
-      </div>
+      <p className="calculated-hint">Changes are saved when you leave a field.</p>
     </InspectorPanel>
   );
 }

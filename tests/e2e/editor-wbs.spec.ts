@@ -205,8 +205,9 @@ test("creates and visually edits a WBS diagram", async ({ page, browserName }) =
   await page.mouse.up();
   await expect(page.locator(".cm-content")).toContainText("operations -> delivery");
   await expect(wbsPreview).toHaveAttribute("data-render-status", "idle");
+  await expect(arrowInspector.getByRole("button", { name: "Apply" })).toHaveCount(0);
   await arrowInspector.getByLabel("Arrow color", { exact: true }).fill("DarkGreen");
-  await arrowInspector.getByRole("button", { name: "Apply" }).click();
+  await arrowInspector.getByLabel("Arrow color", { exact: true }).press("Tab");
   await expect(page.locator(".cm-content")).toContainText("operations -> delivery #DarkGreen");
   await arrowInspector.getByRole("button", { name: "Delete arrow" }).click();
   await expect(page.locator(".cm-content")).not.toContainText("operations -> delivery");
@@ -214,8 +215,9 @@ test("creates and visually edits a WBS diagram", async ({ page, browserName }) =
   await openRibbonGroup(page, "View", "Diagram settings");
   await page.getByRole("button", { name: "Diagram settings", exact: true }).click();
   const settings = page.getByRole("complementary", { name: "WBS settings" });
+  await expect(settings.getByRole("button", { name: "Apply" })).toHaveCount(0);
   await settings.getByLabel("Diagram title").fill("Delivery breakdown");
-  await settings.getByRole("button", { name: "Apply" }).click();
+  await settings.getByLabel("Diagram title").press("Enter");
   await expect(page.locator(".cm-content")).toContainText("title Delivery breakdown");
 });
 

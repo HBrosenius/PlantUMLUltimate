@@ -32,7 +32,7 @@ export interface GanttSideInspectorsProps {
   activeDocument: DocumentSnapshot;
   applyDependencyInspector: (value: DependencyInspectorValue) => void;
   applyDividerInspector: (label: string) => void;
-  applyGanttMilestoneInspector: (value: MilestoneInspectorValue) => void;
+  applyGanttMilestoneInspector: (value: MilestoneInspectorValue, previous: MilestoneInspectorValue) => void;
   applyGanttTaskInspector: (value: TaskInspectorValue) => void;
   applyLegendInspector: (entries: readonly { color: string; label: string }[]) => void;
   applyVerticalSeparatorInspector: (value: VerticalSeparatorValue) => void;

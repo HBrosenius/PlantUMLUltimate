@@ -2191,7 +2191,6 @@ export function App() {
     selectParticipant: setSelectedSequenceParticipantId,
     selectMessage: setSelectedSequenceMessageId,
     selectStructure: setSelectedSequenceStructureId,
-    closeSettings: closeSequenceSettings,
     reportMessage: setInteractionMessage,
   });
   const closeGanttTaskDialog = useCallback((kind: "task" | "milestone") => closeDialog(`add-${kind}`), [closeDialog]);
@@ -2473,13 +2472,16 @@ export function App() {
     selectedVerticalSeparator,
   } = useDialogKinds({ dialog, parseResult, selectedDividerIndex, selectedVerticalSeparatorIndex });
   const applyLegendInspector = (entries: readonly (typeof legendEntries)[number][]) => {
-    const labels = new Map(entries.map((entry) => [entry.color.toLowerCase(), entry.label]));
+    // Only the labels that changed: untouched rows are left exactly as they are in the source.
+    const current = new Map(legendEntries.map((entry) => [entry.color.toLowerCase(), entry.label]));
+    const labels = new Map(
+      entries
+        .filter((entry) => current.get(entry.color.toLowerCase()) !== entry.label)
+        .map((entry) => [entry.color.toLowerCase(), entry.label]),
+    );
+    if (!labels.size) return;
     const source = synchronizeLegend(workspace.source, parseResult.document.tasks, labels);
-    if (commitGeneratedSource(source, "Update legend labels")) {
-      setLegendInspectorOpen(false);
-      setLegendFocusColor(undefined);
-      setInteractionMessage("Updated legend labels");
-    }
+    if (commitGeneratedSource(source, "Update legend labels")) setInteractionMessage("Updated legend labels");
   };
   const closeLegendInspector = () => {
     setLegendInspectorOpen(false);

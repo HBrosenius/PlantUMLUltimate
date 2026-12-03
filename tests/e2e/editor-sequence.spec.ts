@@ -58,7 +58,7 @@ test("highlights, finds, and renames Sequence participant references", async ({ 
   await expect(page.locator(".cm-content")).toContainText("note right of Client: User is waiting");
 });
 
-test("keeps inspector focus, zoom, and split position after applying a source edit", async ({ page, browserName }) => {
+test("keeps inspector focus, zoom, and split position after applying a source edit", async ({ page }) => {
   await page.getByRole("button", { name: "New diagram tab" }).click();
   await page
     .getByRole("dialog", { name: "Choose a diagram type" })
@@ -87,18 +87,16 @@ test("keeps inspector focus, zoom, and split position after applying a source ed
   const inspectorDividerX = (await divider.boundingBox())!.x;
   await inspector.getByLabel("Name").fill("");
   await expect(inspector.getByRole("alert")).toHaveText("Enter a participant name.");
-  await expect(inspector.getByRole("button", { name: "Apply" })).toBeDisabled();
+  await expect(inspector.getByRole("button", { name: /^Apply|^Cancel/ })).toHaveCount(0);
   await inspector.getByLabel("Name").fill("API");
   await inspector.getByLabel("Color", { exact: true }).fill("LightBlue");
-  const apply = inspector.getByRole("button", { name: "Apply" });
-  await apply.click();
+  await inspector.getByLabel("Color", { exact: true }).press("Tab");
 
   await expect(page.locator(".cm-content")).toContainText("participant API LightBlue");
-  if (browserName !== "webkit") await expect(inspector.getByRole("button", { name: "Apply" })).toBeFocused();
   await inspector.getByLabel("Alias", { exact: true }).fill("Service");
-  await apply.click();
+  await inspector.getByLabel("Alias", { exact: true }).press("Tab");
   await expect(page.locator(".cm-content")).toContainText("as Service");
-  if (browserName !== "webkit") await expect(apply).toBeFocused();
+  await expect(inspector.locator(":focus")).toHaveCount(1);
   await expect(resetZoom).toHaveText(zoomLabel!);
   await expect.poll(async () => (await divider.boundingBox())!.x).toBeCloseTo(inspectorDividerX, 0);
   await inspector.getByRole("button", { name: "Close participant inspector" }).click();
@@ -325,13 +323,16 @@ test("creates a Sequence tab with diagram-specific tools", async ({ page, browse
   await page.getByRole("button", { name: "Diagram settings", exact: true }).click();
   const sequenceSettings = page.getByRole("complementary", { name: "Sequence settings" });
   await sequenceSettings.getByLabel("Diagram title").fill("Checkout flow");
+  await sequenceSettings.getByLabel("Diagram title").press("Tab");
   await sequenceSettings.getByLabel("Automatically activate lifelines").check();
   await sequenceSettings.getByLabel("Hide participant footers (footboxes)").check();
   await sequenceSettings.getByLabel("Enable autonumbering").check();
   await sequenceSettings.getByLabel("Start").fill("10");
+  await sequenceSettings.getByLabel("Start").press("Tab");
   await sequenceSettings.getByLabel("Increment").fill("5");
+  await sequenceSettings.getByLabel("Increment").press("Tab");
   await sequenceSettings.getByLabel("Format").fill("000");
-  await sequenceSettings.getByRole("button", { name: "Apply" }).click();
+  await sequenceSettings.getByLabel("Format").press("Tab");
   await expect(page.locator(".cm-content")).toContainText("title Checkout flow");
   await expect(page.locator(".cm-content")).toContainText("autoactivate on");
   await expect(page.locator(".cm-content")).toContainText("hide footbox");
@@ -371,8 +372,9 @@ test("creates a Sequence tab with diagram-specific tools", async ({ page, browse
   await expect(participantInspector.getByRole("option", { name: /Actor/ })).toBeVisible();
   await page.keyboard.press("Escape");
   await participantInspector.getByLabel("Name").fill("Order store");
+  await participantInspector.getByLabel("Name").press("Tab");
   await participantInspector.getByLabel("Alias").fill("Orders");
-  await participantInspector.getByRole("button", { name: "Apply" }).click();
+  await participantInspector.getByLabel("Alias").press("Tab");
   await expect(page.locator(".cm-content")).toContainText(
     'database "Order store" as Orders <<(D,#FDE68A) Store>> order 30',
   );
@@ -415,7 +417,7 @@ test("creates a Sequence tab with diagram-specific tools", async ({ page, browse
   await messageInspector.getByRole("combobox", { name: "Lifecycle modifiers" }).click();
   await messageInspector.getByRole("option", { name: /Activate target/ }).click();
   await messageInspector.getByLabel("Message text").fill("Create request");
-  await messageInspector.getByRole("button", { name: "Apply" }).click();
+  await messageInspector.getByLabel("Message text").press("Tab");
   await expect(page.locator(".cm-content")).toContainText("User -->> System ++: Create request");
   await expect(page.locator(".sequence-diagram").locator("..")).not.toHaveClass(/stale-preview/);
   const renderedCreateRequest = page.locator('[data-sequence-drag-hit][aria-label="Drag message Create request"]');
@@ -621,10 +623,14 @@ test("creates a Sequence tab with diagram-specific tools", async ({ page, browse
   const structureInspector = page.getByRole("complementary", { name: "Sequence structure inspector" });
   await expect(structureInspector).toBeVisible();
   await structureInspector.getByLabel("Branch 2 label").fill("Rejected");
+  await structureInspector.getByLabel("Branch 2 label").press("Tab");
+  await expect(page.locator(".cm-content")).toContainText("else #Pink Rejected");
   await structureInspector.getByLabel("Branch 2 color", { exact: true }).fill("#Red");
+  await structureInspector.getByLabel("Branch 2 color", { exact: true }).press("Tab");
+  await expect(page.locator(".cm-content")).toContainText("else #Red Rejected");
   await structureInspector.getByRole("button", { name: "Add branch" }).click();
   await structureInspector.getByLabel("Branch 3 label").fill("Timed out");
-  await structureInspector.getByRole("button", { name: "Apply" }).click();
+  await structureInspector.getByLabel("Branch 3 label").press("Tab");
   await expect(page.locator(".cm-content")).toContainText("else #Red Rejected");
   await expect(page.locator(".cm-content")).toContainText("else Timed out");
 
@@ -635,7 +641,7 @@ test("creates a Sequence tab with diagram-specific tools", async ({ page, browse
   await expect(structureInspector).toBeVisible();
   await structureInspector.getByLabel("Fragment type").selectOption("loop");
   await structureInspector.getByLabel("Label", { exact: true }).fill("Retry request");
-  await structureInspector.getByRole("button", { name: "Apply" }).click();
+  await structureInspector.getByLabel("Label", { exact: true }).press("Tab");
   await expect(page.locator(".cm-content")).toContainText("loop#Gold #LightBlue Retry request");
 
   await page
@@ -644,7 +650,6 @@ test("creates a Sequence tab with diagram-specific tools", async ({ page, browse
     .click({ position: { x: 10, y: 8 } });
   await expect(structureInspector).toBeVisible();
   await structureInspector.getByLabel("Action").selectOption("deactivate");
-  await structureInspector.getByRole("button", { name: "Apply" }).click();
   await expect(page.locator(".cm-content")).toContainText("deactivate System");
 
   await page
@@ -675,12 +680,17 @@ test("configures advanced Sequence layout and style with undo and redo", async (
   await settings.getByLabel("Message alignment").selectOption("center");
   await settings.getByLabel("Place response text below arrows").check();
   await settings.getByLabel("Message wrap width").fill("180");
+  await settings.getByLabel("Message wrap width").press("Tab");
   await settings.getByLabel("Participant padding").fill("24");
+  await settings.getByLabel("Participant padding").press("Tab");
   await settings.getByLabel("Box padding").fill("12");
+  await settings.getByLabel("Box padding").press("Tab");
   await settings.getByLabel("Arrow color", { exact: true }).fill("#2563EB");
+  await settings.getByLabel("Arrow color", { exact: true }).press("Tab");
   await settings.getByLabel("Participant fill", { exact: true }).fill("#EFF6FF");
+  await settings.getByLabel("Participant fill", { exact: true }).press("Tab");
   await settings.getByLabel("Note fill", { exact: true }).fill("#FEF3C7");
-  await settings.getByRole("button", { name: "Apply" }).click();
+  await settings.getByLabel("Note fill", { exact: true }).press("Tab");
 
   const editor = page.locator(".cm-content");
   await expect(editor).toContainText("!pragma teoz true");
@@ -694,12 +704,13 @@ test("configures advanced Sequence layout and style with undo and redo", async (
   await expect(editor).toContainText("skinparam noteBackgroundColor #FEF3C7");
   await expect(page.locator(".diagram svg")).not.toContainText("Syntax Error");
 
+  // Each edit is its own Undo step: the last one (note fill) goes first, the earlier ones stay.
   await page.getByRole("button", { name: "Undo", exact: true }).click();
-  await expect(editor).not.toContainText("!pragma teoz true");
-  await expect(editor).not.toContainText("skinparam sequenceArrowColor #2563EB");
-  await page.getByRole("button", { name: "Redo" }).click();
+  await expect(editor).not.toContainText("skinparam noteBackgroundColor #FEF3C7");
+  await expect(editor).toContainText("skinparam sequenceParticipantBackgroundColor #EFF6FF");
   await expect(editor).toContainText("!pragma teoz true");
-  await expect(editor).toContainText("skinparam sequenceArrowColor #2563EB");
+  await page.getByRole("button", { name: "Redo" }).click();
+  await expect(editor).toContainText("skinparam noteBackgroundColor #FEF3C7");
 });
 
 test("reorders Sequence participants and messages from the dedicated drag tray", async ({ page }) => {
@@ -840,7 +851,7 @@ test("selects and edits Sequence notes and references from the diagram", async (
   await inspector.getByLabel("Participant").selectOption("Orders");
   await inspector.getByLabel("Text").fill("Review order");
   await inspector.getByLabel("Color", { exact: true }).fill("#Yellow");
-  await inspector.getByRole("button", { name: "Apply" }).click();
+  await inspector.getByLabel("Color", { exact: true }).press("Tab");
   await expect(page.locator(".cm-content")).toContainText("rnote right of Orders #Yellow: Review order");
 
   await page.getByRole("button", { name: "Drag Reference: External flow", exact: true }).click();
@@ -852,7 +863,7 @@ test("selects and edits Sequence notes and references from the diagram", async (
   await inspector.getByLabel("Second participant").selectOption("Orders");
   await inspector.getByLabel("Text").fill("Updated external flow");
   await inspector.getByLabel("Color", { exact: true }).fill("#Lavender");
-  await inspector.getByRole("button", { name: "Apply" }).click();
+  await inspector.getByLabel("Color", { exact: true }).press("Tab");
   await expect(page.locator(".cm-content")).toContainText("ref#Lavender over System, Orders: Updated external flow");
   await expect(page.locator(".sequence-diagram").locator("..")).not.toHaveClass(/stale-preview/);
 });
@@ -880,7 +891,7 @@ test("selects and edits the remaining Sequence timeline structures", async ({ pa
   await inspector.getByLabel("API").uncheck();
   await inspector.getByLabel("Label").fill("Services");
   await inspector.getByLabel("Color", { exact: true }).fill("#Lavender");
-  await inspector.getByRole("button", { name: "Apply" }).click();
+  await inspector.getByLabel("Color", { exact: true }).press("Tab");
   await expect
     .poll(() => page.locator(".cm-content").innerText())
     .toContain("participant API\nbox Services #Lavender\nactor User\nparticipant Orders\nend box");
@@ -888,21 +899,20 @@ test("selects and edits the remaining Sequence timeline structures", async ({ pa
   await page.getByRole("button", { name: "Drag Autonumber vertically", exact: true }).click();
   await expect(inspector.getByLabel("Parameters")).toHaveValue('10 5 "000"');
   await inspector.getByLabel("Parameters").fill('20 10 "0000"');
-  await inspector.getByRole("button", { name: "Apply" }).click();
+  await inspector.getByLabel("Parameters").press("Tab");
   await expect(page.locator(".cm-content")).toContainText('autonumber 20 10 "0000"');
 
   await page.getByRole("button", { name: "Drag Activation: API vertically", exact: true }).first().click();
   await inspector.getByLabel("Action").selectOption("destroy");
   await inspector.getByLabel("Participant").selectOption("Orders");
   await expect(inspector.getByLabel("Color", { exact: true })).toHaveCount(0);
-  await inspector.getByRole("button", { name: "Apply" }).click();
   await expect(page.locator(".cm-content")).toContainText("destroy Orders");
 
   await waitForDiagramRender(page);
   await page.getByRole("button", { name: "Drag Duration: elapsed vertically", exact: true }).click();
   await inspector.getByLabel("Arrow").fill("<->");
   await inspector.getByLabel("Label").fill("total time");
-  await inspector.getByRole("button", { name: "Apply" }).click();
+  await inspector.getByLabel("Label").press("Tab");
   await expect(page.locator(".cm-content")).toContainText("{begin} <-> {finish}: total time");
   await expect(page.getByRole("button", { name: "Drag Create Store vertically", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Drag separator: Later vertically", exact: true })).toBeVisible();
@@ -939,7 +949,6 @@ test("reorders Sequence fragment branches without detaching nested bodies", asyn
   await inspector.getByRole("button", { name: "Move branch 3 up" }).click();
   await expect(inspector.getByLabel("Branch 2 label")).toHaveValue("Timeout");
   await expect(inspector.getByLabel("Branch 3 label")).toHaveValue("Failure");
-  await inspector.getByRole("button", { name: "Apply" }).click();
   await expect
     .poll(async () => {
       const text = await page.locator(".cm-content").innerText();
@@ -979,9 +988,11 @@ test("keeps Sequence inspector edits on the selected message after preceding sou
     const from = view.state.doc.toString().indexOf("Alice -> Bob: First");
     view.dispatch({ changes: { from, insert: "Alice -> Bob: Inserted\n" } });
   });
+  await expect(page.locator('[data-sequence-drag-hit][aria-label="Drag message Inserted"]')).toBeAttached();
   await expect(inspector.getByLabel("Message text")).toHaveValue("Selected");
   await inspector.getByLabel("Message text").fill("Edited selection");
-  await inspector.getByRole("button", { name: "Apply" }).click();
+  await inspector.getByLabel("Message text").press("Tab");
+  await expect(inspector.getByLabel("Message text")).not.toBeFocused();
   await expect(page.locator(".cm-content")).toContainText("Bob -> Alice: Edited selection");
   await expect(inspector.getByLabel("Message text")).toHaveValue("Edited selection");
   await expect(page.locator(".cm-content")).toContainText("Alice -> Bob: First");

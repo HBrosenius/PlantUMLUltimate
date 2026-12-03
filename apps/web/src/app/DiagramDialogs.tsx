@@ -773,7 +773,7 @@ export function DiagramDialogs({
         })()}
       {selectedWbsRelationship && !diagramMulti.multiple && (
         <WbsRelationshipInspector
-          key={`${selectedWbsRelationship.id}:${selectedWbsRelationship.sourceRange.to}`}
+          key={selectedWbsRelationship.id}
           relationship={selectedWbsRelationship}
           document={wbsDocument}
           dependencyStatus={

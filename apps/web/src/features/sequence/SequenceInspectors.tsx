@@ -22,9 +22,9 @@ interface SequenceInspectorsProps {
   participants: string[];
   anchors: string[];
   onSettingsApply(value: SequenceSettings): void;
-  onParticipantApply(value: SequenceParticipantInspectorValue): void;
+  onParticipantApply(value: SequenceParticipantInspectorValue, previous: SequenceParticipantInspectorValue): void;
   onParticipantDelete(): void;
-  onMessageApply(value: SequenceMessageInspectorValue): void;
+  onMessageApply(value: SequenceMessageInspectorValue, previous: SequenceMessageInspectorValue): void;
   onMessageDelete(): void;
   onStructureApply(value: SequenceStructureInput): void;
   onStructureDelete(): void;
@@ -70,7 +70,7 @@ export function SequenceInspectors({
       )}
       {selectedMessage && (
         <SequenceMessageInspector
-          key={`${selectedMessage.id}:${selectedMessage.sourceRange.to}`}
+          key={selectedMessage.id}
           message={selectedMessage}
           participants={participants}
           onApply={onMessageApply}
@@ -80,7 +80,7 @@ export function SequenceInspectors({
       )}
       {selectedStructure && (
         <SequenceStructureInspector
-          key={`${selectedStructure.id}:${selectedStructure.sourceRange.to}`}
+          key={selectedStructure.id}
           structure={selectedStructure}
           participants={participants}
           anchors={anchors}

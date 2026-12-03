@@ -50,7 +50,6 @@ test("inspects and drags milestones according to their date mode", async ({ page
   const inspector = page.getByRole("complementary", { name: "Milestone inspector" });
   await expect(inspector).toBeVisible();
   await inspector.getByRole("textbox", { name: "Date", exact: true }).fill("2026-09-09");
-  await inspector.getByRole("button", { name: "Apply" }).click();
   await expect(page.locator(".cm-content")).toContainText("[Release] happens 2026-09-09");
   await release.locator(".bar").click();
   await expect(page.getByRole("complementary", { name: "Milestone inspector" })).toBeVisible();

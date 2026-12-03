@@ -168,7 +168,7 @@ describe("MindmapSettingsInspector", () => {
     expect(select.value).toBe("bottom-to-top");
   });
 
-  it("applies every setting together", () => {
+  it("applies a choice at once and each text when its field is left, with no Apply button", () => {
     const onApply = vi.fn();
     render(
       <MindmapSettingsInspector
@@ -178,21 +178,45 @@ describe("MindmapSettingsInspector", () => {
         onClose={vi.fn()}
       />,
     );
+    expect(screen.queryByRole("button", { name: "Apply" })).toBeNull();
     fireEvent.change(screen.getByLabelText("Direction"), { target: { value: "top-to-bottom" } });
-    fireEvent.change(screen.getByLabelText("Diagram title"), { target: { value: "New title" } });
-    fireEvent.change(screen.getByLabelText("Caption"), { target: { value: "A caption" } });
-    fireEvent.change(screen.getByLabelText("Header"), { target: { value: "Head" } });
-    fireEvent.change(screen.getByLabelText("Footer"), { target: { value: "Foot" } });
-    fireEvent.change(screen.getByLabelText("Legend"), { target: { value: "Key" } });
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
-    expect(onApply).toHaveBeenCalledWith({
+    expect(onApply).toHaveBeenCalledTimes(1);
+    expect(onApply).toHaveBeenLastCalledWith(expect.objectContaining({ direction: "top-to-bottom" }));
+    const title = screen.getByLabelText("Diagram title");
+    for (const text of ["N", "New", "New title"]) fireEvent.change(title, { target: { value: text } });
+    expect(onApply).toHaveBeenCalledTimes(1);
+    fireEvent.blur(title);
+    fireEvent.blur(title);
+    expect(onApply).toHaveBeenCalledTimes(2);
+    expect(onApply).toHaveBeenLastCalledWith({
       direction: "top-to-bottom",
       title: "New title",
-      caption: "A caption",
-      header: "Head",
-      footer: "Foot",
-      legend: "Key",
+      caption: "",
+      header: "",
+      footer: "",
+      legend: "",
     });
+    const caption = screen.getByLabelText("Caption");
+    fireEvent.change(caption, { target: { value: "A caption" } });
+    fireEvent.keyDown(caption, { key: "Enter" });
+    expect(onApply).toHaveBeenCalledTimes(3);
+    expect(onApply).toHaveBeenLastCalledWith(expect.objectContaining({ caption: "A caption" }));
+  });
+
+  it("does not count trailing whitespace as an edit", () => {
+    const onApply = vi.fn();
+    render(
+      <MindmapSettingsInspector
+        document={fresh}
+        initial={mindmapSettingsOf(fresh)}
+        onApply={onApply}
+        onClose={vi.fn()}
+      />,
+    );
+    const footer = screen.getByLabelText("Footer");
+    fireEvent.change(footer, { target: { value: "  \n" } });
+    fireEvent.blur(footer);
+    expect(onApply).not.toHaveBeenCalled();
   });
 
   it("clears the direction when the default is chosen", () => {
@@ -207,7 +231,6 @@ describe("MindmapSettingsInspector", () => {
       />,
     );
     fireEvent.change(screen.getByLabelText("Direction"), { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     expect(onApply.mock.calls[0]![0].direction).toBeUndefined();
   });
 });

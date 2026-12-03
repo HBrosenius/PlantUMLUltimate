@@ -712,6 +712,8 @@ export function updateSequenceParticipant(
   const previousReference = participantReference(participant);
   const nextReference = value.alias?.trim() || value.label.trim();
   const replacements = [{ ...participant.sourceRange, text: participantStatement(value) }];
+  // Statements that mention the participant only change when its name does; otherwise leave them as written.
+  if (previousReference === nextReference) return applyReplacements(source, replacements);
   for (const message of document.messages) {
     if (message.from !== previousReference && message.to !== previousReference) continue;
     replacements.push({

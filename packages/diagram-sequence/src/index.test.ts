@@ -138,6 +138,18 @@ describe("Sequence source operations", () => {
     expect(updated).toContain("API --> Client: Response");
   });
 
+  it("leaves statements that mention a participant alone when only its look changes", () => {
+    const source =
+      "@startuml\nparticipant API\nAPI->API  :   self   call\nnote over API: Working\nactivate API\n@enduml";
+    const document = parseSequence(source);
+    const updated = updateSequenceParticipant(source, document, document.participants[0]!, {
+      kind: "participant",
+      label: "API",
+      color: "#LightBlue",
+    });
+    expect(updated).toBe(source.replace("participant API", "participant API #LightBlue"));
+  });
+
   it("renames participant references in notes, references, activations, and creation directives", () => {
     const source =
       "@startuml\nparticipant API\nactivate API\nnote over API: Working\nref over API: Other flow\ncreate control API\n@enduml";

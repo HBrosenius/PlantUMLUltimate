@@ -33,7 +33,7 @@ interface GanttInspectorsProps {
   legendOpen: boolean;
   legendEntries: readonly LegendEntry[];
   legendFocusColor: string | undefined;
-  onMilestoneApply(value: MilestoneInspectorValue): void;
+  onMilestoneApply(value: MilestoneInspectorValue, previous: MilestoneInspectorValue): void;
   onTaskApply(value: TaskInspectorValue): void;
   onTaskDelete(): void;
   onDependencyApply(value: DependencyInspectorValue): void;
@@ -75,7 +75,6 @@ export function GanttInspectors(props: GanttInspectorsProps) {
     <>
       {selectedTask?.milestone && (
         <MilestoneInspector
-          key={`${selectedTask.id}:${selectedTask.sourceRange.to}:${predecessorId}:${dependencyRelation}`}
           milestone={selectedTask}
           tasks={tasks}
           relativeAnchor={relativeMilestoneAnchor}
