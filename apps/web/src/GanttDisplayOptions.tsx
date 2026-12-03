@@ -19,7 +19,8 @@ const TEXT_FIELDS = [
 /**
  * "How the diagram looks": display options and diagram text, shown in the Gantt Diagram options panel. Calendar &
  * schedule keeps "how the plan works". Edits apply as they are made (choices at once, free text when the field is
- * left) and `updateProjectSettings` writes only the lines that differ from the source.
+ * left) and `updateProjectSettings` writes only the lines that differ from the source. The two sections are
+ * collapsed disclosures: the toolbar sits above the critical-path report, so an always-open block would cover it.
  */
 export function GanttDisplayOptions({
   settings,
@@ -61,74 +62,78 @@ export function GanttDisplayOptions({
           {problem}
         </p>
       )}
-      <fieldset>
-        <legend>Advanced display options</legend>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={value.showLegend}
-            onChange={(event) => updateNow("showLegend", event.target.checked)}
-          />
-          Show color legend
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={value.highlightToday}
-            onChange={(event) => updateNow("highlightToday", event.target.checked)}
-          />
-          Highlight today
-        </label>
-        {value.highlightToday && (
-          <ColorField
-            label="Today color"
-            className="today-color"
-            placeholder="#AAF or LightBlue"
-            value={value.todayColor}
-            onChange={(color) => update("todayColor", color)}
-            onBlur={blurApply}
-          />
-        )}
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={value.hideFootbox}
-            onChange={(event) => updateNow("hideFootbox", event.target.checked)}
-          />
-          Hide timeline footer (footbox)
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={value.hideResourceNames}
-            onChange={(event) => updateNow("hideResourceNames", event.target.checked)}
-          />
-          Hide resource names
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={value.hideResourceFootbox}
-            onChange={(event) => updateNow("hideResourceFootbox", event.target.checked)}
-          />
-          Hide resource footer (footbox)
-        </label>
-      </fieldset>
-      <fieldset>
-        <legend>Diagram text</legend>
-        {TEXT_FIELDS.map(([key, label, placeholder]) => (
-          <label key={key}>
-            {label}
+      <details className="gantt-display-section">
+        <summary>Advanced display options</summary>
+        <div className="gantt-display-fields">
+          <label className="check">
             <input
-              type="text"
-              placeholder={placeholder}
-              value={value[key]}
-              onChange={(event) => update(key, event.target.value)}
+              type="checkbox"
+              checked={value.showLegend}
+              onChange={(event) => updateNow("showLegend", event.target.checked)}
+            />
+            Show color legend
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={value.highlightToday}
+              onChange={(event) => updateNow("highlightToday", event.target.checked)}
+            />
+            Highlight today
+          </label>
+          {value.highlightToday && (
+            <ColorField
+              label="Today color"
+              className="today-color"
+              placeholder="#AAF or LightBlue"
+              value={value.todayColor}
+              onChange={(color) => update("todayColor", color)}
               onBlur={blurApply}
             />
+          )}
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={value.hideFootbox}
+              onChange={(event) => updateNow("hideFootbox", event.target.checked)}
+            />
+            Hide timeline footer (footbox)
           </label>
-        ))}
-      </fieldset>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={value.hideResourceNames}
+              onChange={(event) => updateNow("hideResourceNames", event.target.checked)}
+            />
+            Hide resource names
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={value.hideResourceFootbox}
+              onChange={(event) => updateNow("hideResourceFootbox", event.target.checked)}
+            />
+            Hide resource footer (footbox)
+          </label>
+        </div>
+      </details>
+      <details className="gantt-display-section">
+        <summary>Diagram text</summary>
+        <div className="gantt-display-fields">
+          {TEXT_FIELDS.map(([key, label, placeholder]) => (
+            <label key={key}>
+              {label}
+              <input
+                type="text"
+                placeholder={placeholder}
+                value={value[key]}
+                onChange={(event) => update(key, event.target.value)}
+                onBlur={blurApply}
+              />
+            </label>
+          ))}
+        </div>
+      </details>
     </div>
   );
 }

@@ -11,8 +11,8 @@ const source = "@startgantt\nProject starts 2026-09-01\n[Build] lasts 2 days\n@e
 describe("GanttDisplayOptions", () => {
   it("shows the display options and diagram text with meaningful headings", () => {
     render(<GanttDisplayOptions settings={parseProjectSettings(source)} onApply={vi.fn()} />);
-    expect(screen.getByRole("group", { name: "Advanced display options" })).toBeTruthy();
-    expect(screen.getByRole("group", { name: "Diagram text" })).toBeTruthy();
+    expect(screen.getByText("Advanced display options").tagName).toBe("SUMMARY");
+    expect(screen.getByText("Diagram text").tagName).toBe("SUMMARY");
     for (const label of ["Diagram title", "Header", "Footer", "Caption"])
       expect(screen.getByLabelText(label)).toBeTruthy();
     expect(screen.queryByLabelText("Time-axis spacing")).toBeNull();

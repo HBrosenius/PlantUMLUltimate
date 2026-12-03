@@ -1,38 +1,47 @@
+/* The open options panel sits in the toolbar, which stays above the critical-path report, so the two sections are
+   collapsed disclosures and an expanded one scrolls instead of growing past the report. */
 .gantt-display-options {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 8px;
+  gap: 2px 16px;
+  margin-top: 4px;
 }
 .gantt-display-options .field-error {
   flex-basis: 100%;
   margin: 0;
 }
-.gantt-display-options fieldset {
+.gantt-display-section {
   flex: 1 1 220px;
   min-width: 0;
-  margin: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
 }
-.gantt-display-options legend {
-  padding: 0 5px;
+.gantt-display-section > summary {
+  cursor: pointer;
+  padding: 2px 0;
   color: var(--muted);
   font-size: 12px;
 }
-.gantt-display-options label {
+.gantt-display-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  max-height: 7rem;
+  overflow-y: auto;
+  padding: 2px 2px 4px;
+}
+.gantt-display-fields label {
   display: grid;
-  gap: 3px;
-  margin-block: 6px;
+  flex: 1 1 140px;
+  gap: 2px;
+  margin: 0;
   color: var(--text);
   font-size: 12px;
 }
-.gantt-display-options label.check {
+.gantt-display-fields label.check {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 5px;
 }
-.gantt-display-options label.check input {
+.gantt-display-fields label.check input {
   width: auto;
 }
