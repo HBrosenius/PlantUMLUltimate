@@ -124,7 +124,7 @@ test("converts a nested WBS into linked Gantt entries without explicit dates", a
     .getByRole("complementary", { name: "Task inspector" })
     .getByRole("button", { name: "Open linked WBS node: Design" })
     .click();
-  await (await wbsNodeHit(page, "Design")).hover({ position: { x: 5, y: 5 } });
+  await (await wbsNodeHit(page, "Design")).hover({ position: { x: 20, y: 12 } });
   await expect(page.getByRole("complementary", { name: "Task details for Design" })).toBeVisible();
   const designHover = page.getByRole("complementary", { name: "Task details for Design" });
   await expect(

@@ -85,7 +85,7 @@ test("changes a state from its right-click menu, reviews State groups, applies a
   await review.getByLabel("I have reviewed the changes outside my selection.").check();
   await review.getByRole("button", { name: "Apply all changes" }).click();
   await expect(aiDialog(page)).toBeHidden();
-  expect(await readEditorSource(page)).toBe(WITH_PAUSED);
+  await expect.poll(() => readEditorSource(page)).toBe(WITH_PAUSED);
 
   expect(requests).toHaveLength(1);
   expect(requests[0]!.body.system[0]!.text).toContain("State diagram rules");

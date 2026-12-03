@@ -103,7 +103,7 @@ test("OpenAI: proposes, reviews, applies and undoes a change, naming the provide
   await expect(apply).toBeEnabled({ timeout: 45_000 });
   await apply.click();
   await expect(dialog).toBeHidden();
-  expect(await readEditorSource(page)).toBe(WITH_TIMEOUT);
+  await expect.poll(() => readEditorSource(page)).toBe(WITH_TIMEOUT);
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect.poll(() => readEditorSource(page)).toBe(ORIGINAL);
 
@@ -131,7 +131,7 @@ test("xAI: proposes and applies a change through the same review", async ({ page
   await expect(apply).toBeEnabled({ timeout: 45_000 });
   await apply.click();
   await expect(dialog).toBeHidden();
-  expect(await readEditorSource(page)).toBe(WITH_TIMEOUT);
+  await expect.poll(() => readEditorSource(page)).toBe(WITH_TIMEOUT);
 
   expect(requests).toHaveLength(1);
   expect(requests[0]!.body.model).toBe("grok-4.7");

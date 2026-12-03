@@ -88,7 +88,7 @@ test("changes a C4 container from its right-click menu, reviews C4 groups, appli
   await review.getByLabel("I have reviewed the changes outside my selection.").check();
   await review.getByRole("button", { name: "Apply all changes" }).click();
   await expect(dialog).toBeHidden();
-  expect(await readEditorSource(page)).toBe(WITH_CACHE);
+  await expect.poll(() => readEditorSource(page)).toBe(WITH_CACHE);
 
   expect(requests).toHaveLength(1);
   expect(requests[0]!.body.system[0]!.text).toContain("C4 diagram rules");
