@@ -15,6 +15,14 @@ import {
   tupadr3Target,
   type Tupadr3Target,
 } from "./tupadr3-library";
+import {
+  bootstrapFileId,
+  bootstrapLabel,
+  bootstrapLoadKey,
+  isBootstrapTarget,
+  loadBootstrap,
+  resolveBootstrap,
+} from "./bootstrap-library";
 
 /**
  * The include expander. The PlantUML engine runs in a sandbox with no files and no network, so every
@@ -93,7 +101,7 @@ export interface IncludeEntry {
   nested: boolean;
 }
 
-export type IncludeDiagnosticKind = "missing" | "blocked" | "failed" | "outside" | "cycle" | "limit";
+export type IncludeDiagnosticKind = "missing" | "blocked" | "failed" | "outside" | "cycle" | "limit" | "simplified";
 
 export interface IncludeDiagnostic {
   kind: IncludeDiagnosticKind;
@@ -263,7 +271,7 @@ type FileScope =
   | { kind: "files"; scope: IncludeFileScope; dir: string };
 
 type Resolution =
-  | { status: "ok"; loaded: Loaded; selector: string | undefined }
+  | { status: "ok"; loaded: Loaded; selector: string | undefined; warning?: string }
   | { status: "pending"; load: IncludeLoad; file: IncludeFile }
   | { status: "error"; kind: IncludeDiagnosticKind; message: string; file?: IncludeFile; missingDocument?: string };
 
@@ -320,21 +328,24 @@ function librarySuggestion(target: string): string | undefined {
   if (parts.length < 2 || parts.some((part) => part === "")) return undefined;
   const root = parts[0]!;
   const fixedRoot =
-    root.toLowerCase() === "tupadr3" || root.toLowerCase() === "kubernetes"
+    root.toLowerCase() === "tupadr3" || root.toLowerCase() === "kubernetes" || root.toLowerCase() === "bootstrap"
       ? root.toLowerCase()
       : root.toUpperCase() === "C4"
         ? "C4"
-        : closest(root, ["tupadr3", "kubernetes"], 2);
+        : closest(root, ["tupadr3", "kubernetes", "bootstrap"], 2);
   if (!fixedRoot) return undefined;
   const rest = parts.slice(1);
+  if (fixedRoot === "bootstrap" && rest.length === 1) rest[0] = closest(rest[0]!, ["bootstrap"], 3) ?? rest[0]!;
   if (fixedRoot === "tupadr3" && rest.length === 2) rest[0] = closest(rest[0]!, tupadr3SetNames, 3) ?? rest[0]!;
   const suggestion = [fixedRoot, ...rest].join("/");
   if (suggestion.toLowerCase() === target.trim().toLowerCase()) return undefined;
-  return tupadr3Target(suggestion) || libraryNameForTarget(suggestion) ? suggestion : undefined;
+  return tupadr3Target(suggestion) || isBootstrapTarget(suggestion) || libraryNameForTarget(suggestion)
+    ? suggestion
+    : undefined;
 }
 
 const NOT_BUNDLED_HINT =
-  "Only the C4 library, the Kubernetes sprites and the tupadr3 Font Awesome 5, Material, Devicons and Devicon icons are available offline.";
+  "Only the C4 library, the Kubernetes sprites, the Bootstrap Icons and the tupadr3 Font Awesome 5, Material, Devicons and Devicon icons are available offline.";
 
 const limitMessage = `The included text is larger than ${MAX_EXPANDED_CHARS / 1_000_000} MB, so the rest was left out.`;
 
@@ -384,6 +395,7 @@ export function expandIncludes(source: string, context: IncludeContext | undefin
     if (angled) {
       const icon = tupadr3Target(angled[1]!);
       if (icon) return resolveIcon(icon, angled[1]!, selector);
+      if (isBootstrapTarget(angled[1]!)) return resolveBootstrapIcons(angled[1]!, selector);
       const name = libraryNameForTarget(angled[1]!);
       if (!name) {
         const suggestion = librarySuggestion(angled[1]!);
@@ -474,6 +486,36 @@ export function expandIncludes(source: string, context: IncludeContext | undefin
       status: "ok",
       loaded: { file, lines: asLines(text), scope: { kind: "library", dir: "tupadr3" } },
       selector,
+    };
+  }
+
+  /** `<bootstrap/bootstrap>`: the sprite blocks of the Bootstrap Icons that this diagram (or a document it can include) names. */
+  function resolveBootstrapIcons(written: string, selector: string | undefined): Resolution {
+    const file: IncludeFile = { id: bootstrapFileId(), label: bootstrapLabel(), origin: "library" };
+    const texts = [source, ...(context?.documents ?? []).map((item) => item.source)];
+    const resolved = resolveBootstrap(texts);
+    if (resolved === undefined)
+      return {
+        status: "pending",
+        load: { key: bootstrapLoadKey(texts), load: () => loadBootstrap(texts).then(changed) },
+        file,
+      };
+    if (resolved === null)
+      return {
+        status: "error",
+        kind: "blocked",
+        message: `The standard library file <${written}> isn't bundled with PlantUML Ultimate. ${NOT_BUNDLED_HINT}`,
+      };
+    const simplified = resolved.simplified;
+    return {
+      status: "ok",
+      loaded: { file, lines: asLines(resolved.text), scope: { kind: "library", dir: "bootstrap" } },
+      selector,
+      ...(simplified.length > 0
+        ? {
+            warning: `${simplified.join(", ")} ${simplified.length === 1 ? "is" : "are"} too detailed for the in-browser renderer, so ${simplified.length === 1 ? "it is" : "they are"} drawn as a hollow square.`,
+          }
+        : {}),
     };
   }
 
@@ -692,7 +734,13 @@ export function expandIncludes(source: string, context: IncludeContext | undefin
       return fail("missing", "!includesub needs a name: !includesub file!NAME.", loaded.file.label, "failed");
     const selected = select(loaded.lines, selector, sub);
     if (typeof selected === "string") return fail("missing", selected, loaded.file.label, "failed");
-    record({ origin: loaded.file.origin, label: loaded.file.label, status: "loaded" });
+    if (resolution.warning) diagnostics.push({ kind: "simplified", message: resolution.warning, mainLine, target });
+    record({
+      origin: loaded.file.origin,
+      label: loaded.file.label,
+      status: "loaded",
+      ...(resolution.warning ? { message: resolution.warning } : {}),
+    });
     push(`' !include ${target} expanded locally by PlantUML Ultimate`, file, line);
     emit(
       selected,

@@ -35,9 +35,13 @@ describe("third-party notices", () => {
         "devicons",
         "devicon",
         "kubernetes-sprites",
+        "bootstrap-icons",
         "plantuml-themes",
       ]),
     );
+    const bootstrap = credits.credits.find((credit) => credit.id === "bootstrap-icons");
+    expect(bootstrap?.licence).toBe("MIT");
+    expect(bootstrap?.copyright).toContain("The Bootstrap Authors");
     const fontAwesome = credits.credits.find((credit) => credit.id === "font-awesome-5-free");
     expect(fontAwesome?.licence).toContain("CC BY 4.0");
     expect(fontAwesome?.use).toContain("converted to PlantUML sprites by tupadr3");

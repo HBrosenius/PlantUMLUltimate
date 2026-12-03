@@ -155,6 +155,62 @@ test("the icon picker inserts a Kubernetes sprite once and the diagram renders i
   expect(outside).toEqual([]);
 });
 
+test("the icon picker inserts a Bootstrap icon with its include and the diagram draws it offline", async ({ page }) => {
+  test.setTimeout(120_000);
+  const outside: string[] = [];
+  page.on("request", (request) => {
+    if (/^https?:/.test(request.url()) && !["127.0.0.1", "localhost"].includes(new URL(request.url()).hostname))
+      outside.push(request.url());
+  });
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+
+  await prepareEditor(page);
+  await newComponentDiagram(page);
+  await fillSource(page, "@startuml\n[Web] --> [Api]\n@enduml");
+
+  const picker = await openPicker(page);
+  const search = picker.getByRole("combobox", { name: "Search icons" });
+  await picker.getByLabel("Icon set").selectOption("bootstrap");
+  await expect(picker.getByRole("status")).toContainText(/Showing 60 of 2078 icons/);
+  await search.fill("person fill");
+  const option = picker.getByRole("option", { name: "person-fill, Bootstrap Icons, MIT", exact: true });
+  await expect(option).toBeVisible();
+  await expect(option.locator(".icon-picker-preview")).toHaveAttribute("data-ready", "true");
+  const painted = await option
+    .locator(".icon-picker-preview")
+    .evaluate((node) => getComputedStyle(node).maskImage || getComputedStyle(node).webkitMaskImage);
+  expect(painted).toContain("data:image/svg+xml");
+  await expect(option.locator(".icon-picker-macro")).toHaveText("<$bi-person-fill>");
+  await search.press("Enter");
+  await expect(picker).toBeHidden();
+
+  expect((await readEditorSource(page)).split("\n")).toEqual([
+    "@startuml",
+    "!include <bootstrap/bootstrap>",
+    "[Web] --> [Api]",
+    'rectangle "<$bi-person-fill>\\nPerson fill" as person_fill_icon',
+    "@enduml",
+  ]);
+  await expect(page.locator(".diagram svg")).toContainText("Person fill", { timeout: 60_000 });
+  await expect(page.locator(".diagram svg g.entity path")).toHaveCount(1, { timeout: 60_000 });
+  await expect(page.locator(".render-notice.error")).toHaveCount(0);
+
+  // A second Bootstrap icon reuses the include.
+  const again = await openPicker(page);
+  await again.getByLabel("Icon set").selectOption("bootstrap");
+  await again.getByRole("combobox", { name: "Search icons" }).fill("house");
+  await again.getByRole("button", { name: "Insert house" }).click();
+  await expect(again).toBeHidden();
+  const lines = (await readEditorSource(page)).split("\n");
+  expect(lines.filter((line) => line.startsWith("!include"))).toEqual(["!include <bootstrap/bootstrap>"]);
+  expect(lines).toContain('rectangle "<$bi-house>\\nHouse" as house_icon');
+  await expect(page.locator(".diagram svg g.entity path")).toHaveCount(2, { timeout: 60_000 });
+
+  expect(errors).toEqual([]);
+  expect(outside).toEqual([]);
+});
+
 test("the icon picker is keyboard operable and closes with Escape", async ({ page }) => {
   await prepareEditor(page);
   await newComponentDiagram(page);

@@ -1,6 +1,8 @@
 // Pure logic behind the icon picker: searching the bundled tupadr3 icon names and building the source edit that
 // inserts one (the includes, then a macro line). Nothing here touches the DOM, a file or the network.
 import { TUPADR3_SET_CREDITS, tupadr3Target } from "./render/tupadr3-library";
+import { BOOTSTRAP_DEFAULT_INCLUDE, BOOTSTRAP_SET, isBootstrapTarget } from "./render/bootstrap-library";
+import { BOOTSTRAP_SPRITE_PREFIX } from "./render/bootstrap-icons";
 import {
   KUBERNETES_DEFAULT_INCLUDE,
   KUBERNETES_LABELS,
@@ -43,6 +45,11 @@ export function kubernetesEntries(names: Iterable<string>): IconEntry[] {
 
 export const KUBERNETES_CREDIT = "Kubernetes icons, Apache 2.0";
 
+/** The Bootstrap Icons as picker entries (names without `bi-`). */
+export function bootstrapEntries(names: Iterable<string>): IconEntry[] {
+  return iconEntries(BOOTSTRAP_SET, names);
+}
+
 export interface IconSearchResult {
   /** The best `limit` matches. */
   shown: IconEntry[];
@@ -80,6 +87,7 @@ export function searchIcons(
 /** `FA5_USER` for the Font Awesome 5 icon `user`: how the bundled icon file names its macro. */
 export function iconMacroName(set: string, name: string): string {
   if (set === KUBERNETES_SET) return `<$${name}>`;
+  if (set === BOOTSTRAP_SET) return `<$${BOOTSTRAP_SPRITE_PREFIX}${name}>`;
   return `${TUPADR3_SET_CREDITS[set]?.prefix ?? set.toUpperCase()}_${name.toUpperCase()}`;
 }
 
@@ -141,6 +149,7 @@ function hasInclude(lines: readonly string[], wanted: string): boolean {
   return lines.some((line) => {
     const target = angledTarget(line);
     if (wanted === KUBERNETES_SET) return target !== undefined && isKubernetesSpriteTarget(target);
+    if (wanted === BOOTSTRAP_SET) return target !== undefined && isBootstrapTarget(target);
     const parsed = target === undefined ? undefined : tupadr3Target(target);
     if (!parsed) return false;
     return wanted === "common"
@@ -150,6 +159,9 @@ function hasInclude(lines: readonly string[], wanted: string): boolean {
 }
 
 /**
+ * A Bootstrap icon works like a Kubernetes one: `!include <bootstrap/bootstrap>` (unless already included) and
+ * `rectangle "<$bi-gear>\nGear" as gear_icon`.
+ *
  * A Kubernetes sprite instead adds `!include <kubernetes/k8s-sprites-unlabeled-25pct>` (unless some Kubernetes sprite
  * file is already included) and `rectangle "<$pod>\nPod" as pod_icon`, since those sprites are drawn inside a label.
  *
@@ -178,7 +190,8 @@ export function insertIcon(source: string, offset: number, set: string, name: st
   if (end === lines.length && lines.length > 1 && isBlank(lines[end - 1]!)) end -= 1;
 
   const alias = uniqueIconAlias(source, name);
-  const kubernetes = set === KUBERNETES_SET;
+  const bootstrap = set === BOOTSTRAP_SET;
+  const kubernetes = set === KUBERNETES_SET || bootstrap;
   const macro = kubernetes
     ? `rectangle "${iconMacroName(set, name)}\\n${iconLabel(name, set)}" as ${alias}`
     : `${iconMacroName(set, name)}(${alias}, "${iconLabel(name)}")`;
@@ -188,9 +201,13 @@ export function insertIcon(source: string, offset: number, set: string, name: st
   const macroAfter = inside ? (replaceBlank ? cursorLine - 1 : cursorLine) : end - 1;
 
   const common = "tupadr3/common";
-  const icon = kubernetes ? KUBERNETES_DEFAULT_INCLUDE : `tupadr3/${set}/${name}`;
+  const icon = bootstrap
+    ? BOOTSTRAP_DEFAULT_INCLUDE
+    : kubernetes
+      ? KUBERNETES_DEFAULT_INCLUDE
+      : `tupadr3/${set}/${name}`;
   const addCommon = !kubernetes && !hasInclude(lines, "common");
-  const addIcon = !hasInclude(lines, kubernetes ? KUBERNETES_SET : `${set}/${name}`);
+  const addIcon = !hasInclude(lines, kubernetes ? set : `${set}/${name}`);
   const added: string[] = [];
   const inserts = new Map<number, string[]>();
   const put = (after: number, text: string) => inserts.set(after, [...(inserts.get(after) ?? []), text]);

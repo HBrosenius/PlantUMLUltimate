@@ -6,6 +6,7 @@ import {
   type CompletionResult,
 } from "@codemirror/autocomplete";
 import { bundledLibraryFileNames } from "./render/include-library";
+import { BOOTSTRAP_CREDIT, loadBootstrapIndex } from "./render/bootstrap-library";
 import { TUPADR3_SET_CREDITS, loadTupadr3Index, tupadr3Credit, tupadr3SetNames } from "./render/tupadr3-library";
 
 /** `!include <tupadr3/` and what has been typed after it. Anchored; the two groups are short name parts. */
@@ -13,6 +14,12 @@ const ICON_INCLUDE = /^[ \t]*!\s*include\w*[ \t]+<tupadr3\/([a-z0-9_-]*)(?:\/([a
 
 /** `!include <kubernetes/` and what has been typed after it: the bundled Kubernetes sprite files. Anchored. */
 const KUBERNETES_INCLUDE = /^[ \t]*!\s*include\w*[ \t]+<kubernetes\/([a-z0-9_-]*)$/i;
+
+/** `!include <bootstrap/` (or the versioned `<bootstrap1.13.1/`) and what has been typed after it. Anchored. */
+const BOOTSTRAP_INCLUDE = /^[ \t]*!\s*include\w*[ \t]+<bootstrap(?:1\.13\.1)?\/([a-z0-9_-]*)$/i;
+
+/** The sprite reference that a Bootstrap Icons sprite name is typed after. */
+const BOOTSTRAP_SPRITE_OPEN = "<$bi-";
 
 const CLOSE = ">";
 
@@ -35,6 +42,38 @@ export function iconIncludeCompletions(
 ): CompletionResult | Promise<CompletionResult> | null {
   const line = context.state.doc.lineAt(context.pos);
   const before = context.state.sliceDoc(line.from, context.pos);
+  const bootstrap = BOOTSTRAP_INCLUDE.exec(before);
+  if (bootstrap) {
+    const typed = bootstrap[1]!;
+    return {
+      from: context.pos - typed.length,
+      validFor: /^[a-z0-9_-]*$/i,
+      options: [
+        {
+          label: "bootstrap",
+          type: "constant",
+          detail: BOOTSTRAP_CREDIT,
+          info: "Bootstrap Icons as sprites such as <$bi-gear> and <$bi-person-fill> (type <$bi- for the names)",
+          apply: finish("bootstrap"),
+        },
+      ],
+    };
+  }
+  const spriteAt = before.lastIndexOf(BOOTSTRAP_SPRITE_OPEN);
+  if (spriteAt >= 0) {
+    const typed = before.slice(spriteAt + BOOTSTRAP_SPRITE_OPEN.length);
+    if (/^[a-z0-9-]{0,80}$/i.test(typed))
+      return loadBootstrapIndex().then((index) => ({
+        from: context.pos - typed.length,
+        validFor: /^[a-z0-9-]*$/i,
+        options: Object.keys(index).map((name): Completion => ({
+          label: name,
+          type: "constant",
+          detail: BOOTSTRAP_CREDIT,
+          info: `<$bi-${name}> (needs !include <bootstrap/bootstrap>)`,
+        })),
+      }));
+  }
   const kubernetes = KUBERNETES_INCLUDE.exec(before);
   if (kubernetes) {
     const typed = kubernetes[1]!;

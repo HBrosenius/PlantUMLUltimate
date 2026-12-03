@@ -7,8 +7,10 @@ import {
   tupadr3SetNames,
 } from "./render/tupadr3-library";
 import { KUBERNETES_SET, loadKubernetesSprites } from "./render/kubernetes-sprites";
+import { BOOTSTRAP_CREDIT, BOOTSTRAP_SET, loadBootstrapEntry, loadBootstrapIndex } from "./render/bootstrap-library";
 import {
   KUBERNETES_CREDIT,
+  bootstrapEntries,
   iconEntries,
   iconMacroName,
   insertIcon,
@@ -30,6 +32,12 @@ function previewUrl(set: string, name: string): Promise<string | undefined> {
   let known = previews.get(key);
   if (!known) {
     known = (async () => {
+      if (set === BOOTSTRAP_SET) {
+        const entry = await loadBootstrapEntry(name);
+        if (entry === undefined) return undefined;
+        const { bootstrapSvg } = await import("./render/bootstrap-icons");
+        return `data:image/svg+xml,${encodeURIComponent(bootstrapSvg(entry))}`;
+      }
       if (set === KUBERNETES_SET) {
         const sprite = (await loadKubernetesSprites()).find((candidate) => candidate.name === name);
         if (!sprite) return undefined;
@@ -107,6 +115,7 @@ export function IconPickerDialog({
     Promise.all([
       ...tupadr3SetNames.map((name) => loadTupadr3Index(name).then((index) => iconEntries(name, Object.keys(index)))),
       loadKubernetesSprites().then((sprites) => kubernetesEntries(sprites.map((sprite) => sprite.name))),
+      loadBootstrapIndex().then((index) => bootstrapEntries(Object.keys(index))),
     ])
       .then((lists) => {
         if (current) setEntries(lists.flat());
@@ -169,10 +178,11 @@ export function IconPickerDialog({
       >
         <h2>Insert icon</h2>
         <p className="icon-picker-hint">
-          Searches the bundled Font Awesome 5, Material, Devicons, Devicon and Kubernetes icons offline. Insert adds the
-          includes and one line of source, and Undo takes them back together. A Kubernetes icon is inserted as a
-          rectangle labelled with its sprite, using the unlabeled 25 percent sprite file unless the diagram already
-          includes one.
+          Searches the bundled Font Awesome 5, Material, Devicons, Devicon, Kubernetes and Bootstrap icons offline.
+          Insert adds the includes and one line of source, and Undo takes them back together. A Kubernetes icon is
+          inserted as a rectangle labelled with its sprite, using the unlabeled 25 percent sprite file unless the
+          diagram already includes one. A Bootstrap icon is inserted the same way, with !include
+          &lt;bootstrap/bootstrap&gt;.
         </p>
         {readOnly && <p role="alert">This diagram is read-only.</p>}
         <div className="icon-picker-controls">
@@ -210,6 +220,7 @@ export function IconPickerDialog({
                 </option>
               ))}
               <option value={KUBERNETES_SET}>Kubernetes</option>
+              <option value={BOOTSTRAP_SET}>Bootstrap Icons</option>
             </select>
           </label>
         </div>
@@ -223,7 +234,7 @@ export function IconPickerDialog({
               id={optionId(entry)}
               role="option"
               aria-selected={index === activeIndex}
-              aria-label={`${entry.name}, ${entry.set === KUBERNETES_SET ? KUBERNETES_CREDIT : (tupadr3Credit(entry.set) ?? entry.set)}`}
+              aria-label={`${entry.name}, ${entry.set === KUBERNETES_SET ? KUBERNETES_CREDIT : entry.set === BOOTSTRAP_SET ? BOOTSTRAP_CREDIT : (tupadr3Credit(entry.set) ?? entry.set)}`}
               className={index === activeIndex ? "icon-picker-option active" : "icon-picker-option"}
               title={`${entry.name} (${iconMacroName(entry.set, entry.name)})`}
               onClick={() => setActive(index)}
