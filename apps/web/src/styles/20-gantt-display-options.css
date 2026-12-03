@@ -1,0 +1,38 @@
+.gantt-display-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+.gantt-display-options .field-error {
+  flex-basis: 100%;
+  margin: 0;
+}
+.gantt-display-options fieldset {
+  flex: 1 1 220px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.gantt-display-options legend {
+  padding: 0 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.gantt-display-options label {
+  display: grid;
+  gap: 3px;
+  margin-block: 6px;
+  color: var(--text);
+  font-size: 12px;
+}
+.gantt-display-options label.check {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.gantt-display-options label.check input {
+  width: auto;
+}

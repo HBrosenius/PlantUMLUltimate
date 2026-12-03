@@ -49,6 +49,8 @@ import { GanttApplyForecastDialog } from "./GanttApplyForecastDialog";
 import { trackWindowPointerDrag, type WindowPointerDragHandlers } from "./pointer-drag";
 import { formatTimelineDate, timelineDateRangeOnScreen, timelineScreenColumns } from "./timeline-visible-range";
 import { PreviewToolbar, type PreviewMenuItem } from "./PreviewToolbar";
+import { GanttDisplayOptions } from "./GanttDisplayOptions";
+import { parseProjectSettings, type ProjectSettings } from "./project-settings";
 
 interface Props {
   sharedDates?: Map<string, ResolvedTaskDates>;
@@ -101,6 +103,8 @@ interface Props {
   scheduleMode?: "ask" | "single" | "cascade" | undefined;
   onOpenGanttPreferences?: (() => void) | undefined;
   onOpenCalendar?: (() => void) | undefined;
+  /** Applies display options and diagram text from the Gantt Diagram options panel. */
+  onProjectSettingsChange?: ((value: ProjectSettings) => void) | undefined;
   scheduleGhost?: { taskIds: readonly string[]; days: number } | undefined;
   projectStart?: string | undefined;
   renderStatus: RenderStatus;
@@ -195,6 +199,7 @@ export function DiagramPreview({
   scheduleMode = "ask",
   onOpenGanttPreferences,
   onOpenCalendar,
+  onProjectSettingsChange,
   scheduleGhost,
   projectStart,
   renderStatus,
@@ -1299,7 +1304,7 @@ export function DiagramPreview({
           : jumpToday(),
     },
     {
-      label: "Diagram options · filters & move policy",
+      label: "Diagram options · display, text, filters & move policy",
       checked: diagramOptionsOpen,
       controls: "gantt-diagram-options",
       run: () => setDiagramOptionsOpen((open) => !open),
@@ -1476,6 +1481,9 @@ export function DiagramPreview({
               </div>
             )}
           </div>
+          {onProjectSettingsChange && (
+            <GanttDisplayOptions settings={parseProjectSettings(source)} onApply={onProjectSettingsChange} />
+          )}
         </div>
       </PreviewToolbar>
       {jiraLinked.details.size > 0 && (
