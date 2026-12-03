@@ -466,6 +466,7 @@
   color: var(--text);
   background: transparent;
 }
+.new-document-dialog .start-routes > button[aria-selected="true"],
 .new-document-dialog .start-routes > button[aria-pressed="true"],
 .settings-dialog .settings-categories > button[aria-pressed="true"] {
   border-bottom-color: var(--accent);

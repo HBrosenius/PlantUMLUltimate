@@ -53,15 +53,15 @@ test("calendar leads with project schedule and protects staged edits", async ({ 
   await page.getByRole("button", { name: "Calendar & schedule", exact: true }).click();
   const calendar = page.getByRole("complementary", { name: "Project and calendar inspector" });
   await expect(calendar.locator("form input").first()).toHaveAttribute("type", "date");
+  await expect(calendar.getByRole("button", { name: /^Apply|^Cancel/ })).toHaveCount(0);
   await calendar.getByLabel("Diagram title", { exact: true }).fill("Release plan");
-  await expect(calendar.getByRole("status", { name: "Property commit status" })).toContainText("Unapplied changes");
+  // Free text applies when the field is left, as one Undo step.
   expect(await readEditorSource(page)).toBe(original);
-  page.once("dialog", (dialog) => dialog.dismiss());
-  await page.keyboard.press("Escape");
-  await expect(calendar).toBeVisible();
-  await expect(calendar.getByLabel("Diagram title", { exact: true })).toHaveValue("Release plan");
-  await calendar.getByRole("button", { name: "Apply changes", exact: true }).click();
+  await calendar.getByLabel("Diagram title", { exact: true }).press("Tab");
   await expect(page.locator(".cm-content")).toContainText("title Release plan");
+  await expect(calendar.getByRole("status", { name: "Property commit status" })).toContainText("Diagram updated");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect.poll(() => readEditorSource(page)).toBe(original);
 });
 
 test("Sequence creation prioritizes endpoints and message, with keyboard pickers and advanced options", async ({

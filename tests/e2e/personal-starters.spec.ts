@@ -18,7 +18,7 @@ async function saveDialog(page: Parameters<typeof prepareEditor>[0]) {
 async function chooser(page: Parameters<typeof prepareEditor>[0]) {
   await page.getByRole("button", { name: "New diagram tab", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Choose a diagram type", exact: true });
-  await dialog.getByRole("button", { name: "Examples", exact: true }).click();
+  await dialog.getByRole("tab", { name: "Examples", exact: true }).click();
   await dialog
     .locator("summary")
     .filter({ hasText: /^Personal starters$/ })

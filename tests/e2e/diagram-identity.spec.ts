@@ -59,7 +59,7 @@ test("chooser defaults to the active document, preserves example source and perm
     await page.screenshot({ path: testInfo.outputPath("destination-phone.png") });
     await page.setViewportSize({ width: 1280, height: 720 });
   }
-  await chooser.getByRole("button", { name: "Examples", exact: true }).click();
+  await chooser.getByRole("tab", { name: "Examples", exact: true }).click();
   await chooser.getByLabel("Example diagram type").selectOption("gantt");
   await chooser.getByRole("button", { name: /Product launch plan/ }).click();
   await chooser.getByRole("button", { name: "Create diagram", exact: true }).click();

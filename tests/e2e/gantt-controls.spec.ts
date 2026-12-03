@@ -100,7 +100,6 @@ test("move preference is visible and recoverable; timeline scale and task fields
   const calendar = page.getByRole("complementary", { name: "Project and calendar inspector" });
   await expect(calendar).toContainText("Canvas zoom only changes the canvas view");
   await calendar.getByRole("combobox", { name: "Time axis", exact: true }).selectOption("weekly");
-  await calendar.getByRole("button", { name: "Apply changes", exact: true }).click();
   await expect(page.locator(".cm-content")).toContainText("printscale weekly");
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect.poll(() => readEditorSource(page)).toBe(source);

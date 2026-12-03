@@ -1437,7 +1437,7 @@ export function DiagramPreview({
                 <button
                   data-inspector-trigger
                   onClick={onOpenCalendar}
-                  title="Change the time axis in Calendar & schedule; Apply edits diagram source"
+                  title="Change the time axis in Calendar & schedule; edits apply to the diagram source"
                 >
                   Time axis…
                 </button>
