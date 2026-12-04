@@ -172,7 +172,10 @@ test("the icon picker inserts a Bootstrap icon with its include and the diagram 
   const picker = await openPicker(page);
   const search = picker.getByRole("combobox", { name: "Search icons" });
   await picker.getByLabel("Icon set").selectOption("bootstrap");
-  await expect(picker.getByRole("status")).toContainText(/Showing 60 of 2078 icons/);
+  await expect(picker.getByRole("status")).toContainText(/Showing 60 of 1789 icons/);
+  await search.fill("gear");
+  await expect(picker.getByRole("status")).not.toContainText("Loading");
+  await expect(picker.getByRole("option", { name: "gear, Bootstrap Icons, MIT", exact: true })).toHaveCount(0);
   await search.fill("person fill");
   const option = picker.getByRole("option", { name: "person-fill, Bootstrap Icons, MIT", exact: true });
   await expect(option).toBeVisible();

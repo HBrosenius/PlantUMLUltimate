@@ -5,6 +5,7 @@ import {
   bootstrapLoadKey,
   isBootstrapTarget,
   loadBootstrap,
+  loadBootstrapDrawable,
   loadBootstrapEntry,
   loadBootstrapIndex,
   resolveBootstrap,
@@ -159,6 +160,24 @@ describe("bootstrap library", () => {
     expect(resolved?.text).toContain("sprite bi-alarm ");
     expect(resolved?.simplified).toEqual([]);
     expect(resolveBootstrap([])).toEqual({ text: "@startuml\n\n@enduml\n", simplified: [] });
+  });
+
+  it("lists for the picker and completion only the icons the expansion draws in full", async () => {
+    const names = await loadBootstrapDrawable();
+    expect(names).toHaveLength(1789);
+    expect(names).toContain("house");
+    expect(names).not.toContain("gear");
+    expect(names).not.toContain("puzzle");
+    const all = Object.keys(await loadBootstrapIndex());
+    expect(all.length - names.length).toBe(289);
+    // The same rule decides the expansion: every listed icon is expanded as itself, every other one as the placeholder.
+    const hidden = all.filter((name) => !names.includes(name));
+    const texts = [names.slice(0, 50), hidden.slice(0, 50)].map((list) =>
+      list.map((name) => `<$bi-${name}>`).join(" "),
+    );
+    await loadBootstrap(texts);
+    expect(resolveBootstrap([texts[0]!])?.simplified).toEqual([]);
+    expect(resolveBootstrap([texts[1]!])?.simplified).toHaveLength(50);
   });
 
   it("draws an icon whose path is too long for the engine as a hollow square and names it", async () => {

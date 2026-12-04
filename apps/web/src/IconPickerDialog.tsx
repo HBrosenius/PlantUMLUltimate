@@ -7,7 +7,7 @@ import {
   tupadr3SetNames,
 } from "./render/tupadr3-library";
 import { KUBERNETES_SET, loadKubernetesSprites } from "./render/kubernetes-sprites";
-import { BOOTSTRAP_CREDIT, BOOTSTRAP_SET, loadBootstrapEntry, loadBootstrapIndex } from "./render/bootstrap-library";
+import { BOOTSTRAP_CREDIT, BOOTSTRAP_SET, loadBootstrapDrawable, loadBootstrapEntry } from "./render/bootstrap-library";
 import {
   KUBERNETES_CREDIT,
   bootstrapEntries,
@@ -115,7 +115,7 @@ export function IconPickerDialog({
     Promise.all([
       ...tupadr3SetNames.map((name) => loadTupadr3Index(name).then((index) => iconEntries(name, Object.keys(index)))),
       loadKubernetesSprites().then((sprites) => kubernetesEntries(sprites.map((sprite) => sprite.name))),
-      loadBootstrapIndex().then((index) => bootstrapEntries(Object.keys(index))),
+      loadBootstrapDrawable().then((names) => bootstrapEntries(names)),
     ])
       .then((lists) => {
         if (current) setEntries(lists.flat());

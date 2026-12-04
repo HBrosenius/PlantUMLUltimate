@@ -84,6 +84,28 @@ function loadBucket(id: string): Promise<Record<string, BootstrapEntry> | undefi
   return load;
 }
 
+let drawable: Promise<string[]> | undefined;
+
+/**
+ * The icon names the engine can draw (not `bootstrapTooDetailed`), for the picker and completion. Reads every bucket
+ * once, with the same data and limit the include expansion uses, so the lists and the expansion cannot disagree.
+ * If a bucket cannot be read its icons are left out.
+ */
+export function loadBootstrapDrawable(): Promise<string[]> {
+  drawable ??= loadBootstrapIndex().then(async (names) => {
+    const ids = [...new Set(Object.values(names))];
+    await Promise.all(ids.map((id) => loadBucket(id)));
+    return Object.keys(names).filter((name) => {
+      const entry = buckets.get(names[name]!)?.[name];
+      return entry !== undefined && !bootstrapTooDetailed(entry);
+    });
+  });
+  drawable.catch(() => {
+    drawable = undefined;
+  });
+  return drawable;
+}
+
 /** The packed entry of one icon (name without `bi-`), for previews. Resolves to undefined for an unknown icon. */
 export async function loadBootstrapEntry(name: string): Promise<BootstrapEntry | undefined> {
   const names = await loadBootstrapIndex();

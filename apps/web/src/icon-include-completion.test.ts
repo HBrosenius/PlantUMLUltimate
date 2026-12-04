@@ -87,7 +87,11 @@ describe("icon include completion", () => {
     const doc = 'rectangle "<$bi-pers';
     const result = await complete(doc);
     expect(result?.from).toBe(doc.length - 4);
-    expect(result?.options.length).toBeGreaterThan(2000);
+    expect(result?.options.length).toBe(1789);
+    const labels = new Set(result?.options.map((option) => option.label));
+    expect(labels.has("gear")).toBe(false);
+    expect(labels.has("puzzle")).toBe(false);
+    expect(labels.has("house")).toBe(true);
     expect(result?.options.find((option) => option.label === "person-fill")).toMatchObject({
       detail: "Bootstrap Icons, MIT",
       info: expect.stringContaining("<$bi-person-fill>"),

@@ -6,7 +6,7 @@ import {
   type CompletionResult,
 } from "@codemirror/autocomplete";
 import { bundledLibraryFileNames } from "./render/include-library";
-import { BOOTSTRAP_CREDIT, loadBootstrapIndex } from "./render/bootstrap-library";
+import { BOOTSTRAP_CREDIT, loadBootstrapDrawable } from "./render/bootstrap-library";
 import { TUPADR3_SET_CREDITS, loadTupadr3Index, tupadr3Credit, tupadr3SetNames } from "./render/tupadr3-library";
 
 /** `!include <tupadr3/` and what has been typed after it. Anchored; the two groups are short name parts. */
@@ -63,10 +63,10 @@ export function iconIncludeCompletions(
   if (spriteAt >= 0) {
     const typed = before.slice(spriteAt + BOOTSTRAP_SPRITE_OPEN.length);
     if (/^[a-z0-9-]{0,80}$/i.test(typed))
-      return loadBootstrapIndex().then((index) => ({
+      return loadBootstrapDrawable().then((names) => ({
         from: context.pos - typed.length,
         validFor: /^[a-z0-9-]*$/i,
-        options: Object.keys(index).map((name): Completion => ({
+        options: names.map((name): Completion => ({
           label: name,
           type: "constant",
           detail: BOOTSTRAP_CREDIT,
