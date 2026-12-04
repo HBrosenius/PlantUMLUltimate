@@ -1,4 +1,4 @@
-import { TUPADR3_SET_CREDITS, tupadr3Target } from "./render/tupadr3-library";
+import { TUPADR3_SET_CREDITS, tupadr3Target } from "./tupadr3-target";
 
 /**
  * What an `!include` line brings into a C4 diagram, so the C4 checks know when to stay quiet. Only an include

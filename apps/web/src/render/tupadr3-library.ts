@@ -2,7 +2,11 @@
 // `<tupadr3/material/...>`, `<tupadr3/devicons/...>` and `<tupadr3/devicons2/...>`. Like the C4 library this is data loaded on demand: the include expander is
 // synchronous, so `resolveTupadr3` only answers from what `loadTupadr3` has loaded. The index and the buckets are
 // lazy chunks (nothing is fetched at runtime). Anything not in an index stays blocked.
+import { TUPADR3_SET_CREDITS, tupadr3Target, type Tupadr3Target } from "@plantuml-studio/diagram-c4";
 import type { Tupadr3Entry } from "./tupadr3-icons";
+
+// The naming half (sets, credits, target parsing) lives in @plantuml-studio/diagram-c4 so Node tools can use it.
+export { TUPADR3_SET_CREDITS, tupadr3Target, type Tupadr3Target };
 
 const indexLoaders = import.meta.glob("./stdlib/tupadr3/*/index.json", { import: "default" }) as Record<
   string,
@@ -17,43 +21,12 @@ const commonLoaders = import.meta.glob("./stdlib/tupadr3/common.puml", {
   query: "?raw",
 }) as Record<string, () => Promise<string>>;
 
-/** What the user is told about each bundled set; `prefix` is the macro prefix, as in `FA5_USER`. */
-export const TUPADR3_SET_CREDITS: Readonly<Record<string, { name: string; licence: string; prefix: string }>> = {
-  "font-awesome-5": { name: "Font Awesome 5 Free", licence: "CC BY 4.0", prefix: "FA5" },
-  material: { name: "Material Design Icons", licence: "Apache 2.0", prefix: "MATERIAL" },
-  devicons: { name: "Devicons", licence: "MIT", prefix: "DEV" },
-  devicons2: { name: "Devicon", licence: "MIT", prefix: "DEV2" },
-};
-
 export const tupadr3SetNames: readonly string[] = Object.keys(TUPADR3_SET_CREDITS);
 
 export const tupadr3Credit = (set: string): string | undefined => {
   const credit = TUPADR3_SET_CREDITS[set];
   return credit ? `${credit.name}, ${credit.licence}` : undefined;
 };
-
-export type Tupadr3Target = { kind: "common" } | { kind: "icon"; set: string; name: string };
-
-const NAME = /^[a-z0-9_-]{1,80}$/;
-
-/**
- * The bundled item an angled include target names (the text between `<` and `>`), or undefined for anything
- * else, which stays blocked. Names are matched case-insensitively, like the C4 library.
- */
-export function tupadr3Target(target: string): Tupadr3Target | undefined {
-  const parts = target
-    .trim()
-    .toLowerCase()
-    .replace(/\.puml$/, "")
-    .split("/");
-  if (parts[0] !== "tupadr3") return undefined;
-  if (parts.length === 2 && parts[1] === "common") return { kind: "common" };
-  const set = parts[1];
-  const name = parts[2];
-  if (parts.length !== 3 || !set || !name || !Object.hasOwn(TUPADR3_SET_CREDITS, set) || !NAME.test(name))
-    return undefined;
-  return { kind: "icon", set, name };
-}
 
 const indexes = new Map<string, Record<string, string>>();
 /** Lower-case icon name to its real name in the index, per set. */

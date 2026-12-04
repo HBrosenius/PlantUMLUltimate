@@ -1,5 +1,4 @@
-import { c4IncludeEffect } from "./c4-includes";
-import { c4Macro, C4_MACROS } from "./c4-source";
+import { c4IncludeEffect, c4Macro, C4_MACROS } from "./c4-source";
 import { opensNoteBlock } from "./block-repair-safety";
 
 /**
