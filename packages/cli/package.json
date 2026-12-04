@@ -1,0 +1,30 @@
+{
+  "name": "@plantuml-ultimate/cli",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Command line checks and semantic review for PlantUML files in a Git repository (B6 R2). Not published: publishing is gated on R4.",
+  "type": "module",
+  "bin": {
+    "plantuml-ultimate": "./bin/plantuml-ultimate.mjs"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -b",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@plantuml-studio/diagram-activity": "*",
+    "@plantuml-studio/diagram-class": "*",
+    "@plantuml-studio/diagram-gantt": "*",
+    "@plantuml-studio/diagram-mindmap": "*",
+    "@plantuml-studio/diagram-state": "*",
+    "@plantuml-studio/diagram-usecase": "*",
+    "@plantuml-studio/diagram-wbs": "*",
+    "@plantuml-studio/language-core": "*",
+    "@plantuml-studio/project-model": "*",
+    "@plantuml-studio/review-core": "*"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

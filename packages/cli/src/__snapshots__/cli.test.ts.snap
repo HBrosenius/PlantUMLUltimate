@@ -1,0 +1,124 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`check > prints the text and Markdown forms > markdown 1`] = `
+"### PlantUML Ultimate check — 10 diagrams checked
+
+- \`docs/bad-class.puml\` **error** line 2: Order is missing \\} _(\`unterminated-class\`)_
+- \`docs/remote.puml\` **warning** line 2: Remote include: plantuml\\-ultimate never fetches it, and the app's renderer blocks it _(\`remote-include\`)_
+- \`project.pumlproject\` **error** Project document "docs/wbs\\-b\\.puml" does not exist \\(1 link points at it\\) _(\`project-document-missing\`)_
+
+Syntax diagnostics are not available for: C4 \\(1\\), Sequence \\(4\\).
+
+Checks cover parser diagnostics (not available for Sequence and C4 diagrams), unmatched \`@start\` and \`@end\` lines, remote \`!include\` lines and \`project.pumlproject\` manifests. Includes are never fetched or followed.
+
+2 errors, 1 warning, 0 notes.
+"
+`;
+
+exports[`check > prints the text and Markdown forms > text 1`] = `
+"plantuml-ultimate check: 10 diagrams checked
+
+docs/bad-class.puml:2:1: error [unterminated-class] Order is missing }
+docs/remote.puml:2:1: warning [remote-include] Remote include: plantuml-ultimate never fetches it, and the app's renderer blocks it
+project.pumlproject: error [project-document-missing] Project document "docs/wbs-b.puml" does not exist (1 link points at it)
+
+Syntax diagnostics are not available for: C4 (1), Sequence (4).
+
+2 errors, 1 warning, 0 notes
+"
+`;
+
+exports[`review > prints the Markdown form 1`] = `
+"<!-- plantuml-ultimate:review -->
+### PlantUML Ultimate review — 10 diagrams changed
+
+Compared \`base\` with the working tree.
+
+**\`docs/bad-class.puml\`** (Class) · added · 1 error
+
+- **error** line 2: Order is missing \\} _(\`unterminated-class\`)_
+
+**\`docs/containers.puml\`** (C4) · modified · no problems
+
+- **Change container \\\`db\\\`: label** — label "Database" → "Primary database"\\. _(confirmed)_
+- **Change relationship \\\`web → api\\\`: label** — label "Calls" → "Requests"\\. _(confirmed)_
+
+**\`docs/old-name.puml\` → \`docs/guides/new-name.puml\`** (Sequence) · renamed · no problems
+
+- **Add message Bob → Carol** — All changed lines are recognized sequence messages\\. _(confirmed)_
+
+**\`docs/my diagram.puml\`** (Sequence) · added · no problems
+
+**\`docs/plan.puml\`** (Gantt) · modified · no problems
+
+- **Change Design duration from 3 to 5 days** — The task identity is unchanged and both duration declarations are recognized\\. _(confirmed)_
+
+**\`docs/removed.puml\`** (Sequence) · deleted
+
+**\`docs/sequence.puml\`** (Sequence) · modified · no problems
+
+- **Add message Alice → Backend** — All changed lines are recognized sequence messages\\. _(confirmed)_
+
+**\`docs/states.puml\`** (State) · modified · no problems
+
+- **Add 1 state and 1 transition** — Add state \\\`Paused\\\`; Add transition \\\`Running\\\` → \\\`Paused\\\`\\. _(confirmed)_
+
+**\`docs/usecase.puml\`** (Use case) · modified · no problems
+
+- Not reviewed: Use case
+
+**\`docs/wbs-b.puml\`** (WBS) · deleted
+
+**Other checks**
+
+- \`project.pumlproject\` **error** Project document "docs/wbs\\-b\\.puml" does not exist \\(1 link points at it\\) _(\`project-document-missing\`)_
+
+Syntax diagnostics are not available for: C4 \\(1\\), Sequence \\(3\\).
+
+The semantic review compares Sequence, Gantt, C4, State and Class diagrams. Other diagram kinds are listed as not reviewed. It does not render diagrams. Checks cover parser diagnostics (not available for Sequence and C4 diagrams), unmatched \`@start\` and \`@end\` lines, remote \`!include\` lines and \`project.pumlproject\` manifests. Includes are never fetched or followed.
+
+2 errors, 0 warnings, 0 notes.
+"
+`;
+
+exports[`review > prints the text form 1`] = `
+"plantuml-ultimate review: base -> working tree
+
+10 PlantUML files changed
+
+A docs/bad-class.puml (Class)
+
+M docs/containers.puml (C4)
+  - [confirmed] Change container \`db\`: label - label "Database" → "Primary database".
+  - [confirmed] Change relationship \`web → api\`: label - label "Calls" → "Requests".
+
+R docs/old-name.puml -> docs/guides/new-name.puml (Sequence)
+  - [confirmed] Add message Bob → Carol - All changed lines are recognized sequence messages.
+
+A docs/my diagram.puml (Sequence)
+
+M docs/plan.puml (Gantt)
+  - [confirmed] Change Design duration from 3 to 5 days - The task identity is unchanged and both duration declarations are recognized.
+
+D docs/removed.puml (Sequence)
+
+M docs/sequence.puml (Sequence)
+  - [confirmed] Add message Alice → Backend - All changed lines are recognized sequence messages.
+
+M docs/states.puml (State)
+  - [confirmed] Add 1 state and 1 transition - Add state \`Paused\`; Add transition \`Running\` → \`Paused\`.
+
+M docs/usecase.puml (Use case)
+  not reviewed: Use case
+
+D docs/wbs-b.puml (WBS)
+
+Checks
+docs/bad-class.puml:2:1: error [unterminated-class] Order is missing }
+project.pumlproject: error [project-document-missing] Project document "docs/wbs-b.puml" does not exist (1 link points at it)
+
+Syntax diagnostics are not available for: C4 (1), Sequence (3).
+
+2 errors, 0 warnings, 0 notes
+"
+`;

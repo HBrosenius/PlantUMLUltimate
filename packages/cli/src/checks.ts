@@ -1,0 +1,210 @@
+import { parseActivity } from "@plantuml-studio/diagram-activity";
+import { parseClassDiagram } from "@plantuml-studio/diagram-class";
+import { parseGantt } from "@plantuml-studio/diagram-gantt";
+import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
+import { parseState } from "@plantuml-studio/diagram-state";
+import { parseUseCase } from "@plantuml-studio/diagram-usecase";
+import { parseWbs } from "@plantuml-studio/diagram-wbs";
+import type { LanguageDiagnostic } from "@plantuml-studio/language-core";
+import { ProjectFormatError, parseProjectManifestJson } from "@plantuml-studio/project-model";
+import { detectDiagramKind, type DiagramKind } from "@plantuml-studio/review-core";
+import { isSafeRelativePath } from "./source";
+import type { CheckedDiagram, Finding, Severity } from "./model";
+
+/** Diagnostics from the existing parsers. Sequence and C4 have none in a package (the app derives theirs in the editor). */
+function parserDiagnostics(kind: DiagramKind | undefined, source: string): readonly LanguageDiagnostic[] | undefined {
+  switch (kind) {
+    case "gantt":
+      return parseGantt(source).diagnostics;
+    case "class":
+    case "component":
+      return parseClassDiagram(source).diagnostics;
+    case "state":
+      return parseState(source).diagnostics;
+    case "usecase":
+      return parseUseCase(source).diagnostics;
+    case "activity":
+      return parseActivity(source).diagnostics;
+    case "mindmap":
+      return parseMindmap(source).diagnostics;
+    case "wbs":
+      return parseWbs(source).diagnostics;
+    default:
+      return undefined;
+  }
+}
+
+function severityOf(value: LanguageDiagnostic["severity"]): Severity {
+  return value === "info" ? "note" : value;
+}
+
+/** Offsets of the start of each line, for turning a diagnostic's character offset into a line and column. */
+function lineStarts(source: string): number[] {
+  const starts = [0];
+  for (let index = 0; index < source.length; index += 1) if (source.charCodeAt(index) === 10) starts.push(index + 1);
+  return starts;
+}
+
+function position(starts: readonly number[], offset: number): { line: number; column: number } {
+  let low = 0;
+  let high = starts.length - 1;
+  while (low < high) {
+    const middle = (low + high + 1) >> 1;
+    if (starts[middle]! <= offset) low = middle;
+    else high = middle - 1;
+  }
+  return { line: low + 1, column: offset - starts[low]! + 1 };
+}
+
+/** Unmatched `@start…`/`@end…` lines. Gantt and State parsers already report a missing terminator themselves. */
+function boundaryFindings(file: string, source: string): Finding[] {
+  const findings: Finding[] = [];
+  let openLine: number | undefined;
+  const lines = source.split("\n");
+  lines.forEach((raw, index) => {
+    const text = raw.trimStart().toLowerCase();
+    if (text.startsWith("@start")) {
+      if (openLine !== undefined) {
+        findings.push({
+          file,
+          line: openLine,
+          column: 1,
+          severity: "error",
+          code: "missing-end",
+          message: "This @start line has no matching @end line",
+        });
+      }
+      openLine = index + 1;
+    } else if (text.startsWith("@end")) {
+      if (openLine === undefined) {
+        findings.push({
+          file,
+          line: index + 1,
+          column: 1,
+          severity: "error",
+          code: "unmatched-end",
+          message: "This @end line has no matching @start line",
+        });
+      }
+      openLine = undefined;
+    }
+  });
+  if (openLine !== undefined) {
+    findings.push({
+      file,
+      line: openLine,
+      column: 1,
+      severity: "error",
+      code: "missing-end",
+      message: "This @start line has no matching @end line",
+    });
+  }
+  return findings;
+}
+
+const INCLUDE_DIRECTIVES = ["!includeurl", "!include_many", "!include_once", "!includesub", "!include"];
+
+/** `!include` of a URL. The CLI never fetches it; rendering it would make the renderer reach the network. */
+function includeFindings(file: string, source: string): Finding[] {
+  const findings: Finding[] = [];
+  source.split("\n").forEach((raw, index) => {
+    const text = raw.trim().toLowerCase();
+    const directive = INCLUDE_DIRECTIVES.find((name) => text.startsWith(name));
+    if (!directive) return;
+    const target = text.slice(directive.length).trim();
+    if (directive === "!includeurl" || target.startsWith("http://") || target.startsWith("https://")) {
+      findings.push({
+        file,
+        line: index + 1,
+        column: 1,
+        severity: "warning",
+        code: "remote-include",
+        message: "Remote include: plantuml-ultimate never fetches it, and the app's renderer blocks it",
+      });
+    }
+  });
+  return findings;
+}
+
+export interface SourceCheck {
+  diagram: CheckedDiagram;
+  findings: Finding[];
+}
+
+/** Every check that needs only the text of one file. */
+export function checkSource(file: string, source: string): SourceCheck {
+  const kind = detectDiagramKind(source);
+  const findings: Finding[] = [];
+  let syntax: CheckedDiagram["syntax"] = "not-available";
+  try {
+    const diagnostics = parserDiagnostics(kind, source);
+    if (diagnostics) {
+      syntax = "checked";
+      const starts = lineStarts(source);
+      for (const diagnostic of diagnostics) {
+        const { line, column } = position(starts, diagnostic.range.from);
+        findings.push({
+          file,
+          line,
+          column,
+          severity: severityOf(diagnostic.severity),
+          code: diagnostic.code,
+          message: diagnostic.message,
+        });
+      }
+    }
+  } catch (error) {
+    findings.push({
+      file,
+      severity: "warning",
+      code: "check-failed",
+      message: `The ${kind ?? "diagram"} parser failed: ${error instanceof Error ? error.message : "unknown error"}`,
+    });
+  }
+  if (kind !== "gantt" && kind !== "state") findings.push(...boundaryFindings(file, source));
+  findings.push(...includeFindings(file, source));
+  return { diagram: { path: file, kind: kind ?? null, syntax }, findings };
+}
+
+export interface ManifestFinding extends Finding {
+  /** Repository-relative path of the missing document, for `project-document-missing`. */
+  document?: string;
+}
+
+/**
+ * A project manifest (`project.pumlproject`): it must parse, and every document it lists must exist in the
+ * checked tree. Links between documents are validated by the parser; a link whose document is gone is broken.
+ */
+export async function checkManifest(
+  file: string,
+  text: string,
+  exists: (path: string) => Promise<boolean>,
+): Promise<ManifestFinding[]> {
+  let manifest;
+  try {
+    manifest = parseProjectManifestJson(text);
+  } catch (error) {
+    const message = error instanceof ProjectFormatError ? error.message : "The manifest could not be read";
+    return [{ file, severity: "error", code: "project-manifest-invalid", message }];
+  }
+  const directory = file.includes("/") ? file.slice(0, file.lastIndexOf("/") + 1) : "";
+  const findings: ManifestFinding[] = [];
+  for (const document of manifest.documents) {
+    const path = `${directory}${document.path}`;
+    if (!isSafeRelativePath(path) || (await exists(path))) continue;
+    const elementIds = new Set(
+      manifest.elements.filter((element) => element.documentId === document.id).map((element) => element.id),
+    );
+    const links = manifest.links.filter((link) => elementIds.has(link.from) || elementIds.has(link.to)).length;
+    const affected =
+      links === 0 ? "" : ` (${links} link${links === 1 ? "" : "s"} point${links === 1 ? "s" : ""} at it)`;
+    findings.push({
+      file,
+      severity: "error",
+      code: "project-document-missing",
+      message: `Project document "${document.path}" does not exist${affected}`,
+      document: path,
+    });
+  }
+  return findings;
+}
