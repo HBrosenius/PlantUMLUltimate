@@ -1,0 +1,15 @@
+# Paths that `plantuml-ultimate check` and `review` skip in this repository.
+# Library fragments (any "stdlib" directory) are skipped by default and need no entry here.
+# Format: one pattern per line, gitignore-like: "#" comments, "dir/", "*", "?", "**", leading "/" anchors to the
+# repository root. See packages/cli/README.md.
+
+# Deliberate syntax-error fixtures for the Mindmap parser and its SVG comparison tests.
+tests/fixtures/mindmap-svg/
+
+# Deliberate duplicate State declaration (the engine merges them).
+tests/fixtures/state-svg/29-same-name-scopes.puml
+
+# Imported spreadsheet fixtures that keep "note right" in a Gantt chart. PlantUML itself rejects that, and the
+# parser reports it on purpose (unsupported-gantt-note-position); the large-document audit needs the original text.
+tests/fixtures/weekend-aware-large.puml
+docs/audits/2026-10-11-large-documents/fixtures/existing-project.puml

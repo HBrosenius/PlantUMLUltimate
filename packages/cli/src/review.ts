@@ -19,6 +19,7 @@ import {
   type ReviewedFile,
   type ReviewResult,
 } from "./model";
+import { ignoredBy, loadIgnore, NO_IGNORE } from "./ignore";
 import { commitSource, workingTreeSource, type ReadResult, type TreeSource } from "./source";
 
 interface Change {
@@ -89,6 +90,8 @@ export interface ReviewOptions {
   base: string;
   head?: string;
   strict: boolean;
+  /** False for `--no-ignore`. */
+  ignore: boolean;
 }
 
 export async function runReview(options: ReviewOptions): Promise<ReviewResult> {
@@ -123,7 +126,9 @@ export async function runReview(options: ReviewOptions): Promise<ReviewResult> {
 
   const files: ReviewedFile[] = [];
   const checkedFiles: CheckedDiagram[] = [];
-  const findings: Finding[] = [];
+  const ignore = options.ignore ? await loadIgnore(headSource) : NO_IGNORE;
+  const ignoredReasons: string[] = [];
+  const findings: Finding[] = [...ignore.findings];
 
   const diagrams = everyChange
     .filter((change) => isPlantUmlPath(change.path))
@@ -153,9 +158,13 @@ export async function runReview(options: ReviewOptions): Promise<ReviewResult> {
       continue;
     }
     const afterKind = detectDiagramKind(after.text);
-    const checked = checkSource(change.path, after.text);
-    checkedFiles.push(checked.diagram);
-    findings.push(...checked.findings);
+    // An ignored file is still reviewed below; only its check findings are dropped.
+    const ignoredReason = ignore.reason(change.path);
+    if (ignoredReason === undefined) {
+      const checked = checkSource(change.path, after.text);
+      checkedFiles.push(checked.diagram);
+      findings.push(...checked.findings);
+    } else ignoredReasons.push(ignoredReason);
 
     if (change.status === "added") {
       files.push({ ...entry, kind: afterKind ?? null, review: { status: "not-applicable", reason: "added" } });
@@ -181,9 +190,14 @@ export async function runReview(options: ReviewOptions): Promise<ReviewResult> {
 
   // Project manifests: only those that changed, or that list a document this change removes or renames.
   for (const path of (await headSource.list()).filter(isManifestPath)) {
+    const manifestChanged = changedPaths.has(path);
+    const ignoredReason = ignore.reason(path);
+    if (ignoredReason !== undefined) {
+      if (manifestChanged) ignoredReasons.push(ignoredReason);
+      continue;
+    }
     const read = await headSource.read(path);
     if (read.state !== "ok") continue;
-    const manifestChanged = changedPaths.has(path);
     for (const { document, ...finding } of await checkManifest(path, read.text, (item) => headSource.exists(item))) {
       if (manifestChanged || (document !== undefined && removedPaths.has(document))) findings.push(finding);
     }
@@ -204,7 +218,9 @@ export async function runReview(options: ReviewOptions): Promise<ReviewResult> {
     files,
     checkedFiles,
     findings,
+    ignoredBy: ignoredBy(ignoredReasons),
     summary: {
+      ignored: ignoredReasons.length,
       files: files.length,
       added: count("added"),
       deleted: count("deleted"),
