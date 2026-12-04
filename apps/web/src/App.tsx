@@ -3152,6 +3152,7 @@ export function App() {
           openDiagramSymbolMenu={openDiagramSymbolMenu}
           openMember={openMember}
           openProjectInspector={openProjectInspector}
+          applyProjectSettings={applyProjectSettings}
           openResourcePanel={openResourcePanel}
           openSourceBytes={openSourceBytes}
           openVersionHistory={openVersionHistory}

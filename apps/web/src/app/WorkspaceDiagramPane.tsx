@@ -1,4 +1,5 @@
 import type { JiraDiagramStatus } from "@plantuml-studio/jira-integration";
+import type { ProjectSettings } from "../project-settings";
 import { DiagramPreview } from "../DiagramPreview";
 import { moveTasksByDays, type BulkTaskResult } from "../gantt-bulk-operations";
 import { moveVerticalSeparatorByDays, applySourceEdits } from "@plantuml-studio/diagram-gantt";
@@ -120,6 +121,7 @@ export interface WorkspaceDiagramPaneProps {
   openDateActionMenu: (date: string) => void;
   openMember: (documentId: string) => void;
   openProjectInspector: () => void;
+  applyProjectSettings: (value: ProjectSettings) => void;
   openResourcePanel: () => void;
   openSourceBytes: number;
   openVersionHistory: () => Promise<void>;
@@ -326,6 +328,7 @@ export function WorkspaceDiagramPane({
   openDateActionMenu,
   openMember,
   openProjectInspector,
+  applyProjectSettings,
   openResourcePanel,
   openSourceBytes,
   openVersionHistory,
@@ -510,6 +513,7 @@ export function WorkspaceDiagramPane({
               setSettingsOpen(true);
             }}
             onOpenCalendar={openProjectInspector}
+            onProjectSettingsChange={applyProjectSettings}
             scheduleGhost={
               schedulePreview
                 ? { taskIds: schedulePreview.affected.map((item) => item.id), days: schedulePreview.days }

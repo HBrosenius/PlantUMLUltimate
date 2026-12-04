@@ -54,11 +54,12 @@ test("calendar leads with project schedule and protects staged edits", async ({ 
   const calendar = page.getByRole("complementary", { name: "Project and calendar inspector" });
   await expect(calendar.locator("form input").first()).toHaveAttribute("type", "date");
   await expect(calendar.getByRole("button", { name: /^Apply|^Cancel/ })).toHaveCount(0);
-  await calendar.getByLabel("Diagram title", { exact: true }).fill("Release plan");
+  const spacing = calendar.getByLabel("Time-axis spacing", { exact: true });
+  await spacing.fill("2");
   // Free text applies when the field is left, as one Undo step.
   expect(await readEditorSource(page)).toBe(original);
-  await calendar.getByLabel("Diagram title", { exact: true }).press("Tab");
-  await expect(page.locator(".cm-content")).toContainText("title Release plan");
+  await spacing.press("Tab");
+  await expect(page.locator(".cm-content")).toContainText("zoom 2");
   await expect(calendar.getByRole("status", { name: "Property commit status" })).toContainText("Diagram updated");
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect.poll(() => readEditorSource(page)).toBe(original);
