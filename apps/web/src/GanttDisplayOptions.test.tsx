@@ -70,14 +70,43 @@ describe("GanttDisplayOptions", () => {
   });
 });
 
-describe("GanttDisplayOptions legend focus request", () => {
+describe("GanttDisplayOptions focus requests", () => {
+  const settings = parseProjectSettings(source);
+
   it("opens Advanced display options and focuses Show color legend", async () => {
-    const settings = parseProjectSettings(source);
     const { rerender } = render(<GanttDisplayOptions settings={settings} onApply={vi.fn()} />);
     const legend = screen.getByRole("checkbox", { name: "Show color legend" });
     expect(legend.closest("details")?.open).toBe(false);
-    rerender(<GanttDisplayOptions settings={settings} onApply={vi.fn()} focusLegendRequest={1} />);
+    rerender(<GanttDisplayOptions settings={settings} onApply={vi.fn()} focusRequest={{ id: 1, target: "legend" }} />);
     await vi.waitFor(() => expect(document.activeElement).toBe(legend));
     expect(legend.closest("details")?.open).toBe(true);
+  });
+
+  it("opens the first section and focuses its summary for the options target", async () => {
+    const { rerender } = render(<GanttDisplayOptions settings={settings} onApply={vi.fn()} />);
+    rerender(<GanttDisplayOptions settings={settings} onApply={vi.fn()} focusRequest={{ id: 1, target: "options" }} />);
+    const summary = screen.getByText("Advanced display options");
+    await vi.waitFor(() => expect(document.activeElement).toBe(summary));
+    expect(summary.closest("details")?.open).toBe(true);
+  });
+
+  it("opens Diagram text and focuses the title for the text target", async () => {
+    const { rerender } = render(<GanttDisplayOptions settings={settings} onApply={vi.fn()} />);
+    const title = screen.getByLabelText("Diagram title");
+    expect(title.closest("details")?.open).toBe(false);
+    rerender(<GanttDisplayOptions settings={settings} onApply={vi.fn()} focusRequest={{ id: 1, target: "text" }} />);
+    await vi.waitFor(() => expect(document.activeElement).toBe(title));
+    expect(title.closest("details")?.open).toBe(true);
+  });
+
+  it("repeats for a second request after the user moved focus away", async () => {
+    const { rerender } = render(
+      <GanttDisplayOptions settings={settings} onApply={vi.fn()} focusRequest={{ id: 1, target: "legend" }} />,
+    );
+    const legend = screen.getByRole("checkbox", { name: "Show color legend" });
+    await vi.waitFor(() => expect(document.activeElement).toBe(legend));
+    screen.getByLabelText("Diagram title").focus();
+    rerender(<GanttDisplayOptions settings={settings} onApply={vi.fn()} focusRequest={{ id: 2, target: "legend" }} />);
+    await vi.waitFor(() => expect(document.activeElement).toBe(legend));
   });
 });

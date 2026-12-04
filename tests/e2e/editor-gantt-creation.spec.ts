@@ -488,3 +488,30 @@ test("View → Legend display opens Diagram options on the legend checkbox", asy
   await expect(legend).toBeChecked();
   await expect(page.locator(".cm-content")).not.toHaveText(before);
 });
+
+test("View → Diagram options opens Diagram options on its first section by keyboard", async ({ page }) => {
+  await setSource(page, source("[Build] lasts 2 days"));
+  await openRibbonGroup(page, "View", "Diagram settings");
+  const link = page.getByRole("button", { name: "Diagram options, opens Diagram options" });
+  await link.focus();
+  await link.press("Enter");
+  const summary = page.getByText("Advanced display options", { exact: true });
+  await expect(page.locator(".gantt-options")).toBeVisible();
+  await expect(summary).toBeFocused();
+  await expect(page.getByRole("checkbox", { name: "Show color legend" })).toBeVisible();
+});
+
+test("View → Diagram text opens Diagram options on the title field and writes only the title", async ({ page }) => {
+  await setSource(page, source("[Build] lasts 2 days"));
+  await openRibbonGroup(page, "View", "Diagram settings");
+  const link = page.getByRole("button", { name: "Diagram text, opens Diagram options" });
+  await link.focus();
+  await link.press("Enter");
+  const title = page.getByLabel("Diagram title");
+  await expect(title).toBeVisible();
+  await expect(title).toBeFocused();
+  await page.keyboard.type("Launch plan");
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".cm-content")).toContainText("title Launch plan");
+  await expect(page.locator(".cm-content")).toContainText("[Build] lasts 2 days");
+});
