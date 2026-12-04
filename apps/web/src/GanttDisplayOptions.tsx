@@ -2,8 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { ColorField } from "./ColorField";
 import { projectSettingsProblem, type ProjectSettings } from "./project-settings";
 
-/** Window event the View tab sends to open Diagram options and focus "Show color legend". */
-export const OPEN_LEGEND_OPTION_EVENT = "gantt-open-legend-option";
+/** Window event the View tab sends to open Diagram options and focus one control (`detail.target`). */
+export const OPEN_DIAGRAM_OPTION_EVENT = "gantt-open-diagram-option";
+
+/** Where a View shortcut lands: the panel's first section, "Show color legend", or "Diagram title". */
+export type DiagramOptionTarget = "options" | "legend" | "text";
+
+export type DiagramOptionFocusRequest = { id: number; target: DiagramOptionTarget };
+
+const NO_FOCUS_REQUEST: DiagramOptionFocusRequest = { id: 0, target: "options" };
 
 /** Settings without row ids: applied drafts and re-parsed source differ only in generated ids. */
 const shape = (value: ProjectSettings) =>
@@ -28,27 +35,33 @@ const TEXT_FIELDS = [
 export function GanttDisplayOptions({
   settings,
   onApply,
-  focusLegendRequest = 0,
+  focusRequest = NO_FOCUS_REQUEST,
 }: {
   settings: ProjectSettings;
   onApply(value: ProjectSettings): void;
-  /** Increments to open "Advanced display options" and focus the legend checkbox (View → Legend display…). */
-  focusLegendRequest?: number;
+  /** A new `id` opens the section for `target` and focuses its control (View shortcuts into Diagram options). */
+  focusRequest?: DiagramOptionFocusRequest;
 }) {
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [textOpen, setTextOpen] = useState(false);
+  const advancedSummary = useRef<HTMLElement>(null);
   const legendCheckbox = useRef<HTMLInputElement>(null);
-  const [focusPending, setFocusPending] = useState(false);
+  const titleInput = useRef<HTMLInputElement>(null);
+  const [pendingTarget, setPendingTarget] = useState<DiagramOptionTarget | undefined>();
   useEffect(() => {
-    if (!focusLegendRequest) return;
-    setAdvancedOpen(true);
-    setFocusPending(true);
-  }, [focusLegendRequest]);
-  // Runs after the commit that opened the disclosure, so the checkbox is visible and can take focus.
+    if (!focusRequest.id) return;
+    if (focusRequest.target === "text") setTextOpen(true);
+    else setAdvancedOpen(true);
+    setPendingTarget(focusRequest.target);
+  }, [focusRequest]);
+  // Runs after the commit that opened the disclosure, so the control is visible and can take focus.
   useEffect(() => {
-    if (!focusPending || !advancedOpen) return;
-    legendCheckbox.current?.focus();
-    setFocusPending(false);
-  }, [focusPending, advancedOpen]);
+    if (!pendingTarget) return;
+    if (pendingTarget === "text" ? !textOpen : !advancedOpen) return;
+    const control = { options: advancedSummary, legend: legendCheckbox, text: titleInput }[pendingTarget];
+    control.current?.focus();
+    setPendingTarget(undefined);
+  }, [pendingTarget, advancedOpen, textOpen]);
   const [value, setValue] = useState(settings);
   const previousSettings = useRef(JSON.stringify(settings));
   const lastApplied = useRef(shape(settings));
@@ -87,7 +100,7 @@ export function GanttDisplayOptions({
         open={advancedOpen}
         onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
       >
-        <summary>Advanced display options</summary>
+        <summary ref={advancedSummary}>Advanced display options</summary>
         <div className="gantt-display-fields">
           <label className="check">
             <input
@@ -142,13 +155,18 @@ export function GanttDisplayOptions({
           </label>
         </div>
       </details>
-      <details className="gantt-display-section">
+      <details
+        className="gantt-display-section"
+        open={textOpen}
+        onToggle={(event) => setTextOpen(event.currentTarget.open)}
+      >
         <summary>Diagram text</summary>
         <div className="gantt-display-fields">
           {TEXT_FIELDS.map(([key, label, placeholder]) => (
             <label key={key}>
               {label}
               <input
+                ref={key === "title" ? titleInput : undefined}
                 type="text"
                 placeholder={placeholder}
                 value={value[key]}

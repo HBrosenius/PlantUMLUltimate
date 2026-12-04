@@ -20,7 +20,7 @@ import type { useDiagramMultiSelection } from "../use-diagram-multi-selection";
 import type { DiagramParseResult } from "../../../../packages/language-core/src/index";
 import type { GanttDocument } from "../../../../packages/diagram-gantt/src/model";
 import type { VirtualProject } from "../projects/project-index";
-import { OPEN_LEGEND_OPTION_EVENT } from "../GanttDisplayOptions";
+import { OPEN_DIAGRAM_OPTION_EVENT, type DiagramOptionTarget } from "../GanttDisplayOptions";
 import type { ViewMode, DiagramKind } from "../model";
 import type { Dispatch, SetStateAction } from "react";
 import type { useSingleFileProject } from "../projects/use-single-file-project";
@@ -215,6 +215,15 @@ export function RibbonChrome({
   onProposeNewOnGitLab,
   gitLabEnabled,
 }: RibbonChromeProps) {
+  // View → Diagram settings (Gantt): reveal the preview if the code view hides it, then open Diagram options.
+  const openDiagramOption = (target: DiagramOptionTarget) => {
+    if (viewMode === "code") selectViewMode(narrow ? "diagram" : "split");
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        window.dispatchEvent(new CustomEvent(OPEN_DIAGRAM_OPTION_EVENT, { detail: { target } })),
+      ),
+    );
+  };
   // History and entry or exit points belong to a composite state; the parse is cached for the editor's own use.
   const stateHasComposite = useMemo(
     () => workspace.diagramKind === "state" && stateContainers(parseState(workspace.source)).length > 0,
@@ -677,28 +686,47 @@ export function RibbonChrome({
                 </div>
                 {commandReadOnly && <span>Viewing only</span>}
                 {workspace.diagramKind === "gantt" && (
-                  <button
-                    disabled={commandReadOnly}
-                    title={commandReadOnly ? "Viewing only" : undefined}
-                    onClick={() => setLegendInspectorOpen(true)}
-                  >
-                    Legend labels…
-                  </button>
-                )}
-                {workspace.diagramKind === "gantt" && (
-                  <button
-                    disabled={commandReadOnly}
-                    title={commandReadOnly ? "Viewing only" : "Show or hide the colour legend in Diagram options"}
-                    aria-label="Legend display, opens Diagram options"
-                    onClick={() => {
-                      if (viewMode === "code") selectViewMode(narrow ? "diagram" : "split");
-                      requestAnimationFrame(() =>
-                        requestAnimationFrame(() => window.dispatchEvent(new Event(OPEN_LEGEND_OPTION_EVENT))),
-                      );
-                    }}
-                  >
-                    Legend display…
-                  </button>
+                  <>
+                    <button
+                      disabled={commandReadOnly}
+                      title={
+                        commandReadOnly
+                          ? "Viewing only"
+                          : "Open the preview's Diagram options: display, text and move policy"
+                      }
+                      aria-label="Diagram options, opens Diagram options"
+                      onClick={() => openDiagramOption("options")}
+                    >
+                      Diagram options…
+                    </button>
+                    <button
+                      disabled={commandReadOnly}
+                      title={
+                        commandReadOnly
+                          ? "Viewing only"
+                          : "Edit the title, header, footer and caption in Diagram options"
+                      }
+                      aria-label="Diagram text, opens Diagram options"
+                      onClick={() => openDiagramOption("text")}
+                    >
+                      Diagram text…
+                    </button>
+                    <button
+                      disabled={commandReadOnly}
+                      title={commandReadOnly ? "Viewing only" : undefined}
+                      onClick={() => setLegendInspectorOpen(true)}
+                    >
+                      Legend labels…
+                    </button>
+                    <button
+                      disabled={commandReadOnly}
+                      title={commandReadOnly ? "Viewing only" : "Show or hide the colour legend in Diagram options"}
+                      aria-label="Legend display, opens Diagram options"
+                      onClick={() => openDiagramOption("legend")}
+                    >
+                      Legend display…
+                    </button>
+                  </>
                 )}
               </RibbonGroup>
             </>
