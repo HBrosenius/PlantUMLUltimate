@@ -1,7 +1,7 @@
 import { InspectorPanel } from "./InspectorPanel";
 import { useEffect, useId, useRef, useState } from "react";
 import { WEEKDAY_NAMES, projectSettingsProblem, type ProjectSettings } from "./project-settings";
-import { ColorField, ColorSwatch } from "./ColorField";
+import { ColorSwatch } from "./ColorField";
 
 /** Settings without row ids: applied drafts and re-parsed source differ only in generated ids. */
 const shape = (value: ProjectSettings) =>
@@ -303,105 +303,9 @@ export function ProjectInspector({
             + Add highlighted date
           </button>
         </fieldset>
-        <details className="inspector-section">
-          <summary>Advanced display options</summary>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={value.showLegend}
-              onChange={(event) => updateNow("showLegend", event.target.checked)}
-            />
-            Show color legend
-          </label>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={value.highlightToday}
-              onChange={(event) => updateNow("highlightToday", event.target.checked)}
-            />
-            Highlight today
-          </label>
-          {value.highlightToday && (
-            <ColorField
-              label="Today color"
-              className="today-color"
-              placeholder="#AAF or LightBlue"
-              value={value.todayColor}
-              onChange={(color) => update("todayColor", color)}
-              onBlur={blurApply}
-            />
-          )}
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={value.hideFootbox}
-              onChange={(event) => updateNow("hideFootbox", event.target.checked)}
-            />
-            Hide timeline footer (footbox)
-          </label>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={value.hideResourceNames}
-              onChange={(event) => updateNow("hideResourceNames", event.target.checked)}
-            />
-            Hide resource names
-          </label>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={value.hideResourceFootbox}
-              onChange={(event) => updateNow("hideResourceFootbox", event.target.checked)}
-            />
-            Hide resource footer (footbox)
-          </label>
-        </details>
         <p className="inspector-note">
           Time-axis spacing changes the saved timeline density; 2 doubles the spacing between time units.
         </p>
-        <fieldset>
-          <legend>Diagram text</legend>
-          <label>
-            Diagram title
-            <input
-              type="text"
-              placeholder="Optional project title"
-              value={value.title}
-              onChange={(event) => update("title", event.target.value)}
-              onBlur={blurApply}
-            />
-          </label>
-          <label>
-            Header
-            <input
-              type="text"
-              placeholder="Optional page header"
-              value={value.header}
-              onChange={(event) => update("header", event.target.value)}
-              onBlur={blurApply}
-            />
-          </label>
-          <label>
-            Footer
-            <input
-              type="text"
-              placeholder="Optional page footer"
-              value={value.footer}
-              onChange={(event) => update("footer", event.target.value)}
-              onBlur={blurApply}
-            />
-          </label>
-          <label>
-            Caption
-            <input
-              type="text"
-              placeholder="Optional diagram caption"
-              value={value.caption}
-              onChange={(event) => update("caption", event.target.value)}
-              onBlur={blurApply}
-            />
-          </label>
-        </fieldset>
       </form>
     </InspectorPanel>
   );

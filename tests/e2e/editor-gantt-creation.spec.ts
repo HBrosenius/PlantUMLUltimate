@@ -1,4 +1,4 @@
-import { openRibbonGroup, openAddDialog, prepareEditor, setSource, source } from "./editor-helpers";
+import { openDiagramOptions, openRibbonGroup, openAddDialog, prepareEditor, setSource, source } from "./editor-helpers";
 import { expect, test } from "./coverage";
 
 test.beforeEach(async ({ page }) => {
@@ -106,7 +106,7 @@ test("suggests inline task continuations after a fixed start date", async ({ pag
   await expect(completions).toContainText("and is colored in");
 });
 
-test("edits the diagram title from project settings", async ({ page }) => {
+test("edits the diagram title from Diagram options", async ({ page }) => {
   await setSource(page, source("[Build] lasts 2 days"));
   await openRibbonGroup(page, "Plan", "Planning tools");
   await page.getByRole("button", { name: "Calendar & schedule" }).click();
@@ -119,10 +119,27 @@ test("edits the diagram title from project settings", async ({ page }) => {
     "Sat",
     "Sun",
   ]);
+  // Calendar & schedule no longer carries the display options or the diagram text.
+  const calendar = page.getByRole("complementary", { name: "Project and calendar inspector" });
+  await expect(calendar.getByLabel("Diagram title")).toHaveCount(0);
+  await expect(calendar.getByText("Advanced display options")).toHaveCount(0);
+  await page.getByRole("button", { name: "Close project inspector" }).click();
+  await openDiagramOptions(page);
+  await page.getByText("Diagram text", { exact: true }).click();
   await page.getByLabel("Diagram title").fill("Release roadmap — 2026");
   await page.getByLabel("Diagram title").press("Tab");
   await expect(page.locator(".cm-content")).toContainText("title Release roadmap — 2026");
   await expect(page.locator(".diagram svg")).toContainText("Release roadmap — 2026", { timeout: 20_000 });
+});
+
+test("sets display options from Diagram options and writes only what changed", async ({ page }) => {
+  await setSource(page, source("[Build] lasts 2 days"));
+  await openDiagramOptions(page);
+  await page.getByText("Advanced display options", { exact: true }).click();
+  await page.getByRole("checkbox", { name: "Hide resource names" }).check();
+  await expect(page.locator(".cm-content")).toContainText("hide resources names");
+  await expect(page.locator(".cm-content")).not.toContainText("printscale");
+  await expect(page.getByText("Diagram text", { exact: true })).toBeVisible();
 });
 
 test("adds a colored critical date from project settings", async ({ page }) => {

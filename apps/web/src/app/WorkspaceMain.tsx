@@ -1,4 +1,5 @@
 import type { JiraDiagramStatus } from "@plantuml-studio/jira-integration";
+import type { ProjectSettings } from "../project-settings";
 import { FeatureErrorBoundary } from "../FeatureErrorBoundary";
 import { WorkspaceDiagramPane } from "./WorkspaceDiagramPane";
 import { MobileWorkList } from "../MobileWorkList";
@@ -118,6 +119,7 @@ export interface WorkspaceMainProps {
   openDiagramSymbolMenu: (target: Element, x: number, y: number) => boolean;
   openMember: (documentId: string) => void;
   openProjectInspector: () => void;
+  applyProjectSettings: (value: ProjectSettings) => void;
   openResourcePanel: () => void;
   openSourceBytes: number;
   openVersionHistory: () => Promise<void>;
@@ -364,6 +366,7 @@ export function WorkspaceMain({
   openDiagramSymbolMenu,
   openMember,
   openProjectInspector,
+  applyProjectSettings,
   openResourcePanel,
   openSourceBytes,
   openVersionHistory,
@@ -722,6 +725,7 @@ export function WorkspaceMain({
             openDateActionMenu={openDateActionMenu}
             openMember={openMember}
             openProjectInspector={openProjectInspector}
+            applyProjectSettings={applyProjectSettings}
             openResourcePanel={openResourcePanel}
             openSourceBytes={openSourceBytes}
             openVersionHistory={openVersionHistory}

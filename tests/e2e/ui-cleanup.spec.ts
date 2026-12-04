@@ -40,10 +40,10 @@ test("calendar edits apply when the field is left, including when Close is click
   await openRibbonGroup(page, "Plan", "Planning tools");
   await page.getByRole("button", { name: "Calendar & schedule" }).click();
   const panel = page.getByRole("complementary", { name: "Project and calendar inspector" });
-  await panel.getByLabel("Diagram title", { exact: true }).fill("Unapplied draft");
+  await panel.getByLabel("Time-axis spacing", { exact: true }).fill("3");
   await panel.getByRole("button", { name: "Close project inspector" }).click();
   await expect(panel).toBeHidden();
-  await expect(page.locator(".cm-content")).toContainText("Unapplied draft");
+  await expect(page.locator(".cm-content")).toContainText("zoom 3");
 });
 
 test("does not discard invalid automatic task changes on close", async ({ page }) => {
@@ -152,9 +152,9 @@ test("keeps controls and properties reachable at doubled UI scale", async ({ pag
   await openRibbonGroup(page, "Plan", "Planning tools");
   await page.getByRole("button", { name: "Calendar & schedule", exact: true }).click();
   const panel = page.getByRole("complementary", { name: "Project and calendar inspector" });
-  await panel.getByLabel("Diagram title", { exact: true }).fill("Large UI");
-  await panel.getByLabel("Diagram title", { exact: true }).press("Tab");
-  await expect(page.locator(".cm-content")).toContainText("Large UI");
+  await panel.getByLabel("Time-axis spacing", { exact: true }).fill("4");
+  await panel.getByLabel("Time-axis spacing", { exact: true }).press("Tab");
+  await expect(page.locator(".cm-content")).toContainText("zoom 4");
   await panel.getByRole("button", { name: "Close project inspector" }).click();
   await expect(panel).toBeHidden();
   const save = await page.getByRole("button", { name: "Save", exact: true }).boundingBox();
@@ -175,11 +175,11 @@ test("gives Calendar, Workload, Issues, and task properties one side-panel owner
   await expect(workload).toBeHidden();
   await expect(page.locator(".task-inspector:visible")).toHaveCount(1);
   await page.screenshot({ path: testInfo.outputPath("calendar-exclusive.png") });
-  await calendar.getByLabel("Diagram title", { exact: true }).fill("Applied on leaving");
+  await calendar.getByLabel("Time-axis spacing", { exact: true }).fill("5");
   await openRibbonGroup(page, "Plan", "Planning tools");
   await page.getByRole("button", { name: "Workload", exact: true }).click();
   await expect(workload).toBeVisible();
-  await expect(page.locator(".cm-content")).toContainText("title Applied on leaving");
+  await expect(page.locator(".cm-content")).toContainText("zoom 5");
   await expect(calendar).toBeHidden();
   await expect(page.locator(".task-inspector:visible")).toHaveCount(1);
   expect((await page.getByRole("region", { name: "Diagram preview" }).boundingBox())!.width).toBeGreaterThan(200);
