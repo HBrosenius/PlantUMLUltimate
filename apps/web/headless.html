@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="referrer" content="no-referrer" />
+    <!-- Headless render harness for `plantuml-ultimate report` (B6 R3). Not part of the app build: the CLI loads it
+         from local files with every other request blocked. Same policy as index.html, minus network access. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; worker-src blob:; frame-src 'self'"
+    />
+    <title>PlantUML Ultimate render harness</title>
+  </head>
+  <body>
+    <script type="module" src="/src/headless/entry.ts"></script>
+  </body>
+</html>
