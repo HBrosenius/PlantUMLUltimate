@@ -11,12 +11,23 @@ export class UsageError extends Error {
 export type ParsedArgs =
   | { command: "help" }
   | { command: "check"; files: string[]; format: OutputFormat; strict: boolean; ignore: boolean }
-  | { command: "review"; base: string; head?: string; format: OutputFormat; strict: boolean; ignore: boolean };
+  | { command: "review"; base: string; head?: string; format: OutputFormat; strict: boolean; ignore: boolean }
+  | {
+      command: "report";
+      base: string;
+      head?: string;
+      out: string;
+      ignore: boolean;
+      allowOutside: boolean;
+      timeoutMs: number;
+    };
 
 export const USAGE = `Usage:
   plantuml-ultimate check [files...] [--format text|json|markdown] [--strict] [--no-ignore]
   plantuml-ultimate review --base <ref> [--head <ref>] [--format text|json|markdown] [--strict]
                                   [--no-ignore]
+  plantuml-ultimate report --base <ref> [--head <ref>] --out <file.html> [--renderer chromium]
+                                  [--render-timeout <seconds>] [--allow-outside-repo] [--no-ignore]
   plantuml-ultimate --help
 
 check    Parser diagnostics, unmatched @start/@end, remote includes and project manifests.
@@ -26,6 +37,11 @@ check    Parser diagnostics, unmatched @start/@end, remote includes and project 
 review   Semantic review of the PlantUML files that changed between --base and --head
          (default: the working tree), plus the checks on the changed files (ignored files are
          reviewed, but their checks are dropped).
+report   One offline HTML file: before and after pictures (drawn by headless Chromium with the
+         app's own renderer), review groups and check findings of each changed diagram.
+         Needs Playwright's Chromium (npx playwright install chromium). A picture that cannot be
+         drawn becomes a placeholder; the file is still written (exit 0). --out must end in .html and
+         stay inside the repository or the current directory unless --allow-outside-repo is given.
 --no-ignore  Turn off the built-in ignores and .plantuml-ultimate-ignore.
 
 Exit status: 0 clean, 1 errors (or warnings with --strict), 2 usage error.
@@ -53,6 +69,15 @@ interface OptionSpec {
 }
 
 const OPTIONS: Record<string, Record<string, OptionSpec>> = {
+  report: {
+    "--base": { value: true },
+    "--head": { value: true },
+    "--out": { value: true },
+    "--renderer": { value: true },
+    "--render-timeout": { value: true },
+    "--allow-outside-repo": { value: false },
+    "--no-ignore": { value: false },
+  },
   check: { "--format": { value: true }, "--strict": { value: false }, "--no-ignore": { value: false } },
   review: {
     "--base": { value: true },
@@ -104,6 +129,30 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
     if (value === undefined) throw new UsageError(`${name} needs a value`);
     if (values.has(name)) throw new UsageError(`${name} given more than once`);
     values.set(name, value);
+  }
+
+  if (command === "report") {
+    if (positionals.length > 0) throw new UsageError(`report takes no file arguments (got "${positionals[0]}")`);
+    const reportBase = values.get("--base");
+    if (reportBase === undefined) throw new UsageError("report needs --base <ref>");
+    const out = values.get("--out");
+    if (out === undefined) throw new UsageError("report needs --out <file.html>");
+    const renderer = values.get("--renderer") ?? "chromium";
+    if (renderer === "jar") throw new UsageError("--renderer jar is not available yet (only chromium); see the README");
+    if (renderer !== "chromium") throw new UsageError("--renderer must be chromium");
+    const seconds = Number(values.get("--render-timeout") ?? "30");
+    if (!Number.isInteger(seconds) || seconds < 1 || seconds > 600)
+      throw new UsageError("--render-timeout must be a whole number of seconds from 1 to 600");
+    const reportHead = values.get("--head");
+    return {
+      command: "report",
+      base: validateRef("--base", reportBase),
+      ...(reportHead === undefined ? {} : { head: validateRef("--head", reportHead) }),
+      out,
+      ignore: !flags.has("--no-ignore"),
+      allowOutside: flags.has("--allow-outside-repo"),
+      timeoutMs: seconds * 1000,
+    };
   }
 
   const formatValue = values.get("--format") ?? "text";

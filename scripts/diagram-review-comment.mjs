@@ -57,17 +57,58 @@ export function hasNothingToReport(report) {
 }
 
 /**
+ * The one line that points at the artifact holding report.html (B6 R3), or "" when there is no usable link. The
+ * link comes from a workflow output, so it is checked: it must be an https link to an artifact of a run of
+ * this very repository on github.com, and nothing else (no query, no fragment, no credentials, no port).
+ */
+export function reportLinkLine(reportUrl, repository) {
+  if (typeof reportUrl !== "string" || reportUrl === "" || typeof repository !== "string") return "";
+  let url;
+  try {
+    url = new URL(reportUrl);
+  } catch {
+    return "";
+  }
+  const parts = url.pathname.split("/");
+  const expected = `/${repository}/actions/runs/`.split("/");
+  const valid =
+    url.protocol === "https:" &&
+    url.hostname === "github.com" &&
+    url.port === "" &&
+    url.username === "" &&
+    url.password === "" &&
+    url.search === "" &&
+    url.hash === "" &&
+    parts.length === expected.length + 2 &&
+    expected.slice(0, -1).every((part, index) => parts[index] === part) &&
+    isDigits(parts[expected.length - 1]) &&
+    parts[expected.length] === "artifacts" &&
+    isDigits(parts[expected.length + 1]);
+  return valid
+    ? `\n\n[Offline HTML report with the before and after pictures](${url.href}) (report.html in this download).\n`
+    : "";
+}
+
+function isDigits(text) {
+  if (typeof text !== "string" || text.length === 0 || text.length > 20) return false;
+  for (const character of text) if (character < "0" || character > "9") return false;
+  return true;
+}
+
+/**
  * @param {{ markdown: string, report: unknown, comments: Array<{id: number, body?: string, user?: {login?: string}}> }} input
  * @returns {{ action: "skip", reason: string } | { action: "create", body: string } | { action: "update", id: number, body: string }}
  */
-export function decide({ markdown, report, comments }) {
+export function decide({ markdown, report, comments, reportLine = "" }) {
   if (markdown.trim() === "") return { action: "skip", reason: "the CLI produced no report (usage error?)" };
   if (!markdown.trimStart().startsWith(COMMENT_MARKER))
     return { action: "skip", reason: "the report does not start with the review marker" };
   const existing = findReviewComment(comments);
   if (existing === undefined && hasNothingToReport(report))
     return { action: "skip", reason: "no PlantUML file changed and there is no earlier comment" };
-  const body = truncateComment(markdown.trimStart());
+  // The link goes after the cut, so a long report never loses it.
+  const cut = truncateComment(markdown.trimStart());
+  const body = reportLine === "" ? cut : `${cut.trimEnd()}${reportLine}`;
   return existing === undefined ? { action: "create", body } : { action: "update", id: existing.id, body };
 }
 
@@ -83,7 +124,7 @@ async function readText(path, read) {
  * Posts, updates or skips the comment. `github` and `context` come from actions/github-script.
  * Returns the decision (without the body) so the caller can log it.
  */
-export async function postReviewComment({ github, context, core, markdownPath, jsonPath, read = readFile }) {
+export async function postReviewComment({ github, context, core, markdownPath, jsonPath, reportUrl, read = readFile }) {
   const pullRequest = context.payload.pull_request;
   if (pullRequest === undefined) throw new Error("This script only handles pull_request events.");
   const { owner, repo } = context.repo;
@@ -98,7 +139,12 @@ export async function postReviewComment({ github, context, core, markdownPath, j
   }
 
   const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 });
-  const decision = decide({ markdown, report, comments });
+  const decision = decide({
+    markdown,
+    report,
+    comments,
+    reportLine: reportLinkLine(reportUrl, `${owner}/${repo}`),
+  });
 
   if (decision.action === "create") {
     await github.rest.issues.createComment({ owner, repo, issue_number, body: decision.body });
