@@ -161,7 +161,10 @@ export function checkSource(file: string, source: string): SourceCheck {
       message: `The ${kind ?? "diagram"} parser failed: ${error instanceof Error ? error.message : "unknown error"}`,
     });
   }
-  if (kind !== "gantt" && kind !== "state") findings.push(...boundaryFindings(file, source));
+  // An include fragment (`.iuml`) is written to be `!include`d, so a missing or extra @start/@end is by design.
+  if (kind !== "gantt" && kind !== "state" && !file.toLowerCase().endsWith(".iuml")) {
+    findings.push(...boundaryFindings(file, source));
+  }
   findings.push(...includeFindings(file, source));
   return { diagram: { path: file, kind: kind ?? null, syntax }, findings };
 }

@@ -52,6 +52,12 @@ function totals(summary: { errors: number; warnings: number; notes: number }): s
   return `${plural(summary.errors, "error")}, ${plural(summary.warnings, "warning")}, ${plural(summary.notes, "note")}`;
 }
 
+/** "3 files ignored (stdlib, .plantuml-ultimate-ignore)", or undefined when nothing was ignored. */
+function ignoredLine(ignored: number, sources: readonly string[], what = "file"): string | undefined {
+  if (ignored === 0) return undefined;
+  return `${plural(ignored, what)} ignored (${sources.join(", ")})`;
+}
+
 /** "Sequence (2) and C4 (1)": the kinds whose parser reports no diagnostics, so their syntax was not checked. */
 function uncheckedKinds(files: readonly CheckedDiagram[]): string | undefined {
   const counts = new Map<string, number>();
@@ -73,6 +79,8 @@ function checkText(result: CheckResult): string {
   else lines.push(...result.findings.map(findingLine));
   const unchecked = uncheckedKinds(result.files);
   if (unchecked) lines.push("", `Syntax diagnostics are not available for: ${unchecked}.`);
+  const ignored = ignoredLine(result.summary.ignored, result.ignoredBy);
+  if (ignored) lines.push("", ignored);
   lines.push("", totals(result.summary));
   return `${lines.join("\n")}\n`;
 }
@@ -105,6 +113,8 @@ function reviewText(result: ReviewResult): string {
   else lines.push(...result.findings.map(findingLine));
   const unchecked = uncheckedKinds(result.checkedFiles);
   if (unchecked) lines.push("", `Syntax diagnostics are not available for: ${unchecked}.`);
+  const ignored = ignoredLine(result.summary.ignored, result.ignoredBy, "changed file");
+  if (ignored) lines.push("", `${ignored}: reviewed, but not checked.`);
   lines.push("", totals(result.summary));
   return `${lines.join("\n")}\n`;
 }
@@ -144,6 +154,8 @@ function checkMarkdown(result: CheckResult): string {
   else lines.push(...result.findings.map((finding) => markdownFinding(finding, true)));
   const unchecked = uncheckedKinds(result.files);
   if (unchecked) lines.push("", `Syntax diagnostics are not available for: ${escapeMarkdown(unchecked)}.`);
+  const ignored = ignoredLine(result.summary.ignored, result.ignoredBy);
+  if (ignored) lines.push("", `${escapeMarkdown(ignored)}.`);
   lines.push("", SCOPE_NOTE, "", `${totals(result.summary)}.`);
   return `${lines.join("\n")}\n`;
 }
@@ -188,6 +200,8 @@ function reviewMarkdown(result: ReviewResult): string {
   if (result.files.length === 0 && other.length === 0) lines.push("No PlantUML files changed.", "");
   const unchecked = uncheckedKinds(result.checkedFiles);
   if (unchecked) lines.push(`Syntax diagnostics are not available for: ${escapeMarkdown(unchecked)}.`, "");
+  const ignored = ignoredLine(result.summary.ignored, result.ignoredBy, "changed file");
+  if (ignored) lines.push(`${escapeMarkdown(ignored)}: reviewed, but not checked.`, "");
   lines.push(REVIEW_SCOPE_NOTE, "", `${totals(result.summary)}.`);
   return `${lines.join("\n")}\n`;
 }

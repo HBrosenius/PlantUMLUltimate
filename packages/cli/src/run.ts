@@ -21,7 +21,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     const root = await repositoryRoot(io.cwd);
     if (!root) throw new UsageError("not inside a Git working tree");
     if (args.command === "check") {
-      const result = await runCheck({ root, cwd: io.cwd, files: args.files, strict: args.strict });
+      const result = await runCheck({ root, cwd: io.cwd, files: args.files, strict: args.strict, ignore: args.ignore });
       io.stdout(formatCheck(result, args.format));
       return result.ok ? 0 : 1;
     }
@@ -29,6 +29,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
       root,
       base: args.base,
       strict: args.strict,
+      ignore: args.ignore,
       ...(args.head === undefined ? {} : { head: args.head }),
     });
     io.stdout(formatReview(result, args.format));

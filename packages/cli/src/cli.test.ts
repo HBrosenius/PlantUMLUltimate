@@ -187,7 +187,8 @@ describe("check", () => {
       syntax: "checked",
     });
     expect(result.files.find((file) => file.path === "docs/sequence.puml")?.syntax).toBe("not-available");
-    expect(result.summary).toEqual({ files: 10, errors: 2, warnings: 1, notes: 0 });
+    expect(result.summary).toEqual({ files: 10, ignored: 0, errors: 2, warnings: 1, notes: 0 });
+    expect(result.ignoredBy).toEqual([]);
   });
 
   it.each(["text", "markdown", "json"] as const)("gives byte-identical %s output on a second run", async (format) => {

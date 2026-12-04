@@ -14,6 +14,7 @@ import {
   type CheckResult,
   type Finding,
 } from "./model";
+import { ignoredBy, loadIgnore, NO_IGNORE } from "./ignore";
 import { workingTreeSource } from "./source";
 
 /** Turn the file arguments into repository-relative paths, refusing anything outside the repository. */
@@ -22,9 +23,9 @@ async function resolveTargets(
   cwd: string,
   files: readonly string[],
   tree: readonly string[],
-): Promise<string[]> {
+): Promise<{ path: string; explicit: boolean }[]> {
   const realRoot = await realpath(root);
-  const targets = new Set<string>();
+  const targets = new Map<string, boolean>();
   for (const argument of files) {
     let real: string;
     try {
@@ -40,14 +41,15 @@ async function resolveTargets(
     const info = await lstat(real);
     if (info.isDirectory()) {
       const prefix = path === "" ? "" : `${path}/`;
-      for (const candidate of tree) if (candidate.startsWith(prefix)) targets.add(candidate);
+      for (const candidate of tree)
+        if (candidate.startsWith(prefix)) targets.set(candidate, targets.get(candidate) ?? false);
     } else if (isPlantUmlPath(path) || isManifestPath(path)) {
-      targets.add(path);
+      targets.set(path, true);
     } else {
       throw new UsageError(`${argument} is not a PlantUML file (${path})`);
     }
   }
-  return [...targets];
+  return [...targets].map(([path, explicit]) => ({ path, explicit }));
 }
 
 export async function runCheck(options: {
@@ -55,14 +57,28 @@ export async function runCheck(options: {
   cwd: string;
   files: readonly string[];
   strict: boolean;
+  /** False for `--no-ignore`. */
+  ignore: boolean;
 }): Promise<CheckResult> {
   const source = workingTreeSource(options.root);
   const tree = await source.list();
   const candidates =
-    options.files.length > 0 ? await resolveTargets(options.root, options.cwd, options.files, tree) : tree;
-  const paths = candidates.filter((path) => isPlantUmlPath(path) || isManifestPath(path)).sort(compareStrings);
+    options.files.length > 0
+      ? await resolveTargets(options.root, options.cwd, options.files, tree)
+      : tree.map((path) => ({ path, explicit: false }));
+  const ignore = options.ignore ? await loadIgnore(source) : NO_IGNORE;
+  const ignoredReasons: string[] = [];
+  const paths: string[] = [];
+  for (const { path, explicit } of candidates) {
+    if (!isPlantUmlPath(path) && !isManifestPath(path)) continue;
+    // A file named on the command line is always checked, like eslint and prettier do for an explicit path.
+    const reason = explicit ? undefined : ignore.reason(path);
+    if (reason === undefined) paths.push(path);
+    else ignoredReasons.push(reason);
+  }
+  paths.sort(compareStrings);
 
-  const findings: Finding[] = [];
+  const findings: Finding[] = [...ignore.findings];
   const files: CheckedDiagram[] = [];
   for (const path of paths) {
     const read = await source.read(path);
@@ -92,6 +108,7 @@ export async function runCheck(options: {
     ok: isOk(summary, options.strict),
     files,
     findings,
-    summary: { files: files.length, ...summary },
+    ignoredBy: ignoredBy(ignoredReasons),
+    summary: { files: files.length, ignored: ignoredReasons.length, ...summary },
   };
 }
