@@ -19,7 +19,7 @@ for (const label of ["Move fixed dates to satisfy dependency", "Let dependency d
         ...(paused ? ["[Frontend] pauses on tuesday"] : []),
         "@endgantt",
       ].join("\n");
-      await fillSource(page, original);
+      await setSource(page, original);
       const frontendBar = page.locator('.diagram [data-task-id="frontend"] .bar');
       await expect(frontendBar).toBeVisible({ timeout: 20_000 });
       await frontendBar.hover();
@@ -68,7 +68,7 @@ for (const label of ["Move fixed dates to satisfy dependency", "Let dependency d
 }
 
 test("distinguishes task and milestone slack units on a closed weekend", async ({ page }) => {
-  await fillSource(
+  await setSource(
     page,
     "@startgantt\nProject starts 2026-09-21\nsaturday are closed\nsunday are closed\n[Build] starts 2026-09-25 and lasts 1 day\n[Release] happens 2026-09-26\n@endgantt",
   );
