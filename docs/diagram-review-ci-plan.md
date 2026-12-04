@@ -93,6 +93,8 @@ Start with checks that give the same answer every time and are clearly right:
 
 Rules are a small, versioned JSON schema, not a scripting language. Each finding has a file, a line, a severity (error, warning, note) and a message. Only errors fail the job.
 
+**What is not checked (R2 notes).** Vendored libraries and deliberate error fixtures would otherwise drown real findings, so `check` and `review` skip them. Built in: any directory named `stdlib` (library fragments such as an include file with `@startuml` and no `@enduml`, or an `https` include in an `!else` branch). Per repository: a `.plantuml-ultimate-ignore` file at the root, with gitignore-like lines (`#` comments, `dir/`, `*`, `?`, `**`, leading `/`; no negation, no `..`). `--no-ignore` turns both off, and a file named on the command line is always checked. In `review`, an ignored file is still reviewed semantically; only its check findings are dropped. Output counts the ignored files (`summary.ignored` and `ignoredBy` in JSON). `.iuml` include fragments are still checked, except for unmatched `@start`/`@end`, which are normal there. The ignore file is read from the checked-out head, so a pull request can edit it; the change shows in the diff. Details: [CLI README](../packages/cli/README.md#what-is-ignored).
+
 ## 4. Rendering outside the app
 
 This is the one real technical risk. Two options, decided by a spike (R0):

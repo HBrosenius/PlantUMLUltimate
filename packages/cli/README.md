@@ -18,8 +18,8 @@ node packages/cli/bin/plantuml-ultimate.mjs --help
 ## Commands
 
 ```text
-plantuml-ultimate check  [files...] [--format text|json|markdown] [--strict]
-plantuml-ultimate review --base <ref> [--head <ref>] [--format text|json|markdown] [--strict]
+plantuml-ultimate check  [files...] [--format text|json|markdown] [--strict] [--no-ignore]
+plantuml-ultimate review --base <ref> [--head <ref>] [--format text|json|markdown] [--strict] [--no-ignore]
 ```
 
 ### `check`
@@ -39,6 +39,53 @@ plantuml-ultimate review --base <ref> [--head <ref>] [--format text|json|markdow
 - **Not included:** team rules (`.plantuml-ultimate.json`). Section 3 of the plan does not define a format for R2;
   they are slice R6. Also not included: the "renders" check (needs a renderer, R3) and following `!include`
   lines (see Security).
+
+### What is ignored
+
+Without files, `check` (and the checks of `review`) skip two kinds of path, so the command gives no false errors on a
+repository that vendors PlantUML libraries or keeps deliberate error fixtures:
+
+- **Built in, for every repository:** any directory named `stdlib` (at any depth). Vendored libraries hold include
+  fragments, for example a file with `@startuml` and no `@enduml`, or an `https` `!include` in an `!else` branch.
+- **`.plantuml-ultimate-ignore`** at the repository root, for paths that are specific to the repository. In `review`
+  it is read from the head (the working tree, or the `--head` commit).
+
+Include fragments (`.iuml`) are **not** skipped. A file that is only ever `!include`d cannot be told apart from a
+diagram without following includes, which the CLI never does, and an `.iuml` file still deserves the parser and
+remote-include checks. Only the unmatched `@start`/`@end` check is left off for `.iuml`, because a fragment without
+them is normal.
+
+Format of `.plantuml-ultimate-ignore` (like `.gitignore`, but no negation):
+
+```text
+# A comment must be on its own line; blank lines are skipped.
+tests/fixtures/mindmap-svg/
+docs/audits/**/fixtures/*.puml
+```
+
+| Pattern            | Matches                                                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------- |
+| `name`             | a file or directory called `name` at any depth (no slash in the pattern)                       |
+| `dir/`             | a directory called `dir` at any depth, and everything below it                                 |
+| `/dir/` or `a/b.x` | anchored: relative to the repository root (a leading `/`, or a slash inside the pattern)       |
+| `*`, `?`           | any run of characters, or one character, inside one path segment; never across a `/`           |
+| `**`               | a whole segment: zero or more directories (`docs/**/gen/`); `out/**` means everything in `out` |
+
+Patterns are repository-relative with `/`. A pattern with a `..` segment, a `\`, a drive letter or a leading `!` is
+rejected: it is not used, and `check` reports a warning (`ignore-pattern-rejected`) on the line in the ignore file.
+Matching is done segment by segment by hand; no regular expression is built from a pattern. The file is limited to
+64 KiB and 1000 patterns.
+
+- **`--no-ignore`** turns off both the built-in ignores and the file.
+- **Files named on the command line are always checked**, even when ignored (like `eslint` or `prettier` with an
+  explicit path). A directory argument is expanded and the ignore rules apply to what is inside.
+- **`review`** still reviews an ignored file semantically; only its check findings (and manifest findings) are
+  dropped. The Markdown output says so when it applies (`N changed files ignored (...): reviewed, but not checked.`).
+- Output says what was skipped, without listing paths: the text and Markdown forms print one line,
+  `3 files ignored (stdlib, .plantuml-ultimate-ignore)`, and JSON has `summary.ignored` and `ignoredBy` (both added
+  to version 1; nothing was removed). The line is left out when nothing was ignored.
+- The ignore file is part of the repository, so a pull request can change it to hide its own errors. The change is
+  in the diff and needs review like any other.
 
 ### `review`
 
@@ -99,7 +146,8 @@ severity (error, warning, note), code, message.
       "message": "Order is missing }",
     },
   ],
-  "summary": { "files": 10, "errors": 2, "warnings": 1, "notes": 0 },
+  "ignoredBy": [], // "stdlib" and/or ".plantuml-ultimate-ignore", for the files that were ignored (added, see above)
+  "summary": { "files": 10, "ignored": 0, "errors": 2, "warnings": 1, "notes": 0 }, // "ignored" is added
 }
 ```
 
@@ -137,7 +185,9 @@ severity (error, warning, note), code, message.
   ],
   "checkedFiles": [{ "path": "docs/plan.puml", "kind": "gantt", "syntax": "checked" }], // head versions
   "findings": [], // same shape as in "check"
+  "ignoredBy": [], // as in "check"
   "summary": {
+    "ignored": 0, // changed files whose checks were dropped (they are still reviewed)
     "files": 10,
     "added": 2,
     "deleted": 2,

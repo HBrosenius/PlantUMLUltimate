@@ -10,18 +10,23 @@ export class UsageError extends Error {
 
 export type ParsedArgs =
   | { command: "help" }
-  | { command: "check"; files: string[]; format: OutputFormat; strict: boolean }
-  | { command: "review"; base: string; head?: string; format: OutputFormat; strict: boolean };
+  | { command: "check"; files: string[]; format: OutputFormat; strict: boolean; ignore: boolean }
+  | { command: "review"; base: string; head?: string; format: OutputFormat; strict: boolean; ignore: boolean };
 
 export const USAGE = `Usage:
-  plantuml-ultimate check [files...] [--format text|json|markdown] [--strict]
+  plantuml-ultimate check [files...] [--format text|json|markdown] [--strict] [--no-ignore]
   plantuml-ultimate review --base <ref> [--head <ref>] [--format text|json|markdown] [--strict]
+                                  [--no-ignore]
   plantuml-ultimate --help
 
 check    Parser diagnostics, unmatched @start/@end, remote includes and project manifests.
-         Without files, every PlantUML file in the Git working tree (respecting .gitignore).
+         Without files, every PlantUML file in the Git working tree (respecting .gitignore),
+         except stdlib directories and the patterns in .plantuml-ultimate-ignore.
+         Files named on the command line are always checked.
 review   Semantic review of the PlantUML files that changed between --base and --head
-         (default: the working tree), plus the checks on the changed files.
+         (default: the working tree), plus the checks on the changed files (ignored files are
+         reviewed, but their checks are dropped).
+--no-ignore  Turn off the built-in ignores and .plantuml-ultimate-ignore.
 
 Exit status: 0 clean, 1 errors (or warnings with --strict), 2 usage error.
 `;
@@ -48,12 +53,13 @@ interface OptionSpec {
 }
 
 const OPTIONS: Record<string, Record<string, OptionSpec>> = {
-  check: { "--format": { value: true }, "--strict": { value: false } },
+  check: { "--format": { value: true }, "--strict": { value: false }, "--no-ignore": { value: false } },
   review: {
     "--base": { value: true },
     "--head": { value: true },
     "--format": { value: true },
     "--strict": { value: false },
+    "--no-ignore": { value: false },
   },
 };
 
@@ -104,8 +110,9 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
   const format = FORMATS.find((candidate) => candidate === formatValue);
   if (!format) throw new UsageError(`--format must be one of ${FORMATS.join(", ")}`);
   const strict = flags.has("--strict");
+  const ignore = !flags.has("--no-ignore");
 
-  if (command === "check") return { command: "check", files: positionals, format, strict };
+  if (command === "check") return { command: "check", files: positionals, format, strict, ignore };
 
   if (positionals.length > 0) throw new UsageError(`review takes no file arguments (got "${positionals[0]}")`);
   const base = values.get("--base");
@@ -117,5 +124,6 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
     ...(head === undefined ? {} : { head: validateRef("--head", head) }),
     format,
     strict,
+    ignore,
   };
 }
