@@ -2,6 +2,9 @@ import { UsageError, USAGE, parseArgs } from "./args";
 import { runCheck } from "./check";
 import { formatCheck, formatReview } from "./format";
 import { GitError, repositoryRoot } from "./git";
+import { writeFile } from "node:fs/promises";
+import { resolveOutputPath } from "./report/output";
+import { runReport } from "./report/run";
 import { runReview } from "./review";
 
 export interface Io {
@@ -24,6 +27,23 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
       const result = await runCheck({ root, cwd: io.cwd, files: args.files, strict: args.strict, ignore: args.ignore });
       io.stdout(formatCheck(result, args.format));
       return result.ok ? 0 : 1;
+    }
+    if (args.command === "report") {
+      const out = await resolveOutputPath(io.cwd, root, args.out, args.allowOutside);
+      const report = await runReport({
+        root,
+        base: args.base,
+        ignore: args.ignore,
+        timeoutMs: args.timeoutMs,
+        ...(args.head === undefined ? {} : { head: args.head }),
+      });
+      await writeFile(out, report.html, "utf8");
+      const total = report.review.files.length;
+      io.stdout(
+        `wrote report: ${total} changed diagram${total === 1 ? "" : "s"}, ${report.rendered} picture${report.rendered === 1 ? "" : "s"} rendered, ${report.notRendered} not rendered\n`,
+      );
+      if (report.rendererNote !== undefined) io.stderr(`plantuml-ultimate: warning: ${report.rendererNote}\n`);
+      return 0;
     }
     const result = await runReview({
       root,

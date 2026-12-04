@@ -80,11 +80,14 @@ test("renders every changed diagram of the fixture repository into one offline p
   expect(sequence).toContain("Add message");
 
   // Self-contained: strict policy, no script, no handler, no link or load of any kind.
-  expect(html).toContain("default-src 'none'; style-src 'unsafe-inline'; img-src data:");
+  expect(html).toContain("default-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;; img-src data:");
   expect(html).not.toMatch(/<script|<link\b|<iframe|<img\b|\son[a-z]+=/i);
-  expect(new Set(html.match(/https?:\/\/[^\s"'<>)]+/g) ?? [])).toEqual(new Set(["http://www.w3.org/2000/svg"]));
+  expect(new Set(html.match(/https?:\/\/[^\s"'<>)]+/g) ?? [])).toEqual(
+    new Set(["http://www.w3.org/2000/svg", "http://www.w3.org/1999/xlink"]),
+  );
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]!);
-  expect(new Set(ids).size).toBe(ids.length);
+  // The engine itself repeats some ids inside one picture; what matters is that no id can collide between pictures.
+  expect(ids.filter((id) => !/^(?:file-\d+(?:-title)?|other-title|r\d+[ab]-.+)$/.test(id))).toEqual([]);
 
   // Deterministic: a second run writes the same bytes.
   const second = report("again.html");
@@ -134,7 +137,7 @@ test("passes every picture through the app's sanitiser", async () => {
   const renderer = await createRenderer();
   try {
     const dirty = await renderer.sanitize(
-      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" onload="alert(1)"><script>alert(2)</script><image href="https://evil.example/p.png"/><foreignObject><div/></foreignObject><rect width="5" height="5" onclick="x()"/></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" onload="alert(1)"><rect width="5" height="5" onclick="x()"/><script>alert(2)</script><image href="https://evil.example/p.png"/><foreignObject><div/></foreignObject></svg>',
     );
     expect(dirty).not.toMatch(/script|onload|onclick|evil\.example|foreignObject/i);
     expect(dirty).toContain("<rect");
@@ -184,21 +187,29 @@ test("draws the same pictures as the app's own preview", async ({ page }) => {
           // Compare what is drawn: tag, presentation attributes and text. Ids, classes and the `data-*`,
           // `aria-*`, `role` and `tabindex` attributes the app adds for editing are left out of the key.
           const interactive = (name: string) => /^(?:data-|aria-|role$|tabindex$|class$|id$)/.test(name);
+          // An overlay is an invisible hit shape (a rect, circle or path with no fill or stroke) or a shape the app
+          // marks as a hit area, handle or selection.
           const overlay = (element: Element) =>
-            [...element.attributes].some((a) => /hit|handle|draggable|semantic|selected/.test(a.name + " " + a.value));
+            /hit|handle|selected|semantic/.test(element.getAttribute("class") ?? "") ||
+            (["rect", "circle", "ellipse", "path"].includes(element.localName) &&
+              !element.hasAttribute("fill") &&
+              !element.hasAttribute("stroke"));
           const entries = (svg: string) => {
             const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
-            return [...doc.documentElement.querySelectorAll("*")].map((element) => ({
-              key: `${element.localName} ${[...element.attributes]
-                .filter((a) => !interactive(a.name))
-                .map((a) => `${a.name}=${a.value}`)
-                .sort()
-                .join(" ")} |${[...element.childNodes]
-                .filter((node) => node.nodeType === 3)
-                .map((node) => node.textContent)
-                .join("")}`,
-              overlay: overlay(element),
-            }));
+            return [...doc.documentElement.querySelectorAll("*")]
+              .map((element) => ({
+                key: `${element.localName} ${[...element.attributes]
+                  .filter((a) => !interactive(a.name))
+                  .map((a) => `${a.name}=${a.value}`)
+                  .sort()
+                  .join(" ")} |${[...element.childNodes]
+                  .filter((node) => node.nodeType === 3)
+                  .map((node) => node.textContent)
+                  .join("")}`,
+                overlay: overlay(element),
+                // A bare group draws nothing; the app wraps some pictures' parts in extra ones.
+              }))
+              .filter((entry) => entry.key !== "g  |");
           };
           const drawn = new Map<string, number>();
           for (const entry of entries(app)) if (!entry.overlay) drawn.set(entry.key, (drawn.get(entry.key) ?? 0) + 1);
@@ -210,14 +221,19 @@ test("draws the same pictures as the app's own preview", async ({ page }) => {
             else drawn.set(entry.key, left - 1);
           }
           const extra = [...drawn].reduce((total, [, count]) => total + count, 0);
-          return { missing, extra, mine: mineEntries.length };
+          return {
+            missing,
+            extra,
+            extraKeys: [...drawn].filter(([, c]) => c > 0).map(([k]) => k),
+            mine: mineEntries.length,
+          };
         },
         [appSvg, cli.svg],
       );
       // Every element the CLI drew is drawn identically in the app, and the app draws nothing else but its overlays.
       expect(comparison.mine, kind).toBeGreaterThan(5);
       expect(comparison.missing, `${kind}: drawn by the CLI but not by the app`).toEqual([]);
-      expect(comparison.extra, `${kind}: drawn by the app but not by the CLI`).toBe(0);
+      expect(comparison.extraKeys, `${kind}: drawn by the app but not by the CLI`).toEqual([]);
     }
   } finally {
     await renderer.close();

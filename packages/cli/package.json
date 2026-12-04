@@ -2,7 +2,7 @@
   "name": "@plantuml-ultimate/cli",
   "private": true,
   "version": "0.1.0",
-  "description": "Command line checks and semantic review for PlantUML files in a Git repository (B6 R2). Not published: publishing is gated on R4.",
+  "description": "Command line checks, semantic review and an offline HTML report for PlantUML files in a Git repository (B6 R2). Not published: publishing is gated on R4.",
   "type": "module",
   "bin": {
     "plantuml-ultimate": "./bin/plantuml-ultimate.mjs"
@@ -27,6 +27,16 @@
     "@plantuml-studio/review-core": "*"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "playwright-core": "1.62.1",
+    "vite": "^7.3.7"
+  },
+  "peerDependencies": {
+    "playwright-core": ">=1.55.0"
+  },
+  "peerDependenciesMeta": {
+    "playwright-core": {
+      "optional": true
+    }
   }
 }
