@@ -49,7 +49,13 @@ import { GanttApplyForecastDialog } from "./GanttApplyForecastDialog";
 import { trackWindowPointerDrag, type WindowPointerDragHandlers } from "./pointer-drag";
 import { formatTimelineDate, timelineDateRangeOnScreen, timelineScreenColumns } from "./timeline-visible-range";
 import { PreviewToolbar, type PreviewMenuItem } from "./PreviewToolbar";
-import { GanttDisplayOptions, OPEN_LEGEND_OPTION_EVENT } from "./GanttDisplayOptions";
+import {
+  GanttDisplayOptions,
+  GanttSettingsLinks,
+  OPEN_DIAGRAM_OPTION_EVENT,
+  type DiagramOptionFocusRequest,
+  type DiagramOptionTarget,
+} from "./GanttDisplayOptions";
 import { parseProjectSettings, type ProjectSettings } from "./project-settings";
 
 interface Props {
@@ -102,6 +108,8 @@ interface Props {
   onResourceFilterChange?: ((value: string) => void) | undefined;
   scheduleMode?: "ask" | "single" | "cascade" | undefined;
   onOpenGanttPreferences?: (() => void) | undefined;
+  /** Opens File → Document settings (theme, forecast time zone, file format) for this document. */
+  onOpenDocumentSettings?: (() => void) | undefined;
   onOpenCalendar?: (() => void) | undefined;
   /** Applies display options and diagram text from the Gantt Diagram options panel. */
   onProjectSettingsChange?: ((value: ProjectSettings) => void) | undefined;
@@ -198,6 +206,7 @@ export function DiagramPreview({
   onResourceFilterChange,
   scheduleMode = "ask",
   onOpenGanttPreferences,
+  onOpenDocumentSettings,
   onOpenCalendar,
   onProjectSettingsChange,
   scheduleGhost,
@@ -230,7 +239,7 @@ export function DiagramPreview({
 }: Props) {
   const previewRef = useRef<HTMLElement>(null);
   const [diagramOptionsOpen, setDiagramOptionsOpen] = useState(false);
-  const [legendFocusRequest, setLegendFocusRequest] = useState(0);
+  const [optionFocusRequest, setOptionFocusRequest] = useState<DiagramOptionFocusRequest>({ id: 0, target: "options" });
   const [gestureHintDismissed, setGestureHintDismissed] = useState(readGestureHintDismissed);
   const dismissGestureHint = useCallback(() => {
     setGestureHintDismissed(true);
@@ -741,15 +750,16 @@ export function DiagramPreview({
     window.addEventListener("gantt-navigate", navigate);
     return () => window.removeEventListener("gantt-navigate", navigate);
   }, []);
-  // View → Legend display… opens Diagram options and focuses "Show color legend".
+  // View → Diagram settings shortcuts open Diagram options and focus the control for their target.
   useEffect(() => {
-    const reveal = () => {
+    const reveal = (event: Event) => {
       if (!previewRef.current?.closest(".workspace")) return;
+      const target = (event as CustomEvent<{ target?: DiagramOptionTarget }>).detail?.target ?? "options";
       setDiagramOptionsOpen(true);
-      setLegendFocusRequest((count) => count + 1);
+      setOptionFocusRequest((previous) => ({ id: previous.id + 1, target }));
     };
-    window.addEventListener(OPEN_LEGEND_OPTION_EVENT, reveal);
-    return () => window.removeEventListener(OPEN_LEGEND_OPTION_EVENT, reveal);
+    window.addEventListener(OPEN_DIAGRAM_OPTION_EVENT, reveal);
+    return () => window.removeEventListener(OPEN_DIAGRAM_OPTION_EVENT, reveal);
   }, []);
   useEffect(() => {
     if (!selectedTaskId) return;
@@ -1496,9 +1506,13 @@ export function DiagramPreview({
             <GanttDisplayOptions
               settings={parseProjectSettings(source)}
               onApply={onProjectSettingsChange}
-              focusLegendRequest={legendFocusRequest}
+              focusRequest={optionFocusRequest}
             />
           )}
+          <GanttSettingsLinks
+            onOpenGanttPreferences={onOpenGanttPreferences}
+            onOpenDocumentSettings={onOpenDocumentSettings}
+          />
         </div>
       </PreviewToolbar>
       {jiraLinked.details.size > 0 && (
