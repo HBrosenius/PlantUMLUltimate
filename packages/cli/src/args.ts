@@ -1,3 +1,4 @@
+import { checkAppUrl, validateOpenLinkTarget } from "@plantuml-studio/review-core";
 import type { OutputFormat } from "./model";
 
 /** Bad command line: the CLI prints the message and the usage hint, and exits 2. */
@@ -8,10 +9,30 @@ export class UsageError extends Error {
   }
 }
 
+/**
+ * Where "Open in PlantUML Ultimate" links point (B6 R7): the app's address and the repository and branch the changed
+ * files can be read from. No token, ever.
+ */
+export interface OpenInApp {
+  appUrl: string;
+  provider: string;
+  repo: string;
+  ref: string;
+  host?: string;
+}
+
 export type ParsedArgs =
   | { command: "help" }
   | { command: "check"; files: string[]; format: OutputFormat; strict: boolean; ignore: boolean }
-  | { command: "review"; base: string; head?: string; format: OutputFormat; strict: boolean; ignore: boolean }
+  | {
+      command: "review";
+      base: string;
+      head?: string;
+      format: OutputFormat;
+      strict: boolean;
+      ignore: boolean;
+      openInApp?: OpenInApp;
+    }
   | {
       command: "report";
       base: string;
@@ -20,14 +41,16 @@ export type ParsedArgs =
       ignore: boolean;
       allowOutside: boolean;
       timeoutMs: number;
+      openInApp?: OpenInApp;
     };
 
 export const USAGE = `Usage:
   plantuml-ultimate check [files...] [--format text|json|markdown] [--strict] [--no-ignore]
   plantuml-ultimate review --base <ref> [--head <ref>] [--format text|json|markdown] [--strict]
-                                  [--no-ignore]
+                                  [--no-ignore] [open-link options]
   plantuml-ultimate report --base <ref> [--head <ref>] --out <file.html> [--renderer chromium]
                                   [--render-timeout <seconds>] [--allow-outside-repo] [--no-ignore]
+                                  [open-link options]
   plantuml-ultimate --help
 
 check    Parser diagnostics, unmatched @start/@end, remote includes and project manifests.
@@ -43,6 +66,15 @@ report   One offline HTML file: before and after pictures (drawn by headless Chr
          drawn becomes a placeholder; the file is still written (exit 0). --out must end in .html and
          stay inside the repository or the current directory unless --allow-outside-repo is given.
 --no-ignore  Turn off the built-in ignores and .plantuml-ultimate-ignore.
+
+Open-link options (review --format markdown, and report): add an "Open in PlantUML Ultimate" link to each
+changed diagram. The link names the repository, branch and file; it never contains a token.
+  --open-in-app <url>      the app's address, for example https://plantuml.brosenius.se/
+  --open-repo <path>       owner/repo (GitHub) or group/project (GitLab)
+  --open-ref <ref>         the branch to open the files from (the pull request's head branch)
+  --open-provider <name>   github (default) or gitlab
+  --open-host <url>        GitLab only: the https address of a self-managed server
+  --open-in-app, --open-repo and --open-ref go together.
 
 Exit status: 0 clean, 1 errors (or warnings with --strict), 2 usage error.
 `;
@@ -64,6 +96,47 @@ export function validateRef(option: string, value: string): string {
   return value;
 }
 
+const OPEN_OPTIONS: Record<string, OptionSpec> = {
+  "--open-in-app": { value: true },
+  "--open-repo": { value: true },
+  "--open-ref": { value: true },
+  "--open-provider": { value: true },
+  "--open-host": { value: true },
+};
+
+/** Reads the open-link options. None given: undefined. Some given: all three required ones must be, and valid. */
+function parseOpenInApp(values: ReadonlyMap<string, string>): OpenInApp | undefined {
+  const appUrl = values.get("--open-in-app");
+  const repo = values.get("--open-repo");
+  const ref = values.get("--open-ref");
+  const provider = values.get("--open-provider");
+  const host = values.get("--open-host");
+  if (appUrl === undefined && repo === undefined && ref === undefined && provider === undefined && host === undefined)
+    return undefined;
+  if (appUrl === undefined || repo === undefined || ref === undefined)
+    throw new UsageError("--open-in-app, --open-repo and --open-ref must be given together");
+  const app = checkAppUrl(appUrl);
+  if (!app.ok) throw new UsageError(`--open-in-app: ${app.message}`);
+  const fields = {
+    provider: provider ?? "github",
+    repo,
+    ref,
+    path: "diagram.puml",
+    ...(host === undefined ? {} : { host }),
+  };
+  const checked = validateOpenLinkTarget(fields);
+  if (!checked.ok) throw new UsageError(`--open-repo, --open-ref, --open-provider or --open-host: ${checked.message}`);
+  return {
+    appUrl: app.url,
+    provider: fields.provider,
+    repo,
+    ref,
+    ...(checked.target.host === undefined ? {} : { host: checked.target.host }),
+  };
+}
+
+const openFields = (openInApp: OpenInApp | undefined) => (openInApp === undefined ? {} : { openInApp });
+
 interface OptionSpec {
   value: boolean;
 }
@@ -77,6 +150,7 @@ const OPTIONS: Record<string, Record<string, OptionSpec>> = {
     "--render-timeout": { value: true },
     "--allow-outside-repo": { value: false },
     "--no-ignore": { value: false },
+    ...OPEN_OPTIONS,
   },
   check: { "--format": { value: true }, "--strict": { value: false }, "--no-ignore": { value: false } },
   review: {
@@ -85,6 +159,7 @@ const OPTIONS: Record<string, Record<string, OptionSpec>> = {
     "--format": { value: true },
     "--strict": { value: false },
     "--no-ignore": { value: false },
+    ...OPEN_OPTIONS,
   },
 };
 
@@ -152,6 +227,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
       ignore: !flags.has("--no-ignore"),
       allowOutside: flags.has("--allow-outside-repo"),
       timeoutMs: seconds * 1000,
+      ...openFields(parseOpenInApp(values)),
     };
   }
 
@@ -174,5 +250,6 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
     format,
     strict,
     ignore,
+    ...openFields(parseOpenInApp(values)),
   };
 }

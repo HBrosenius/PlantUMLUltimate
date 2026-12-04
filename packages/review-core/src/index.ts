@@ -5,6 +5,7 @@
  */
 export * from "./c4-review";
 export * from "./diagram-kind";
+export * from "./open-link";
 export * from "./plantuml-theme";
 export * from "./review-markdown";
 export * from "./semantic-review";

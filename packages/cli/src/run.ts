@@ -35,6 +35,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
         base: args.base,
         ignore: args.ignore,
         timeoutMs: args.timeoutMs,
+        ...(args.openInApp === undefined ? {} : { openInApp: args.openInApp }),
         ...(args.head === undefined ? {} : { head: args.head }),
       });
       await writeFile(out, report.html, "utf8");
@@ -52,7 +53,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
       ignore: args.ignore,
       ...(args.head === undefined ? {} : { head: args.head }),
     });
-    io.stdout(formatReview(result, args.format));
+    io.stdout(formatReview(result, args.format, args.openInApp));
     return result.ok ? 0 : 1;
   } catch (error) {
     if (error instanceof UsageError) {

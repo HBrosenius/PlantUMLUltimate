@@ -157,6 +157,35 @@ exist and, after following links, be inside the repository or the current direct
 `plantuml.jar` that the CLI would never download, and its fonts and C4 sprites differ from the app's. Add it if a team
 needs it. There is also no `render` command that writes SVG files yet.
 
+### Open in PlantUML Ultimate links
+
+`review --format markdown` and `report` can add an **Open in PlantUML Ultimate** link to each changed diagram that
+still exists (deleted files have none; a renamed file links to its new path). The link opens that file, on the pull
+request's head branch, in the web app, with the token the person saved in the app's own Settings.
+
+```text
+plantuml-ultimate review --base main --head HEAD --format markdown   --open-in-app https://plantuml.brosenius.se/ --open-repo owner/repo --open-ref feature/x
+```
+
+| Option                 | Meaning                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------ |
+| `--open-in-app <url>`  | The app's address. `https` (plain `http` only for `localhost`), no credentials.      |
+| `--open-repo <path>`   | `owner/repo` (GitHub) or `group/subgroup/project` (GitLab).                          |
+| `--open-ref <ref>`     | The branch to open the files from. A tag or a commit ID also works.                  |
+| `--open-provider <id>` | `github` (default) or `gitlab`.                                                      |
+| `--open-host <url>`    | GitLab only: the `https` address of a self-managed server. Leave out for gitlab.com. |
+
+`--open-in-app`, `--open-repo` and `--open-ref` go together; a missing or malformed value is a usage error (exit 2).
+Without them the output is exactly as before, and `--format json` and `text` never change.
+
+The link is `<app>/#open=github&repo=owner%2Frepo&ref=feature%2Fx&path=docs%2Fflow.puml`: the provider, the repository,
+the branch and the path, in the URL **fragment**, which browsers do not send to any server. It never contains a token
+or any source text. The app (`OpenFromLinkDialog`) validates every part before using it (the repository name, the ref
+as a Git ref name, a relative path that ends in a PlantUML extension and has no `..`, the GitLab host as a plain https
+origin), refuses anything else with a message, fetches the file with the saved token for that host, and removes the
+link from the address bar so a reload does not open it again. With no saved token it shows the usual "connect GitHub"
+(or GitLab) path and carries on when a token is saved.
+
 ### Output and exit status
 
 `--format text` (default) is for people, `json` for tools, `markdown` for pull request comments (the R4 action
@@ -280,6 +309,13 @@ It is not a required check, and the comment is posted either way. The review job
 comment job has `pull-requests: write` and runs no npm, build or CLI. Pull requests from forks skip the comment job
 (their token is read-only): the report is in the job summary and the artifact only. `pull_request_target` is not used.
 The posting logic is in `scripts/diagram-review-comment.mjs` (tested in `scripts/diagram-review-comment.test.mjs`).
+
+The comment and the report carry **Open in PlantUML Ultimate** links (slice R7). The workflow passes the app's address
+from the repository variable `PLANTUML_ULTIMATE_APP_URL` (default `https://plantuml.brosenius.se/`) and the pull
+request's head repository and branch, all through `env:` and quoted shell variables, never through `${{ }}` inside a
+`run:` script. If the CLI refuses the link options (for example an unusual branch name), the review runs again without
+links and prints a warning, so a link problem never costs the review. A link to a branch of a fork opens that fork's
+file; a private fork needs a token that can read it.
 
 ## Security and privacy
 

@@ -26,6 +26,8 @@ import { WorkspaceMain } from "./app/WorkspaceMain";
 
 import { StatusBar } from "./app/StatusBar";
 import { DiagramDialogs } from "./app/DiagramDialogs";
+import { OpenFromLinkDialog } from "./features/git/OpenFromLinkDialog";
+import { takeOpenLink } from "./features/git/open-link-startup";
 import { DocumentDialogs } from "./app/DocumentDialogs";
 import { SnapshotDialog } from "./features/snapshot/SnapshotDialog";
 import { DiagramInspectors } from "./app/DiagramInspectors";
@@ -201,6 +203,8 @@ export function App() {
   const editorPreferences = useEditorPreferences();
   const [openWorkOpen, setOpenWorkOpen] = useState(false);
   const [openGitHubOpen, setOpenGitHubOpen] = useState(false);
+  // An "Open in PlantUML Ultimate" link from a review comment (B6 R7), read once at startup.
+  const [openLink, setOpenLink] = useState(takeOpenLink);
   const [openGitLabOpen, setOpenGitLabOpen] = useState(false);
   const [proposeGitOpen, setProposeGitOpen] = useState(false);
   const [proposeNewGitHubOpen, setProposeNewGitHubOpen] = useState(false);
@@ -3292,6 +3296,28 @@ export function App() {
           viewMode={viewMode}
           workspace={workspace}
         />
+        {openLink && (
+          <OpenFromLinkDialog
+            result={openLink}
+            onClose={() => setOpenLink(undefined)}
+            onOpenSettings={(provider) => {
+              setSettingsCategory(provider === "gitlab" ? "GitLab" : "GitHub");
+              setSettingsOpen(true);
+            }}
+            onOpen={async ({ source, fileName, origin }) => {
+              await importDocumentFile({
+                kind: "legacy",
+                importedSource: true,
+                githubOrigin: origin,
+                source,
+                bytes: new TextEncoder().encode(source),
+                fileName,
+                size: new Blob([source]).size,
+                lastModified: Date.now(),
+              });
+            }}
+          />
+        )}
         <DiagramDialogs
           activeDocument={activeDocument}
           activeInLegacyProject={activeInLegacyProject}

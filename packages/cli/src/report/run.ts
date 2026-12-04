@@ -1,5 +1,6 @@
 import { detectDiagramKind } from "@plantuml-studio/review-core";
-import { UsageError } from "../args";
+import { UsageError, type OpenInApp } from "../args";
+import { openLinkFor } from "../open-link";
 import { resolveCommit } from "../git";
 import type { Finding } from "../model";
 import { createRenderer, RendererUnavailableError, type Renderer, type RenderOutcome } from "../render/browser";
@@ -16,6 +17,8 @@ export interface ReportOptions {
   ignore: boolean;
   /** Per-diagram render limit in milliseconds. */
   timeoutMs?: number;
+  /** Adds an "Open in PlantUML Ultimate" link to each changed diagram that still exists. */
+  openInApp?: OpenInApp;
   /** For tests: a renderer to use instead of starting Chromium. It is not closed by `runReport`. */
   renderer?: Renderer;
 }
@@ -131,8 +134,10 @@ export async function runReport(options: ReportOptions): Promise<ReportResult> {
       const beforePath = file.oldPath ?? file.path;
       const before = file.status === "added" ? absent : await sideOf(beforePath, await sources.base.read(beforePath));
       const after = file.status === "deleted" ? absent : await sideOf(file.path, await sources.head.read(file.path));
+      const openLink = openLinkFor(options.openInApp, file);
       files.push({
         path: file.path,
+        ...(openLink === undefined ? {} : { openLink }),
         ...(file.oldPath === undefined ? {} : { oldPath: file.oldPath }),
         status: file.status,
         kind: file.kind,
