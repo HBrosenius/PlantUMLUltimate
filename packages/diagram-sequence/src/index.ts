@@ -1209,3 +1209,4 @@ export function reorderSequenceStatement(
   const target = targetPosition > from ? targetPosition - (to - from) : targetPosition;
   return `${without.slice(0, target)}${statement}${without.slice(target)}`;
 }
+export * from "./diagnostics";
