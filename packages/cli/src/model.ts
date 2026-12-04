@@ -60,7 +60,10 @@ export interface CheckResult {
   ok: boolean;
   files: CheckedDiagram[];
   findings: Finding[];
-  summary: Summary & { files: number };
+  /** Additive in version 1: the sources that ignored at least one file ("stdlib", ".plantuml-ultimate-ignore"). */
+  ignoredBy: string[];
+  /** `ignored` is additive in version 1: PlantUML files and manifests left out by the ignore rules. */
+  summary: Summary & { files: number; ignored: number };
 }
 
 export interface ReviewResult {
@@ -73,7 +76,10 @@ export interface ReviewResult {
   files: ReviewedFile[];
   checkedFiles: CheckedDiagram[];
   findings: Finding[];
+  /** Additive in version 1, as in the check result. Ignored files are still reviewed; only their checks are dropped. */
+  ignoredBy: string[];
   summary: Summary & {
+    ignored: number;
     files: number;
     added: number;
     deleted: number;
