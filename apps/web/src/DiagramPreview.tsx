@@ -49,7 +49,7 @@ import { GanttApplyForecastDialog } from "./GanttApplyForecastDialog";
 import { trackWindowPointerDrag, type WindowPointerDragHandlers } from "./pointer-drag";
 import { formatTimelineDate, timelineDateRangeOnScreen, timelineScreenColumns } from "./timeline-visible-range";
 import { PreviewToolbar, type PreviewMenuItem } from "./PreviewToolbar";
-import { GanttDisplayOptions } from "./GanttDisplayOptions";
+import { GanttDisplayOptions, OPEN_LEGEND_OPTION_EVENT } from "./GanttDisplayOptions";
 import { parseProjectSettings, type ProjectSettings } from "./project-settings";
 
 interface Props {
@@ -230,6 +230,7 @@ export function DiagramPreview({
 }: Props) {
   const previewRef = useRef<HTMLElement>(null);
   const [diagramOptionsOpen, setDiagramOptionsOpen] = useState(false);
+  const [legendFocusRequest, setLegendFocusRequest] = useState(0);
   const [gestureHintDismissed, setGestureHintDismissed] = useState(readGestureHintDismissed);
   const dismissGestureHint = useCallback(() => {
     setGestureHintDismissed(true);
@@ -739,6 +740,16 @@ export function DiagramPreview({
     };
     window.addEventListener("gantt-navigate", navigate);
     return () => window.removeEventListener("gantt-navigate", navigate);
+  }, []);
+  // View → Legend display… opens Diagram options and focuses "Show color legend".
+  useEffect(() => {
+    const reveal = () => {
+      if (!previewRef.current?.closest(".workspace")) return;
+      setDiagramOptionsOpen(true);
+      setLegendFocusRequest((count) => count + 1);
+    };
+    window.addEventListener(OPEN_LEGEND_OPTION_EVENT, reveal);
+    return () => window.removeEventListener(OPEN_LEGEND_OPTION_EVENT, reveal);
   }, []);
   useEffect(() => {
     if (!selectedTaskId) return;
@@ -1482,7 +1493,11 @@ export function DiagramPreview({
             )}
           </div>
           {onProjectSettingsChange && (
-            <GanttDisplayOptions settings={parseProjectSettings(source)} onApply={onProjectSettingsChange} />
+            <GanttDisplayOptions
+              settings={parseProjectSettings(source)}
+              onApply={onProjectSettingsChange}
+              focusLegendRequest={legendFocusRequest}
+            />
           )}
         </div>
       </PreviewToolbar>

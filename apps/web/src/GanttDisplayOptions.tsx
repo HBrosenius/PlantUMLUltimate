@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { ColorField } from "./ColorField";
 import { projectSettingsProblem, type ProjectSettings } from "./project-settings";
 
+/** Window event the View tab sends to open Diagram options and focus "Show color legend". */
+export const OPEN_LEGEND_OPTION_EVENT = "gantt-open-legend-option";
+
 /** Settings without row ids: applied drafts and re-parsed source differ only in generated ids. */
 const shape = (value: ProjectSettings) =>
   JSON.stringify({
@@ -25,10 +28,27 @@ const TEXT_FIELDS = [
 export function GanttDisplayOptions({
   settings,
   onApply,
+  focusLegendRequest = 0,
 }: {
   settings: ProjectSettings;
   onApply(value: ProjectSettings): void;
+  /** Increments to open "Advanced display options" and focus the legend checkbox (View → Legend display…). */
+  focusLegendRequest?: number;
 }) {
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const legendCheckbox = useRef<HTMLInputElement>(null);
+  const [focusPending, setFocusPending] = useState(false);
+  useEffect(() => {
+    if (!focusLegendRequest) return;
+    setAdvancedOpen(true);
+    setFocusPending(true);
+  }, [focusLegendRequest]);
+  // Runs after the commit that opened the disclosure, so the checkbox is visible and can take focus.
+  useEffect(() => {
+    if (!focusPending || !advancedOpen) return;
+    legendCheckbox.current?.focus();
+    setFocusPending(false);
+  }, [focusPending, advancedOpen]);
   const [value, setValue] = useState(settings);
   const previousSettings = useRef(JSON.stringify(settings));
   const lastApplied = useRef(shape(settings));
@@ -62,11 +82,16 @@ export function GanttDisplayOptions({
           {problem}
         </p>
       )}
-      <details className="gantt-display-section">
+      <details
+        className="gantt-display-section"
+        open={advancedOpen}
+        onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
+      >
         <summary>Advanced display options</summary>
         <div className="gantt-display-fields">
           <label className="check">
             <input
+              ref={legendCheckbox}
               type="checkbox"
               checked={value.showLegend}
               onChange={(event) => updateNow("showLegend", event.target.checked)}

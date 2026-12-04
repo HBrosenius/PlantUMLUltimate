@@ -20,6 +20,7 @@ import type { useDiagramMultiSelection } from "../use-diagram-multi-selection";
 import type { DiagramParseResult } from "../../../../packages/language-core/src/index";
 import type { GanttDocument } from "../../../../packages/diagram-gantt/src/model";
 import type { VirtualProject } from "../projects/project-index";
+import { OPEN_LEGEND_OPTION_EVENT } from "../GanttDisplayOptions";
 import type { ViewMode, DiagramKind } from "../model";
 import type { Dispatch, SetStateAction } from "react";
 import type { useSingleFileProject } from "../projects/use-single-file-project";
@@ -682,6 +683,21 @@ export function RibbonChrome({
                     onClick={() => setLegendInspectorOpen(true)}
                   >
                     Legend labels…
+                  </button>
+                )}
+                {workspace.diagramKind === "gantt" && (
+                  <button
+                    disabled={commandReadOnly}
+                    title={commandReadOnly ? "Viewing only" : "Show or hide the colour legend in Diagram options"}
+                    aria-label="Legend display, opens Diagram options"
+                    onClick={() => {
+                      if (viewMode === "code") selectViewMode(narrow ? "diagram" : "split");
+                      requestAnimationFrame(() =>
+                        requestAnimationFrame(() => window.dispatchEvent(new Event(OPEN_LEGEND_OPTION_EVENT))),
+                      );
+                    }}
+                  >
+                    Legend display…
                   </button>
                 )}
               </RibbonGroup>

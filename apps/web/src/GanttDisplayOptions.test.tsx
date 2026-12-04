@@ -69,3 +69,15 @@ describe("GanttDisplayOptions", () => {
     expect(screen.getByText(/Today color must be/)).toBeTruthy();
   });
 });
+
+describe("GanttDisplayOptions legend focus request", () => {
+  it("opens Advanced display options and focuses Show color legend", async () => {
+    const settings = parseProjectSettings(source);
+    const { rerender } = render(<GanttDisplayOptions settings={settings} onApply={vi.fn()} />);
+    const legend = screen.getByRole("checkbox", { name: "Show color legend" });
+    expect(legend.closest("details")?.open).toBe(false);
+    rerender(<GanttDisplayOptions settings={settings} onApply={vi.fn()} focusLegendRequest={1} />);
+    await vi.waitFor(() => expect(document.activeElement).toBe(legend));
+    expect(legend.closest("details")?.open).toBe(true);
+  });
+});
