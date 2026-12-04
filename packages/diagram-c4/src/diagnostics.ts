@@ -17,6 +17,30 @@ export interface C4Problem {
   fix?: { from: number; to: number; replacement: string; message: string };
 }
 
+const WHITESPACE = /\s/;
+
+/**
+ * Whether a line has a "{" followed only by whitespace and then the end of the line or a "'" comment. This is
+ * /\{\s*(?:'.*)?$/ without the backtracking: each "{" is followed by one scan over whitespace, which stops at the
+ * next character that is not whitespace, so the total work is linear.
+ */
+export function opensBlock(text: string): boolean {
+  const lastTerminator = Math.max(
+    text.lastIndexOf("\n"),
+    text.lastIndexOf("\r"),
+    text.lastIndexOf("\u2028"),
+    text.lastIndexOf("\u2029"),
+  );
+  for (let at = text.indexOf("{"); at >= 0; at = text.indexOf("{", at + 1)) {
+    let next = at + 1;
+    while (next < text.length && WHITESPACE.test(text[next]!)) next++;
+    if (next === text.length) return true;
+    // "." does not match a line terminator, so the comment must not contain one.
+    if (text[next] === "'" && next > lastTerminator) return true;
+  }
+  return false;
+}
+
 export function c4Problems(source: string): C4Problem[] {
   const problems: C4Problem[] = [];
   const document = parseC4(source);
@@ -79,7 +103,7 @@ export function c4Problems(source: string): C4Problem[] {
       });
       continue;
     }
-    if (/\{\s*(?:'.*)?$/.test(text)) open.push({ from, to: from + line.length });
+    if (opensBlock(text)) open.push({ from, to: from + line.length });
   }
   const end = /^[ \t]*@enduml\b/im.exec(source);
   for (const block of open)

@@ -63,6 +63,35 @@ export function sequenceDiagnosticCode(message: string): string {
   return "sequence-syntax";
 }
 
+const LINE_TERMINATOR = /[\n\r\u2028\u2029]/;
+
+/** True when no ":" follows before the end of the line (what `(?!.*:)` meant), without a scan per candidate. */
+function noColonOnLine(rest: string): boolean {
+  const colon = rest.indexOf(":");
+  if (colon < 0) return true;
+  const terminator = rest.search(LINE_TERMINATOR);
+  return terminator >= 0 && terminator < colon;
+}
+
+const FRAGMENT_START = /^(alt|opt|loop|par|break|critical|group|partition|box)\b/i;
+const NOTE_START = /^(\/?\s*(?:note|hnote|rnote))\s+(?:left|right|over|across)\b/i;
+const REF_START = /^ref(?:\s+#[\w]+)?\s+over\b/i;
+
+/**
+ * Whether a line opens a fragment, a multi-line note or a multi-line ref. Leading whitespace is trimmed once and each
+ * form is tested with its own anchored pattern; a note or ref with a ":" on the line is a one-line form and opens nothing.
+ */
+export function blockStart(line: string): { keyword?: string; note?: string } | undefined {
+  const text = line.trimStart();
+  const fragment = FRAGMENT_START.exec(text);
+  if (fragment) return { keyword: fragment[1]! };
+  const note = NOTE_START.exec(text);
+  if (note && noColonOnLine(text.slice(note[0].length))) return { note: note[1]! };
+  const ref = REF_START.exec(text);
+  if (ref && noColonOnLine(text.slice(ref[0].length))) return {};
+  return undefined;
+}
+
 export function sequenceDiagnostics(source: string): SequenceDiagnostic[] {
   const stack: Array<{ kind: string; closer: string; from: number; to: number }> = [];
   const diagnostics: SequenceDiagnostic[] = [];
@@ -138,20 +167,18 @@ export function sequenceDiagnostics(source: string): SequenceDiagnostic[] {
         source: "PlantUML Sequence",
       });
     }
-    const start = line.match(
-      /^\s*(?:(alt|opt|loop|par|break|critical|group|partition|box)\b|(\/?\s*(?:note|hnote|rnote))\s+(?:left|right|over|across)\b(?!.*:)|ref(?:\s+#[\w]+)?\s+over\b(?!.*:))/i,
-    );
+    const start = blockStart(line);
     const end = line.match(/^\s*end(?:\s+(box|note|ref)|([hr])note)?\s*(?:'[^\n]*)?$/i);
     if (start) {
-      const kind = start[1]?.toLowerCase() ?? (start[2] ? "note" : "ref");
+      const kind = start.keyword?.toLowerCase() ?? (start.note ? "note" : "ref");
       stack.push({
         kind,
         closer:
           kind === "box"
             ? "end box"
             : kind === "note"
-              ? /^[hr]note/i.test(start[2]?.trim() ?? "")
-                ? `end${start[2]!.trim().slice(0, 1).toLowerCase()}note`
+              ? /^[hr]note/i.test(start.note?.trim() ?? "")
+                ? `end${start.note!.trim().slice(0, 1).toLowerCase()}note`
                 : "end note"
               : kind === "ref"
                 ? "end ref"
