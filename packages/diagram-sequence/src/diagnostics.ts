@@ -47,6 +47,22 @@ function sequenceKeywordCorrection(word: string): string | undefined {
   return candidates.length === 1 ? candidates[0] : undefined;
 }
 
+/**
+ * A stable code for a Sequence diagnostic, for tools that report codes (the CLI). Derived from the message, so the
+ * diagnostics the editor shows stay exactly as they are.
+ */
+export function sequenceDiagnosticCode(message: string): string {
+  if (message.startsWith("Unknown Sequence keyword")) return "sequence-unknown-keyword";
+  if (message === "Sequence message arrow is missing an arrowhead") return "sequence-missing-arrowhead";
+  if (message.startsWith("Unexpected")) return "sequence-unexpected-end";
+  if (message.startsWith("Unclosed")) return "sequence-unclosed-block";
+  if (message.startsWith("Duplicate participant")) return "sequence-duplicate-participant";
+  if (message.startsWith("Unknown Sequence participant")) return "sequence-unknown-participant";
+  if (message.startsWith("Unknown Sequence anchor")) return "sequence-unknown-anchor";
+  if (message.startsWith("Invalid duration arrow")) return "sequence-invalid-duration-arrow";
+  return "sequence-syntax";
+}
+
 export function sequenceDiagnostics(source: string): SequenceDiagnostic[] {
   const stack: Array<{ kind: string; closer: string; from: number; to: number }> = [];
   const diagnostics: SequenceDiagnostic[] = [];

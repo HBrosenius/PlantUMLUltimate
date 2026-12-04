@@ -120,5 +120,17 @@ export interface C4Diagnostic {
   source: string;
 }
 
+/**
+ * A stable code for a C4 diagnostic, for tools that report codes (the CLI). Derived from the message, so the
+ * diagnostics the editor shows stay exactly as they are.
+ */
+export function c4DiagnosticCode(message: string): string {
+  if (message.includes("doesn't include the C4 library")) return "c4-missing-include";
+  if (message.startsWith("This } has no matching")) return "c4-unmatched-brace";
+  if (message.includes("is never closed")) return "c4-unclosed-block";
+  if (message.includes("isn't declared in this diagram")) return "c4-undeclared-alias";
+  return "c4-syntax";
+}
+
 export const c4Diagnostics = (source: string): C4Diagnostic[] =>
   c4Problems(source).map(({ from, to, severity, message }) => ({ from, to, severity, message, source: "PlantUML C4" }));

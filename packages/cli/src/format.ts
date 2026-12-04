@@ -58,7 +58,7 @@ function ignoredLine(ignored: number, sources: readonly string[], what = "file")
   return `${plural(ignored, what)} ignored (${sources.join(", ")})`;
 }
 
-/** "Sequence (2) and C4 (1)": the kinds whose parser reports no diagnostics, so their syntax was not checked. */
+/** "Unknown diagram kind (2)": the files with no syntax diagnostics for their kind, so their syntax was not checked. */
 function uncheckedKinds(files: readonly CheckedDiagram[]): string | undefined {
   const counts = new Map<string, number>();
   for (const file of files) {
@@ -145,7 +145,7 @@ function problemSummary(findings: readonly Finding[]): string {
 }
 
 const SCOPE_NOTE =
-  "Checks cover parser diagnostics (not available for Sequence and C4 diagrams), unmatched `@start` and `@end` lines, " +
+  "Checks cover syntax diagnostics (the parsers' own, plus source checks for Sequence and C4 diagrams), unmatched `@start` and `@end` lines, " +
   "remote `!include` lines and `project.pumlproject` manifests. Includes are never fetched or followed.";
 
 function checkMarkdown(result: CheckResult): string {

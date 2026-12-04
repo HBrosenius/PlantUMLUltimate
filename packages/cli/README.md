@@ -29,9 +29,11 @@ plantuml-ultimate review --base <ref> [--head <ref>] [--format text|json|markdow
 - With files or directories: only those. File names are resolved against the current directory and must be inside
   the repository.
 - What it checks, and nothing else:
-  - **Parser diagnostics** from the app's own parsers: Gantt, State, Class and Component, Use case, Activity, Mindmap
-    and WBS. Sequence and C4 have no parser diagnostics in a shared package yet (the app derives theirs in the
-    editor), so their syntax is **not checked**. The output says so.
+  - **Syntax diagnostics** from the app's own checks: the parsers for Gantt, State, Class and Component, Use case,
+    Activity, Mindmap and WBS, and the source checks for Sequence (unclosed or unexpected `end`, unknown keywords,
+    messages without an arrowhead, duplicate or unknown participants) and C4 (missing library include, unclosed
+    or extra `}`, relationships to aliases nothing declares). These are the same functions the editor lints with.
+    A file whose kind cannot be detected is **not checked**, and the output says so.
   - **Unmatched `@start...` and `@end...` lines** (Gantt and State parsers report their own).
   - **Remote includes**: `!include` of a URL is a warning. It is never fetched.
   - **Project manifests** (`project.pumlproject`): the manifest must parse with `packages/project-model`, and every
@@ -134,7 +136,7 @@ severity (error, warning, note), code, message.
   "files": [
     // every diagram that was checked, sorted by path
     { "path": "docs/plan.puml", "kind": "gantt", "syntax": "checked" }, // "checked" | "not-available"
-    { "path": "docs/sequence.puml", "kind": "sequence", "syntax": "not-available" }, // kind: null if unknown
+    { "path": "docs/notes.puml", "kind": null, "syntax": "not-available" }, // kind: null if unknown
   ],
   "findings": [
     {

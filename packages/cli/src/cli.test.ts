@@ -186,7 +186,8 @@ describe("check", () => {
       kind: "gantt",
       syntax: "checked",
     });
-    expect(result.files.find((file) => file.path === "docs/sequence.puml")?.syntax).toBe("not-available");
+    expect(result.files.find((file) => file.path === "docs/sequence.puml")?.syntax).toBe("checked");
+    expect(result.files.find((file) => file.path === "docs/containers.puml")?.syntax).toBe("checked");
     expect(result.summary).toEqual({ files: 10, ignored: 0, errors: 2, warnings: 1, notes: 0 });
     expect(result.ignoredBy).toEqual([]);
   });
@@ -230,6 +231,56 @@ describe("check", () => {
       expect(outcome.stdout).toContain("docs/unterminated.puml:1:1: error [missing-end]");
     } finally {
       rmSyncQuiet(join(repo.root, "docs", "unterminated.puml"));
+    }
+  });
+});
+
+describe("check: Sequence and C4 syntax", () => {
+  const SEQUENCE_ERROR = "@startuml\nAlice -> Bob: hi\nalt Ready\nBob --> Alice: ok\n@enduml\n";
+  const C4_ERROR = [
+    "@startuml",
+    "!include <C4/C4_Container>",
+    'Person(user, "User")',
+    'System_Boundary(b, "B") {',
+    'Container(api, "API", "Node")',
+    'Rel(user, ghost, "Uses")',
+    "@enduml",
+    "",
+  ].join("\n");
+
+  it("reports the problems the editor shows, with lines, columns and codes", async () => {
+    repo.write("docs/bad-sequence.puml", SEQUENCE_ERROR);
+    repo.write("docs/bad-c4.puml", C4_ERROR);
+    try {
+      const outcome = await cli(repo.root, "check", "docs/bad-sequence.puml", "docs/bad-c4.puml", "--format", "json");
+      const result = JSON.parse(outcome.stdout) as CheckResult;
+      expect(outcome.code).toBe(1);
+      expect(result.files).toEqual([
+        { path: "docs/bad-c4.puml", kind: "c4", syntax: "checked" },
+        { path: "docs/bad-sequence.puml", kind: "sequence", syntax: "checked" },
+      ]);
+      expect(
+        result.findings.map((finding) => [finding.file, finding.line, finding.column, finding.severity, finding.code]),
+      ).toEqual([
+        ["docs/bad-c4.puml", 4, 1, "error", "c4-unclosed-block"],
+        ["docs/bad-c4.puml", 6, 1, "warning", "c4-undeclared-alias"],
+        ["docs/bad-sequence.puml", 3, 1, "error", "sequence-unclosed-block"],
+      ]);
+      expect(result.findings[2]?.message).toBe("Unclosed alt block");
+      expect(outcome.stdout).not.toContain("not available");
+    } finally {
+      rmSyncQuiet(join(repo.root, "docs", "bad-sequence.puml"));
+      rmSyncQuiet(join(repo.root, "docs", "bad-c4.puml"));
+    }
+  });
+
+  it("still says so for a file whose kind is unknown", async () => {
+    repo.write("docs/data.puml", "@startjson\n{}\n@endjson\n");
+    try {
+      const outcome = await cli(repo.root, "check", "docs/data.puml");
+      expect(outcome.stdout).toContain("Syntax diagnostics are not available for: unknown diagram kind (1).");
+    } finally {
+      rmSyncQuiet(join(repo.root, "docs", "data.puml"));
     }
   });
 });

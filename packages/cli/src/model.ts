@@ -16,7 +16,7 @@ export interface Finding {
   message: string;
 }
 
-/** `checked`: the parser for this kind reports diagnostics. `not-available`: it does not (Sequence, C4, unknown). */
+/** `checked`: syntax diagnostics exist for this kind. `not-available`: they do not (a file whose kind is unknown). */
 export type SyntaxCoverage = "checked" | "not-available";
 
 export interface CheckedDiagram {

@@ -7,9 +7,7 @@ exports[`check > prints the text and Markdown forms > markdown 1`] = `
 - \`docs/remote.puml\` **warning** line 2: Remote include: plantuml\\-ultimate never fetches it, and the app's renderer blocks it _(\`remote-include\`)_
 - \`project.pumlproject\` **error** Project document "docs/wbs\\-b\\.puml" does not exist \\(1 link points at it\\) _(\`project-document-missing\`)_
 
-Syntax diagnostics are not available for: C4 \\(1\\), Sequence \\(4\\).
-
-Checks cover parser diagnostics (not available for Sequence and C4 diagrams), unmatched \`@start\` and \`@end\` lines, remote \`!include\` lines and \`project.pumlproject\` manifests. Includes are never fetched or followed.
+Checks cover syntax diagnostics (the parsers' own, plus source checks for Sequence and C4 diagrams), unmatched \`@start\` and \`@end\` lines, remote \`!include\` lines and \`project.pumlproject\` manifests. Includes are never fetched or followed.
 
 2 errors, 1 warning, 0 notes.
 "
@@ -21,8 +19,6 @@ exports[`check > prints the text and Markdown forms > text 1`] = `
 docs/bad-class.puml:2:1: error [unterminated-class] Order is missing }
 docs/remote.puml:2:1: warning [remote-include] Remote include: plantuml-ultimate never fetches it, and the app's renderer blocks it
 project.pumlproject: error [project-document-missing] Project document "docs/wbs-b.puml" does not exist (1 link points at it)
-
-Syntax diagnostics are not available for: C4 (1), Sequence (4).
 
 2 errors, 1 warning, 0 notes
 "
@@ -73,9 +69,7 @@ Compared \`base\` with the working tree.
 
 - \`project.pumlproject\` **error** Project document "docs/wbs\\-b\\.puml" does not exist \\(1 link points at it\\) _(\`project-document-missing\`)_
 
-Syntax diagnostics are not available for: C4 \\(1\\), Sequence \\(3\\).
-
-The semantic review compares Sequence, Gantt, C4, State and Class diagrams. Other diagram kinds are listed as not reviewed. It does not render diagrams. Checks cover parser diagnostics (not available for Sequence and C4 diagrams), unmatched \`@start\` and \`@end\` lines, remote \`!include\` lines and \`project.pumlproject\` manifests. Includes are never fetched or followed.
+The semantic review compares Sequence, Gantt, C4, State and Class diagrams. Other diagram kinds are listed as not reviewed. It does not render diagrams. Checks cover syntax diagnostics (the parsers' own, plus source checks for Sequence and C4 diagrams), unmatched \`@start\` and \`@end\` lines, remote \`!include\` lines and \`project.pumlproject\` manifests. Includes are never fetched or followed.
 
 2 errors, 0 warnings, 0 notes.
 "
@@ -116,8 +110,6 @@ D docs/wbs-b.puml (WBS)
 Checks
 docs/bad-class.puml:2:1: error [unterminated-class] Order is missing }
 project.pumlproject: error [project-document-missing] Project document "docs/wbs-b.puml" does not exist (1 link points at it)
-
-Syntax diagnostics are not available for: C4 (1), Sequence (3).
 
 2 errors, 0 warnings, 0 notes
 "

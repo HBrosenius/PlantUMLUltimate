@@ -1,7 +1,9 @@
 import { parseActivity } from "@plantuml-studio/diagram-activity";
+import { c4DiagnosticCode, c4Diagnostics } from "@plantuml-studio/diagram-c4";
 import { parseClassDiagram } from "@plantuml-studio/diagram-class";
 import { parseGantt } from "@plantuml-studio/diagram-gantt";
 import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
+import { sequenceDiagnosticCode, sequenceDiagnostics } from "@plantuml-studio/diagram-sequence";
 import { parseState } from "@plantuml-studio/diagram-state";
 import { parseUseCase } from "@plantuml-studio/diagram-usecase";
 import { parseWbs } from "@plantuml-studio/diagram-wbs";
@@ -11,24 +13,57 @@ import { detectDiagramKind, type DiagramKind } from "@plantuml-studio/review-cor
 import { isSafeRelativePath } from "./source";
 import type { CheckedDiagram, Finding, Severity } from "./model";
 
-/** Diagnostics from the existing parsers. Sequence and C4 have none in a package (the app derives theirs in the editor). */
-function parserDiagnostics(kind: DiagramKind | undefined, source: string): readonly LanguageDiagnostic[] | undefined {
+/** A diagnostic reduced to what a finding needs: where it starts, how serious it is, and what it says. */
+interface SyntaxDiagnostic {
+  from: number;
+  severity: LanguageDiagnostic["severity"];
+  code: string;
+  message: string;
+}
+
+const fromParser = (diagnostics: readonly LanguageDiagnostic[]): SyntaxDiagnostic[] =>
+  diagnostics.map((item) => ({
+    from: item.range.from,
+    severity: item.severity,
+    code: item.code,
+    message: item.message,
+  }));
+
+/**
+ * Syntax diagnostics for one diagram. Most kinds report them from their parser; Sequence and C4 have checks over the
+ * source text, the same functions the editor lints with.
+ */
+function syntaxDiagnostics(kind: DiagramKind | undefined, source: string): SyntaxDiagnostic[] | undefined {
   switch (kind) {
+    case "sequence":
+      return sequenceDiagnostics(source).map((item) => ({
+        from: item.from,
+        severity: item.severity,
+        code: sequenceDiagnosticCode(item.message),
+        message: item.message,
+      }));
+    case "c4":
+      return c4Diagnostics(source).map((item) => ({
+        from: item.from,
+        severity: item.severity,
+        code: c4DiagnosticCode(item.message),
+        message: item.message,
+      }));
     case "gantt":
-      return parseGantt(source).diagnostics;
+      return fromParser(parseGantt(source).diagnostics);
     case "class":
     case "component":
-      return parseClassDiagram(source).diagnostics;
+      return fromParser(parseClassDiagram(source).diagnostics);
     case "state":
-      return parseState(source).diagnostics;
+      return fromParser(parseState(source).diagnostics);
     case "usecase":
-      return parseUseCase(source).diagnostics;
+      return fromParser(parseUseCase(source).diagnostics);
     case "activity":
-      return parseActivity(source).diagnostics;
+      return fromParser(parseActivity(source).diagnostics);
     case "mindmap":
-      return parseMindmap(source).diagnostics;
+      return fromParser(parseMindmap(source).diagnostics);
     case "wbs":
-      return parseWbs(source).diagnostics;
+      return fromParser(parseWbs(source).diagnostics);
     default:
       return undefined;
   }
@@ -137,12 +172,12 @@ export function checkSource(file: string, source: string): SourceCheck {
   const findings: Finding[] = [];
   let syntax: CheckedDiagram["syntax"] = "not-available";
   try {
-    const diagnostics = parserDiagnostics(kind, source);
+    const diagnostics = syntaxDiagnostics(kind, source);
     if (diagnostics) {
       syntax = "checked";
       const starts = lineStarts(source);
       for (const diagnostic of diagnostics) {
-        const { line, column } = position(starts, diagnostic.range.from);
+        const { line, column } = position(starts, diagnostic.from);
         findings.push({
           file,
           line,
