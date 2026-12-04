@@ -6,7 +6,7 @@
   "packageManager": "npm@11.17.0",
   "scripts": {
     "dev": "npm --workspace @plantuml-studio/web run dev",
-    "build": "npm --workspace @plantuml-studio/web run build",
+    "build": "npm --workspace @plantuml-studio/web run build && npm --workspace @plantuml-ultimate/cli run build",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test:unit && npm run test:collaboration && npm run test:integration",
     "test:unit": "vitest run --exclude 'tests/e2e/**' --exclude 'apps/collaboration-worker/**' --exclude 'apps/integration-worker/**' --exclude '.claude/**' --exclude 'graft/**'",

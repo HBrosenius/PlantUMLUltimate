@@ -22,7 +22,10 @@ export default tseslint.config(
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
-  { files: ["benchmarks/**/*.mjs", "scripts/**/*.mjs"], languageOptions: { globals: globals.node } },
+  {
+    files: ["benchmarks/**/*.mjs", "scripts/**/*.mjs", "packages/cli/**/*.mjs"],
+    languageOptions: { globals: globals.node },
+  },
   {
     files: ["**/*.{ts,tsx}"],
     languageOptions: { globals: { ...globals.browser, ...globals.node } },

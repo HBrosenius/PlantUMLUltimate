@@ -1,0 +1,179 @@
+# plantuml-ultimate (CLI)
+
+Command line checks and semantic review for PlantUML files in a Git repository. This is slice R2 of
+[B6, diagram review in pull requests](../../docs/diagram-review-ci-plan.md). It needs only Node (20 or newer) and Git.
+It makes no network call, renders nothing, and writes nothing.
+
+The package is **private and not published**. Publishing waits for R4 and for the owner to create the npm
+organisation. Until then, build it from this repository:
+
+```text
+npm ci
+npm --workspace @plantuml-ultimate/cli run build      # bundles src/cli.ts into packages/cli/dist/cli.mjs
+node packages/cli/bin/plantuml-ultimate.mjs --help
+```
+
+`npm run build` at the repository root builds the web app and the CLI.
+
+## Commands
+
+```text
+plantuml-ultimate check  [files...] [--format text|json|markdown] [--strict]
+plantuml-ultimate review --base <ref> [--head <ref>] [--format text|json|markdown] [--strict]
+```
+
+### `check`
+
+- With no files: every PlantUML file in the Git working tree (tracked, or untracked and not ignored, so
+  `.gitignore` is respected). Extensions: `.puml`, `.plantuml`, `.pu`, `.iuml`, `.wsd` (the same list as the app).
+- With files or directories: only those. File names are resolved against the current directory and must be inside
+  the repository.
+- What it checks, and nothing else:
+  - **Parser diagnostics** from the app's own parsers: Gantt, State, Class and Component, Use case, Activity, Mindmap
+    and WBS. Sequence and C4 have no parser diagnostics in a shared package yet (the app derives theirs in the
+    editor), so their syntax is **not checked**. The output says so.
+  - **Unmatched `@start...` and `@end...` lines** (Gantt and State parsers report their own).
+  - **Remote includes**: `!include` of a URL is a warning. It is never fetched.
+  - **Project manifests** (`project.pumlproject`): the manifest must parse with `packages/project-model`, and every
+    document it lists must exist. A document that is gone leaves its links broken; that is an error.
+- **Not included:** team rules (`.plantuml-ultimate.json`). Section 3 of the plan does not define a format for R2;
+  they are slice R6. Also not included: the "renders" check (needs a renderer, R3) and following `!include`
+  lines (see Security).
+
+### `review`
+
+Compares the PlantUML files that changed between `--base` and `--head`, using the review code in
+`packages/review-core` (the same code as the app's review panel).
+
+- `--head` defaults to the **working tree**: committed, staged, unstaged and new (untracked, not ignored) files.
+  In CI the working tree is the checked-out head, so the same command works there; locally it shows your current
+  work. Pass `--head HEAD` or any other ref to compare two commits.
+- `--base` needs the history to be present (in CI: a full or sufficiently deep checkout). The CLI never fetches.
+- Added, deleted, renamed (with or without edits) and modified files are handled. A pure rename lists
+  "no semantic changes found". Added and deleted files list no groups.
+- **Reviewed in depth:** Sequence, Gantt, C4, State, and Class/Component. Every other kind, a kind that changed, or an
+  undetectable kind prints `not reviewed: <kind>`. There is no line-diff fallback.
+- The checks above run on the head version of each changed file, plus any manifest that changed or that lists a
+  document this change removes or renames.
+- Review depth is what `review-core` offers. A change that mixes kinds (for example a message retargeted while a
+  participant is added) can come out as one `unclassified` group that points at the source lines. The output shows
+  the confidence of every group: `confirmed`, `probable` or `unclassified`.
+
+### Output and exit status
+
+`--format text` (default) is for people, `json` for tools, `markdown` for pull request comments (the R4 action
+reuses it; it starts with the hidden marker `<!-- plantuml-ultimate:review -->`). Output is deterministic: files and
+findings are sorted, paths are repository-relative with `/`, and there are no timestamps, commit ids or absolute
+paths. The same input gives byte-identical output.
+
+| Exit status | Meaning                                                                              |
+| ----------- | ------------------------------------------------------------------------------------ |
+| 0           | No errors. Warnings and notes do not fail unless `--strict` (then a warning fails).  |
+| 1           | At least one error (or, with `--strict`, a warning).                                 |
+| 2           | Usage error, unknown revision, not a Git working tree, or Git is missing. No output. |
+
+### JSON shape (version 1)
+
+`version` changes only when a field is removed or changes meaning. Findings are sorted by file, line, column,
+severity (error, warning, note), code, message.
+
+```jsonc
+// plantuml-ultimate check --format json
+{
+  "version": 1,
+  "command": "check",
+  "strict": false,
+  "ok": false, // false when the exit status is 1
+  "files": [
+    // every diagram that was checked, sorted by path
+    { "path": "docs/plan.puml", "kind": "gantt", "syntax": "checked" }, // "checked" | "not-available"
+    { "path": "docs/sequence.puml", "kind": "sequence", "syntax": "not-available" }, // kind: null if unknown
+  ],
+  "findings": [
+    {
+      "file": "docs/bad-class.puml", // repository-relative
+      "line": 2, // optional (absent for manifest findings)
+      "column": 1, // optional
+      "severity": "error", // "error" | "warning" | "note"
+      "code": "unterminated-class",
+      "message": "Order is missing }",
+    },
+  ],
+  "summary": { "files": 10, "errors": 2, "warnings": 1, "notes": 0 },
+}
+```
+
+```jsonc
+// plantuml-ultimate review --base main --format json
+{
+  "version": 1,
+  "command": "review",
+  "strict": false,
+  "ok": false,
+  "base": { "ref": "main" },
+  "head": { "type": "working-tree" }, // or { "type": "ref", "ref": "feature" }
+  "files": [
+    {
+      "path": "docs/guides/new-name.puml",
+      "oldPath": "docs/old-name.puml", // only for renames
+      "status": "renamed", // "added" | "deleted" | "modified" | "renamed"
+      "kind": "sequence", // or null
+      "review": {
+        "status": "reviewed",
+        "groups": [
+          {
+            "title": "Add message Bob → Carol",
+            "detail": "All changed lines are recognized sequence messages.",
+            "changeKind": "added", // "added" | "removed" | "modified"
+            "confidence": "confirmed", // "confirmed" | "probable" | "unclassified"
+          },
+        ],
+      },
+    },
+    // other outcomes of "review":
+    //   { "status": "not-reviewed", "reason": "unsupported-kind", "message": "Use case" }
+    //     reason: "unsupported-kind" | "kind-changed" | "skipped" | "failed"
+    //   { "status": "not-applicable", "reason": "added" }   // or "deleted"
+  ],
+  "checkedFiles": [{ "path": "docs/plan.puml", "kind": "gantt", "syntax": "checked" }], // head versions
+  "findings": [], // same shape as in "check"
+  "summary": {
+    "files": 10,
+    "added": 2,
+    "deleted": 2,
+    "modified": 5,
+    "renamed": 1,
+    "reviewed": 5,
+    "notReviewed": 1,
+    "groups": 6,
+    "errors": 2,
+    "warnings": 0,
+    "notes": 0,
+  },
+}
+```
+
+## Security and privacy
+
+- **No network.** The code imports no network module and calls no URL. `!include` lines are not fetched, and no
+  include is read from disk either: the checks look at one file's own text.
+- **Git is started with `execFile` and an argument array**, never through a shell and never with a built command
+  string. Refs are validated (they must not start with `-`, must use ref characters only, and `..` ranges are
+  rejected), resolved to full commit ids with `git rev-parse --verify --end-of-options`, and only those ids are used
+  afterwards. Git's `diff` runs with `--end-of-options`, `--no-ext-diff` and `--no-textconv`. `GIT_*` variables from the
+  caller's environment are not passed on.
+- **Nothing outside the repository is read.** File arguments are resolved with `realpath` and must stay inside the
+  repository root. Symbolic links are skipped. Files over 1 MiB are skipped with a warning.
+- No tokens or credentials are read, stored or printed. Text taken from a diagram or a path has control characters
+  replaced before it reaches the text output, and is escaped in Markdown.
+
+## Development
+
+```text
+npm --workspace @plantuml-ultimate/cli run typecheck
+npx vitest run packages/cli          # builds a fixture repository in a temp dir; needs Git, no network
+```
+
+The tests create the fixture repository themselves (`src/fixture-repo.ts`): a base commit and one commit with
+Sequence, Gantt, C4 and State changes, an added, a deleted and a renamed file, a syntax error, a broken manifest
+link, a remote include and an unsupported kind. Snapshots of the text and Markdown output are in `src/__snapshots__`.
