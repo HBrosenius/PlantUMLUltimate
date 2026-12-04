@@ -1,0 +1,124 @@
+name: Diagram review
+
+# B6 slice R4 (docs/diagram-review-ci-plan.md): runs the `plantuml-ultimate` CLI (packages/cli) on each pull
+# request, posts or updates ONE comment with its Markdown report, and reports a check status. It runs from this
+# repository only; nothing is published.
+#
+# Two jobs, so that code from the pull request never runs with a write token:
+#   review  reads the repository (contents: read), builds and runs the CLI, uploads review.md and review.json.
+#   comment has pull-requests: write, runs no npm, no build and no CLI. It downloads the two text files and lets
+#           scripts/diagram-review-comment.mjs post or update the comment. It is skipped on pull requests from forks
+#           (their token is read-only anyway); the report is then in the job summary and the artifact.
+# `pull_request_target` is deliberately not used.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions: {}
+
+concurrency:
+  group: diagram-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    # Not a required check. It fails when the CLI exits with 1 (errors) or 2 (usage, git, bad revision).
+    name: Review PlantUML changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build the CLI
+        run: npm run build -w @plantuml-ultimate/cli
+      - name: Run the review
+        id: review
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set +e
+          mkdir -p review-output
+          # Compare against the merge base, so changes that landed on the base branch after this one branched
+          # off do not show up as changes of this pull request.
+          base=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
+          if [ -z "$base" ]; then base="$BASE_SHA"; fi
+          cli=packages/cli/bin/plantuml-ultimate.mjs
+          node "$cli" review --base "$base" --head "$HEAD_SHA" --format markdown > review-output/review.md
+          md_status=$?
+          node "$cli" review --base "$base" --head "$HEAD_SHA" --format json > review-output/review.json
+          json_status=$?
+          code=$md_status
+          if [ "$code" -eq 0 ]; then code=$json_status; fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ -s review-output/review.md ]; then
+            head -n 2000 review-output/review.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit 0
+      - name: Upload the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: diagram-review
+          path: |
+            review-output/review.md
+            review-output/review.json
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Set the check status from the CLI's exit status
+        if: ${{ steps.review.outputs.code != '0' }}
+        env:
+          CODE: ${{ steps.review.outputs.code }}
+        run: |
+          echo "plantuml-ultimate review exited with status $CODE (1 = errors found, 2 = usage or git error)."
+          exit 1
+
+  comment:
+    # Runs even when the review step failed (errors found), so the comment still explains why.
+    name: Post or update the comment
+    needs: review
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # Only the comment script is checked out. No npm, no build, no CLI: nothing from the pull request's
+      # dependencies or diagrams runs here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts/diagram-review-comment.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Download the report
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: diagram-review
+          path: review-output
+      - name: Post or update the comment
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { pathToFileURL } = require("node:url");
+            const { postReviewComment } = await import(
+              pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/diagram-review-comment.mjs`).href
+            );
+            await postReviewComment({
+              github,
+              context,
+              core,
+              markdownPath: `${process.env.GITHUB_WORKSPACE}/review-output/review.md`,
+              jsonPath: `${process.env.GITHUB_WORKSPACE}/review-output/review.json`,
+            });

@@ -203,6 +203,27 @@ severity (error, warning, note), code, message.
 }
 ```
 
+## Run in GitHub Actions
+
+Slice R4 runs in this repository only (`.github/workflows/diagram-review.yml`); nothing is published and no
+organisation is assumed. On every pull request (opened, synchronized, reopened) it:
+
+1. checks out the full history, runs `npm ci` and `npm run build -w @plantuml-ultimate/cli`;
+2. runs `review --base <merge base> --head <PR head sha>` once with `--format markdown` and once with `--format json`
+   (the SHAs come from the event payload through environment variables);
+3. uploads `review.md` and `review.json` as the `diagram-review` artifact (7 days) and writes the Markdown to the job
+   summary;
+4. posts the Markdown as **one** comment, found again by its `<!-- plantuml-ultimate:review -->` marker and the
+   Actions bot as author, and updates it on every push. With no changed PlantUML file and no earlier comment nothing is
+   posted; with an earlier comment it is updated to say that nothing changed. Reports over about 60,000 characters are
+   cut at a line and point to the artifact.
+
+The check is the `Review PlantUML changes` job: exit status 0 passes, 1 (errors) and 2 (usage or git error) fail it.
+It is not a required check, and the comment is posted either way. The review job has only `contents: read`; the
+comment job has `pull-requests: write` and runs no npm, build or CLI. Pull requests from forks skip the comment job
+(their token is read-only): the report is in the job summary and the artifact only. `pull_request_target` is not used.
+The posting logic is in `scripts/diagram-review-comment.mjs` (tested in `scripts/diagram-review-comment.test.mjs`).
+
 ## Security and privacy
 
 - **No network.** The code imports no network module and calls no URL. `!include` lines are not fetched, and no

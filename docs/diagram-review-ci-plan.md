@@ -1,6 +1,6 @@
 # B6: Diagram review in pull requests — plan
 
-Status: decided 2026-11-24 (see [section 7](#7-decisions)); **R0 done 2026-12-01** ([findings](diagram-review-r0-spike.md): both gates pass); **R1 done 2026-12-02** (the review logic now lives in the private `packages/review-core`, Node-safe and tested without a DOM); **R2 done 2026-12-04** (the private `packages/cli` with `check` and `review`, see its [README](../packages/cli/README.md); R4 with a text-only comment is next, then R3). R4 stays gated on the owner creating the npm and GitHub organisations. Nothing is published: the CLI is a private workspace package, built from this repository. Builds on [feature strategy, set 5](feature-strategy.md#5-repository-checks-and-drift-detection), [semantic review](semantic-review.md), [snapshots](snapshots-plan.md) and the [GitHub](git-integration-plan.md) and [GitLab](gitlab-integration-plan.md) integrations.
+Status: decided 2026-11-24 (see [section 7](#7-decisions)); **R0 done 2026-12-01** ([findings](diagram-review-r0-spike.md): both gates pass); **R1 done 2026-12-02** (the review logic now lives in the private `packages/review-core`, Node-safe and tested without a DOM); **R2 done 2026-12-04** (the private `packages/cli` with `check` and `review`, see its [README](../packages/cli/README.md); **R4 runs in this repository 2026-12-04** (`.github/workflows/diagram-review.yml`: one text-only comment and a non-required check on each pull request, not published; the remaining publish step, the reusable `plantuml-ultimate/review-action`, stays gated on the owner creating the npm and GitHub organisations; R3 is next). Nothing is published: the CLI is a private workspace package, built from this repository. Builds on [feature strategy, set 5](feature-strategy.md#5-repository-checks-and-drift-detection), [semantic review](semantic-review.md), [snapshots](snapshots-plan.md) and the [GitHub](git-integration-plan.md) and [GitLab](gitlab-integration-plan.md) integrations.
 
 ## 0. Why this, and why now
 
@@ -168,7 +168,7 @@ Effort for one developer: **S ≈ days, M ≈ 1–3 weeks**.
 
 R1–R3 are useful without any CI: a developer can run `npx plantuml-ultimate review --base main` locally. R4 is the moment it reaches the whole team.
 
-**Suggested order:** R0 → R1 → R2 → R4 (with a text-only comment) → R3 → R7 → R5 → R6. That puts a working comment on real pull requests after R4, before the rendering work, so its value can be checked early. **Next: R4 with a text-only comment** (the CLI's Markdown output and its `<!-- plantuml-ultimate:review -->` marker are meant to be reused as is), which still needs the owner to create the npm and GitHub organisations.
+**Suggested order:** R0 → R1 → R2 → R4 (with a text-only comment) → R3 → R7 → R5 → R6. That puts a working comment on real pull requests after R4, before the rendering work, so its value can be checked early. **R4 with a text-only comment now runs in this repository** (the CLI's Markdown output and its `<!-- plantuml-ultimate:review -->` marker are used as is). Publishing it as `plantuml-ultimate/review-action` and `@plantuml-ultimate/cli` still needs the owner to create the npm and GitHub organisations. **Next: R3 (rendering).**
 
 ## 9. How to know it works
 
