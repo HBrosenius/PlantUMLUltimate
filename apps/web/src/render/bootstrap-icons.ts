@@ -8,6 +8,9 @@
 // A bucket entry is the `d` of the icon's one plain path, or a list of elements: a plain path is its `d`, an
 // evenodd path is its `d` after a `!`, any other element is its whole text (it starts with `<`).
 
+// The limit lives in a JSON file so scripts/update-bootstrap-stdlib.mjs reads the same number when it marks icons.
+import limits from "./bootstrap-limit.json";
+
 /** One icon: the `d` of a single plain path, or its elements. */
 export type BootstrapEntry = string | readonly string[];
 
@@ -43,7 +46,7 @@ const elementsOf = (entry: BootstrapEntry): readonly string[] => (typeof entry =
  * path draws on the main thread and in other browsers. About one icon in seven has a longer path. Such an icon is
  * expanded as the placeholder below, and the include is marked with a warning that names it.
  */
-export const BOOTSTRAP_MAX_PATH_CHARS = 640;
+export const BOOTSTRAP_MAX_PATH_CHARS: number = limits.maxPathChars;
 
 /** A hollow square (outer clockwise, inner counter-clockwise, so the middle is a hole): stands in for a too detailed icon. */
 const PLACEHOLDER: readonly string[] = ["M1 1h14v14H1z", "M2 2v12h12V2z"];

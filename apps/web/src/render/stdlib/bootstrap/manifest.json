@@ -6,7 +6,7 @@
   "version": "1.13.1",
   "licenceTag": "v1.13.1",
   "licenceSummary": "MIT",
-  "date": "2026-12-03",
+  "date": "2026-12-04",
   "bucketRule": [
     "0a",
     "b",
@@ -25,6 +25,8 @@
   ],
   "icons": 2078,
   "exceptions": 1118,
+  "maxPathChars": 640,
+  "tooDetailed": 289,
   "buckets": {
     "0a": 147,
     "b": 210,

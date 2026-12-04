@@ -8,7 +8,7 @@
 // app loads only the buckets of the icons a diagram uses. The output is data: nothing downloaded is executed and
 // nothing is fetched at runtime. The sprite text regenerated from a bucket entry (render/bootstrap-icons.ts) is
 // checked here against the upstream block for every icon before anything is written.
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -21,6 +21,11 @@ const ICONS_TAG = `v${STDLIB_VERSION}`;
 // Must match bootstrapBucket() in apps/web/src/render/bootstrap-icons.ts.
 const BUCKETS = ["0a", "b", "c", "de", "f", "gh", "ik", "l", "mo", "p", "qr", "s", "tu", "vz"];
 const PREFIX = "bi-";
+// Icons with a path longer than this are marked "!" in the index (see bootstrapTooDetailed in render/bootstrap-icons.ts,
+// which reads the same file). The engine cannot draw them in a worker; the picker and completion leave them out.
+const MAX_PATH_CHARS = JSON.parse(
+  await readFile(new URL("../apps/web/src/render/bootstrap-limit.json", import.meta.url), "utf8"),
+).maxPathChars;
 const HEADER = '<svg width="16" height="16">';
 
 function bucketOf(name) {
@@ -121,11 +126,17 @@ await mkdir(target, { recursive: true });
 const buckets = new Map(BUCKETS.map((id) => [id, {}]));
 const indexJson = {};
 let exceptions = 0;
+let tooDetailed = 0;
 for (const { name, entry } of icons) {
   if (typeof entry !== "string") exceptions++;
   const bucket = bucketOf(name);
   buckets.get(bucket)[name] = entry;
-  indexJson[name] = bucket;
+  const detailed = (Array.isArray(entry) ? entry : [entry]).some(
+    (element) =>
+      !element.startsWith("<") && (element.startsWith("!") ? element.length - 1 : element.length) > MAX_PATH_CHARS,
+  );
+  if (detailed) tooDetailed++;
+  indexJson[name] = detailed ? `${bucket}!` : bucket;
 }
 const lineFile = (object) =>
   "{\n" +
@@ -162,6 +173,8 @@ await writeFile(
       bucketRule: BUCKETS,
       icons: icons.length,
       exceptions,
+      maxPathChars: MAX_PATH_CHARS,
+      tooDetailed,
       buckets: bucketSizes,
     },
     null,

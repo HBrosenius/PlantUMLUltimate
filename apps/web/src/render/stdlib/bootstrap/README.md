@@ -2,7 +2,7 @@
 
 - Source: https://github.com/plantuml/plantuml-stdlib, `stdlib/bootstrap1.13.1/bootstrap.puml` at commit 6a9993f714ef61f4cd565726531d142151f86389
 - Icons: https://github.com/twbs/icons (Bootstrap Icons 1.13.1), MIT, Copyright (c) 2019-2024 The Bootstrap Authors (see LICENSE)
-- Packed on: 2026-12-03
+- Packed on: 2026-12-04
 - 2078 icons, used in PlantUML as `<$bi-NAME>` after `!include <bootstrap/bootstrap>` (or `<bootstrap1.13.1/bootstrap>`)
 
 These files are data, packed by `node scripts/update-bootstrap-stdlib.mjs`. Nothing here is fetched at runtime.

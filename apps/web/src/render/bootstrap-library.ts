@@ -37,8 +37,13 @@ export function isBootstrapTarget(target: string): boolean {
   return BOOTSTRAP_INCLUDE_NAMES.includes(lower.endsWith(".puml") ? lower.slice(0, -".puml".length) : lower);
 }
 
+/** In the index file a bucket id followed by this mark says the icon is too detailed to draw (see `bootstrapTooDetailed`). */
+export const BOOTSTRAP_DETAILED_MARK = "!";
+
 let index: Record<string, string> | undefined;
 let indexLoad: Promise<Record<string, string>> | undefined;
+/** The icons the index marks as too detailed; the data test checks the marks against `bootstrapTooDetailed`. */
+const detailed = new Set<string>();
 const buckets = new Map<string, Record<string, BootstrapEntry>>();
 /** Buckets (or the index, as "") that could not be loaded: the include then counts as not available. */
 const failed = new Set<string>();
@@ -50,9 +55,15 @@ export function loadBootstrapIndex(): Promise<Record<string, string>> {
   if (!indexLoad) {
     const load = indexLoaders["./stdlib/bootstrap/index.json"];
     indexLoad = (load ? load() : Promise.resolve({})).then(
-      (loaded) => {
-        index = loaded;
-        return loaded;
+      (raw: Record<string, string>) => {
+        const names: Record<string, string> = {};
+        for (const [name, value] of Object.entries(raw)) {
+          const marked = value.endsWith(BOOTSTRAP_DETAILED_MARK);
+          names[name] = marked ? value.slice(0, -BOOTSTRAP_DETAILED_MARK.length) : value;
+          if (marked) detailed.add(name);
+        }
+        index = names;
+        return names;
       },
       (error: unknown) => {
         indexLoad = undefined;
@@ -84,26 +95,14 @@ function loadBucket(id: string): Promise<Record<string, BootstrapEntry> | undefi
   return load;
 }
 
-let drawable: Promise<string[]> | undefined;
-
 /**
- * The icon names the engine can draw (not `bootstrapTooDetailed`), for the picker and completion. Reads every bucket
- * once, with the same data and limit the include expansion uses, so the lists and the expansion cannot disagree.
- * If a bucket cannot be read its icons are left out.
+ * The icon names the engine can draw, for the picker and completion. Reads only the index: update-bootstrap-stdlib.mjs
+ * marks the icons over the path limit when it packs the data, and a unit test checks every mark against
+ * `bootstrapTooDetailed`, the rule the include expansion applies at run time, so the two cannot drift.
  */
-export function loadBootstrapDrawable(): Promise<string[]> {
-  drawable ??= loadBootstrapIndex().then(async (names) => {
-    const ids = [...new Set(Object.values(names))];
-    await Promise.all(ids.map((id) => loadBucket(id)));
-    return Object.keys(names).filter((name) => {
-      const entry = buckets.get(names[name]!)?.[name];
-      return entry !== undefined && !bootstrapTooDetailed(entry);
-    });
-  });
-  drawable.catch(() => {
-    drawable = undefined;
-  });
-  return drawable;
+export async function loadBootstrapDrawable(): Promise<string[]> {
+  const names = await loadBootstrapIndex();
+  return Object.keys(names).filter((name) => !detailed.has(name));
 }
 
 /** The packed entry of one icon (name without `bi-`), for previews. Resolves to undefined for an unknown icon. */

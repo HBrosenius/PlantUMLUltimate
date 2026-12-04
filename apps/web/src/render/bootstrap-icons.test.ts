@@ -29,6 +29,8 @@ interface Manifest {
   date: string;
   bucketRule: string[];
   icons: number;
+  maxPathChars: number;
+  tooDetailed: number;
   buckets: Record<string, number>;
 }
 const manifest = readJson<Manifest>("manifest.json");
@@ -68,7 +70,7 @@ describe("the bundled Bootstrap Icons data", () => {
       const entries = readJson<Record<string, BootstrapEntry>>(file);
       expect(Object.keys(entries), file).toHaveLength(manifest.buckets[bucketId(file)]!);
       for (const [name, entry] of Object.entries(entries)) {
-        expect(index[name], name).toBe(bucketId(file));
+        expect(index[name]!.replace("!", ""), name).toBe(bucketId(file));
         expect(bootstrapBucket(name), name).toBe(bucketId(file));
         expect(name).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
         expect(entry.length).toBeGreaterThan(0);
@@ -84,7 +86,7 @@ describe("the bundled Bootstrap Icons data", () => {
     expect(blocks).toHaveLength(7);
     const regenerated = blocks.map((block) => {
       const name = block.slice("sprite bi-".length, block.indexOf(" ", "sprite bi-".length));
-      const bucket = readJson<Record<string, BootstrapEntry>>(`bucket-${index[name]}.json`);
+      const bucket = readJson<Record<string, BootstrapEntry>>(`bucket-${index[name]!.replace("!", "")}.json`);
       return bootstrapSpriteBlock(name, bucket[name]!);
     });
     expect(regenerated).toEqual(blocks);
@@ -126,6 +128,21 @@ describe("too detailed icons", () => {
     expect(bootstrapTooDetailed(["M1", `!M${"1".repeat(limit - 1)}`])).toBe(false);
     expect(bootstrapTooDetailed(["M1", `!M${"1".repeat(limit)}`])).toBe(true);
     expect(bootstrapTooDetailed(["M1", `<circle r="${"1".repeat(limit + 100)}"/>`])).toBe(false);
+  });
+
+  it("marks in the index exactly the icons bootstrapTooDetailed says are too detailed", () => {
+    // The script writes the marks with the limit from bootstrap-limit.json; this fails if data and rule ever disagree.
+    expect(manifest.maxPathChars).toBe(BOOTSTRAP_MAX_PATH_CHARS);
+    const marked = new Set(Object.keys(index).filter((name) => index[name]!.endsWith("!")));
+    const computed = new Set<string>();
+    for (const file of bucketFiles)
+      for (const [name, entry] of Object.entries(readJson<Record<string, BootstrapEntry>>(file)))
+        if (bootstrapTooDetailed(entry)) computed.add(name);
+    expect([...marked].sort()).toEqual([...computed].sort());
+    expect(marked.size).toBe(manifest.tooDetailed);
+    expect(marked.has("gear")).toBe(true);
+    expect(marked.has("puzzle")).toBe(true);
+    expect(marked.has("house")).toBe(false);
   });
 
   it("is a minority of the bundled icons, and the placeholder is a hollow square", () => {
