@@ -472,3 +472,19 @@ test("moves the Automated Web Testing separator below Unified End To End Testing
       /\[Unified End To End Testing] is colored in Orange[\s\S]*-- Automated Web Testing --[\s\S]*\[Automated Rating Data Web Test Plan]/,
     );
 });
+
+test("View → Legend display opens Diagram options on the legend checkbox", async ({ page }) => {
+  await setSource(page, source("[Build] lasts 2 days"));
+  await openRibbonGroup(page, "View", "Diagram settings");
+  const link = page.getByRole("button", { name: "Legend display, opens Diagram options" });
+  await link.focus();
+  await link.press("Enter");
+  const legend = page.getByRole("checkbox", { name: "Show color legend" });
+  await expect(page.locator(".gantt-options")).toBeVisible();
+  await expect(legend).toBeVisible();
+  await expect(legend).toBeFocused();
+  const before = await page.locator(".cm-content").innerText();
+  await page.keyboard.press("Space");
+  await expect(legend).toBeChecked();
+  await expect(page.locator(".cm-content")).not.toHaveText(before);
+});
