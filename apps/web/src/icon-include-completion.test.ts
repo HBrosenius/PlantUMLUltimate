@@ -70,6 +70,36 @@ describe("icon include completion", () => {
     expect(await complete("!include <kubernetes/k8s-skinparam>")).toBeNull();
   });
 
+  it("offers the bootstrap file after <bootstrap/ and <bootstrap1.13.1/", async () => {
+    for (const doc of ["!include <bootstrap/", "!include_once <Bootstrap1.13.1/boo"]) {
+      const result = await complete(doc);
+      expect(
+        result?.options.map((option) => option.label),
+        doc,
+      ).toEqual(["bootstrap"]);
+      expect(result?.options[0]?.detail).toBe("Bootstrap Icons, MIT");
+      expect(result?.from).toBe(doc.length - (doc.endsWith("boo") ? 3 : 0));
+    }
+    expect(await complete("!include <bootstrap/bootstrap>")).toBeNull();
+  });
+
+  it("offers the bootstrap icon names inside a <$bi- sprite reference", async () => {
+    const doc = 'rectangle "<$bi-pers';
+    const result = await complete(doc);
+    expect(result?.from).toBe(doc.length - 4);
+    expect(result?.options.length).toBe(1789);
+    const labels = new Set(result?.options.map((option) => option.label));
+    expect(labels.has("gear")).toBe(false);
+    expect(labels.has("puzzle")).toBe(false);
+    expect(labels.has("house")).toBe(true);
+    expect(result?.options.find((option) => option.label === "person-fill")).toMatchObject({
+      detail: "Bootstrap Icons, MIT",
+      info: expect.stringContaining("<$bi-person-fill>"),
+    });
+    expect(await complete('rectangle "<$bi-person-fill>')).toBeNull();
+    expect(await complete("A -> B : <$other-")).toBeNull();
+  });
+
   it("stays out of the way for other sets, other libraries and other lines", async () => {
     for (const doc of [
       "!include <tupadr3/govicons/",

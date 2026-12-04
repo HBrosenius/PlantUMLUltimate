@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  bootstrapEntries,
   diagramAcceptsIcons,
   iconEntries,
   iconLabel,
@@ -203,6 +204,46 @@ describe("Kubernetes icons", () => {
     const result = insertIcon(source, 0, ...pod);
     expect(result.addedIncludes).toEqual(["!include <kubernetes/k8s-sprites-unlabeled-25pct>"]);
     expect(result.source).not.toContain("tupadr3");
+  });
+});
+
+describe("Bootstrap icons", () => {
+  it("names the sprite reference and label, and finds icons by name", () => {
+    expect(iconMacroName("bootstrap", "person-fill")).toBe("<$bi-person-fill>");
+    expect(iconLabel("person-fill", "bootstrap")).toBe("Person fill");
+    const found = searchIcons(
+      bootstrapEntries(["person-fill", "person", "gear"]),
+      "person fill",
+      "bootstrap",
+      10,
+    ).shown;
+    expect(found.map((entry) => entry.name)).toEqual(["person-fill"]);
+    expect(searchIcons(bootstrapEntries(["gear"]), "gear", "font-awesome-5", 10).total).toBe(0);
+  });
+
+  it("adds the bootstrap include and a rectangle with the sprite in its label", () => {
+    const result = insertIcon("@startuml\nA --> B\n@enduml", 0, "bootstrap", "gear-fill");
+    expect(result.source.split("\n")).toEqual([
+      "@startuml",
+      "!include <bootstrap/bootstrap>",
+      "A --> B",
+      'rectangle "<$bi-gear-fill>\\nGear fill" as gear_fill_icon',
+      "@enduml",
+    ]);
+    expect(result.addedIncludes).toEqual(["!include <bootstrap/bootstrap>"]);
+  });
+
+  it("does not repeat the include, in any spelling, and never adds tupadr3 common", () => {
+    for (const include of ["!include <bootstrap/bootstrap>", "!include_once <Bootstrap1.13.1/Bootstrap>"]) {
+      const result = insertIcon(`@startuml\n${include}\n@enduml`, 0, "bootstrap", "0-circle");
+      expect(result.addedIncludes).toEqual([]);
+      expect(result.source.split("\n")).toEqual([
+        "@startuml",
+        include,
+        'rectangle "<$bi-0-circle>\\n0 circle" as i0_circle_icon',
+        "@enduml",
+      ]);
+    }
   });
 });
 

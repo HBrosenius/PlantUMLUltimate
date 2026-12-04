@@ -670,6 +670,38 @@ Kubernetes icons for diagrams (!include <kubernetes/...>), the PlantUML standard
    limitations under the License.
 ```
 
+## Bootstrap Icons
+
+Icons for diagrams (!include <bootstrap/bootstrap>, then <$bi-NAME>), the PlantUML standard library's bootstrap set (version 1.13.1), packed per icon so only the icons a diagram uses are loaded.
+
+- Copyright: Copyright (c) 2019-2024 The Bootstrap Authors
+- Licence: MIT
+- Source: https://github.com/twbs/icons
+
+```text
+The MIT License (MIT)
+
+Copyright (c) 2019-2024 The Bootstrap Authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
 ## PlantUML themes
 
 The bundled !theme files, from the PlantUML project. Each theme's author and licence are listed below.

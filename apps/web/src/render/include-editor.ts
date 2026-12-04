@@ -31,7 +31,7 @@ export function includeEditorDiagnostics(
     result.push({
       from: line.from,
       to: line.to,
-      severity: item.kind === "blocked" ? "warning" : "error",
+      severity: item.kind === "blocked" || item.kind === "simplified" ? "warning" : "error",
       source: "includes",
       message: item.message,
       actions: diagnosticActions,

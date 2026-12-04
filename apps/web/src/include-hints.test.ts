@@ -95,6 +95,21 @@ describe("an include without its !", () => {
   });
 });
 
+describe("a Bootstrap icon that is too detailed to draw", () => {
+  it("is marked on the include line as a warning, not an error", async () => {
+    const source = '@startuml\n!include <bootstrap/bootstrap>\nrectangle "<$bi-gear>" as g\n@enduml';
+    await prepareIncludes(source, undefined);
+    const expanded = expandIncludes(source, undefined);
+    const state = { documentId: "test", includes: expanded.includes, diagnostics: expanded.diagnostics };
+    const [mark] = includeEditorDiagnostics(doc(source), state, undefined);
+    expect(mark).toMatchObject({
+      severity: "warning",
+      from: 10,
+      message: expect.stringContaining("bi-gear is too detailed"),
+    });
+  });
+});
+
 describe("a misspelt library name", () => {
   const blockedMessage = async (line: string) => {
     const source = `@startuml\n${line}\n@enduml`;
@@ -110,6 +125,13 @@ describe("a misspelt library name", () => {
     expect(await blockedMessage("!include <tupadr3/font-awesome5/user>")).toContain(
       "Did you mean <tupadr3/font-awesome-5/user>?",
     );
+  });
+
+  it("knows the Bootstrap Icons include", async () => {
+    expect(await blockedMessage("!include <boostrap/bootstrap>")).toContain("Did you mean <bootstrap/bootstrap>?");
+    expect(await blockedMessage("!include <bootstrap/bootsrap>")).toContain("Did you mean <bootstrap/bootstrap>?");
+    expect(await blockedMessage("!include <Bootstrap/Bootsrap>")).toContain("Did you mean <bootstrap/bootstrap>?");
+    expect(await blockedMessage("!include <bootstrap/gear>")).not.toContain("Did you mean");
   });
 
   it("keeps the plain message when nothing is close", async () => {

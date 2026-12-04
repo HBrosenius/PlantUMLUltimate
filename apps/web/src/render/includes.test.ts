@@ -177,7 +177,7 @@ describe("the bundled C4 library", () => {
     const result = await expand(wrap("!include <awslib/AWSCommon>"));
     expect(result.diagnostics[0]).toMatchObject({ kind: "blocked" });
     expect(result.diagnostics[0]?.message).toContain(
-      "Only the C4 library, the Kubernetes sprites and the tupadr3 Font Awesome 5, Material, Devicons and Devicon icons are available offline",
+      "Only the C4 library, the Kubernetes sprites, the Bootstrap Icons and the tupadr3 Font Awesome 5, Material, Devicons and Devicon icons are available offline",
     );
   });
 });

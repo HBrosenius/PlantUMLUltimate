@@ -73,6 +73,15 @@
       "licenceFile": "apps/web/src/render/stdlib/kubernetes/LICENSE"
     },
     {
+      "id": "bootstrap-icons",
+      "name": "Bootstrap Icons",
+      "use": "Icons for diagrams (!include <bootstrap/bootstrap>, then <$bi-NAME>), the PlantUML standard library's bootstrap set (version 1.13.1), packed per icon so only the icons a diagram uses are loaded.",
+      "copyright": "Copyright (c) 2019-2024 The Bootstrap Authors",
+      "licence": "MIT",
+      "url": "https://github.com/twbs/icons",
+      "licenceFile": "apps/web/src/render/stdlib/bootstrap/LICENSE"
+    },
+    {
       "id": "plantuml-themes",
       "name": "PlantUML themes",
       "use": "The bundled !theme files, from the PlantUML project. Each theme's author and licence are listed below.",

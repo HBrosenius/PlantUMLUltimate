@@ -10,3 +10,4 @@ graft
 .trail
 THIRD_PARTY_NOTICES.md
 apps/web/src/render/stdlib/tupadr3/**/*.json
+apps/web/src/render/stdlib/bootstrap/**/*.json
