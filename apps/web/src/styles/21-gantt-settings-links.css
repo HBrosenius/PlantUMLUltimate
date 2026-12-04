@@ -1,0 +1,8 @@
+.gantt-settings-links {
+  align-items: center;
+  margin-top: 4px;
+}
+.gantt-settings-links-hint {
+  color: var(--muted);
+  font-size: 12px;
+}

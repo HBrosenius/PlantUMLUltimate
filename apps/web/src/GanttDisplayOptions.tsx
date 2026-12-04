@@ -180,3 +180,45 @@ export function GanttDisplayOptions({
     </div>
   );
 }
+
+/**
+ * Links from Diagram options to the two other places Gantt settings live, each shown only when it applies: Gantt
+ * preferences (browser-wide defaults) and Document settings (theme, time zone and file format of this document).
+ * The hint says why the options above differ from them: those are saved in this diagram.
+ */
+export function GanttSettingsLinks({
+  onOpenGanttPreferences,
+  onOpenDocumentSettings,
+}: {
+  onOpenGanttPreferences?: (() => void) | undefined;
+  onOpenDocumentSettings?: (() => void) | undefined;
+}) {
+  if (!onOpenGanttPreferences && !onOpenDocumentSettings) return null;
+  return (
+    <div className="gantt-control-group gantt-settings-links" role="group" aria-label="Related settings">
+      {onOpenGanttPreferences && (
+        <button
+          type="button"
+          onClick={onOpenGanttPreferences}
+          aria-label="Gantt preferences: defaults for this browser"
+          title="Open Settings → Gantt preferences: move policy and warnings for every Gantt in this browser"
+        >
+          Gantt preferences…
+        </button>
+      )}
+      {onOpenDocumentSettings && (
+        <button
+          type="button"
+          onClick={onOpenDocumentSettings}
+          aria-label="Document settings: theme, time zone and file format for this document"
+          title="Open Document settings: theme, forecast time zone and file format saved with this document"
+        >
+          Document settings…
+        </button>
+      )}
+      <span className="gantt-settings-links-hint">
+        The options above are saved in this diagram. Browser-wide defaults are in Gantt preferences.
+      </span>
+    </div>
+  );
+}
