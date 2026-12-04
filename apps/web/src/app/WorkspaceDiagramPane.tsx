@@ -229,6 +229,7 @@ export interface WorkspaceDiagramPaneProps {
   setSelectedTaskId: (value: SetStateAction<string | undefined>) => void;
   setSelectedVerticalSeparatorIndex: (value: SetStateAction<number | undefined>) => void;
   setSelectionRequest: Dispatch<SetStateAction<{ from: number; to: number } | undefined>>;
+  setDocumentSettingsOpen: Dispatch<SetStateAction<boolean>>;
   setSettingsCategory: Dispatch<SetStateAction<string>>;
   setSettingsOpen: Dispatch<SetStateAction<boolean>>;
   setTaskTableInspector: Dispatch<SetStateAction<boolean>>;
@@ -399,6 +400,7 @@ export function WorkspaceDiagramPane({
   setSelectedTaskId,
   setSelectedVerticalSeparatorIndex,
   setSelectionRequest,
+  setDocumentSettingsOpen,
   setSettingsCategory,
   setSettingsOpen,
   setTaskTableInspector,
@@ -512,6 +514,7 @@ export function WorkspaceDiagramPane({
               setSettingsCategory("Gantt");
               setSettingsOpen(true);
             }}
+            onOpenDocumentSettings={() => setDocumentSettingsOpen(true)}
             onOpenCalendar={openProjectInspector}
             onProjectSettingsChange={applyProjectSettings}
             scheduleGhost={

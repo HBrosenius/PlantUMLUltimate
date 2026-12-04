@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GanttDisplayOptions } from "./GanttDisplayOptions";
+import { GanttDisplayOptions, GanttSettingsLinks } from "./GanttDisplayOptions";
 import { parseProjectSettings } from "./project-settings";
 
 afterEach(cleanup);
@@ -108,5 +108,26 @@ describe("GanttDisplayOptions focus requests", () => {
     screen.getByLabelText("Diagram title").focus();
     rerender(<GanttDisplayOptions settings={settings} onApply={vi.fn()} focusRequest={{ id: 2, target: "legend" }} />);
     await vi.waitFor(() => expect(document.activeElement).toBe(legend));
+  });
+});
+
+describe("GanttSettingsLinks", () => {
+  it("opens each target from a button with a descriptive name", () => {
+    const preferences = vi.fn();
+    const document = vi.fn();
+    render(<GanttSettingsLinks onOpenGanttPreferences={preferences} onOpenDocumentSettings={document} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Gantt preferences: defaults for this browser/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Document settings: .* this document/ }));
+    expect(preferences).toHaveBeenCalledTimes(1);
+    expect(document).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/saved in this diagram/)).toBeTruthy();
+  });
+
+  it("shows only the links that apply and nothing when none do", () => {
+    const { container, rerender } = render(<GanttSettingsLinks onOpenDocumentSettings={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /Gantt preferences/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /Document settings/ })).toBeTruthy();
+    rerender(<GanttSettingsLinks />);
+    expect(container.textContent).toBe("");
   });
 });

@@ -51,6 +51,7 @@ import { formatTimelineDate, timelineDateRangeOnScreen, timelineScreenColumns } 
 import { PreviewToolbar, type PreviewMenuItem } from "./PreviewToolbar";
 import {
   GanttDisplayOptions,
+  GanttSettingsLinks,
   OPEN_DIAGRAM_OPTION_EVENT,
   type DiagramOptionFocusRequest,
   type DiagramOptionTarget,
@@ -107,6 +108,8 @@ interface Props {
   onResourceFilterChange?: ((value: string) => void) | undefined;
   scheduleMode?: "ask" | "single" | "cascade" | undefined;
   onOpenGanttPreferences?: (() => void) | undefined;
+  /** Opens File → Document settings (theme, forecast time zone, file format) for this document. */
+  onOpenDocumentSettings?: (() => void) | undefined;
   onOpenCalendar?: (() => void) | undefined;
   /** Applies display options and diagram text from the Gantt Diagram options panel. */
   onProjectSettingsChange?: ((value: ProjectSettings) => void) | undefined;
@@ -203,6 +206,7 @@ export function DiagramPreview({
   onResourceFilterChange,
   scheduleMode = "ask",
   onOpenGanttPreferences,
+  onOpenDocumentSettings,
   onOpenCalendar,
   onProjectSettingsChange,
   scheduleGhost,
@@ -1505,6 +1509,10 @@ export function DiagramPreview({
               focusRequest={optionFocusRequest}
             />
           )}
+          <GanttSettingsLinks
+            onOpenGanttPreferences={onOpenGanttPreferences}
+            onOpenDocumentSettings={onOpenDocumentSettings}
+          />
         </div>
       </PreviewToolbar>
       {jiraLinked.details.size > 0 && (

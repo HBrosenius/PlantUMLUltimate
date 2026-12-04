@@ -238,6 +238,7 @@ export interface WorkspaceMainProps {
   setSelectedTaskId: (value: SetStateAction<string | undefined>) => void;
   setSelectedVerticalSeparatorIndex: (value: SetStateAction<number | undefined>) => void;
   setSelectionRequest: Dispatch<SetStateAction<{ from: number; to: number } | undefined>>;
+  setDocumentSettingsOpen: Dispatch<SetStateAction<boolean>>;
   setSettingsCategory: Dispatch<SetStateAction<string>>;
   setSettingsOpen: Dispatch<SetStateAction<boolean>>;
   setStageInspectorOpen: Dispatch<SetStateAction<boolean>>;
@@ -445,6 +446,7 @@ export function WorkspaceMain({
   setSelectedTaskId,
   setSelectedVerticalSeparatorIndex,
   setSelectionRequest,
+  setDocumentSettingsOpen,
   setSettingsCategory,
   setSettingsOpen,
   setStageInspectorOpen,
@@ -796,6 +798,7 @@ export function WorkspaceMain({
             setSelectedTaskId={setSelectedTaskId}
             setSelectedVerticalSeparatorIndex={setSelectedVerticalSeparatorIndex}
             setSelectionRequest={setSelectionRequest}
+            setDocumentSettingsOpen={setDocumentSettingsOpen}
             setSettingsCategory={setSettingsCategory}
             setSettingsOpen={setSettingsOpen}
             setTaskTableInspector={setTaskTableInspector}

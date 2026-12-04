@@ -3232,6 +3232,7 @@ export function App() {
           setSelectedVerticalSeparatorIndex={setSelectedVerticalSeparatorIndex}
           setSelectionRequest={setSelectionRequest}
           setSettingsCategory={setSettingsCategory}
+          setDocumentSettingsOpen={setDocumentSettingsOpen}
           setSettingsOpen={setSettingsOpen}
           setStageInspectorOpen={setStageInspectorOpen}
           setStageLensExpanded={setStageLensExpanded}
