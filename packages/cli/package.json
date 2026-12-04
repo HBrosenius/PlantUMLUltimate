@@ -14,9 +14,11 @@
   },
   "dependencies": {
     "@plantuml-studio/diagram-activity": "*",
+    "@plantuml-studio/diagram-c4": "*",
     "@plantuml-studio/diagram-class": "*",
     "@plantuml-studio/diagram-gantt": "*",
     "@plantuml-studio/diagram-mindmap": "*",
+    "@plantuml-studio/diagram-sequence": "*",
     "@plantuml-studio/diagram-state": "*",
     "@plantuml-studio/diagram-usecase": "*",
     "@plantuml-studio/diagram-wbs": "*",

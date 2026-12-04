@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { c4IncludeEffect, hasUnknownInclude } from "./c4-includes";
+import { c4IncludeEffect, hasUnknownInclude } from "./c4-source";
 import { c4Diagnostics, c4QuickFixes } from "./c4-language";
 import { c4StatementIssues } from "./diagram-c4-issues";
 import { includeEditorDiagnostics, missingBangInclude } from "./render/include-editor";
