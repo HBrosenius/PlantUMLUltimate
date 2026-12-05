@@ -341,7 +341,9 @@ export function InspectorPanel({
             </span>
           </>
         ) : (
-          <span className="inspector-commit-hint">{staged ? "Apply changes together." : "Changes apply as you edit."}</span>
+          <span className="inspector-commit-hint">
+            {staged ? "Apply changes together." : "Changes apply as you edit."}
+          </span>
         )}
       </p>
       {content.slice(1)}
