@@ -570,7 +570,7 @@ export function AppOverlays({
           </button>
           {aiAssistantEnabled &&
             aiEditSupports(workspace.diagramKind) &&
-            ["task", "participant", "c4-element", "state", "mindmap-node"].includes(
+            ["task", "participant", "c4-element", "state", "mindmap-node", "wbs-node"].includes(
               (symbolMenu.occurrence ?? (symbolMenu.position !== undefined ? symbolAt(symbolMenu.position) : undefined))
                 ?.kind ?? "",
             ) && (

@@ -2,7 +2,8 @@ import { parseGantt } from "@plantuml-studio/diagram-gantt";
 import { parseSequence } from "@plantuml-studio/diagram-sequence";
 import { parseC4 } from "@plantuml-studio/diagram-c4";
 import { parseState } from "@plantuml-studio/diagram-state";
-import { parseMindmap, type MindmapDocument } from "@plantuml-studio/diagram-mindmap";
+import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
+import { parseWbs } from "@plantuml-studio/diagram-wbs";
 import { analyzeDiagram } from "../../diagram-diagnostics";
 import { resolveThreeWayMerge, threeWayMerge } from "../../external-file-merge";
 import type { DiagramKind } from "../../model";
@@ -181,7 +182,7 @@ function preprocessorBlocks(source: string): string[] {
 }
 
 /** Parser errors that mean the proposal broke the tree: a depth jump, a missing label, mixed or unclosed forms. */
-const MINDMAP_STRUCTURE_CODES = new Set([
+const MINDMAP_STRUCTURE_CODES: ReadonlySet<string> = new Set([
   "missing-parent",
   "empty-node",
   "mixed-marker",
@@ -194,35 +195,67 @@ const MINDMAP_STRUCTURE_CODES = new Set([
   "style-star-rule",
 ]);
 
-const countStructureCodes = (document: MindmapDocument) => {
+/** The WBS parser shares the tree engine but has no Markdown form, side keyword or list forms. */
+const WBS_STRUCTURE_CODES: ReadonlySet<string> = new Set([
+  "missing-parent",
+  "empty-node",
+  "mixed-marker",
+  "unclosed-block",
+]);
+
+/** The part of a Mindmap or WBS document the shared tree check reads. */
+interface TreeCheckDocument {
+  nodes: Array<{ sourceRange: { from: number; to: number }; alias?: string }>;
+  roots: unknown[];
+  /** Absent for kinds without arrows (Mindmap). */
+  relationships?: Array<{ from: string; to: string }>;
+  diagnostics: Array<{ code?: string; message: string }>;
+}
+
+interface TreeCheckKind {
+  /** Lower-case name used in messages: "mindmap" or "WBS". */
+  name: string;
+  parse: (source: string) => TreeCheckDocument;
+  structureCodes: ReadonlySet<string>;
+}
+
+const countStructureCodes = (document: TreeCheckDocument, codes: ReadonlySet<string>) => {
   const counts = new Map<string, number>();
   for (const item of document.diagnostics)
-    if (item.code && MINDMAP_STRUCTURE_CODES.has(item.code)) counts.set(item.code, (counts.get(item.code) ?? 0) + 1);
+    if (item.code && codes.has(item.code)) counts.set(item.code, (counts.get(item.code) ?? 0) + 1);
   return counts;
 };
 
-/** Multi-line `:...;` nodes whose closing `;` is missing swallow every line up to `@endmindmap`. */
-const unclosedMultilineNodes = (document: MindmapDocument, source: string) =>
+/** Multi-line `:...;` nodes whose closing `;` is missing swallow every line up to the `@end...` line. */
+const unclosedMultilineNodes = (document: TreeCheckDocument, source: string) =>
   document.nodes.filter((node) => {
     const lastLine = source.slice(node.sourceRange.from, node.sourceRange.to).split("\n").at(-1) ?? "";
     return lastLine.trim().toLowerCase().startsWith("@end");
   });
 
+/** Arrow relationships (`a -> b`) that name an alias no node declares, as `from -> to` keys. */
+const danglingRelationships = (document: TreeCheckDocument) => {
+  const aliases = new Set(document.nodes.flatMap((node) => (node.alias ? [node.alias] : [])));
+  return (document.relationships ?? [])
+    .filter((item) => !aliases.has(item.from) || !aliases.has(item.to))
+    .map((item) => `${item.from} -> ${item.to}`);
+};
+
 /**
- * What a Mindmap proposal must keep beyond parsing: a single root, no skipped levels, multi-line nodes closed,
- * and the preprocessor-controlled regions (`!if`, procedures, loops) and `!include` lines untouched. `before` is
- * the document the proposal was made from. Mindmap has no semantic review of its own, so the proposal review
- * shows the shared line groups.
+ * What a Mindmap or WBS proposal must keep beyond parsing: a single root, no skipped levels, multi-line nodes
+ * closed, arrows pointing at aliases that exist, and the preprocessor-controlled regions (`!if`, procedures, loops)
+ * and `!include` lines untouched. `before` is the document the proposal was made from. Both kinds are reviewed
+ * per node by the tree review in review-core.
  */
-function mindmapProblem(before: string, after: string): string | undefined {
-  const next = parseMindmap(after);
-  const previous = parseMindmap(before);
+function treeProblem(kind: TreeCheckKind, before: string, after: string): string | undefined {
+  const next = kind.parse(after);
+  const previous = kind.parse(before);
   if (next.nodes.length === 0 && previous.nodes.length > 0 && includeLines(after).length === 0)
-    return "The proposal has no mindmap nodes left.";
+    return `The proposal has no ${kind.name} nodes left.`;
   if (next.roots.length > Math.max(1, previous.roots.length))
-    return "The proposal has more than one root node: a mindmap has exactly one root, and every other node belongs under it.";
-  const previousCounts = countStructureCodes(previous);
-  for (const [code, count] of countStructureCodes(next)) {
+    return `The proposal has more than one root node: a ${kind.name} has exactly one root, and every other node belongs under it.`;
+  const previousCounts = countStructureCodes(previous, kind.structureCodes);
+  for (const [code, count] of countStructureCodes(next, kind.structureCodes)) {
     if (count <= (previousCounts.get(code) ?? 0)) continue;
     const message = next.diagnostics.find((item) => item.code === code)!.message;
     return code === "missing-parent"
@@ -231,6 +264,10 @@ function mindmapProblem(before: string, after: string): string | undefined {
   }
   if (unclosedMultilineNodes(next, after).length > unclosedMultilineNodes(previous, before).length)
     return "A multi-line node is never closed with a ; at the end of its last line.";
+  const knownDangling = new Set(danglingRelationships(previous));
+  const dangling = danglingRelationships(next).find((key) => !knownDangling.has(key));
+  if (dangling)
+    return `The arrow ${dangling} points at an alias that no node declares: keep the alias on its node, or remove the arrow.`;
   const blocksBefore = preprocessorBlocks(before);
   const blocksAfter = preprocessorBlocks(after);
   if (blocksBefore.length !== blocksAfter.length || blocksBefore.some((text, index) => text !== blocksAfter[index]))
@@ -241,6 +278,9 @@ function mindmapProblem(before: string, after: string): string | undefined {
     return "The proposal changed an !include line, which must stay as written.";
   return undefined;
 }
+
+const MINDMAP_CHECK: TreeCheckKind = { name: "mindmap", parse: parseMindmap, structureCodes: MINDMAP_STRUCTURE_CODES };
+const WBS_CHECK: TreeCheckKind = { name: "WBS", parse: parseWbs, structureCodes: WBS_STRUCTURE_CODES };
 
 /**
  * Parses with the kind's parser. Returns a plain problem, or undefined when the source parses. `against` is the
@@ -261,8 +301,8 @@ export function parseProblem(kind: DiagramKind, source: string, against?: string
     } else if (kind === "state") {
       const problem = stateProblem(against ?? source, source);
       if (problem) return problem;
-    } else if (kind === "mindmap") {
-      const problem = mindmapProblem(against ?? source, source);
+    } else if (kind === "mindmap" || kind === "wbs") {
+      const problem = treeProblem(kind === "wbs" ? WBS_CHECK : MINDMAP_CHECK, against ?? source, source);
       if (problem) return problem;
     }
   } catch {

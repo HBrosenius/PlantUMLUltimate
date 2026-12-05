@@ -79,6 +79,17 @@ const KIND_RULES: Partial<Record<DiagramKind, string>> = {
     "- Never edit inside an `!if`, `!ifdef`, `!procedure`, `!function`, `!while` or `!foreach` block, and keep every `!include`, `!define` and `!theme` line as written. Nodes that come from an include cannot be seen: do not add them again.",
     "- When the selection is a node, it contains that node and its whole subtree: change, add or remove nodes within that subtree and leave the rest of the diagram alone.",
   ].join("\n"),
+  wbs: [
+    "WBS diagram rules (PlantUML work breakdown structures):",
+    "- Keep the `@startwbs` and `@endwbs` lines. The diagram has exactly one root, the single node at depth 1; every other node is a descendant of it.",
+    "- A node is one marker followed by its text. Keep the markers of the document as written: `*` (`**`, `***`) and the side forms with `+` and `-` (right and left of the root). Never mix marker characters on one line, and never convert one form to another. Keep `<` and `>` direction markers where they are.",
+    "- A node is one level deeper than its parent: a child has exactly one more marker character than its parent. Never skip a level (a `***` node needs a `**` parent just before it), and add new nodes right after their parent's last descendant.",
+    "- An alias is written in parentheses straight after the marker, as in `**(plan) Plan`. Keep every alias on its node. A relationship between aliases is its own line, such as `plan -> deliver #Blue`: keep those lines as written, and never leave one pointing at an alias that no node declares. Do not delete a node whose alias an arrow uses unless you also remove that arrow. Aliases start with a letter or underscore and contain letters, digits, `_` and `-`.",
+    "- A multi-line node is written `**:first line`, more lines, then `;` at the end of the last line. Keep every multi-line node closed with its `;`. Use a multi-line node only when the text needs several lines.",
+    "- Keep boxless markers (`**_ Text`), colours (`**[#lightblue] Text`), `<<class>>` stereotypes, links, icons, and every `<style>` block, `skinparam`, `title`, `caption`, `header`, `footer` and `legend` as written, unless the instruction asks to change them.",
+    "- Never edit inside an `!if`, `!ifdef`, `!procedure`, `!function`, `!while` or `!foreach` block, and keep every `!include`, `!define` and `!theme` line as written. Nodes that come from an include cannot be seen: do not add them again.",
+    "- When the selection is a node, it contains that node and its whole subtree: change, add or remove nodes within that subtree and leave the rest of the diagram alone.",
+  ].join("\n"),
 };
 
 const BASE_RULES = [
