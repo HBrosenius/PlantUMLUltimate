@@ -366,6 +366,41 @@ request's head repository and branch, all through `env:` and quoted shell variab
 links and prints a warning, so a link problem never costs the review. A link to a branch of a fork opens that fork's
 file; a private fork needs a token that can read it.
 
+## Run in GitLab CI
+
+Slice R5 ships a template, `templates/gitlab/diagram-review.gitlab-ci.yml`, and two scripts it runs
+(`scripts/diagram-review-gitlab.mjs`, `scripts/diagram-review-gitlab-note.mjs`). **It has not been run on a real GitLab
+server:** GitLab L0 ([gitlab-integration-plan.md](../../docs/gitlab-integration-plan.md)) is still open. The note-posting
+code is unit-tested against a mocked HTTP API (`scripts/diagram-review-gitlab-note.test.mjs`, no network), it follows
+GitLab's documented REST API v4 (`GET`/`POST /projects/:id/merge_requests/:iid/notes`, `PUT .../notes/:note_id`,
+`GET /user`), and the YAML was only checked as YAML. Expect to adjust it on first use.
+
+What the job does on each merge request pipeline: fetches a pinned commit of this repository
+(`PLANTUML_ULTIMATE_REF`, required, because the CLI is not published), builds the CLI, runs `review` from the merge
+request's base (`CI_MERGE_REQUEST_DIFF_BASE_SHA`) to `CI_COMMIT_SHA` with `--format markdown` and `--format json`
+(plus `report` when `PLANTUML_ULTIMATE_REPORT` is `true`), writes `review-output/` as a job artifact, and posts or
+updates **one** merge request note that starts with the same `<!-- plantuml-ultimate:review -->` marker as the GitHub
+comment. Each changed diagram gets an **Open in PlantUML Ultimate** link to the source branch (`--open-provider gitlab`,
+`--open-host $CI_SERVER_URL`). Reports over about 60,000 characters are cut at a line (the same code as the GitHub
+comment). With no changed PlantUML file and no earlier note nothing is posted.
+
+- **Token.** Add a project access token (role Developer, scope `api`) as the masked CI/CD variable
+  `PLANTUML_ULTIMATE_GITLAB_TOKEN` (do not tick "Protect variable"). It is sent in a `PRIVATE-TOKEN` header, only to
+  `CI_API_V4_URL` and only over https, never written to a file, the log or an error message, and removed from the
+  environment the CLI is started with. With the token the script also asks `GET /user` for its id, so it only ever edits
+  its own note. Without it the script falls back to `CI_JOB_TOKEN` (`JOB-TOKEN` header). GitLab limits what a job token
+  may call and it acts as the user who started the pipeline, so this may be refused, or may give one note per person;
+  that is unverified, and the job then prints a warning and still returns the review's exit status.
+- **Forks.** For a merge request whose source project is another project the script posts nothing (and never reads the
+  token). The review is in the job log and the artifacts.
+- **Exit status.** The job exits with the CLI's status (0, 1 errors found, 2 usage or Git error). The template has
+  `allow_failure: { exit_codes: 1 }`, so errors show as a warning on the pipeline; remove it to block merges. A note that
+  cannot be posted is a warning, not a failure.
+- **Links.** `PLANTUML_ULTIMATE_APP_URL` (default `https://plantuml.brosenius.se/`) is the app's address; set it to an
+  empty string for no links. If the CLI refuses the link options the review runs again without them, as on GitHub.
+- **What was not built.** No `rules:changes` filter, no caching of the CLI build between pipelines, no GitLab
+  Code Quality or SAST report, and nothing is published (no GitLab CI/CD catalog component).
+
 ## Security and privacy
 
 - **No network.** The code imports no network module and calls no URL. `!include` lines are not fetched, and no
