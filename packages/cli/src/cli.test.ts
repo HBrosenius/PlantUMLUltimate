@@ -354,6 +354,7 @@ describe("the built bundle", () => {
       target: "node20",
       format: "esm",
       logLevel: "silent",
+      external: ["playwright-core"],
     });
   }, 60_000);
   afterAll(() => rmSyncQuiet(dir));

@@ -5,7 +5,9 @@ name: Diagram review
 # repository only; nothing is published.
 #
 # Two jobs, so that code from the pull request never runs with a write token:
-#   review  reads the repository (contents: read), builds and runs the CLI, uploads review.md and review.json.
+#   review  reads the repository (contents: read), builds and runs the CLI, uploads review.md, review.json and
+#           (B6 R3) the offline report.html, rendered in headless Chromium. The report is best effort: if
+#           it cannot be made, a warning is printed and the review and the comment are unaffected.
 #   comment has pull-requests: write, runs no npm, no build and no CLI. It downloads the two text files and lets
 #           scripts/diagram-review-comment.mjs post or update the comment. It is skipped on pull requests from forks
 #           (their token is read-only anyway); the report is then in the job summary and the artifact.
@@ -29,6 +31,9 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+    outputs:
+      # The artifact (a zip with the three files); the comment links to it when report.html was made.
+      report_url: ${{ steps.report.outputs.written == 'true' && steps.upload.outputs.artifact-url || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,7 +70,55 @@ jobs:
             head -n 2000 review-output/review.md >> "$GITHUB_STEP_SUMMARY"
           fi
           exit 0
+      # The offline report needs Chromium. Every step up to "Render the offline report" is best effort
+      # (continue-on-error): a failure only means there is no report.html, never a failed review or comment.
+      - name: Find the Playwright version
+        id: playwright
+        continue-on-error: true
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache the Chromium download
+        id: browsers
+        if: ${{ steps.playwright.outputs.version != '' }}
+        continue-on-error: true
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Install Chromium
+        id: chromium
+        if: ${{ steps.playwright.outputs.version != '' }}
+        continue-on-error: true
+        env:
+          CACHE_HIT: ${{ steps.browsers.outputs.cache-hit }}
+        run: |
+          if [ "$CACHE_HIT" = "true" ]; then
+            # The browser is cached; the system libraries it needs are not.
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - name: Render the offline report
+        id: report
+        if: ${{ steps.chromium.outcome == 'success' }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # A failure here is a warning, not a failed check. Rendering fails softly inside the CLI as well:
+          # a diagram that cannot be drawn gets a placeholder in the report.
+          base=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
+          if [ -z "$base" ]; then base="$BASE_SHA"; fi
+          if node packages/cli/bin/plantuml-ultimate.mjs report --base "$base" --head "$HEAD_SHA" --out review-output/report.html; then
+            echo "written=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::The offline HTML report could not be made. The review and the comment are not affected."
+          fi
+      - name: Warn when Chromium could not be set up
+        if: ${{ steps.chromium.outcome != 'success' }}
+        run: |
+          echo "::warning::No offline HTML report. Chromium could not be set up. The review and the comment are not affected."
       - name: Upload the report
+        id: upload
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -73,6 +126,7 @@ jobs:
           path: |
             review-output/review.md
             review-output/review.json
+            review-output/report.html
           if-no-files-found: ignore
           retention-days: 7
       - name: Set the check status from the CLI's exit status
@@ -109,6 +163,10 @@ jobs:
           path: review-output
       - name: Post or update the comment
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          # Empty when no report.html was made. The script checks that it is a link to an artifact of this
+          # repository before it prints it.
+          REPORT_URL: ${{ needs.review.outputs.report_url }}
         with:
           script: |
             const { pathToFileURL } = require("node:url");
@@ -121,4 +179,5 @@ jobs:
               core,
               markdownPath: `${process.env.GITHUB_WORKSPACE}/review-output/review.md`,
               jsonPath: `${process.env.GITHUB_WORKSPACE}/review-output/review.json`,
+              reportUrl: process.env.REPORT_URL,
             });

@@ -7,6 +7,7 @@ import {
   findReviewComment,
   hasNothingToReport,
   postReviewComment,
+  reportLinkLine,
   truncateComment,
 } from "./diagram-review-comment.mjs";
 
@@ -183,5 +184,65 @@ describe("postReviewComment", () => {
         read: files(REPORT, "{}"),
       }),
     ).rejects.toThrow("pull_request");
+  });
+});
+
+describe("reportLinkLine", () => {
+  const good = "https://github.com/o/r/actions/runs/123/artifacts/456";
+  it("makes one line that links to the artifact of this repository", () => {
+    const line = reportLinkLine(good, "o/r");
+    expect(line.trim().split("\n")).toHaveLength(1);
+    expect(line).toContain(`(${good})`);
+    expect(line).toContain("report.html");
+  });
+  it.each([
+    ["nothing", undefined],
+    ["an empty value", ""],
+    ["another repository", "https://github.com/x/y/actions/runs/1/artifacts/2"],
+    ["http", "http://github.com/o/r/actions/runs/1/artifacts/2"],
+    ["another host", "https://evil.example/o/r/actions/runs/1/artifacts/2"],
+    ["a look-alike host", "https://github.com.evil.example/o/r/actions/runs/1/artifacts/2"],
+    ["credentials", "https://user:pw@github.com/o/r/actions/runs/1/artifacts/2"],
+    ["a port", "https://github.com:8443/o/r/actions/runs/1/artifacts/2"],
+    ["a query", "https://github.com/o/r/actions/runs/1/artifacts/2?x=1"],
+    ["a fragment", "https://github.com/o/r/actions/runs/1/artifacts/2#x"],
+    ["a longer path", "https://github.com/o/r/actions/runs/1/artifacts/2/extra"],
+    ["a non-numeric id", "https://github.com/o/r/actions/runs/1/artifacts/abc"],
+    ["markdown", "https://github.com/o/r/actions/runs/1/artifacts/2) [x](https://evil.example"],
+    ["not a link", "report"],
+  ])("leaves out %s", (_name, value) => {
+    expect(reportLinkLine(value, "o/r")).toBe("");
+  });
+
+  it("is added after the report, and survives truncation", () => {
+    const line = reportLinkLine(good, "o/r");
+    const decision = decide({ markdown: REPORT, report: changed, comments: [], reportLine: line });
+    expect(decision.body.startsWith(REPORT.trimEnd())).toBe(true);
+    expect(decision.body.endsWith(line)).toBe(true);
+    const long = REPORT + `${"x\n".repeat(MAX_COMMENT_LENGTH)}`;
+    const cut = decide({ markdown: long, report: changed, comments: [], reportLine: line });
+    expect(cut.body.endsWith(line)).toBe(true);
+    expect(cut.body.length).toBeLessThanOrEqual(MAX_COMMENT_LENGTH + line.length);
+  });
+
+  it("is posted through postReviewComment only when the link is valid", async () => {
+    const run = async (reportUrl) => {
+      const github = {
+        paginate: vi.fn(async () => []),
+        rest: { issues: { listComments: Symbol("list"), createComment: vi.fn(), updateComment: vi.fn() } },
+      };
+      await postReviewComment({
+        github,
+        context: { repo: { owner: "o", repo: "r" }, payload: { pull_request: { number: 1 } } },
+        markdownPath: "review.md",
+        jsonPath: "review.json",
+        reportUrl,
+        read: async (path) => (path.endsWith(".md") ? REPORT : JSON.stringify(changed)),
+      });
+      return github.rest.issues.createComment.mock.calls[0][0].body;
+    };
+    expect(await run(good)).toContain(good);
+    expect(await run("https://evil.example/x")).toBe(REPORT);
+    expect(await run(undefined)).toBe(REPORT);
   });
 });

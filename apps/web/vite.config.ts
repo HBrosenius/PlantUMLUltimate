@@ -40,7 +40,7 @@ export function localAppManifest(): Plugin {
 // exact root path rather than imported as a normal fingerprinted asset. Reading straight from
 // the installed package (rather than committing a copy under public/) keeps it in sync with
 // whatever @plantuml/core version is installed.
-function openIconicAsset(): Plugin {
+export function openIconicAsset(): Plugin {
   const source = readFileSync(fileURLToPath(import.meta.resolve("@plantuml/core/openiconic.js")));
   return {
     name: "plantuml-ultimate-openiconic",
