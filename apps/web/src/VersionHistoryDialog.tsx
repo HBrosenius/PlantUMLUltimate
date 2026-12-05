@@ -815,7 +815,8 @@ function highlightReviewSvg(svg: string, highlights: readonly ReviewHighlight[])
       target.kind === "class-entity" ||
       target.kind === "class-package" ||
       target.kind === "c4-element" ||
-      target.kind === "state-node"
+      target.kind === "state-node" ||
+      target.kind === "tree-node"
     ) {
       const labels = new Set([target.label.trim(), target.alias?.trim()].filter(Boolean));
       const matches = text.filter((element) => labels.has(element.textContent?.trim() ?? ""));
