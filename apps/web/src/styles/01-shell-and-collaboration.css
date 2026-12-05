@@ -546,6 +546,8 @@ textarea:focus-visible {
   border-bottom: 1px solid var(--line);
   background: var(--bg);
   padding-left: 8px;
+  /* The pinned "+" covers the end of the strip, so keep a scrolled-to tab clear of it. */
+  scroll-padding-inline-end: 48px;
 }
 .document-tabs button {
   flex: 0 0 auto;
@@ -606,6 +608,13 @@ textarea:focus-visible {
 .document-tabs button.new-tab {
   font-size: 18px;
   padding-inline: 11px;
+  /* Pinned to the end of the strip so it stays on screen while the tabs scroll behind it. */
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  border-right: 0;
+  border-left: 1px solid var(--line);
+  background: var(--bg);
 }
 .tab-menu {
   position: fixed;
