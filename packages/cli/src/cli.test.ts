@@ -48,6 +48,7 @@ describe("review", () => {
       ["docs/bad-class.puml", undefined, "added", "class", "not-applicable"],
       ["docs/containers.puml", undefined, "modified", "c4", "reviewed"],
       ["docs/guides/new-name.puml", "docs/old-name.puml", "renamed", "sequence", "reviewed"],
+      ["docs/mindmap.puml", undefined, "modified", "mindmap", "reviewed"],
       ["docs/my diagram.puml", undefined, "added", "sequence", "not-applicable"],
       ["docs/plan.puml", undefined, "modified", "gantt", "reviewed"],
       ["docs/removed.puml", undefined, "deleted", "sequence", "not-applicable"],
@@ -55,6 +56,7 @@ describe("review", () => {
       ["docs/states.puml", undefined, "modified", "state", "reviewed"],
       ["docs/usecase.puml", undefined, "modified", "usecase", "not-reviewed"],
       ["docs/wbs-b.puml", undefined, "deleted", "wbs", "not-applicable"],
+      ["docs/work.puml", undefined, "modified", "wbs", "reviewed"],
     ]);
     const titles = (path: string) => {
       const file = result.files.find((item) => item.path === path)!;
@@ -67,18 +69,20 @@ describe("review", () => {
       "Change relationship `web → api`: label",
     ]);
     expect(titles("docs/states.puml")).toEqual(["Add 1 state and 1 transition"]);
+    expect(titles("docs/mindmap.puml")).toEqual(['Add "Survey"', 'Rename "Backend" to "API"']);
+    expect(titles("docs/work.puml")).toEqual(['Add "Mockups"']);
     expect(titles("docs/guides/new-name.puml")).toEqual(["Add message Bob → Carol"]);
     const unsupported = result.files.find((file) => file.path === "docs/usecase.puml")!;
     expect(unsupported.review).toEqual({ status: "not-reviewed", reason: "unsupported-kind", message: "Use case" });
     expect(result.summary).toMatchObject({
-      files: 10,
+      files: 12,
       added: 2,
       deleted: 2,
-      modified: 5,
+      modified: 7,
       renamed: 1,
-      reviewed: 5,
+      reviewed: 7,
       notReviewed: 1,
-      groups: 6,
+      groups: 9,
     });
   });
 
@@ -270,7 +274,7 @@ describe("check", () => {
     });
     expect(result.files.find((file) => file.path === "docs/sequence.puml")?.syntax).toBe("checked");
     expect(result.files.find((file) => file.path === "docs/containers.puml")?.syntax).toBe("checked");
-    expect(result.summary).toEqual({ files: 10, ignored: 0, errors: 2, warnings: 1, notes: 0 });
+    expect(result.summary).toEqual({ files: 12, ignored: 0, errors: 2, warnings: 1, notes: 0 });
     expect(result.ignoredBy).toEqual([]);
   });
 
