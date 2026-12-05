@@ -24,4 +24,17 @@ describe("sequenceDiagnostics", () => {
       "Sequence message arrow is missing an arrowhead",
     ]);
   });
+
+  it("suggests the keyword a typo was meant to be", () => {
+    const source = "@startuml\nparticipan Alice\nAlice -> Bob: Hi\n@enduml";
+    const messages = sequenceDiagnostics(source).map((item) => item.message);
+    expect(messages).toContain('Unknown Sequence keyword "participan"; did you mean "participant"?');
+  });
+
+  it("reports duplicate and unknown participants", () => {
+    const source = "@startuml\nparticipant Alice\nparticipant Alice\nactivate Ghost\n@enduml";
+    const messages = sequenceDiagnostics(source).map((item) => item.message);
+    expect(messages).toContain("Duplicate participant name Alice");
+    expect(messages).toContain("Unknown Sequence participant Ghost");
+  });
 });
