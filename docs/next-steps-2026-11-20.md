@@ -1,5 +1,7 @@
 # What to do next — review of 2026-11-20
 
+> **Superseded on 2026-12-05 by [next-steps-2026-12-05.md](next-steps-2026-12-05.md).** Kept for history; the statuses below are as of 2 to 5 December.
+
 Baseline: `main` at `8ae2017`, one week after the v1.0.0 release. Status: proposal for review. Nothing here is implemented.
 
 ## How this was put together
