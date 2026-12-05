@@ -2,6 +2,37 @@
 
 All notable changes to PlantUML Ultimate are documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- **New diagram types:** Mindmap (#135-#143, #153), State (#188-#200) and C4 with the bundled C4-PlantUML library (#168-#176). Each has parsing, diagnostics, an outline, visual editing on the canvas and in Stage, editor parity (rename, references, bulk edits) and semantic review in version history. Mindmap also has bulk actions and copy, paste and duplicate for selected nodes.
+- **AI-assisted edits:** describe a change to a selected part of a diagram and review the proposal before applying it. Bring your own key for Anthropic, OpenAI or xAI (#146-#151). Supported for Sequence, Gantt, C4, State and Mindmap (#149, #150, #177, #202, #237).
+- **GitHub and GitLab:** open files from repositories, propose changes as pull or merge requests, propose new files, and merge upstream changes first (#160-#167). The GitLab client is tested against mocks only.
+- **Snapshots:** Export to a read-only HTML file for a diagram or a whole document, with Gantt task details on hover and optional PlantUML source (#155-#159).
+- **Diagram review CLI and CI:** the private `plantuml-ultimate` command with `check`, `review` and `report` (#207, #208, #223, #225, #227, #228), team rules in `.plantuml-ultimate.json` (#233), a GitHub workflow that comments on pull requests (#226), a GitLab CI template (#234) and "Open in PlantUML Ultimate" links (#232).
+- **Icons and includes:** `!include` support with sprites rendered in diagrams (#168, #169), and bundled icon sets (Font Awesome 5, Material, Devicon, Kubernetes) with completion, an icon picker and credits (#178-#185, #206, #210, #219).
+- **Gantt:** tasks can start after several predecessors (#132) and quick fixes for repeated anchors and duplicate starts (#128).
+- **Interface:** one toolbar row per diagram preview with a More menu (#203), small diagrams open at the Fit zoom (#199), inspectors apply edits as you type (#215), Gantt display options and diagram text moved into Diagram options (#218, #221, #222, #224), and the chooser and Settings categories became tabs (#144, #154, #212).
+
+### Changed
+
+- Faster startup and preview: performance roadmap (#113), a static app-shell outline before the main chunk runs, a precache limited to the app shell, lazy chunks with a bundle-size budget (#197), and a preloaded renderer engine.
+- The Gantt critical path report reserves layout space instead of overlaying the diagram (#220).
+- The crash-recovery journal is written per document, and undo history is capped by size as well as step count (#204, #205).
+- Text files are checked out with LF on every platform (#133).
+- Removed the GPL sunlust theme (#187).
+
+### Fixed
+
+- A feature that fails to render no longer unmounts the editor, and uncaught errors and unhandled rejections show a notice. Renderer failures retry, and a slow superseded render no longer kills the renderer worker (#198).
+- Dialogs that ignored Escape, a command palette click that closed what it opened, and menus that opened off-screen (#174).
+- Inspector edits made while the editor sync was pending are kept (#214), and only the tab that accepted a service-worker update reloads.
+- CRLF line endings survive WBS and Mindmap node edits (#152).
+- C4 aliases passed to element-declaring procedures count as declared (#229).
+- Dependency updates for security advisories: minimatch (#131, #236), cross-spawn (#209), ws (#211) and dompurify (#236).
+- Several flaky end-to-end tests (#125, #130, #213, #216, #217, #230, #235).
+
 ## [1.0.0] - 2026-11-13
 
 First stable release. The document format, project files, Jira integration and collaboration protocol are now the baseline for future compatibility.
