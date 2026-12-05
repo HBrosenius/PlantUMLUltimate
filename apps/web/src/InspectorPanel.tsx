@@ -25,6 +25,8 @@ export function InspectorPanel({
   const panel = useRef<HTMLElement>(null);
   const [commitState, setCommitState] = useState("Diagram updated");
   const [staged, setStaged] = useState(false);
+  // The note only earns its space once something in this inspector session was edited.
+  const [edited, setEdited] = useState(false);
   const refreshStatus = useRef<() => void>(() => {});
   const content = Children.toArray(children);
   useLayoutEffect(() => refreshStatus.current(), [invalidDraft]);
@@ -87,6 +89,7 @@ export function InspectorPanel({
     // handled the event.
     const changed = (event: Event) =>
       window.setTimeout(() => {
+        setEdited(true);
         const field = event.target;
         if (
           event.type === "change" &&
@@ -105,6 +108,7 @@ export function InspectorPanel({
         if (!isStaged() && !isInvalid()) {
           baseline.current = committedFields;
           touched.current = baseline.current !== snapshot(element);
+          if (touched.current) setEdited(true);
         }
         refresh();
       });
@@ -310,22 +314,35 @@ export function InspectorPanel({
         }}
       />
       {content[0]}
-      <p className="inspector-commit-status" role="status" aria-label="Property commit status">
-        <strong>{commitState}</strong>
-        <span>{staged ? "Apply changes together" : "Updates diagram"}</span>
-        {!staged && history && (
-          <button
-            type="button"
-            disabled={!history.canUndo || commitState !== "Diagram updated"}
-            title="Undo the last diagram change"
-            onClick={() => history.undo()}
-          >
-            Undo last change
-          </button>
+      <p
+        className={`inspector-commit-status${edited ? "" : " is-idle"}`}
+        role="status"
+        aria-label="Property commit status"
+      >
+        {edited ? (
+          <>
+            <strong>{commitState}</strong>
+            {!staged && history && (
+              <button
+                type="button"
+                disabled={!history.canUndo || commitState !== "Diagram updated"}
+                title="Undo the last diagram change"
+                onClick={() => history.undo()}
+              >
+                Undo last change
+              </button>
+            )}
+            <span className="inspector-commit-hint">
+              {staged
+                ? "Apply commits changes to the diagram. Closing asks before discarding drafts."
+                : commitState === "Diagram updated"
+                  ? "Save writes the file."
+                  : "Text applies when you leave the field."}
+            </span>
+          </>
+        ) : (
+          <span className="inspector-commit-hint">{staged ? "Apply changes together." : "Changes apply as you edit."}</span>
         )}
-        {staged
-          ? "Apply commits changes to the diagram. Closing asks before discarding drafts."
-          : "Valid changes update the diagram; text applies when you leave the field. Save writes the file."}
       </p>
       {content.slice(1)}
     </aside>

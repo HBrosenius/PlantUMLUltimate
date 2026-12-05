@@ -340,13 +340,22 @@
 
 .inspector-commit-status {
   margin: 0;
-  padding: 8px 12px;
+  padding: 8px 0;
   color: var(--muted);
   font-size: 11px;
   border-bottom: 1px solid var(--line);
 }
+.inspector-commit-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
 .inspector-commit-status > strong {
-  display: block;
+  flex: 1 1 auto;
+}
+.inspector-commit-status.is-idle {
+  padding-block: 4px;
 }
 .participant-combobox {
   display: flex;
