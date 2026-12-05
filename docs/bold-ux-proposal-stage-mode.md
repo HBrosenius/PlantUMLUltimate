@@ -1,7 +1,7 @@
 # Bold UX proposal: Stage — the diagram becomes the app
 
 Date: 2026-11-06. Branch inspected: `fix/browser-workflows-after-usability-update` (`a67e262b`).
-Status: proposal. Nothing here is implemented.
+Status: Stage mode was built, and on 2026-12-05 the owner decided it stays opt-in with no further investment (the owner rarely uses it). It keeps working; no new features, and bug fixes only if something breaks. The text below is the original proposal, kept as history.
 
 ## What I saw
 
