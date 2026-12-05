@@ -74,6 +74,24 @@ describe("runReport", () => {
     expect(calls.some((call) => call.kind === "gantt")).toBe(true);
   });
 
+  it("links each changed diagram that still exists to the app, and adds nothing without the option", async () => {
+    const plain = await runReport({ root: repo.root, base: "base", ignore: true, renderer: fakeRenderer() });
+    expect(plain.html).not.toContain("Open in PlantUML Ultimate");
+    const linked = await runReport({
+      root: repo.root,
+      base: "base",
+      ignore: true,
+      renderer: fakeRenderer(),
+      openInApp: { appUrl: "https://app.example.com/", provider: "github", repo: "octo/diagrams", ref: "feature/x" },
+    });
+    const alive = linked.review.files.filter((file) => file.status !== "deleted").length;
+    expect(linked.html.split('class="open-link"')).toHaveLength(alive + 1);
+    expect(linked.html).toContain(
+      "https://app.example.com/#open=github&amp;repo=octo%2Fdiagrams&amp;ref=feature%2Fx&amp;path=docs%2Fplan.puml",
+    );
+    expect(linked.html).toContain('rel="noopener noreferrer"');
+  });
+
   it("does not render the same text twice", async () => {
     const calls: RenderRequest[] = [];
     await runReport({ root: repo.root, base: "base", ignore: true, renderer: fakeRenderer(calls) });

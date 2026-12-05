@@ -167,6 +167,88 @@ describe("review", () => {
     expect(markdown).toContain("does not render diagrams");
     expect(markdown).toContain("Includes are never fetched or followed.");
   });
+
+  describe("open links", () => {
+    const open = [
+      "--open-in-app",
+      "https://app.example.com/",
+      "--open-repo",
+      "octo/diagrams",
+      "--open-ref",
+      "feature/x",
+    ];
+
+    it("adds one link per changed diagram that still exists, with only provider, repo, ref and path", async () => {
+      const outcome = await cli(repo.root, "review", "--base", "base", "--format", "markdown", ...open);
+      const links = [...outcome.stdout.matchAll(/\[Open in PlantUML Ultimate\]\(([^)]*)\)/g)].map((match) => match[1]!);
+      const result = JSON.parse(
+        (await cli(repo.root, "review", "--base", "base", "--format", "json")).stdout,
+      ) as ReviewResult;
+      const alive = result.files.filter((file) => file.status !== "deleted").map((file) => file.path);
+      expect(links).toHaveLength(alive.length);
+      const paths: string[] = [];
+      for (const link of links) {
+        const url = new URL(link);
+        expect(url.origin + url.pathname).toBe("https://app.example.com/");
+        const fragment = new URLSearchParams(url.hash.slice(1));
+        expect([...fragment.keys()]).toEqual(["open", "repo", "ref", "path"]);
+        expect(fragment.get("open")).toBe("github");
+        expect(fragment.get("repo")).toBe("octo/diagrams");
+        expect(fragment.get("ref")).toBe("feature/x");
+        paths.push(fragment.get("path")!);
+      }
+      expect(paths.sort()).toEqual([...alive].sort());
+      // A renamed file links to its new path; a path with a space is encoded.
+      expect(paths).toContain("docs/guides/new-name.puml");
+      expect(paths).toContain("docs/my diagram.puml");
+      expect(outcome.stdout).not.toContain("docs/removed.puml](");
+    });
+
+    it("adds no link without the options, and changes nothing else", async () => {
+      const plain = (await cli(repo.root, "review", "--base", "base", "--format", "markdown")).stdout;
+      const linked = (await cli(repo.root, "review", "--base", "base", "--format", "markdown", ...open)).stdout;
+      expect(plain).not.toContain("Open in PlantUML Ultimate");
+      const lines = (text: string) => text.split("\n").filter((line) => line !== "");
+      expect(lines(linked).filter((line) => !line.includes("Open in PlantUML Ultimate"))).toEqual(lines(plain));
+    });
+
+    it("leaves JSON and text output unchanged", async () => {
+      for (const format of ["json", "text"]) {
+        const plain = (await cli(repo.root, "review", "--base", "base", "--format", format)).stdout;
+        const linked = (await cli(repo.root, "review", "--base", "base", "--format", format, ...open)).stdout;
+        expect(linked).toBe(plain);
+      }
+    });
+
+    it("exits 2 with a message for a bad app address or repo", async () => {
+      const bad = await cli(
+        repo.root,
+        "review",
+        "--base",
+        "base",
+        ...open.slice(2),
+        "--open-in-app",
+        "http://example.com/",
+      );
+      expect(bad.code).toBe(2);
+      expect(bad.stderr).toContain("--open-in-app");
+      const partial = await cli(repo.root, "review", "--base", "base", "--open-in-app", "https://app.example.com/");
+      expect(partial.code).toBe(2);
+      expect(partial.stderr).toContain("must be given together");
+      const repoBad = await cli(
+        repo.root,
+        "review",
+        "--base",
+        "base",
+        ...open.slice(0, 2),
+        "--open-repo",
+        "a",
+        "--open-ref",
+        "m",
+      );
+      expect(repoBad.code).toBe(2);
+    });
+  });
 });
 
 describe("check", () => {

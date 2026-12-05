@@ -1,4 +1,6 @@
 import { escapeMarkdown } from "@plantuml-studio/review-core";
+import type { OpenInApp } from "./args";
+import { OPEN_LINK_LABEL, openLinkFor } from "./open-link";
 import {
   compareStrings,
   kindLabel,
@@ -19,9 +21,9 @@ export function formatCheck(result: CheckResult, format: OutputFormat): string {
   return format === "markdown" ? checkMarkdown(result) : checkText(result);
 }
 
-export function formatReview(result: ReviewResult, format: OutputFormat): string {
+export function formatReview(result: ReviewResult, format: OutputFormat, openInApp?: OpenInApp): string {
   if (format === "json") return json(result);
-  return format === "markdown" ? reviewMarkdown(result) : reviewText(result);
+  return format === "markdown" ? reviewMarkdown(result, openInApp) : reviewText(result);
 }
 
 function json(value: unknown): string {
@@ -177,7 +179,7 @@ const REVIEW_SCOPE_NOTE =
   "reviewed. It does not render diagrams. " +
   SCOPE_NOTE;
 
-function reviewMarkdown(result: ReviewResult): string {
+function reviewMarkdown(result: ReviewResult, openInApp?: OpenInApp): string {
   const head = result.head.type === "ref" ? result.head.ref : "the working tree";
   const lines = [
     COMMENT_MARKER,
@@ -195,6 +197,8 @@ function reviewMarkdown(result: ReviewResult): string {
     const problems = file.status === "deleted" ? "" : ` · ${problemSummary(findings)}`;
     lines.push(`**${path}** (${kindLabel(file.kind)}) · ${file.status}${problems}`);
     const body: string[] = [];
+    const link = openLinkFor(openInApp, file);
+    if (link !== undefined) body.push(`[${OPEN_LINK_LABEL}](${link})`, "");
     const review = file.review;
     if (review.status === "reviewed") {
       if (review.groups.length === 0) body.push("- No semantic changes found.");

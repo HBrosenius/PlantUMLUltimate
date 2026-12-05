@@ -1,5 +1,6 @@
 import type { ChangeStatus, FileReview, Finding, Severity } from "../model";
 import { kindLabel } from "../model";
+import { OPEN_LINK_LABEL } from "../open-link";
 import type { DiagramKind } from "@plantuml-studio/review-core";
 import { embedSvg, svgProblem } from "./svg";
 
@@ -27,6 +28,8 @@ export interface ReportFileInput {
   findings: readonly Finding[];
   before: SideInput;
   after: SideInput;
+  /** The "Open in PlantUML Ultimate" link for this file (the app address and a fragment; no token). */
+  openLink?: string;
   /** Messages from the include expander (a blocked remote include, a missing file). */
   notes?: readonly string[];
 }
@@ -102,7 +105,8 @@ code{font:.9em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wra
 .summary{display:flex;flex-wrap:wrap;gap:8px 24px;margin:12px 0 20px}
 .summary b{font-size:1.2rem}
 nav ul{list-style:none;margin:0 0 24px;padding:0;display:grid;gap:4px}
-nav a{color:var(--accent)}
+nav a,a.open-link{color:var(--accent)}
+a.open-link{font-size:.85rem;margin-left:auto}
 section.file{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;margin:0 0 20px}
 section.file header{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
 .badge{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:0 8px;font-size:.78rem;color:var(--muted)}
@@ -205,6 +209,10 @@ async function renderFile(file: ReportFileInput, index: number, options: BuildOp
     severity === undefined
       ? `<span class="badge ok">No findings</span>`
       : `<span class="badge ${severity === "note" ? "" : severity}">${file.findings.length} finding${file.findings.length === 1 ? "" : "s"}</span>`;
+  const openLink =
+    file.openLink === undefined
+      ? ""
+      : `<a class="open-link" href="${escapeHtml(file.openLink)}" rel="noopener noreferrer">${OPEN_LINK_LABEL}</a>`;
   const before = await renderSide(
     "Before",
     file.before,
@@ -224,7 +232,7 @@ async function renderFile(file: ReportFileInput, index: number, options: BuildOp
       ? `<h3>Rendering notes</h3><ul class="list">${file.notes.map((note) => `<li>${text(note)}</li>`).join("")}</ul>`
       : "";
   return `<section class="file" id="${id}" aria-labelledby="${id}-title">
-<header><h2 id="${id}-title">${title}</h2>${statusBadge(file.status)}<span class="badge">${text(kindLabel(file.kind))}</span>${state}</header>
+<header><h2 id="${id}-title">${title}</h2>${statusBadge(file.status)}<span class="badge">${text(kindLabel(file.kind))}</span>${state}${openLink}</header>
 <div class="sides">${before}${after}</div>
 <h3>Review</h3>${renderReview(file.review)}
 <h3>Checks</h3>${renderFindings(file.findings)}${notes}

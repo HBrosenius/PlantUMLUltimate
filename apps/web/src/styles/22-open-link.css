@@ -1,0 +1,14 @@
+/* B6 R7: the facts of an "Open in PlantUML Ultimate" link, shown before the file is opened. */
+.open-link-target {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 0 0 12px;
+}
+.open-link-target dt {
+  color: var(--muted, #5b6472);
+}
+.open-link-target dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

@@ -51,16 +51,32 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # B6 R7: where the "Open in PlantUML Ultimate" links point, and the branch they open. Set the repository
+          # variable PLANTUML_ULTIMATE_APP_URL to use another deployment of the app. The link carries no token.
+          OPEN_APP_URL: ${{ vars.PLANTUML_ULTIMATE_APP_URL || 'https://plantuml.brosenius.se/' }}
+          OPEN_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          OPEN_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           set +e
           mkdir -p review-output
+          open_args=()
+          if [ -n "$OPEN_APP_URL" ] && [ -n "$OPEN_REPO" ] && [ -n "$OPEN_REF" ]; then
+            open_args=(--open-in-app "$OPEN_APP_URL" --open-repo "$OPEN_REPO" --open-ref "$OPEN_REF")
+          fi
           # Compare against the merge base, so changes that landed on the base branch after this one branched
           # off do not show up as changes of this pull request.
           base=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
           if [ -z "$base" ]; then base="$BASE_SHA"; fi
           cli=packages/cli/bin/plantuml-ultimate.mjs
-          node "$cli" review --base "$base" --head "$HEAD_SHA" --format markdown > review-output/review.md
+          node "$cli" review --base "$base" --head "$HEAD_SHA" --format markdown "${open_args[@]}" > review-output/review.md
           md_status=$?
+          if [ "$md_status" -eq 2 ] && [ "${#open_args[@]}" -gt 0 ]; then
+            # A link option the CLI refuses (for example an odd branch name) must not cost the review: run again without links.
+            echo "::warning::The Open in PlantUML Ultimate links were left out: the CLI refused the link options."
+            open_args=()
+            node "$cli" review --base "$base" --head "$HEAD_SHA" --format markdown > review-output/review.md
+            md_status=$?
+          fi
           node "$cli" review --base "$base" --head "$HEAD_SHA" --format json > review-output/review.json
           json_status=$?
           code=$md_status
@@ -103,12 +119,19 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          OPEN_APP_URL: ${{ vars.PLANTUML_ULTIMATE_APP_URL || 'https://plantuml.brosenius.se/' }}
+          OPEN_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          OPEN_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           # A failure here is a warning, not a failed check. Rendering fails softly inside the CLI as well:
           # a diagram that cannot be drawn gets a placeholder in the report.
           base=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
           if [ -z "$base" ]; then base="$BASE_SHA"; fi
-          if node packages/cli/bin/plantuml-ultimate.mjs report --base "$base" --head "$HEAD_SHA" --out review-output/report.html; then
+          open_args=()
+          if [ -n "$OPEN_APP_URL" ] && [ -n "$OPEN_REPO" ] && [ -n "$OPEN_REF" ]; then
+            open_args=(--open-in-app "$OPEN_APP_URL" --open-repo "$OPEN_REPO" --open-ref "$OPEN_REF")
+          fi
+          if node packages/cli/bin/plantuml-ultimate.mjs report --base "$base" --head "$HEAD_SHA" --out review-output/report.html "${open_args[@]}"; then
             echo "written=true" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::The offline HTML report could not be made. The review and the comment are not affected."

@@ -17,6 +17,36 @@ describe("report arguments", () => {
     ).toMatchObject({ ignore: false, allowOutside: true, timeoutMs: 5000 });
   });
 
+  it("reads the open-link options, all or none", () => {
+    const base = ["report", "--base", "main", "--out", "r.html"];
+    expect(parseArgs(base)).not.toHaveProperty("openInApp");
+    expect(
+      parseArgs([
+        ...base,
+        "--open-in-app=https://app.example.com/",
+        "--open-repo=g/sub/p",
+        "--open-ref=feat",
+        "--open-provider=gitlab",
+        "--open-host=https://gitlab.example.com",
+      ]),
+    ).toMatchObject({
+      openInApp: {
+        appUrl: "https://app.example.com/",
+        provider: "gitlab",
+        repo: "g/sub/p",
+        ref: "feat",
+        host: "https://gitlab.example.com",
+      },
+    });
+    expect(() => parseArgs([...base, "--open-in-app", "https://app.example.com/"])).toThrow(UsageError);
+    expect(() =>
+      parseArgs([...base, "--open-in-app", "javascript:alert(1)", "--open-repo", "a/b", "--open-ref", "m"]),
+    ).toThrow(UsageError);
+    expect(() =>
+      parseArgs([...base, "--open-in-app", "https://x.example/", "--open-repo", "a/b", "--open-ref", "a..b"]),
+    ).toThrow(UsageError);
+  });
+
   it.each([
     ["no --base", ["report", "--out", "r.html"]],
     ["no --out", ["report", "--base", "main"]],
