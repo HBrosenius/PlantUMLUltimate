@@ -2,7 +2,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseWbs } from "@plantuml-studio/diagram-wbs";
-import { WbsRelationshipInspector, WbsSettingsInspector } from "./WbsInspectors";
+import { onAiEditDialogRequest } from "../ai-edits/ai-edit-bridge";
+import { WbsNodeInspector, WbsRelationshipInspector, WbsSettingsInspector } from "./WbsInspectors";
 
 afterEach(cleanup);
 
@@ -59,5 +60,22 @@ describe("WbsRelationshipInspector", () => {
     fireEvent.blur(color);
     expect(onApply).toHaveBeenCalledTimes(1);
     expect(onApply).toHaveBeenCalledWith("DarkGreen");
+  });
+});
+
+describe("WbsNodeInspector", () => {
+  const document = parseWbs("@startwbs\n* Root\n** Plan\n*** Design\n** Build\n@endwbs");
+
+  it("asks AI about the node with its whole subtree as the range", () => {
+    const listener = vi.fn();
+    const stop = onAiEditDialogRequest(listener);
+    const plan = document.nodes[1]!;
+    render(
+      <WbsNodeInspector node={plan} onApply={vi.fn()} onDelete={vi.fn()} onAddChild={vi.fn()} onClose={vi.fn()} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Ask AI to change this…" }));
+    stop();
+    expect(listener).toHaveBeenCalledWith(plan.subtreeRange);
+    expect(plan.subtreeRange.to).toBe(document.nodes[2]!.sourceRange.to);
   });
 });

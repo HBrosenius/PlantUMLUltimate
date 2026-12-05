@@ -111,3 +111,16 @@ describe("Mindmap rules", () => {
     expect(systemPromptFor("state")).not.toContain("Mindmap diagram rules");
   });
 });
+
+describe("WBS rules", () => {
+  it("adds the WBS rules to the system prompt, including aliases, arrows and preprocessor blocks", () => {
+    const prompt = systemPromptFor("wbs");
+    expect(prompt).toContain("WBS diagram rules");
+    expect(prompt).toContain("exactly one root");
+    expect(prompt).toContain("Never skip a level");
+    expect(prompt).toContain("Keep every alias on its node");
+    expect(prompt).toContain("Keep every multi-line node closed");
+    expect(prompt).toContain("Never edit inside an `!if`");
+    expect(systemPromptFor("mindmap")).not.toContain("WBS diagram rules");
+  });
+});

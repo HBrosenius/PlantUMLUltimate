@@ -596,7 +596,7 @@ export function WbsDiagramPreview({
   ]);
   return (
     <section className="preview wbs-preview" aria-label="WBS diagram preview" data-render-status={renderStatus}>
-      <PreviewToolbar zoom={zoom} onZoomChange={onZoomChange} onFit={navigation.fit} />
+      <PreviewToolbar zoom={zoom} onZoomChange={onZoomChange} onFit={navigation.fit} askAi />
       <div
         className={`preview-viewport${renderStatus !== "idle" && svg ? " stale-preview" : ""}`}
         ref={navigation.viewportRef}

@@ -18,6 +18,8 @@ The visual editor can add root, child, and sibling nodes; rename and style a nod
 
 Stereotypes and `<style>` blocks (PlantUML's CSS-like selector mechanism, e.g. `<style> .phase { BackgroundColor red } </style>` applying to every node stereotyped `<<phase>>`) remain source-only — an existing stereotype is preserved by any visual edit, but setting or changing one has no dedicated UI, since it was judged more confusing than useful as an inspector field.
 
+AI edits: with the AI assistant on, right-click a node, use Ask AI to change this… in the node inspector, the preview More menu or the command palette. A selected node sends its whole subtree; proposals must keep one root, no skipped level, closed multi-line nodes, arrows that point at existing aliases, and untouched `!if`/procedure blocks and `!include` lines, and are reviewed per node.
+
 Source editing remains available for the wider PlantUML WBS language, including `<img:url>` embedded images, `<style>` blocks, and stereotypes.
 
 WBS is a production diagram type. The visual editor covers its common structural, annotation, layout, and style workflows; unsupported valid lines remain in the document and continue to render through PlantUML.

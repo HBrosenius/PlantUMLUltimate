@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { WbsDocument, WbsNode, WbsNodeInput, WbsRelationship } from "@plantuml-studio/diagram-wbs";
 import { ColorField } from "../../ColorField";
 import { IconField } from "../../IconField";
+import { requestAiEditDialog } from "../ai-edits/ai-edit-bridge";
 import { mergeChangedFields } from "../../inspector-sync";
 import { useAutoApply } from "../../use-auto-apply";
 import { wbsTitleOf } from "./wbs-settings";
@@ -199,6 +200,9 @@ export function WbsNodeInspector({
       <div className="inspector-actions wbs-node-actions">
         <button type="button" onClick={onAddChild}>
           Add child…
+        </button>
+        <button type="button" onClick={() => requestAiEditDialog(node.subtreeRange)}>
+          Ask AI to change this…
         </button>
         <button type="button" className="danger" onClick={onDelete}>
           Delete subtree
