@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { parseArgs, UsageError } from "../args";
+
+describe("report arguments", () => {
+  it("takes the same refs as review, plus --out", () => {
+    expect(parseArgs(["report", "--base", "main", "--head", "feature", "--out", "report.html"])).toEqual({
+      command: "report",
+      base: "main",
+      head: "feature",
+      out: "report.html",
+      ignore: true,
+      allowOutside: false,
+      timeoutMs: 30_000,
+    });
+    expect(
+      parseArgs(["report", "--base=main", "--out=r.html", "--no-ignore", "--render-timeout=5", "--allow-outside-repo"]),
+    ).toMatchObject({ ignore: false, allowOutside: true, timeoutMs: 5000 });
+  });
+
+  it.each([
+    ["no --base", ["report", "--out", "r.html"]],
+    ["no --out", ["report", "--base", "main"]],
+    ["a ref that starts with a dash", ["report", "--base", "-x", "--out", "r.html"]],
+    ["a ref range", ["report", "--base", "a..b", "--out", "r.html"]],
+    ["a file argument", ["report", "--base", "main", "--out", "r.html", "x.puml"]],
+    ["--format (not for report)", ["report", "--base", "main", "--out", "r.html", "--format", "json"]],
+    ["the jar renderer, not built yet", ["report", "--base", "main", "--out", "r.html", "--renderer", "jar"]],
+    ["an unknown renderer", ["report", "--base", "main", "--out", "r.html", "--renderer", "x"]],
+    ["a zero timeout", ["report", "--base", "main", "--out", "r.html", "--render-timeout", "0"]],
+    ["a fractional timeout", ["report", "--base", "main", "--out", "r.html", "--render-timeout", "1.5"]],
+    ["a huge timeout", ["report", "--base", "main", "--out", "r.html", "--render-timeout", "9999"]],
+  ])("rejects %s", (_name, argv) => {
+    expect(() => parseArgs(argv)).toThrow(UsageError);
+  });
+});

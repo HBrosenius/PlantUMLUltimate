@@ -2,14 +2,16 @@
 
 Command line checks and semantic review for PlantUML files in a Git repository. This is slice R2 of
 [B6, diagram review in pull requests](../../docs/diagram-review-ci-plan.md). It needs only Node (20 or newer) and Git.
-It makes no network call, renders nothing, and writes nothing.
+`check` and `review` make no network call, render nothing, and write nothing. `report` (slice R3) also needs
+Playwright's Chromium, and writes one HTML file.
 
 The package is **private and not published**. Publishing waits for R4 and for the owner to create the npm
 organisation. Until then, build it from this repository:
 
 ```text
 npm ci
-npm --workspace @plantuml-ultimate/cli run build      # bundles src/cli.ts into packages/cli/dist/cli.mjs
+npm --workspace @plantuml-ultimate/cli run build      # dist/cli.mjs, and the render harness in dist/render
+npx playwright install chromium                       # only for `report`
 node packages/cli/bin/plantuml-ultimate.mjs --help
 ```
 
@@ -20,6 +22,8 @@ node packages/cli/bin/plantuml-ultimate.mjs --help
 ```text
 plantuml-ultimate check  [files...] [--format text|json|markdown] [--strict] [--no-ignore]
 plantuml-ultimate review --base <ref> [--head <ref>] [--format text|json|markdown] [--strict] [--no-ignore]
+plantuml-ultimate report --base <ref> [--head <ref>] --out <file.html> [--renderer chromium]
+                         [--render-timeout <seconds>] [--allow-outside-repo] [--no-ignore]
 ```
 
 ### `check`
@@ -107,6 +111,51 @@ Compares the PlantUML files that changed between `--base` and `--head`, using th
 - Review depth is what `review-core` offers. A change that mixes kinds (for example a message retargeted while a
   participant is added) can come out as one `unclassified` group that points at the source lines. The output shows
   the confidence of every group: `confirmed`, `probable` or `unclassified`.
+
+### `report`
+
+One offline HTML file for a change: for each changed PlantUML file, the **before and after pictures side by side**,
+the review groups and the check findings. It uses the same file selection, ref validation and ignore rules as
+`review` (the code is shared). Added files show only the after side, deleted files only the before side (the other is
+a labelled "No before/after version" box). A diagram that cannot be drawn (syntax error, over a limit, timeout,
+`.iuml` fragment, unreadable file) shows a "Not rendered" placeholder with the reason. The command never fails because
+of a picture: with no Chromium installed the file is still written, every picture is a placeholder that says why, and
+a warning goes to stderr. Exit status 0 when the file is written, 2 for a usage error, a bad revision or an `--out`
+that is refused. (Findings do not change it; use `review` for the check status.)
+
+```text
+npx playwright install chromium
+plantuml-ultimate report --base main --out review.html
+```
+
+**How it renders.** Playwright's Chromium loads a harness page built from the web app's own renderer modules
+(`apps/web/src/headless`, built into `dist/render` by the CLI build): the same `@plantuml/core` engine and worker, the
+sandboxed renderer frame, the include expander with the bundled C4, Kubernetes, Bootstrap and tupadr3 libraries and
+themes, the render safety limits, the font handling, and the app's SVG sanitiser (`sanitizeSvg`). Fonts come from the
+machine, as in the app, so pictures match the app on the same machine and can differ slightly between machines.
+`--render-timeout` (default 30 s, like the app) limits one diagram.
+
+**No network.** The harness is served from local files by a Playwright request handler on the host
+`plantuml-report.invalid`; every other request is aborted, service workers are blocked and the browser resolves no
+names. `!include` of a URL is blocked by the app's include expander (a note appears in the report) and is never
+fetched. Only the bundled libraries and themes expand; an include of a neighbouring file is reported as missing (the
+CLI follows no includes).
+
+**The page.** Inline CSS, no script, no external font, image or link, `Content-Security-Policy: default-src 'none';
+style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'`, all text escaped. Each picture goes
+through `sanitizeSvg` again when the page is built, then a linear Node-side pass gives its ids a per-picture prefix
+(two pictures share one page), removes hyperlinks that leave the picture, and refuses any picture that still has a
+script, event handler, foreign content, animation or outside reference (it becomes a placeholder). Pictures over 5 MiB
+are left out. The output has no timestamp, commit id or absolute path, so the same input gives the same bytes on the
+same machine. Source text is not included.
+
+**`--out`.** Must end in `.html`/`.htm`. A relative path is resolved against the current directory. The directory must
+exist and, after following links, be inside the repository or the current directory; anything else is refused unless
+`--allow-outside-repo` is given. Never inside `.git`, never over a symbolic link or a non-regular file.
+
+**Not built:** `--renderer jar` (the official PlantUML JAR) is rejected for now: it needs Java, Graphviz and a
+`plantuml.jar` that the CLI would never download, and its fonts and C4 sprites differ from the app's. Add it if a team
+needs it. There is also no `render` command that writes SVG files yet.
 
 ### Output and exit status
 
@@ -213,12 +262,18 @@ organisation is assumed. On every pull request (opened, synchronized, reopened) 
 1. checks out the full history, runs `npm ci` and `npm run build -w @plantuml-ultimate/cli`;
 2. runs `review --base <merge base> --head <PR head sha>` once with `--format markdown` and once with `--format json`
    (the SHAs come from the event payload through environment variables);
-3. uploads `review.md` and `review.json` as the `diagram-review` artifact (7 days) and writes the Markdown to the job
-   summary;
-4. posts the Markdown as **one** comment, found again by its `<!-- plantuml-ultimate:review -->` marker and the
+3. installs Chromium (the download is cached with `actions/cache`, pinned by SHA and keyed on the Playwright version;
+   the system libraries are installed on every run) and runs `report` to make `report.html` (slice R3). These steps are
+   best effort: if one fails, the job prints a warning, there is no `report.html`, and the review, the check status
+   and the comment are unaffected;
+4. uploads `review.md`, `review.json` and `report.html` as the `diagram-review` artifact (7 days) and writes the
+   Markdown to the job summary;
+5. posts the Markdown as **one** comment, found again by its `<!-- plantuml-ultimate:review -->` marker and the
    Actions bot as author, and updates it on every push. With no changed PlantUML file and no earlier comment nothing is
    posted; with an earlier comment it is updated to say that nothing changed. Reports over about 60,000 characters are
-   cut at a line and point to the artifact.
+   cut at a line and point to the artifact. When `report.html` was made, one more line after the report links to the
+   artifact (the link is a workflow output; the script prints it only if it is an https link to an artifact of a run of
+   this repository).
 
 The check is the `Review PlantUML changes` job: exit status 0 passes, 1 (errors) and 2 (usage or git error) fail it.
 It is not a required check, and the comment is posted either way. The review job has only `contents: read`; the
@@ -229,7 +284,8 @@ The posting logic is in `scripts/diagram-review-comment.mjs` (tested in `scripts
 ## Security and privacy
 
 - **No network.** The code imports no network module and calls no URL. `!include` lines are not fetched, and no
-  include is read from disk either: the checks look at one file's own text.
+  include is read from disk either: the checks look at one file's own text. `report` starts a local Chromium, which
+  is held to local files only (see `report` above); the CLI's own code still has no network access.
 - **Git is started with `execFile` and an argument array**, never through a shell and never with a built command
   string. Refs are validated (they must not start with `-`, must use ref characters only, and `..` ranges are
   rejected), resolved to full commit ids with `git rev-parse --verify --end-of-options`, and only those ids are used
