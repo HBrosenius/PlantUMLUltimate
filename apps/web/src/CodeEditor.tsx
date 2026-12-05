@@ -696,9 +696,14 @@ export function CodeEditor({
 
   useEffect(() => {
     const editor = view.current;
-    if (!editor || editor.state.doc.toString() === value) return;
+    if (!editor) return;
     // A render of an older keystroke can commit after the editor has taken newer input (Firefox under load).
     // Writing that older source back would drop the newer text and send the cursor to the start of the document.
+    // A value equal to the editor means the render has caught up, so nothing reported is still pending.
+    if (editor.state.doc.toString() === value) {
+      emittedSources.current.length = 0;
+      return;
+    }
     if (isStaleEcho(emittedSources.current, value)) return;
     synchronizingValue.current = true;
     try {
