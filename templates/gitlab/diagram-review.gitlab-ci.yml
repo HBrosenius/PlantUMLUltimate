@@ -1,0 +1,85 @@
+# PlantUML Ultimate diagram review for GitLab merge requests (B6 slice R5).
+#
+# STATUS: NOT RUN ON A REAL GITLAB SERVER. GitLab L0 (docs/gitlab-integration-plan.md) is still open, so this template
+# is untested against GitLab. The note-posting script is unit-tested against a mocked HTTP API
+# (scripts/diagram-review-gitlab-note.test.mjs) and follows GitLab's documented REST API (v4); the YAML below is
+# checked only as YAML. Expect to adjust it on first use, and please report what you had to change.
+#
+# What it does: on each merge request pipeline it runs the plantuml-ultimate CLI (packages/cli in the PlantUML Ultimate
+# repository) over the PlantUML files the merge request changes, writes the Markdown and JSON review to
+# review-output/, and posts or updates ONE note on the merge request. The note starts with the marker
+# <!-- plantuml-ultimate:review --> (the same one the GitHub workflow uses), so each push edits the same note.
+# Each changed diagram in the note has an "Open in PlantUML Ultimate" link that opens the file on the merge request's
+# source branch in the web app, with the reader's own GitLab token from the app's Settings (the link carries no token).
+#
+# HOW TO USE
+#   1. Copy this file into your repository (for example as .gitlab/diagram-review.gitlab-ci.yml) and add it to your
+#      .gitlab-ci.yml:      include: { local: ".gitlab/diagram-review.gitlab-ci.yml" }
+#      (Or paste the job into your own .gitlab-ci.yml.) Make sure you have a `test` stage, or change `stage:` below.
+#   2. Settings > CI/CD > Variables, add:
+#        PLANTUML_ULTIMATE_REF           REQUIRED. A full commit SHA of the PlantUML Ultimate repository to build the CLI
+#                                        from. Pin it to a commit you have reviewed: the job runs that code with your
+#                                        merge request's files. The CLI is not published yet, so the job builds it.
+#        PLANTUML_ULTIMATE_GITLAB_TOKEN  A project access token (role Developer, scope api), type Variable, flag
+#                                        "Mask variable". Do NOT tick "Protect variable" (merge requests from unprotected
+#                                        branches would not see it). Without it the job falls back to CI_JOB_TOKEN, which
+#                                        GitLab does not generally allow to write merge request notes: expect a warning
+#                                        "the merge request note was not posted" and use a project token instead.
+#   3. Optional variables (all can go in this file's `variables:` block or in the CI/CD settings):
+#        PLANTUML_ULTIMATE_APP_URL       The app's address for the links. Default https://plantuml.brosenius.se/.
+#                                        Set it to an empty string to leave the links out.
+#        PLANTUML_ULTIMATE_REPORT        "true" also installs Chromium and writes the offline HTML report with before
+#                                        and after pictures (review-output/report.html, linked from the note). Slower.
+#        PLANTUML_ULTIMATE_POST_NOTE     "false" posts nothing (the review stays in the job log and the artifacts).
+#        PLANTUML_ULTIMATE_REPO          Where to fetch the CLI source from. Default the public GitHub repository.
+#
+# SECURITY
+#   - The token is a masked CI variable. It is sent only to $CI_API_V4_URL over https, in one request header, and is
+#     never written to a file, the log or an error message.
+#   - Nothing is posted for a merge request from a fork (the script checks that the source project is this project).
+#     Do not give fork pipelines access to the token; the review is still in the job log and the artifacts.
+#   - The CLI makes no network calls. `!include` lines are never fetched. Rendering (optional) runs in a Chromium that
+#     can reach only local files.
+#   - The job runs your merge request's files through the pinned CLI. It does not run any code from the merge request.
+#
+# EXIT STATUS: 0 clean; 1 the review found errors (a warning in the pipeline, because of allow_failure below; delete
+# the allow_failure block to make errors block the merge request); 2 usage or Git error (fails the job).
+
+plantuml-ultimate-review:
+  stage: test
+  image: node:22
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables:
+    # The review compares the merge request with its merge base, so the whole history is needed.
+    GIT_DEPTH: "0"
+    PLANTUML_ULTIMATE_REPO: "https://github.com/HBrosenius/PlantUMLUltimate.git"
+    PLANTUML_ULTIMATE_REPORT: "false"
+    PLANTUML_ULTIMATE_POST_NOTE: "true"
+    PLANTUML_ULTIMATE_APP_URL: "https://plantuml.brosenius.se/"
+    # Outside the project directory, so the tool's own files are never mistaken for yours.
+    PLANTUML_ULTIMATE_DIR: "$CI_BUILDS_DIR/plantuml-ultimate-tool"
+  allow_failure:
+    exit_codes: 1
+  script:
+    # One command per list item, so a failing step stops the job.
+    - |
+      if [ -z "$PLANTUML_ULTIMATE_REF" ]; then
+        echo "Set the CI/CD variable PLANTUML_ULTIMATE_REF to a commit SHA of $PLANTUML_ULTIMATE_REPO (see this file's header)." >&2
+        exit 2
+      fi
+    - git init --quiet "$PLANTUML_ULTIMATE_DIR"
+    - git -C "$PLANTUML_ULTIMATE_DIR" fetch --quiet --depth 1 "$PLANTUML_ULTIMATE_REPO" "$PLANTUML_ULTIMATE_REF"
+    - git -C "$PLANTUML_ULTIMATE_DIR" checkout --quiet FETCH_HEAD
+    - (cd "$PLANTUML_ULTIMATE_DIR" && npm ci --no-audit --no-fund && npm run build -w @plantuml-ultimate/cli)
+    - |
+      if [ "$PLANTUML_ULTIMATE_REPORT" = "true" ]; then
+        (cd "$PLANTUML_ULTIMATE_DIR" && npx playwright install --with-deps chromium) || echo "Chromium could not be installed; there will be no offline report." >&2
+      fi
+    - export PLANTUML_ULTIMATE_CLI="$PLANTUML_ULTIMATE_DIR/packages/cli/bin/plantuml-ultimate.mjs"
+    - node "$PLANTUML_ULTIMATE_DIR/scripts/diagram-review-gitlab.mjs"
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - review-output/
