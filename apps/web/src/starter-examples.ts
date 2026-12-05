@@ -1,4 +1,4 @@
-import type { DiagramKind } from "./model";
+import { workingDayFromToday, type DiagramKind } from "./model";
 import { C4_STARTERS } from "./c4-starters";
 
 export interface StarterExample {
@@ -10,22 +10,17 @@ export interface StarterExample {
   source: string;
 }
 
-// Realistic diagrams offered in the New document dialog. Every source must parse without errors in
-// this app's own parsers (see starter-examples.test.ts), so keep them within the supported syntax.
-export const STARTER_EXAMPLES: StarterExample[] = [
-  {
-    id: "product-launch-plan",
-    kind: "gantt",
-    title: "Product launch plan",
-    description: "Phased launch with milestones, dependencies, resources and progress.",
-    source: `@startgantt
+/** Starts a week before `today` (moved to a working day), so progress and the Today marker sit mid-plan. */
+export function productLaunchSource(today = new Date()): string {
+  const start = workingDayFromToday(today, -7);
+  return `@startgantt
 title Product launch plan
-Project starts 2026-10-05
+Project starts ${start}
 saturday are closed
 sunday are closed
 
 -- Discovery --
-[Market research] on {Priya} starts 2026-10-05
+[Market research] on {Priya} starts ${start}
 [Market research] lasts 8 days
 [Market research] is 100% completed
 [Pricing model] on {Priya:50%} starts at [Market research]'s end
@@ -46,20 +41,19 @@ sunday are closed
 [Marketing campaign] on {Priya} starts at [Integration testing]'s start
 [Marketing campaign] lasts 8 days
 [Launch day] happens at [Integration testing]'s end
-@endgantt`,
-  },
-  {
-    id: "sprint-release-schedule",
-    kind: "gantt",
-    title: "Sprint release schedule",
-    description: "Two sprints with a code freeze, release hardening and a go-live milestone.",
-    source: `@startgantt
+@endgantt`;
+}
+
+/** Starts a week before `today` (moved to a working day), so progress and the Today marker sit mid-plan. */
+export function sprintReleaseSource(today = new Date()): string {
+  const start = workingDayFromToday(today, -7);
+  return `@startgantt
 title Release 4.2
-Project starts 2026-11-02
+Project starts ${start}
 saturday are closed
 sunday are closed
 
-[Sprint 1] starts 2026-11-02
+[Sprint 1] starts ${start}
 [Sprint 1] lasts 10 days
 [Sprint 1] is 100% completed
 [Sprint 2] starts at [Sprint 1]'s end
@@ -71,7 +65,29 @@ sunday are closed
 [Release notes] starts at [Code freeze]'s end
 [Release notes] lasts 2 days
 [Go live] happens at [Release hardening]'s end
-@endgantt`,
+@endgantt`;
+}
+
+// Realistic diagrams offered in the New document dialog. Every source must parse without errors in
+// this app's own parsers (see starter-examples.test.ts), so keep them within the supported syntax.
+export const STARTER_EXAMPLES: StarterExample[] = [
+  {
+    id: "product-launch-plan",
+    kind: "gantt",
+    title: "Product launch plan",
+    description: "Phased launch with milestones, dependencies, resources and progress.",
+    get source() {
+      return productLaunchSource();
+    },
+  },
+  {
+    id: "sprint-release-schedule",
+    kind: "gantt",
+    title: "Sprint release schedule",
+    description: "Two sprints with a code freeze, release hardening and a go-live milestone.",
+    get source() {
+      return sprintReleaseSource();
+    },
   },
   {
     id: "website-redesign",

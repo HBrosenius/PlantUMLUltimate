@@ -242,7 +242,8 @@ it("shows staged changes and invalid fields without changing commit rules", asyn
       </form>
     </InspectorPanel>,
   );
-  expect(screen.getByRole("status")).toHaveTextContent("Diagram updated");
+  expect(screen.getByRole("status")).toHaveTextContent("Apply changes together.");
+  expect(screen.getByRole("status")).not.toHaveTextContent("Diagram updated");
   await user.type(screen.getByRole("textbox"), " draft");
   expect(screen.getByRole("status")).toHaveTextContent("Unapplied changes");
   await user.clear(screen.getByRole("textbox"));
@@ -266,12 +267,13 @@ it("offers existing diagram history only for applied ordinary properties", async
       </InspectorPanel>
     </InspectorHistoryContext.Provider>,
   );
-  await user.click(screen.getByRole("button", { name: "Undo last change" }));
-  expect(undo).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("button", { name: "Undo last change" })).toBeNull();
   await user.type(screen.getByRole("textbox", { name: "Title" }), " draft");
   await waitFor(() => expect(screen.getByRole("button", { name: "Undo last change" })).toBeDisabled());
   await user.tab();
   await waitFor(() => expect(screen.getByRole("button", { name: "Undo last change" })).toBeEnabled());
+  await user.click(screen.getByRole("button", { name: "Undo last change" }));
+  expect(undo).toHaveBeenCalledOnce();
   view.rerender(
     <InspectorHistoryContext.Provider value={{ canUndo: true, undo }}>
       <InspectorPanel key="staged">

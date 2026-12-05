@@ -17,15 +17,19 @@ export interface RenderResult {
   error?: string | undefined;
 }
 
+/**
+ * ISO date `offset` calendar days from `today`, moved forward to Monday when it lands on a weekend (the Gantt
+ * sources here close Saturday and Sunday). Local calendar fields for today, then UTC arithmetic to avoid DST shifts.
+ */
+export function workingDayFromToday(today: Date, offset: number): string {
+  const date = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate() + offset));
+  const weekday = date.getUTCDay();
+  if (weekday === 6 || weekday === 0) date.setUTCDate(date.getUTCDate() + (weekday === 6 ? 2 : 1));
+  return date.toISOString().slice(0, 10);
+}
+
 export function createDefaultGanttSource(today = new Date()): string {
-  // Use local calendar fields for today, then UTC calendar arithmetic to avoid DST shifts.
-  // Weekends are closed below, so a date that lands on one moves forward to Monday.
-  const dateAt = (offset: number) => {
-    const date = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate() + offset));
-    const weekday = date.getUTCDay();
-    if (weekday === 6 || weekday === 0) date.setUTCDate(date.getUTCDate() + (weekday === 6 ? 2 : 1));
-    return date.toISOString().slice(0, 10);
-  };
+  const dateAt = (offset: number) => workingDayFromToday(today, offset);
   return `@startgantt
 
 Project starts ${dateAt(-7)}
