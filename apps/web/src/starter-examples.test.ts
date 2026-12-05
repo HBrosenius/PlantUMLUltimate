@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseActivity } from "@plantuml-studio/diagram-activity";
 import { parseClassDiagram } from "@plantuml-studio/diagram-class";
 import { parseGantt } from "@plantuml-studio/diagram-gantt";
@@ -11,7 +11,7 @@ import { parseC4 } from "./c4-source";
 import { diagnosticsForDiagram } from "./diagram-diagnostics";
 import { detectDiagramKind } from "@plantuml-studio/review-core";
 import type { DiagramKind } from "./model";
-import { exampleFileName, STARTER_EXAMPLES } from "./starter-examples";
+import { exampleFileName, productLaunchSource, sprintReleaseSource, STARTER_EXAMPLES } from "./starter-examples";
 
 const parserDiagnostics = (kind: DiagramKind, source: string): Array<{ severity: string; message: string }> => {
   if (kind === "gantt") return parseGantt(source).diagnostics;
@@ -58,13 +58,52 @@ describe("starter examples", () => {
     },
   );
 
-  it("schedules Gantt examples in late 2026 with closed weekends", () => {
-    for (const example of STARTER_EXAMPLES.filter((item) => item.kind === "gantt")) {
-      expect(example.source).toMatch(/Project starts 2026-(?:09|1[0-2])-\d\d/);
-      expect(example.source).toContain("saturday are closed");
-      expect(example.source).toContain("sunday are closed");
-      const { document } = parseGantt(example.source);
-      expect(document.tasks.length).toBeGreaterThan(0);
+  it("builds Gantt examples relative to today, on working days, and keeps them parseable", () => {
+    const todays = [
+      new Date(2026, 11, 5, 12),
+      new Date(2026, 11, 6, 12),
+      new Date(2027, 0, 1, 12),
+      new Date(2024, 1, 29, 23, 59),
+      new Date(2026, 9, 6, 0, 1),
+    ];
+    for (const today of todays) {
+      for (const source of [productLaunchSource(today), sprintReleaseSource(today)]) {
+        expect(source).toContain("saturday are closed");
+        expect(source).toContain("sunday are closed");
+        const starts = [...source.matchAll(/(?:starts|starts at) (\d{4}-\d{2}-\d{2})/g)].map((match) => match[1]!);
+        expect(starts.length).toBeGreaterThan(0);
+        const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+        for (const date of starts) {
+          const day = new Date(`${date}T00:00:00Z`);
+          expect([1, 2, 3, 4, 5]).toContain(day.getUTCDay());
+          expect(Math.abs(day.getTime() - todayUtc)).toBeLessThanOrEqual(7 * 86_400_000 + 86_400_000);
+        }
+        const { document, diagnostics } = parseGantt(source);
+        expect(diagnostics.filter((item) => item.severity === "error")).toEqual([]);
+        expect(document.tasks.length).toBeGreaterThan(5);
+      }
+    }
+  });
+
+  it("keeps the structure of the Gantt examples", () => {
+    const launch = productLaunchSource(new Date(2026, 11, 5));
+    expect(launch).toContain("on {Priya:50%} starts at [Market research]'s end");
+    expect(launch).toContain("[Launch day] happens at [Integration testing]'s end");
+    const sprint = sprintReleaseSource(new Date(2026, 11, 5));
+    expect(sprint).toContain("[Sprint 2] starts at [Sprint 1]'s end");
+    expect(sprint).toContain("[Go live] happens at [Release hardening]'s end");
+  });
+
+  it("reads the example source at access time so it follows the current date", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026, 11, 5, 12));
+      const example = STARTER_EXAMPLES.find((item) => item.id === "product-launch-plan")!;
+      expect(example.source).toContain("Project starts 2026-11-30");
+      vi.setSystemTime(new Date(2027, 2, 10, 12));
+      expect(example.source).toContain("Project starts 2027-03-03");
+    } finally {
+      vi.useRealTimers();
     }
   });
 
