@@ -12,6 +12,7 @@ import { ProjectFormatError, parseProjectManifestJson } from "@plantuml-studio/p
 import { detectDiagramKind, type DiagramKind } from "@plantuml-studio/review-core";
 import { isSafeRelativePath } from "./source";
 import type { CheckedDiagram, Finding, Severity } from "./model";
+import { applyRules, type RuleSet } from "./rules";
 
 /** A diagnostic reduced to what a finding needs: where it starts, how serious it is, and what it says. */
 interface SyntaxDiagnostic {
@@ -167,7 +168,7 @@ export interface SourceCheck {
 }
 
 /** Every check that needs only the text of one file. */
-export function checkSource(file: string, source: string): SourceCheck {
+export function checkSource(file: string, source: string, rules?: RuleSet): SourceCheck {
   const kind = detectDiagramKind(source);
   const findings: Finding[] = [];
   let syntax: CheckedDiagram["syntax"] = "not-available";
@@ -201,6 +202,7 @@ export function checkSource(file: string, source: string): SourceCheck {
     findings.push(...boundaryFindings(file, source));
   }
   findings.push(...includeFindings(file, source));
+  if (rules) findings.push(...applyRules(file, kind, source, rules));
   return { diagram: { path: file, kind: kind ?? null, syntax }, findings };
 }
 

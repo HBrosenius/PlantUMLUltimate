@@ -76,7 +76,10 @@ changed diagram. The link names the repository, branch and file; it never contai
   --open-host <url>        GitLab only: the https address of a self-managed server
   --open-in-app, --open-repo and --open-ref go together.
 
-Exit status: 0 clean, 1 errors (or warnings with --strict), 2 usage error.
+Team rules: an optional .plantuml-ultimate.json at the repository root adds checks (require-title,
+forbid-skinparam, forbid-include, max-elements). A bad file is exit status 2. See the README.
+
+Exit status: 0 clean, 1 errors (or warnings with --strict), 2 usage error or invalid configuration.
 `;
 
 const FORMATS: readonly OutputFormat[] = ["text", "json", "markdown"];

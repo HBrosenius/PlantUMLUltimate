@@ -20,6 +20,7 @@ import {
   type ReviewResult,
 } from "./model";
 import { ignoredBy, loadIgnore, NO_IGNORE } from "./ignore";
+import { CONFIG_FILE_NAME, loadRules } from "./rules";
 import { commitSource, workingTreeSource, type ReadResult, type TreeSource } from "./source";
 
 interface Change {
@@ -127,6 +128,8 @@ export async function runReview(options: ReviewOptions): Promise<ReviewResult> {
   const files: ReviewedFile[] = [];
   const checkedFiles: CheckedDiagram[] = [];
   const ignore = options.ignore ? await loadIgnore(headSource) : NO_IGNORE;
+  // The rules of the version being reviewed. A bad file stops the command (exit status 2).
+  const team = await loadRules(headSource);
   const ignoredReasons: string[] = [];
   const findings: Finding[] = [...ignore.findings];
 
@@ -161,7 +164,7 @@ export async function runReview(options: ReviewOptions): Promise<ReviewResult> {
     // An ignored file is still reviewed below; only its check findings are dropped.
     const ignoredReason = ignore.reason(change.path);
     if (ignoredReason === undefined) {
-      const checked = checkSource(change.path, after.text);
+      const checked = checkSource(change.path, after.text, team?.rules);
       checkedFiles.push(checked.diagram);
       findings.push(...checked.findings);
     } else ignoredReasons.push(ignoredReason);
@@ -219,6 +222,7 @@ export async function runReview(options: ReviewOptions): Promise<ReviewResult> {
     checkedFiles,
     findings,
     ignoredBy: ignoredBy(ignoredReasons),
+    ...(team === undefined ? {} : { teamRules: { file: CONFIG_FILE_NAME, rules: team.count } }),
     summary: {
       ignored: ignoredReasons.length,
       files: files.length,

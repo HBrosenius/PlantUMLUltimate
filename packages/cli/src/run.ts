@@ -2,6 +2,7 @@ import { UsageError, USAGE, parseArgs } from "./args";
 import { runCheck } from "./check";
 import { formatCheck, formatReview } from "./format";
 import { GitError, repositoryRoot } from "./git";
+import { CONFIG_FILE_NAME, ConfigError } from "./rules";
 import { writeFile } from "node:fs/promises";
 import { resolveOutputPath } from "./report/output";
 import { runReport } from "./report/run";
@@ -58,6 +59,12 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
   } catch (error) {
     if (error instanceof UsageError) {
       io.stderr(`plantuml-ultimate: ${error.message}\nRun "plantuml-ultimate --help" for usage.\n`);
+      return 2;
+    }
+    if (error instanceof ConfigError) {
+      io.stderr(
+        `plantuml-ultimate: ${CONFIG_FILE_NAME} is not valid:\n${error.problems.map((problem) => `  ${problem}`).join("\n")}\n`,
+      );
       return 2;
     }
     if (error instanceof GitError) {
