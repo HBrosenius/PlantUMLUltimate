@@ -297,7 +297,7 @@ export function MindmapDiagramPreview({
   };
   return (
     <section className="preview mindmap-preview" aria-label="Mindmap diagram preview" data-render-status={renderStatus}>
-      <PreviewToolbar zoom={zoom} onZoomChange={onZoomChange} onFit={navigation.fit} />
+      <PreviewToolbar zoom={zoom} onZoomChange={onZoomChange} onFit={navigation.fit} askAi />
       <div
         className={`preview-viewport${renderStatus !== "idle" && svg ? " stale-preview" : ""}`}
         ref={navigation.viewportRef}

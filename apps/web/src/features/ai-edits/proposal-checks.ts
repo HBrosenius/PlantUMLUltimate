@@ -2,6 +2,7 @@ import { parseGantt } from "@plantuml-studio/diagram-gantt";
 import { parseSequence } from "@plantuml-studio/diagram-sequence";
 import { parseC4 } from "@plantuml-studio/diagram-c4";
 import { parseState } from "@plantuml-studio/diagram-state";
+import { parseMindmap, type MindmapDocument } from "@plantuml-studio/diagram-mindmap";
 import { analyzeDiagram } from "../../diagram-diagnostics";
 import { resolveThreeWayMerge, threeWayMerge } from "../../external-file-merge";
 import type { DiagramKind } from "../../model";
@@ -127,6 +128,120 @@ function stateProblem(before: string, after: string): string | undefined {
   return undefined;
 }
 
+const PREPROCESSOR_OPEN = new Set([
+  "!if",
+  "!ifdef",
+  "!ifndef",
+  "!procedure",
+  "!function",
+  "!while",
+  "!foreach",
+  "!definelong",
+]);
+const PREPROCESSOR_CLOSE = new Set([
+  "!endif",
+  "!endprocedure",
+  "!endfunction",
+  "!endwhile",
+  "!endfor",
+  "!endforeach",
+  "!enddefinelong",
+]);
+
+/** The word that starts a preprocessor line (`!if` in `!if %true()`), lower-cased, or undefined. */
+function directiveOf(line: string): string | undefined {
+  const trimmed = line.trim();
+  if (!trimmed.startsWith("!")) return undefined;
+  const word = trimmed.split(/[\s(]/, 1)[0]!.toLowerCase();
+  if (word !== "!unquoted") return word;
+  // `!unquoted procedure` and `!unquoted function` open a block like their plain forms.
+  const next = trimmed.split(/\s+/, 2)[1]?.split("(", 1)[0]?.toLowerCase();
+  return next ? `!${next}` : word;
+}
+
+/** The text of every outermost `!if`, procedure, function or loop block, from its opening line to its closing one. */
+function preprocessorBlocks(source: string): string[] {
+  const blocks: string[] = [];
+  let depth = 0;
+  let current: string[] = [];
+  for (const line of source.split("\n")) {
+    const directive = directiveOf(line);
+    if (directive && PREPROCESSOR_OPEN.has(directive)) depth += 1;
+    if (depth > 0) current.push(line.trimEnd());
+    if (directive && PREPROCESSOR_CLOSE.has(directive) && depth > 0) {
+      depth -= 1;
+      if (depth === 0) {
+        blocks.push(current.join("\n"));
+        current = [];
+      }
+    }
+  }
+  if (depth > 0) blocks.push(current.join("\n"));
+  return blocks;
+}
+
+/** Parser errors that mean the proposal broke the tree: a depth jump, a missing label, mixed or unclosed forms. */
+const MINDMAP_STRUCTURE_CODES = new Set([
+  "missing-parent",
+  "empty-node",
+  "mixed-marker",
+  "markdown-mixed",
+  "markdown-list-nesting",
+  "bad-indentation",
+  "unclosed-block",
+  "side-mismatch",
+  "multiline-marker",
+  "style-star-rule",
+]);
+
+const countStructureCodes = (document: MindmapDocument) => {
+  const counts = new Map<string, number>();
+  for (const item of document.diagnostics)
+    if (item.code && MINDMAP_STRUCTURE_CODES.has(item.code)) counts.set(item.code, (counts.get(item.code) ?? 0) + 1);
+  return counts;
+};
+
+/** Multi-line `:...;` nodes whose closing `;` is missing swallow every line up to `@endmindmap`. */
+const unclosedMultilineNodes = (document: MindmapDocument, source: string) =>
+  document.nodes.filter((node) => {
+    const lastLine = source.slice(node.sourceRange.from, node.sourceRange.to).split("\n").at(-1) ?? "";
+    return lastLine.trim().toLowerCase().startsWith("@end");
+  });
+
+/**
+ * What a Mindmap proposal must keep beyond parsing: a single root, no skipped levels, multi-line nodes closed,
+ * and the preprocessor-controlled regions (`!if`, procedures, loops) and `!include` lines untouched. `before` is
+ * the document the proposal was made from. Mindmap has no semantic review of its own, so the proposal review
+ * shows the shared line groups.
+ */
+function mindmapProblem(before: string, after: string): string | undefined {
+  const next = parseMindmap(after);
+  const previous = parseMindmap(before);
+  if (next.nodes.length === 0 && previous.nodes.length > 0 && includeLines(after).length === 0)
+    return "The proposal has no mindmap nodes left.";
+  if (next.roots.length > Math.max(1, previous.roots.length))
+    return "The proposal has more than one root node: a mindmap has exactly one root, and every other node belongs under it.";
+  const previousCounts = countStructureCodes(previous);
+  for (const [code, count] of countStructureCodes(next)) {
+    if (count <= (previousCounts.get(code) ?? 0)) continue;
+    const message = next.diagnostics.find((item) => item.code === code)!.message;
+    return code === "missing-parent"
+      ? `${message}: a node is at most one level deeper than the node before it.`
+      : `${message}.`;
+  }
+  if (unclosedMultilineNodes(next, after).length > unclosedMultilineNodes(previous, before).length)
+    return "A multi-line node is never closed with a ; at the end of its last line.";
+  const blocksBefore = preprocessorBlocks(before);
+  const blocksAfter = preprocessorBlocks(after);
+  if (blocksBefore.length !== blocksAfter.length || blocksBefore.some((text, index) => text !== blocksAfter[index]))
+    return "The proposal changed an !if, !procedure or loop block, which must stay as written.";
+  const includesBefore = includeLines(before);
+  const includesAfter = includeLines(after);
+  if (includesBefore.length !== includesAfter.length || includesBefore.some((t, i) => t !== includesAfter[i]))
+    return "The proposal changed an !include line, which must stay as written.";
+  return undefined;
+}
+
 /**
  * Parses with the kind's parser. Returns a plain problem, or undefined when the source parses. `against` is the
  * document the source was made from, for the checks that compare with it.
@@ -145,6 +260,9 @@ export function parseProblem(kind: DiagramKind, source: string, against?: string
         return "The proposal has no C4 elements or relationships left.";
     } else if (kind === "state") {
       const problem = stateProblem(against ?? source, source);
+      if (problem) return problem;
+    } else if (kind === "mindmap") {
+      const problem = mindmapProblem(against ?? source, source);
       if (problem) return problem;
     }
   } catch {

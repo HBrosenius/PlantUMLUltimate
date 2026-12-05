@@ -9,6 +9,7 @@ import {
 import { ColorField } from "../../ColorField";
 import { IconField } from "../../IconField";
 import { InspectorPanel } from "../../InspectorPanel";
+import { requestAiEditDialog } from "../ai-edits/ai-edit-bridge";
 import { mergeChangedFields } from "../../inspector-sync";
 import { useAutoApply } from "../../use-auto-apply";
 import type { MindmapSettings } from "./use-mindmap-actions";
@@ -213,6 +214,9 @@ export function MindmapNodeInspector({
       <div className="inspector-actions mindmap-node-actions">
         <button type="button" disabled={sourceOnly} onClick={onAddChild}>
           Add child…
+        </button>
+        <button type="button" onClick={() => requestAiEditDialog(node.subtreeRange)}>
+          Ask AI to change this…
         </button>
         {node.depth > 1 && (
           <button type="button" disabled={sourceOnly} onClick={onAddSibling}>

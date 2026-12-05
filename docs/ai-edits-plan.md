@@ -212,7 +212,7 @@ A proposal reaches the review panel only if all of these pass:
   limits. Medium.
 - **A6 — More providers: OpenAI (ChatGPT) and xAI (Grok).** Requested
   2026-11-22. See section 5. Medium.
-- **Later.** Further diagram kinds (Sequence, Gantt, C4 and State are supported) as their semantic review matures; "explain
+- **Later.** Further diagram kinds (Sequence, Gantt, C4, State and Mindmap are supported) as their semantic review matures; "explain
   this dependency" and "repair this diagnostic" commands; local inference; the
   same bounded edit contract exposed to agents.
 

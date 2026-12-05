@@ -1,6 +1,6 @@
 # Mindmap diagram support — plan
 
-Status: plan only, nothing implemented. Written 2026-10-30.
+Status: built. Written 2026-10-30; S0 (#135), S1 (`packages/diagram-tree`, #136), S2 (`packages/diagram-mindmap`, #138), S3 (kind plumbing and source-only support, #139), S4a (select, inspect, add, rename, delete, settings, #140), S4b (drag, move, reorder, side change, keyboard, #141), S5 (bulk actions, Markdown quick fix, style snippet, help, #143) and bulk side change with copy, paste and duplicate (#153) are done. AI edits for Mindmap are done 2026-12-05 (the later PR, as C4 and State did): `mindmap` joined `AI_EDIT_KINDS`, with Mindmap rules in the prompt; proposals must still parse with `parseMindmap`, keep a single root, skip no level, close every multi-line node and leave `!if` and procedure blocks and `!include` lines untouched; a selected node sends its whole subtree (`mindmapAiEditRange`); ways in are the node right-click menu, Ask AI to change this… in the node inspector, the preview More menu and the command palette; E2E `ai-edit-mindmap.spec.ts`. Mindmap has no semantic review of its own yet, so an AI proposal is reviewed as an unclassified line group and applied as a whole.
 
 Goal: add PlantUML Mindmap (`@startmindmap … @endmindmap`, syntax at
 https://plantuml.com/en/mindmap-diagram) as an eighth diagram type, with the

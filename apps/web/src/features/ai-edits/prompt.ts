@@ -68,6 +68,17 @@ const KIND_RULES: Partial<Record<DiagramKind, string>> = {
     "- Never edit inside an `!if`, `!ifdef`, `!procedure`, `!function`, `!while` or `!foreach` block, and keep every `!include`, `!define`, `skinparam`, `<style>`, `scale`, `title`, `hide empty description` and direction line as written. States that come from an include cannot be seen: do not declare them again.",
     "- Do not add layout hints or change line directions unless the instruction asks for layout.",
   ].join("\n"),
+  mindmap: [
+    "Mindmap diagram rules (PlantUML mindmaps):",
+    "- Keep the `@startmindmap` and `@endmindmap` lines. The diagram has exactly one root, the single node at depth 1; every other node is a descendant of it.",
+    "- A node is one marker followed by its text. Keep the marker style of the document as written: `*` (`**`, `***`), the OrgMode form with `+` and `-` markers, or the Markdown-like form (`# Root`, `## Child`, or indented `*` list items). Never mix styles, and never convert one style to another.",
+    "- A node is one level deeper than its parent: a child has exactly one more marker character than its parent. Never skip a level (a `***` node needs a `**` parent just before it), and add new nodes right after their parent's last descendant.",
+    "- Keep `left side` and `right side` lines, `+` and `-` markers (right and left of the root) and the `left to right direction`, `top to bottom direction` and `right to left direction` lines as written. A node below the first level stays on the same side as its parent.",
+    "- A multi-line node is written `**:first line`, more lines, then `;` at the end of the last line. Keep every multi-line node closed with its `;`. Use a multi-line node only when the text needs several lines, and never with `+` or `-` markers.",
+    "- Keep boxless markers (`**_ Text`), colours (`**[#lightblue] Text`), `<<class>>` stereotypes, links, icons, and every `<style>` block, `skinparam`, `title`, `caption`, `header`, `footer` and `legend` as written, unless the instruction asks to change them. Do not add arrows: mindmaps do not support them.",
+    "- Never edit inside an `!if`, `!ifdef`, `!procedure`, `!function`, `!while` or `!foreach` block, and keep every `!include`, `!define` and `!theme` line as written. Nodes that come from an include cannot be seen: do not add them again.",
+    "- When the selection is a node, it contains that node and its whole subtree: change, add or remove nodes within that subtree and leave the rest of the diagram alone.",
+  ].join("\n"),
 };
 
 const BASE_RULES = [
