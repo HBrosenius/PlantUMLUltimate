@@ -42,9 +42,8 @@ plantuml-ultimate report --base <ref> [--head <ref>] --out <file.html> [--render
   - **Remote includes**: `!include` of a URL is a warning. It is never fetched.
   - **Project manifests** (`project.pumlproject`): the manifest must parse with `packages/project-model`, and every
     document it lists must exist. A document that is gone leaves its links broken; that is an error.
-- **Not included:** team rules (`.plantuml-ultimate.json`). Section 3 of the plan does not define a format for R2;
-  they are slice R6. Also not included: the "renders" check (needs a renderer, R3) and following `!include`
-  lines (see Security).
+- **Team rules** (`.plantuml-ultimate.json`, see [Team rules](#team-rules)) are applied when the file exists.
+- **Not included:** the "renders" check (needs a renderer, R3) and following `!include` lines (see Security).
 
 ### What is ignored
 
@@ -92,6 +91,56 @@ Matching is done segment by segment by hand; no regular expression is built from
   to version 1; nothing was removed). The line is left out when nothing was ignored.
 - The ignore file is part of the repository, so a pull request can change it to hide its own errors. The change is
   in the diff and needs review like any other.
+
+### Team rules
+
+An optional `.plantuml-ultimate.json` at the repository root turns on a small set of rules that `check` and `review`
+(and so `report`) apply to every diagram they check. Without the file nothing changes. `check` and the working tree
+read the file from the working tree; `review --head <ref>` reads it from that commit, so a pull request is judged by
+the rules it arrives with (see the note on trust below). Findings carry the code `rule-<name>`, the line, and the
+severity the rule is configured with, so `error` rules fail the check (exit 1) and `warning` rules only under
+`--strict`. Files matched by `.plantuml-ultimate-ignore` are skipped, as for every other check, and include fragments
+(`.iuml`) are not diagrams of their own, so no rule applies to them.
+
+```json
+{
+  "version": 1,
+  "rules": {
+    "require-title": { "severity": "warning" },
+    "forbid-skinparam": { "severity": "error", "names": ["handwritten", "shadowing"] },
+    "forbid-include": { "severity": "error", "targets": ["secret/", "https://"] },
+    "max-elements": { "severity": "warning", "max": 60, "kinds": ["sequence", "class"] }
+  }
+}
+```
+
+| Rule               | Options             | Reports                                                                                                                      |
+| ------------------ | ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `require-title`    | none                | A diagram with no `title` line (one-line or block form). Reported on the `@start` line.                                      |
+| `forbid-skinparam` | `names` (list)      | `skinparam <name> ...`, or `<name>` inside `skinparam <element> { ... }` (also `<element><name>`).                           |
+| `forbid-include`   | `targets` (list)    | An `!include`, `!includeurl`, `!include_many`, `!include_once` or `!includesub` whose target equals or starts with an entry. |
+| `max-elements`     | `max` (1 to 100000) | More statements than `max`, reported on the first one over the limit.                                                        |
+
+Every rule also takes `severity` (`"error"`, `"warning"` (the default) or `"note"`) and `kinds` (a list of diagram
+kinds: `gantt`, `sequence`, `usecase`, `class`, `component`, `activity`, `wbs`, `mindmap`, `c4`, `state`; the rule then
+skips other diagrams, and diagrams whose kind is unknown). A rule that is not in the file is off. Matching of names and
+targets ignores case. `forbid-include` compares the target without its `<...>` or `"..."` and without surrounding
+spaces (`!include <C4/C4_Container>` is `C4/C4_Container`), and an entry matches a whole target or its beginning, so
+`"https://"` forbids every URL. `max-elements` is a size guard, not a parse: it counts the lines of the source that
+are not blank, comments, `@start`/`@end`, `!` directives, `skinparam` (and its braces), `title`, `header`, `footer`,
+`caption` and `legend` (with the text of their blocks), `hide`, `show`, `scale`, the direction lines or a lone `}`. The
+count is the same for every diagram kind.
+
+The file is validated strictly. An unknown key, a missing `version`, a version other than `1`, a wrong type or a value
+out of range (and invalid JSON, or a file over 64 KiB) stops the command with **exit status 2**; the problems go to
+stderr, one per line with the path of the key (`rules.max-elements.max: must be a whole number from 1 to 100000 (got
+0)`), up to 20 at once, and no report is printed. The file is only read: nothing in it is run, and its values are never
+used to build a pattern. JSON output gets an additive `teamRules` object (`{ "file", "rules" }`) when the file exists;
+text and Markdown output print a `Team rules:` line.
+
+**Trust.** Like `.plantuml-ultimate-ignore`, the file is part of the repository, so a pull request can change it and
+weaken its own rules. The change shows in the diff; if that matters, protect the file with CODEOWNERS or branch
+protection.
 
 ### `review`
 

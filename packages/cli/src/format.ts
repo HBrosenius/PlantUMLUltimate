@@ -7,6 +7,7 @@ import {
   type Finding,
   type OutputFormat,
   type ReviewedFile,
+  type RulesInfo,
   type ReviewResult,
 } from "./model";
 
@@ -73,6 +74,11 @@ function uncheckedKinds(files: readonly CheckedDiagram[]): string | undefined {
     .join(", ");
 }
 
+/** "Team rules: .plantuml-ultimate.json (3 rules)", or undefined when there is no configuration file. */
+function rulesLine(info: RulesInfo | undefined): string | undefined {
+  return info === undefined ? undefined : `Team rules: ${info.file} (${plural(info.rules, "rule")})`;
+}
+
 function checkText(result: CheckResult): string {
   const lines = [`plantuml-ultimate check: ${plural(result.summary.files, "diagram")} checked`, ""];
   if (result.findings.length === 0) lines.push("No problems found.");
@@ -81,6 +87,8 @@ function checkText(result: CheckResult): string {
   if (unchecked) lines.push("", `Syntax diagnostics are not available for: ${unchecked}.`);
   const ignored = ignoredLine(result.summary.ignored, result.ignoredBy);
   if (ignored) lines.push("", ignored);
+  const rules = rulesLine(result.teamRules);
+  if (rules) lines.push("", rules);
   lines.push("", totals(result.summary));
   return `${lines.join("\n")}\n`;
 }
@@ -115,6 +123,8 @@ function reviewText(result: ReviewResult): string {
   if (unchecked) lines.push("", `Syntax diagnostics are not available for: ${unchecked}.`);
   const ignored = ignoredLine(result.summary.ignored, result.ignoredBy, "changed file");
   if (ignored) lines.push("", `${ignored}: reviewed, but not checked.`);
+  const rules = rulesLine(result.teamRules);
+  if (rules) lines.push("", rules);
   lines.push("", totals(result.summary));
   return `${lines.join("\n")}\n`;
 }
@@ -156,6 +166,8 @@ function checkMarkdown(result: CheckResult): string {
   if (unchecked) lines.push("", `Syntax diagnostics are not available for: ${escapeMarkdown(unchecked)}.`);
   const ignored = ignoredLine(result.summary.ignored, result.ignoredBy);
   if (ignored) lines.push("", `${escapeMarkdown(ignored)}.`);
+  const rules = rulesLine(result.teamRules);
+  if (rules) lines.push("", `${escapeMarkdown(rules)}.`);
   lines.push("", SCOPE_NOTE, "", `${totals(result.summary)}.`);
   return `${lines.join("\n")}\n`;
 }
@@ -202,6 +214,8 @@ function reviewMarkdown(result: ReviewResult): string {
   if (unchecked) lines.push(`Syntax diagnostics are not available for: ${escapeMarkdown(unchecked)}.`, "");
   const ignored = ignoredLine(result.summary.ignored, result.ignoredBy, "changed file");
   if (ignored) lines.push(`${escapeMarkdown(ignored)}: reviewed, but not checked.`, "");
+  const rules = rulesLine(result.teamRules);
+  if (rules) lines.push(`${escapeMarkdown(rules)}.`, "");
   lines.push(REVIEW_SCOPE_NOTE, "", `${totals(result.summary)}.`);
   return `${lines.join("\n")}\n`;
 }

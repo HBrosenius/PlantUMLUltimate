@@ -15,6 +15,7 @@ import {
   type Finding,
 } from "./model";
 import { ignoredBy, loadIgnore, NO_IGNORE } from "./ignore";
+import { CONFIG_FILE_NAME, loadRules } from "./rules";
 import { workingTreeSource } from "./source";
 
 /** Turn the file arguments into repository-relative paths, refusing anything outside the repository. */
@@ -78,6 +79,8 @@ export async function runCheck(options: {
   }
   paths.sort(compareStrings);
 
+  // A bad configuration file stops the command (exit status 2) before anything is reported.
+  const team = await loadRules(source);
   const findings: Finding[] = [...ignore.findings];
   const files: CheckedDiagram[] = [];
   for (const path of paths) {
@@ -95,7 +98,7 @@ export async function runCheck(options: {
       }
       continue;
     }
-    const result = checkSource(path, read.text);
+    const result = checkSource(path, read.text, team?.rules);
     files.push(result.diagram);
     findings.push(...result.findings);
   }
@@ -109,6 +112,7 @@ export async function runCheck(options: {
     files,
     findings,
     ignoredBy: ignoredBy(ignoredReasons),
+    ...(team === undefined ? {} : { teamRules: { file: CONFIG_FILE_NAME, rules: team.count } }),
     summary: { files: files.length, ignored: ignoredReasons.length, ...summary },
   };
 }

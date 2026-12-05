@@ -53,6 +53,12 @@ export interface ReviewedFile {
   review: FileReview;
 }
 
+/** Present when `.plantuml-ultimate.json` was read (additive in version 1): the file and how many rules it turns on. */
+export interface RulesInfo {
+  file: string;
+  rules: number;
+}
+
 export interface CheckResult {
   version: typeof JSON_VERSION;
   command: "check";
@@ -62,6 +68,7 @@ export interface CheckResult {
   findings: Finding[];
   /** Additive in version 1: the sources that ignored at least one file ("stdlib", ".plantuml-ultimate-ignore"). */
   ignoredBy: string[];
+  teamRules?: RulesInfo;
   /** `ignored` is additive in version 1: PlantUML files and manifests left out by the ignore rules. */
   summary: Summary & { files: number; ignored: number };
 }
@@ -78,6 +85,8 @@ export interface ReviewResult {
   findings: Finding[];
   /** Additive in version 1, as in the check result. Ignored files are still reviewed; only their checks are dropped. */
   ignoredBy: string[];
+  /** The team rules applied to the changed files (read from the head version of the file). */
+  teamRules?: RulesInfo;
   summary: Summary & {
     ignored: number;
     files: number;

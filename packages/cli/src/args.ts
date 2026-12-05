@@ -44,7 +44,10 @@ report   One offline HTML file: before and after pictures (drawn by headless Chr
          stay inside the repository or the current directory unless --allow-outside-repo is given.
 --no-ignore  Turn off the built-in ignores and .plantuml-ultimate-ignore.
 
-Exit status: 0 clean, 1 errors (or warnings with --strict), 2 usage error.
+Team rules: an optional .plantuml-ultimate.json at the repository root adds checks (require-title,
+forbid-skinparam, forbid-include, max-elements). A bad file is exit status 2. See the README.
+
+Exit status: 0 clean, 1 errors (or warnings with --strict), 2 usage error or invalid configuration.
 `;
 
 const FORMATS: readonly OutputFormat[] = ["text", "json", "markdown"];
