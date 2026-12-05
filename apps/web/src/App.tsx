@@ -1097,7 +1097,6 @@ export function App() {
   );
   const activeDiagnostics = diagramAnalysis.diagnostics;
   const activeQuickFixes = diagramAnalysis.quickFixes;
-  const diagnosticCount = activeDiagnostics.length;
   const preservedSyntax =
     workspace.diagramKind === "gantt"
       ? parseResult.document.unknown
@@ -3095,7 +3094,7 @@ export function App() {
           closeOtherTabs={closeOtherTabs}
           closeTab={closeTab}
           collaboration={collaboration}
-          diagnosticCount={diagnosticCount}
+          diagnosticCount={problemDiagnostics.length}
           dismissAllInspectors={dismissAllInspectors}
           documentTabs={documentTabs}
           draggedTabId={draggedTabId}
