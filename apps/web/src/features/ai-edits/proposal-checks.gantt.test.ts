@@ -35,11 +35,12 @@ describe("Gantt proposals", () => {
 });
 
 describe("AI edit support", () => {
-  it("covers Sequence, Gantt, C4 and State", () => {
+  it("covers Sequence, Gantt, C4, State and Mindmap", () => {
     expect(aiEditSupports("sequence")).toBe(true);
     expect(aiEditSupports("gantt")).toBe(true);
     expect(aiEditSupports("c4")).toBe(true);
     expect(aiEditSupports("state")).toBe(true);
+    expect(aiEditSupports("mindmap")).toBe(true);
     expect(aiEditSupports("class")).toBe(false);
   });
 });

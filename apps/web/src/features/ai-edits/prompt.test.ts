@@ -99,3 +99,15 @@ describe("State rules", () => {
     expect(systemPromptFor("c4")).not.toContain("State diagram rules");
   });
 });
+
+describe("Mindmap rules", () => {
+  it("adds the Mindmap rules to the system prompt, including depth, sides and preprocessor blocks", () => {
+    const prompt = systemPromptFor("mindmap");
+    expect(prompt).toContain("Mindmap diagram rules");
+    expect(prompt).toContain("exactly one root");
+    expect(prompt).toContain("Never skip a level");
+    expect(prompt).toContain("Keep every multi-line node closed");
+    expect(prompt).toContain("Never edit inside an `!if`");
+    expect(systemPromptFor("state")).not.toContain("Mindmap diagram rules");
+  });
+});

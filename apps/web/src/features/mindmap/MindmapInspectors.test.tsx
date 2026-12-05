@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
 import { AddMindmapNodeDialog } from "./MindmapDialogs";
+import { onAiEditDialogRequest } from "../ai-edits/ai-edit-bridge";
 import { MindmapNodeInspector, MindmapSettingsInspector } from "./MindmapInspectors";
 import { mindmapSettingsOf } from "./use-mindmap-actions";
 
@@ -93,6 +94,16 @@ describe("MindmapNodeInspector", () => {
     expect(screen.getByTestId("mindmap-delete-blocker").textContent).toContain("only root");
     fireEvent.click(button);
     expect(onDelete).not.toHaveBeenCalled();
+  });
+
+  it("asks AI about the node with its whole subtree as the range", () => {
+    const listener = vi.fn();
+    const stop = onAiEditDialogRequest(listener);
+    inspector(1);
+    fireEvent.click(screen.getByRole("button", { name: "Ask AI to change this…" }));
+    stop();
+    expect(listener).toHaveBeenCalledWith(document.nodes[1]!.subtreeRange);
+    expect(document.nodes[1]!.subtreeRange.to).toBe(document.nodes[2]!.sourceRange.to);
   });
 
   it("offers child and sibling creation, and no sibling for a root", () => {
