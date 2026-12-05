@@ -99,5 +99,5 @@ test("routine creation status expires and source problems take priority", async 
     .click();
   await fillSource(page, source("[Invalid] lasts -2 days"));
   await expect(page.locator(".statusbar")).not.toContainText("Created a new Gantt diagram");
-  await expect(page.getByRole("button", { name: /^\d+ issues$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^\d+ issues?$/ })).toBeVisible();
 });

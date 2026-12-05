@@ -1,4 +1,5 @@
 import { ProblemsPanel } from "../ProblemsPanel";
+import { RENDER_ERROR_SOURCE } from "../render/render-error-diagnostic";
 import { aiEditSupports, useAiAssistantEnabled } from "../features/ai-edits/use-ai-edit-launcher";
 import { SymbolReferencesPanel } from "../SymbolReferencesPanel";
 import { InlineLabelEditor } from "../InlineLabelEditor";
@@ -288,7 +289,7 @@ export function AppOverlays({
         notice={problemPreview?.message}
         onReveal={(diagnostic) => {
           if (viewMode === "diagram") update("viewMode", "split");
-          if (problemPreview) {
+          if (problemPreview || diagnostic.source === RENDER_ERROR_SOURCE) {
             setSelectionRequest({ from: diagnostic.from, to: diagnostic.to });
             return;
           }

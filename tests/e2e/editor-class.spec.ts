@@ -158,7 +158,7 @@ test("shows parser problems and applies a safe quick fix", async ({ page }) => {
   const editor = page.locator(".cm-content");
   await editor.fill("@startuml\nclass Order {\n  +id: UUID\n@enduml");
 
-  const problemCount = page.getByRole("button", { name: "1 issues", exact: true });
+  const problemCount = page.getByRole("button", { name: "1 issue", exact: true });
   await expect(problemCount).toBeVisible();
   await problemCount.click();
   const problems = page.getByRole("complementary", { name: "Issues" });

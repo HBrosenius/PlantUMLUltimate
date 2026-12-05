@@ -120,6 +120,7 @@ import { parseProjectSettings } from "./project-settings";
 import type { DiagramKind, ViewMode } from "./model";
 import { rendererLayoutEngineForDiagramKind, useRenderer } from "./render/use-renderer";
 import { includeContextFor } from "./render/include-environment";
+import { renderErrorDiagnostic } from "./render/render-error-diagnostic";
 import { publishActiveIncludes } from "./render/include-state";
 import { useIncludeEnvironment, useIncludeTabs } from "./app/use-include-environment";
 import { usePersistedWorkspace } from "./use-persisted-workspace";
@@ -1114,6 +1115,25 @@ export function App() {
                   ? parseState(workspace.source).unknown
                   : [];
   const unsupportedCount = preservedSyntax.length;
+  // The engine can reject a line the visual editor accepts; list it as an issue unless it is already flagged.
+  const renderDiagnostic = useMemo(
+    () =>
+      // Like the status bar, show the latest error while a newer render is pending; a failed render keeps the
+      // source it was asked for only in `latest`, so match on the document rather than `result.source`.
+      result?.documentId === tabs.activeId
+        ? renderErrorDiagnostic(result.error, workspace.source, [
+            ...activeDiagnostics,
+            ...preservedSyntax.map((item) => item.range),
+          ])
+        : undefined,
+    // preservedSyntax is rebuilt every render; it follows from workspace.source, which is a dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [result?.documentId, result?.error, tabs.activeId, workspace.source, activeDiagnostics],
+  );
+  const problemDiagnostics = useMemo(
+    () => (renderDiagnostic ? [...activeDiagnostics, renderDiagnostic] : activeDiagnostics),
+    [activeDiagnostics, renderDiagnostic],
+  );
   const selectedTask = selectedTaskId ? parseResult.document.symbols.tasks.get(selectedTaskId) : undefined;
   // Tasks added to the selection with Shift or Ctrl/⌘-click, after the primary `selectedTaskId`.
   const [extraSelectedTaskIds, setExtraSelectedTaskIds] = useState<string[]>([]);
@@ -3286,7 +3306,7 @@ export function App() {
           activeDocument={activeDocument}
           activeInSingleFileProject={activeInSingleFileProject}
           collaboration={collaboration}
-          diagnosticCount={diagnosticCount}
+          diagnosticCount={problemDiagnostics.length}
           hydrated={hydrated}
           interactionMessage={interactionMessage}
           mobileListActive={mobileListActive}
@@ -3724,7 +3744,7 @@ export function App() {
           workspace={workspace}
         />
         <AppOverlays
-          activeDiagnostics={activeDiagnostics}
+          activeDiagnostics={problemDiagnostics}
           activeDocument={activeDocument}
           activeQuickFixes={activeQuickFixes}
           applySemanticRename={applySemanticRename}

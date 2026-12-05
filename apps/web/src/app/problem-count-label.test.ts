@@ -6,6 +6,11 @@ describe("problemCountLabel", () => {
     expect(problemCountLabel(2, 3)).toBe("2 issues");
   });
 
+  it("uses the singular for one issue", () => {
+    expect(problemCountLabel(1, 0)).toBe("1 issue");
+    expect(problemCountLabel(1, 2)).toBe("1 issue");
+  });
+
   it("names lines kept as written as preserved, not as issues", () => {
     expect(problemCountLabel(0, 3)).toBe("3 preserved lines");
     expect(problemCountLabel(0, 1)).toBe("1 preserved line");

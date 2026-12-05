@@ -26,3 +26,11 @@ __pycache__/
 
 # Unit-test coverage report (npm run test:coverage)
 /coverage/
+
+# Root-level scratch files from local CI and edit experiments
+/r[0-9]*.log
+/ci[0-9]*.log
+/npmci.log
+/edit[0-9]*.cjs
+/*.patch
+/runlog.sh

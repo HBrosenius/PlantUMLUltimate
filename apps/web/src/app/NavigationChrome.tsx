@@ -6,7 +6,7 @@ import { embeddedMemberHistoryId } from "../projects/embedded-project";
 import { StageTopBar } from "../stage/StageTopBar";
 import type { DocumentSnapshot, WorkspaceSession, WorkspaceSnapshot } from "../workspace-storage";
 import type { ActiveCollaboration } from "../use-collaboration-lifecycle";
-import type { RefObject, Dispatch, SetStateAction } from "react";
+import { useEffect, type RefObject, type Dispatch, type SetStateAction } from "react";
 import { useMenuInViewport } from "../use-menu-in-viewport";
 import type { PortableProject } from "../../../../packages/document-format/src/types";
 import type { VirtualProject } from "../projects/project-index";
@@ -129,6 +129,12 @@ export function NavigationChrome({
   workspace,
 }: NavigationChromeProps) {
   const tabMenuPlacement = useMenuInViewport<HTMLDivElement>(tabMenu?.x, tabMenu?.y);
+  // A narrow strip scrolls; keep the open diagram's tab on screen when it changes or a tab is added.
+  useEffect(() => {
+    documentTabs.current
+      ?.querySelector(".document-tab:has(> button.active)")
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [documentTabs, tabs.activeId, tabs.documents.length]);
   return (
     <>
       <WorkspaceNavigation
