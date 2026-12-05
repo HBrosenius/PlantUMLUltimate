@@ -10,4 +10,5 @@ export * from "./plantuml-theme";
 export * from "./review-markdown";
 export * from "./semantic-review";
 export * from "./state-review";
+export * from "./tree-review";
 export * from "./version-diff";

@@ -7,6 +7,7 @@ import {
   type ClassRelationship,
 } from "@plantuml-studio/diagram-class";
 import { buildC4Review, describeC4Hunk, type C4ReviewTarget } from "./c4-review";
+import { buildMindmapReview, buildWbsReview, describeTreeHunk, type TreeReviewTarget } from "./tree-review";
 import { buildStateReview, describeStateHunk, type StateReviewTarget } from "./state-review";
 import type { DiagramKind } from "./diagram-kind";
 import { diffVersionSources, type VersionDiffLine } from "./version-diff";
@@ -35,7 +36,8 @@ export type ReviewTarget =
   | { kind: "class-package"; id: string; label: string; alias?: string }
   | { kind: "class-relationship"; from: string; to: string; label?: string }
   | C4ReviewTarget
-  | StateReviewTarget;
+  | StateReviewTarget
+  | TreeReviewTarget;
 
 type SequenceItem =
   | { kind: "participant"; line: number; value: SequenceParticipant }
@@ -675,6 +677,13 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
   const c4Review = kind === "c4" ? buildC4Review(leftSource, rightSource) : undefined;
   // Undefined when either source cannot be compared by state (unparseable, includes, mostly preprocessor code).
   const stateReview = kind === "state" ? buildStateReview(leftSource, rightSource) : undefined;
+  // Undefined when either source cannot be compared by node (unparseable, no nodes, mostly preprocessor code).
+  const treeReview =
+    kind === "mindmap"
+      ? buildMindmapReview(leftSource, rightSource)
+      : kind === "wbs"
+        ? buildWbsReview(leftSource, rightSource)
+        : undefined;
   const groups: ReviewGroup[] = [];
   const beforeTheme = plantUmlTheme(leftSource);
   const afterTheme = plantUmlTheme(rightSource);
@@ -722,6 +731,9 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
     const stateHunk = stateReview
       ? describeStateHunk(stateReview, startLeft, deleteCount, startRight, replacement.length)
       : undefined;
+    const treeHunk = treeReview
+      ? describeTreeHunk(treeReview, startLeft, deleteCount, startRight, replacement.length)
+      : undefined;
     const description =
       themeOnly && beforeTheme !== afterTheme
         ? {
@@ -758,7 +770,9 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
                   ? c4Hunk
                   : kind === "state" && stateHunk
                     ? stateHunk
-                    : describeSequenceChange([], []);
+                    : treeHunk
+                      ? treeHunk
+                      : describeSequenceChange([], []);
     return {
       id,
       ...description,
@@ -772,25 +786,29 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
           ? (c4Hunk?.leftTargets ?? [])
           : kind === "state"
             ? (stateHunk?.leftTargets ?? [])
-            : kind === "sequence"
-              ? sequenceTargets(removed)
-              : kind === "gantt"
-                ? ganttTargets(removedGantt, removedGanttDependencies)
-                : kind === "component"
-                  ? classTargets(removedClass)
-                  : [],
+            : treeHunk
+              ? treeHunk.leftTargets
+              : kind === "sequence"
+                ? sequenceTargets(removed)
+                : kind === "gantt"
+                  ? ganttTargets(removedGantt, removedGanttDependencies)
+                  : kind === "component"
+                    ? classTargets(removedClass)
+                    : [],
       rightTargets:
         kind === "c4"
           ? (c4Hunk?.rightTargets ?? [])
           : kind === "state"
             ? (stateHunk?.rightTargets ?? [])
-            : kind === "sequence"
-              ? sequenceTargets(added)
-              : kind === "gantt"
-                ? ganttTargets(addedGantt, addedGanttDependencies)
-                : kind === "component"
-                  ? classTargets(addedClass)
-                  : [],
+            : treeHunk
+              ? treeHunk.rightTargets
+              : kind === "sequence"
+                ? sequenceTargets(added)
+                : kind === "gantt"
+                  ? ganttTargets(addedGantt, addedGanttDependencies)
+                  : kind === "component"
+                    ? classTargets(addedClass)
+                    : [],
     };
   };
   let leftCursor = 0;

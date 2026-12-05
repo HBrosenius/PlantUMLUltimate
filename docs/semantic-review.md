@@ -1,7 +1,7 @@
 # Semantic review
 
 PlantUML Ultimate can review a saved document version against the current working copy from
-**File → Version history**. Sequence, Gantt, C4 and State diagrams receive a conservative semantic change list; AI edit proposals for Mindmap are reviewed as line groups until Mindmap has a semantic review of its own.
+**File → Version history**. Sequence, Gantt, C4, State, Mindmap and WBS diagrams receive a conservative semantic change list. Mindmap and WBS share one tree review (`packages/review-core/src/tree-review.ts`): nodes are matched top-down by label under matched parents, so reordering siblings or editing one node does not disturb the rest, and a group is an added or removed node with its subtree, a rename, a text edit of a multiline node, a restyle (colour, text colour, stereotype, link, icon, alias, boxless), a move (new parent or side) or a reorder of siblings. Lines that are not nodes (styles, titles, directions, preprocessor lines) stay one "Unclassified source change"; sources with mostly preprocessor code get the line review. The CLI's `review` command reports the same groups for Mindmap and WBS files.
 The source and rendered comparisons remain available as fallbacks.
 
 Use **Import comparison…** to review a local `.puml` or `.plantuml` file without opening it over the
