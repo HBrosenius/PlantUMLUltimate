@@ -125,12 +125,31 @@ test("uses the selected node from the command palette and applies a change outsi
   await palette.getByRole("combobox").fill("Ask AI");
   await palette.getByRole("option", { name: /Ask AI to change the selection/ }).click();
   await expect(aiDialog(page).getByText("Selected lines 3–4")).toBeVisible();
-  // Mindmap has no semantic review: the change shows as one unclassified line group, applied as a whole.
+  // The Mindmap tree review names the node that was added.
   const review = await send(page, "Add a launch branch");
-  await expect(review.getByText("Unclassified source change")).toBeVisible();
+  await expect(review.getByText('Add "Launch"', { exact: true })).toBeVisible();
   await review.getByLabel("I have reviewed the changes outside my selection.").check();
   await review.getByRole("button", { name: "Apply all changes" }).click();
   await expect.poll(() => readEditorSource(page)).toBe(WITH_LAUNCH);
+});
+
+test("shows one group per node change and applies just one of them", async ({ page }) => {
+  test.setTimeout(150_000);
+  await openMindmap(page);
+  const both = WITH_FRONTEND.replace("** Research", "** Launch\n** Research");
+  await mockAnthropic(page, [answer(both, "Added Frontend and Launch.")]);
+  await enableAi(page);
+  await askFromMenu(page, "Build");
+  const review = await send(page, "Add a Frontend node and a Launch branch");
+  await expect(review.locator(".semantic-review-group")).toHaveCount(2);
+  await expect(review.getByText('Add "Frontend"', { exact: true })).toBeVisible();
+  await expect(review.getByText('Add "Launch"', { exact: true })).toBeVisible();
+  // Frontend sits inside the selected Build branch, so it is selected; Launch is outside and starts unchecked.
+  await expect(review.getByRole("checkbox", { name: 'Select Add "Frontend"' })).toBeChecked();
+  await expect(review.getByRole("checkbox", { name: 'Select Add "Launch"' })).not.toBeChecked();
+  await review.getByRole("button", { name: "Apply selected (1)" }).click();
+  await expect(aiDialog(page)).toBeHidden();
+  await expect.poll(() => readEditorSource(page)).toBe(WITH_FRONTEND);
 });
 
 test("retries once when a proposal adds a second root, and keeps the document unchanged", async ({ page }) => {

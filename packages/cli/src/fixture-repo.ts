@@ -34,6 +34,13 @@ const STATE_BASE = "@startuml\n[*] --> Idle\nIdle --> Running : start\nstate Run
 const STATE_HEAD =
   "@startuml\n[*] --> Idle\nIdle --> Running : start\nstate Running\nstate Paused\nRunning --> Paused : pause\n@enduml\n";
 
+const MINDMAP_BASE = "@startmindmap\n* Product\n** Research\n*** Interviews\n** Build\n*** Backend\n@endmindmap\n";
+const MINDMAP_HEAD =
+  "@startmindmap\n* Product\n** Research\n*** Interviews\n*** Survey\n** Build\n*** API\n@endmindmap\n";
+
+const WORK_BASE = "@startwbs\n* Project\n** Design\n** Build\n*** Backend\n@endwbs\n";
+const WORK_HEAD = "@startwbs\n* Project\n** Design\n*** Mockups\n** Build\n*** Backend\n@endwbs\n";
+
 const RENAMED_BASE = [
   "@startuml",
   "Bob -> Carol: ping()",
@@ -99,6 +106,8 @@ const BASE_FILES: Record<string, string> = {
   "docs/containers.puml": c4("Database", "Calls"),
   "docs/states.puml": STATE_BASE,
   "docs/old-name.puml": RENAMED_BASE,
+  "docs/mindmap.puml": MINDMAP_BASE,
+  "docs/work.puml": WORK_BASE,
   "docs/removed.puml": SEQUENCE_BASE,
   "docs/usecase.puml": USECASE_BASE,
   "docs/remote.puml": REMOTE_INCLUDE,
@@ -113,6 +122,8 @@ const HEAD_CHANGES: Record<string, string | null> = {
   "docs/containers.puml": c4("Primary database", "Requests"),
   "docs/states.puml": STATE_HEAD,
   "docs/usecase.puml": USECASE_HEAD,
+  "docs/mindmap.puml": MINDMAP_HEAD,
+  "docs/work.puml": WORK_HEAD,
   "docs/removed.puml": null,
   "docs/wbs-b.puml": null,
   "docs/bad-class.puml": BAD_CLASS,

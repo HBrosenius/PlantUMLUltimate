@@ -175,7 +175,7 @@ function checkMarkdown(result: CheckResult): string {
 }
 
 const REVIEW_SCOPE_NOTE =
-  "The semantic review compares Sequence, Gantt, C4, State and Class diagrams. Other diagram kinds are listed as not " +
+  "The semantic review compares Sequence, Gantt, C4, State, Class, Mindmap and WBS diagrams. Other diagram kinds are listed as not " +
   "reviewed. It does not render diagrams. " +
   SCOPE_NOTE;
 
