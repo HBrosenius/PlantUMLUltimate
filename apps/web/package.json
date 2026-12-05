@@ -39,7 +39,7 @@
     "@plantuml-studio/review-core": "*",
     "@plantuml/core": "1.2026.6",
     "codemirror": "^6.0.2",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.0",
     "fflate": "^0.8.3",
     "linkedom": "^0.18.13",
     "openai": "7.53.0",
