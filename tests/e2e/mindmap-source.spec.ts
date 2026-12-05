@@ -61,7 +61,7 @@ test("reports a mindmap error and applies the quick fixes", async ({ page }) => 
   await expect(page.locator(".cm-lintRange-error").first()).toBeVisible();
   await page
     .locator(".statusbar")
-    .getByRole("button", { name: /\d+ issues?/ })
+    .getByRole("button", { name: /\d+ issues??/ })
     .click();
   const issues = page.getByRole("complementary", { name: "Issues" });
   await expect(issues).toContainText("no parent");
