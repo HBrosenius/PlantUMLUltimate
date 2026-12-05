@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { c4Diagnostics } from "./diagnostics";
+import { c4Diagnostics, c4Problems } from "./diagnostics";
 
 const HEADER = "@startuml\n!include <C4/C4_Container>\n";
 
@@ -27,5 +27,21 @@ describe("c4Diagnostics", () => {
   it("warns about a relationship to an alias nothing declares", () => {
     const source = `${HEADER}Person(user, "User")\nRel(user, ghost, "Uses")\n@enduml`;
     expect(c4Diagnostics(source)).toMatchObject([{ severity: "warning" }]);
+  });
+
+  it("attaches fixes that add the include, close the boundary and remove the extra brace", () => {
+    const apply = (source: string) => {
+      const [problem] = c4Problems(source);
+      const fix = problem!.fix!;
+      return source.slice(0, fix.from) + fix.replacement + source.slice(fix.to);
+    };
+    expect(apply('@startuml\nPerson(user, "User")\n@enduml')).toContain("!include <C4/C4_Context>");
+    expect(apply(`${HEADER}System_Boundary(b, "B") {\n@enduml`)).toBe(`${HEADER}System_Boundary(b, "B") {\n}\n@enduml`);
+    expect(apply(`${HEADER}}\n@enduml`)).toBe(`${HEADER}@enduml`);
+  });
+
+  it("stays quiet about undeclared aliases when another include could declare them", () => {
+    const source = `${HEADER}!include other.puml\nRel(user, ghost, "Uses")\n@enduml`;
+    expect(c4Diagnostics(source)).toEqual([]);
   });
 });
