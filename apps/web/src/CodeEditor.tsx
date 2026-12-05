@@ -1,3 +1,4 @@
+import { isStaleEcho } from "./stale-echo";
 import { useEditorPreferences, editorPreferenceExtensions, loadEditorPreferences } from "./editor-preferences";
 import { repairCategory, type RepairCategory, remainingRepairSummary } from "./remaining-repair-summary";
 import { safeFixBatch } from "./safe-fix-batch";
@@ -366,6 +367,8 @@ export function CodeEditor({
   const onRenderPendingRef = useRef(onRenderPending);
   /** A typed change was published to the document but the `value` prop has not caught up with it yet. */
   const unrenderedSource = useRef(false);
+  /** Sources this editor reported through `onChange` that the `value` prop has not shown yet, oldest first. */
+  const emittedSources = useRef<string[]>([]);
   const onApplyFixRef = useRef(onApplyFix);
   const applyingFix = useRef<string | undefined>(undefined);
   const onCursorRef = useRef(onCursorChange);
@@ -601,6 +604,8 @@ export function CodeEditor({
               setErrorAnnouncement("");
               const source = update.state.doc.toString();
               const kind = kindRef.current;
+              emittedSources.current.push(source);
+              if (emittedSources.current.length > 200) emittedSources.current.splice(0, 100);
               // Typed input reaches React at default priority; see the capture listener below for why that matters.
               if (update.transactions.some((transaction) => transaction.annotation(Transaction.userEvent)))
                 unrenderedSource.current = true;
@@ -692,6 +697,9 @@ export function CodeEditor({
   useEffect(() => {
     const editor = view.current;
     if (!editor || editor.state.doc.toString() === value) return;
+    // A render of an older keystroke can commit after the editor has taken newer input (Firefox under load).
+    // Writing that older source back would drop the newer text and send the cursor to the start of the document.
+    if (isStaleEcho(emittedSources.current, value)) return;
     synchronizingValue.current = true;
     try {
       editor.dispatch({
