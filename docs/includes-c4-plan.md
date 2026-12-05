@@ -81,7 +81,7 @@ Rendering is the first win. On top of it:
 - **Outline:** people, systems, containers, components and boundaries as a tree, and relationships. Selecting one highlights its line and its shape.
 - **Help and completion:** macro names and their parameters (`Container(alias, label, techn, descr)`), as snippets.
 - **Semantic review** (version history, AI edits, propose): elements and relationships added, removed, renamed or re-pointed, instead of a line diff.
-- **Visual editing** (later slice): select an element on the canvas, rename it, change its technology or description, add a relationship by dragging, and add elements from a palette. Every edit is a source edit of the macro call, like the other diagram types.
+- **Visual editing** (built as C2 to C4 in the [C4 editing plan](c4-editing-plan.md), #171, #173, #176): select an element on the canvas, rename it, change its technology or description, add a relationship by dragging, and add elements from a palette. Every edit is a source edit of the macro call, like the other diagram types.
 
 ## 4. The standard library
 

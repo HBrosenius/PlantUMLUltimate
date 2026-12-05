@@ -1,6 +1,6 @@
 # AI-assisted edits through the review pipeline — plan
 
-Status: plan only, nothing implemented. Written 2026-11-22. Item B1 in
+Status: built. Written 2026-11-22; A0 and A1 (#147), A2 (#148), A3 Sequence (#149), A4 Gantt (#150) and A6 OpenAI and xAI (#151) are merged, and C4 (#177), State (#202) and Mindmap (#237) followed. A5 (Worker proxy) is not built: the app uses bring-your-own keys only. The section 0 file references are from the plan date, and the review logic has since moved to `packages/review-core`. Item B1 in
 [next-steps-2026-11-20.md](next-steps-2026-11-20.md); feature set 4 in the
 [feature strategy](feature-strategy.md).
 
@@ -16,7 +16,7 @@ user has turned the feature on and seen what will be sent.
 The AI only has to produce source. Almost everything after that is built:
 
 - **Semantic review.** `buildReviewGroups(left, right, kind)` in
-  `apps/web/src/semantic-review.ts:638` groups a source change into named,
+  `apps/web/src/semantic-review.ts:638` (since moved to `packages/review-core`) groups a source change into named,
   confidence-rated groups for Sequence, Gantt and Class.
   `applyReviewGroups(left, groups, selectedIds)` (`:1004`) applies the chosen
   ones. Today only `VersionHistoryDialog.tsx` uses them (`:116-120`).

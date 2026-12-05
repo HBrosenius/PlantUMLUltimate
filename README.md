@@ -1,6 +1,6 @@
 # PlantUML Ultimate
 
-PlantUML Ultimate is a local-first, browser-based editor for creating and maintaining PlantUML Gantt, Sequence, Use Case, Class, Component, Activity, and WBS diagrams. It combines a source-code editor with a directly interactive diagram while keeping the PlantUML text as the single source of truth.
+PlantUML Ultimate is a local-first, browser-based editor for creating and maintaining PlantUML WBS, Gantt, Activity, Sequence, Use Case, Class, Component, Mindmap, State, and C4 diagrams. It combines a source-code editor with a directly interactive diagram while keeping the PlantUML text as the single source of truth.
 
 The application runs entirely in the browser. Diagram rendering, editing, workspace recovery, and exports do not require a PlantUML server.
 
@@ -8,7 +8,7 @@ Try the hosted application at [plantuml.brosenius.se](https://plantuml.brosenius
 
 ## Highlights
 
-- Diagram-type chooser for Gantt, Sequence, Use Case, Class, Component, Activity, and WBS documents
+- Diagram-type chooser for WBS, Gantt, Activity, Sequence, Use Case, Class, Component, Mindmap, State, and C4 documents
 - CodeMirror editor with diagram-specific syntax highlighting, diagnostics, quick fixes, and context-aware completion
 - Semantic reference highlighting, navigation, and document-wide rename actions
 - Conservative Sequence semantic review with grouped acceptance and local patch/report export
@@ -27,6 +27,10 @@ Try the hosted application at [plantuml.brosenius.se](https://plantuml.brosenius
 - Project titles, calendars, closed days, date exceptions, scale controls, and today highlighting
 - Unified undo and redo for code and visual operations
 - Native file access where supported, with upload/download fallbacks
+- AI-assisted edits with your own provider key: proposals are checked and reviewed before anything is applied (see [AI-assisted edits](#ai-assisted-edits))
+- Open, save and propose changes on GitHub and GitLab as pull or merge requests (see [GitHub and GitLab](#github-and-gitlab))
+- Shareable read-only snapshots: a single HTML file with the rendered diagrams (see [Snapshots](#snapshots))
+- A command line tool and CI templates that review PlantUML changes on pull and merge requests (see [Diagram review in pull requests](#diagram-review-in-pull-requests))
 - Private-link live collaboration with concurrent editing, presence, and reconnect synchronization
 - SVG and PNG export
 - Automatic local workspace recovery and portable workspace backups
@@ -103,7 +107,7 @@ Set `VITE_COLLABORATION_URL` when the web app should use an endpoint other than 
 
 ## Getting started
 
-Creating a document opens a diagram-type chooser. The toolbar, Add menu, settings, editor assistance, preview, and visual inspectors adapt to Gantt, Sequence, Use Case, Class, Component, Activity, or WBS editing.
+Creating a document opens a diagram-type chooser. The toolbar, Add menu, settings, editor assistance, preview, and visual inspectors adapt to the chosen diagram type.
 
 Enter or paste a complete PlantUML Gantt document in the code editor:
 
@@ -142,7 +146,7 @@ Sequence documents support the common PlantUML object and interaction families t
 
 The Add menu creates participants, messages, fragments, activations, notes, references, participant boxes, and timeline controls. Clicking supported diagram objects opens their inspector; participants and messages can also be reordered or reconnected by dragging. The code editor remains the authoritative escape hatch for valid PlantUML syntax that does not need a dedicated visual control.
 
-## Use Case, Class, Component, Activity, and WBS diagrams
+## Use Case, Class, Component, Activity, WBS, Mindmap, State, and C4 diagrams
 
 The other diagram editors provide the same source-first workflow with diagram-specific creation tools and inspectors:
 
@@ -151,8 +155,35 @@ The other diagram editors provide the same source-first workflow with diagram-sp
 - **Component** supports software components, interfaces, databases, queues, clouds, nodes, artifacts, files, folders, rectangles, packages, notes, relationships, and general diagram settings.
 - **Activity** supports actions, partitions, notes, control structures, terminals, arrows, visual reordering, and connection workflows.
 - **WBS** supports node creation, structured branch editing, subtree movement, relationships, colors, and keyboard or pointer reordering.
+- **Mindmap** supports adding, renaming, deleting, moving and reordering nodes, side changes, bulk actions, and copy, paste and duplicate for selected nodes.
+- **State** supports states, transitions, composite states, regions and history, with selection, inspectors, canvas gestures and Stage.
+- **C4** supports the Context, Container, Component, Dynamic and Deployment starters with the bundled C4-PlantUML library, plus ribbon, dialogs, a properties panel and canvas editing for elements and relationships. See [Includes and C4](docs/includes-c4-plan.md) and [C4 editing](docs/c4-editing-plan.md).
 
 Supported objects can be selected directly in the preview. Visual edits generate minimal PlantUML source changes and participate in the same undo history as code edits.
+
+## AI-assisted edits
+
+Select part of a Sequence, Gantt, C4, State, or Mindmap diagram, describe the change in plain words, and the assistant proposes PlantUML source. The feature is off until you turn it on in Settings and choose a provider (Anthropic, OpenAI, or xAI); you bring your own API key, which is entered in Settings and kept on your device. The app shows what will be sent before anything leaves the browser.
+
+A proposal is parsed, checked and rendered first, then shown in the semantic review, where you accept it group by group. Nothing is applied automatically, and an accepted proposal is one undo step. See the [AI edits plan](docs/ai-edits-plan.md).
+
+## GitHub and GitLab
+
+Open a PlantUML file from a GitHub or GitLab repository, edit it, and propose the change as a pull request or merge request, or propose a new file. Upstream changes are merged before proposing. GitLab works with gitlab.com and self-managed servers. Create a personal access token on the provider, limited to the repositories you need, and paste it in Settings; you can keep it for the session only or remember it on this device. The token is not written to documents, backups, snapshots, or collaboration state. See [GitHub integration](docs/git-integration-plan.md) and [GitLab integration](docs/gitlab-integration-plan.md). The GitLab client has been tested against mocked HTTP only.
+
+## Snapshots
+
+**Export → Snapshot (HTML)** writes one self-contained, read-only HTML file with the rendered diagrams of a diagram or a whole document, including Gantt task details on hover. Including the PlantUML source is opt-in. See [Snapshots](docs/snapshots-plan.md).
+
+## Diagram review in pull requests
+
+The `plantuml-ultimate` command line tool in `packages/cli` checks and reviews PlantUML files in a Git repository without the browser:
+
+- `check` reports syntax and diagram problems in files.
+- `review --base <ref>` summarizes what changed in meaning between two Git revisions.
+- `report --base <ref> --out <file>` renders every changed diagram before and after into one offline HTML report (needs Playwright's Chromium).
+
+A repository can add `.plantuml-ultimate.json` with team rules (for example a required title or a size limit) and a `.plantuml-ultimate-ignore` file. This repository runs the review on each pull request through `.github/workflows/diagram-review.yml`, and `templates/gitlab/diagram-review.gitlab-ci.yml` is a GitLab CI template (tested against mocked HTTP only). Comments and reports carry "Open in PlantUML Ultimate" links that open the changed file in the app. The CLI is private and built from this repository; see its [README](packages/cli/README.md).
 
 ## Documents and linked diagrams
 
@@ -469,6 +500,11 @@ packages/diagram-class/      Class parser, model, and source transformations
 packages/diagram-activity/   Activity parser, model, and source transformations
 packages/diagram-tree/       Shared marker-tree parser and subtree operations (used by WBS)
 packages/diagram-wbs/        WBS parser, model, and source transformations
+packages/diagram-mindmap/    Mindmap parser, model, and source transformations
+packages/diagram-state/      State parser, model, and source transformations
+packages/diagram-c4/         C4 parser, model, and source transformations
+packages/review-core/        Semantic review and checks shared by the app and the CLI
+packages/cli/                plantuml-ultimate command line review (private)
 packages/editor-core/        Framework-independent command and history logic
 packages/language-core/      Diagram adapter contracts
 packages/language-plantuml/  PlantUML detection and adapter registry
@@ -484,7 +520,7 @@ PlantUML source remains authoritative within each diagram. The parser, diagnosti
 
 ## Current scope
 
-The visual interaction layer supports PlantUML Gantt, Sequence, Use Case, Class, Component, Activity, and WBS diagrams. Each implementation targets its commonly used structural, annotation, layout, and style families; it does not claim a dedicated screen for every obscure PlantUML grammar combination. Valid source remains editable and renderable even when a construct has no specialized visual control.
+The visual interaction layer supports PlantUML WBS, Gantt, Activity, Sequence, Use Case, Class, Component, Mindmap, State, and C4 diagrams. Each implementation targets its commonly used structural, annotation, layout, and style families; it does not claim a dedicated screen for every obscure PlantUML grammar combination. Valid source remains editable and renderable even when a construct has no specialized visual control.
 
 Large renderer assets are expected in the production build because PlantUML and Graphviz run locally in the browser.
 
