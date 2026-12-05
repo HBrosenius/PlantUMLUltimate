@@ -97,7 +97,7 @@ test("shows an unclosed quote and a doubled brace as problems and fixes them", a
   test.setTimeout(90_000);
   const broken = SOURCE.replace("state Busy", 'state "Busy state as Busy');
   await openState(page, broken, false);
-  await page.getByRole("button", { name: /^(?:No issues|\d+ issues?)$/ }).click();
+  await page.getByRole("button", { name: /^(?:No issues|\d+ issues??)$/ }).click();
   const problems = page.getByRole("complementary", { name: "Issues" });
   const problem = problems.locator("[data-problem-diagnostic]").filter({ hasText: "unmatched quote" });
   await expect(problem).toBeVisible();
@@ -108,11 +108,11 @@ test("shows an unclosed quote and a doubled brace as problems and fixes them", a
 
   const doubled = "@startuml\nstate Box {{\n  state In\n}\n@enduml";
   await fillSource(page, doubled);
-  await page.getByRole("button", { name: /^\d+ issues?$/ }).click();
+  await page.getByRole("button", { name: /^\d+ issues??$/ }).click();
   await problems.locator("[data-problem-diagnostic]").filter({ hasText: "duplicated opening braces" }).click();
   await fixes.getByRole("button", { name: /Remove duplicated opening brace/ }).click();
   await expect.poll(() => readEditorSource(page)).toBe("@startuml\nstate Box {\n  state In\n}\n@enduml");
-  await expect(page.getByRole("button", { name: /^\d+ issues?$/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^\d+ issues??$/ })).toHaveCount(0);
 });
 
 test("selects several shapes, then colours, duplicates and deletes them, each as one undo step", async ({ page }) => {

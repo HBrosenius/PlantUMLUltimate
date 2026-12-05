@@ -96,7 +96,7 @@ test("an unclosed { in a State diagram is marked and can be closed", async ({ pa
   await expect(dialog).toBeHidden();
   await fillSource(page, "@startuml\n[*] --> Outer\nstate Outer {\n  [*] --> Inner\n@enduml");
   await expect(page.locator(".cm-lintRange-error").first()).toBeVisible();
-  const problemCount = page.getByRole("button", { name: "1 issues", exact: true });
+  const problemCount = page.getByRole("button", { name: "1 issue", exact: true });
   await expect(problemCount).toBeVisible();
   await problemCount.click();
   const problems = page.getByRole("complementary", { name: "Issues" });

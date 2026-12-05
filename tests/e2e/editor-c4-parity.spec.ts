@@ -103,7 +103,7 @@ test("shows a malformed macro call as a problem and fixes it", async ({ page }) 
   test.setTimeout(90_000);
   const broken = SOURCE.replace('Person(customer, "Customer")', 'Person(customer, "Customer)');
   await openC4(page, broken, false);
-  await page.getByRole("button", { name: /^(?:No issues|\d+ issues?)$/ }).click();
+  await page.getByRole("button", { name: /^(?:No issues|\d+ issues??)$/ }).click();
   const problems = page.getByRole("complementary", { name: "Issues" });
   const problem = problems.locator("[data-problem-diagnostic]").filter({ hasText: "unmatched quote" });
   await expect(problem).toBeVisible();
@@ -111,11 +111,11 @@ test("shows a malformed macro call as a problem and fixes it", async ({ page }) 
   const fixes = page.getByRole("list", { name: "Source fix suggestions", exact: true });
   await fixes.getByRole("button", { name: /Add missing closing quote/ }).click();
   await expect.poll(() => readEditorSource(page)).toBe(SOURCE);
-  await expect(page.getByRole("button", { name: /^\d+ issues?$/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^\d+ issues??$/ })).toHaveCount(0);
 
   // An unknown macro is an error, with the closest macro offered.
   await fillSource(page, SOURCE.replace("Container(api,", "Contaner(api,"));
-  await page.getByRole("button", { name: /^\d+ issues?$/ }).click();
+  await page.getByRole("button", { name: /^\d+ issues??$/ }).click();
   await problems.locator("[data-problem-diagnostic]").filter({ hasText: "Unknown macro Contaner" }).click();
   await page
     .getByRole("list", { name: "Source fix suggestions", exact: true })
