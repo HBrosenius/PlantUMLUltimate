@@ -1,6 +1,7 @@
 import { c4IncludeLine, c4Macro } from "./model";
 import { hasUnknownInclude } from "./includes";
 import { includesC4Library, parseC4 } from "./parser";
+import { procedureDeclaredAliases } from "./procedures";
 
 /** Where a missing include goes: right after `@startuml`. */
 function includeInsertion(source: string): { from: number; newline: string } | undefined {
@@ -121,7 +122,9 @@ export function c4Problems(source: string): C4Problem[] {
     });
   // Relationships between aliases that nothing declares (only when no other include could declare them).
   if (!hasOtherInclude) {
-    const declared = new Set(document.elements.map((element) => element.id));
+    // Procedures and functions that wrap element macros declare the aliases passed to them.
+    const declared = procedureDeclaredAliases(source);
+    for (const element of document.elements) declared.add(element.id);
     for (const relationship of document.relationships)
       for (const alias of [relationship.from, relationship.to])
         if (alias && /^[A-Za-z_]\w*$/.test(alias) && !declared.has(alias))
