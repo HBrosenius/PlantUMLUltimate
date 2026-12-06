@@ -62,6 +62,11 @@ const USECASE_BASE = '@startuml\nactor User\nusecase "Log in" as UC1\nUser --> U
 const USECASE_HEAD =
   '@startuml\nactor User\nusecase "Log in" as UC1\nusecase "Log out" as UC2\nUser --> UC1\nUser --> UC2\n@enduml\n';
 
+const ACTIVITY_BASE =
+  "@startuml\nstart\n:Receive order;\nif (In stock?) then (yes)\n  :Ship order;\nendif\nstop\n@enduml\n";
+const ACTIVITY_HEAD =
+  "@startuml\nstart\n:Receive order;\nif (In stock?) then (yes)\n  :Ship order;\nelse (no)\n  :Notify customer;\nendif\nstop\n@enduml\n";
+
 const REMOTE_INCLUDE = "@startuml\n!include https://example.com/shared.puml\nAlice -> Bob: hi\n@enduml\n";
 const WBS = "@startwbs\n* Root\n** Child\n@endwbs\n";
 const BAD_CLASS = "@startuml\nclass Order {\n  +id: String\n@enduml\n";
@@ -115,6 +120,7 @@ const BASE_FILES: Record<string, string> = {
   "docs/work.puml": WORK_BASE,
   "docs/removed.puml": SEQUENCE_BASE,
   "docs/usecase.puml": USECASE_BASE,
+  "docs/activity.puml": ACTIVITY_BASE,
   "docs/remote.puml": REMOTE_INCLUDE,
   "docs/wbs-a.puml": WBS,
   "docs/wbs-b.puml": WBS,
@@ -127,6 +133,7 @@ const HEAD_CHANGES: Record<string, string | null> = {
   "docs/containers.puml": c4("Primary database", "Requests"),
   "docs/states.puml": STATE_HEAD,
   "docs/usecase.puml": USECASE_HEAD,
+  "docs/activity.puml": ACTIVITY_HEAD,
   "docs/classes.puml": CLASS_HEAD,
   "docs/mindmap.puml": MINDMAP_HEAD,
   "docs/work.puml": WORK_HEAD,

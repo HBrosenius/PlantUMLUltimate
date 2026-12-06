@@ -816,7 +816,10 @@ function highlightReviewSvg(svg: string, highlights: readonly ReviewHighlight[])
       target.kind === "class-package" ||
       target.kind === "c4-element" ||
       target.kind === "state-node" ||
-      target.kind === "tree-node"
+      target.kind === "tree-node" ||
+      target.kind === "usecase-element" ||
+      target.kind === "usecase-package" ||
+      target.kind === "activity-node"
     ) {
       const labels = new Set([target.label.trim(), target.alias?.trim()].filter(Boolean));
       const matches = text.filter((element) => labels.has(element.textContent?.trim() ?? ""));
@@ -826,7 +829,8 @@ function highlightReviewSvg(svg: string, highlights: readonly ReviewHighlight[])
     if (
       target.kind === "class-relationship" ||
       target.kind === "c4-relationship" ||
-      target.kind === "state-transition"
+      target.kind === "state-transition" ||
+      target.kind === "usecase-relationship"
     ) {
       if (!target.label) continue;
       const matches = text.filter((element) => element.textContent?.trim() === target.label);

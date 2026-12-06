@@ -123,6 +123,8 @@ export const REVIEWED_KINDS: ReadonlySet<DiagramKind> = new Set<DiagramKind>([
   "gantt",
   "c4",
   "state",
+  "usecase",
+  "activity",
   "mindmap",
   "wbs",
   "class",
