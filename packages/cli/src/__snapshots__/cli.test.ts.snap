@@ -1,7 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`check > prints the text and Markdown forms > markdown 1`] = `
-"### PlantUML Ultimate check — 12 diagrams checked
+"### PlantUML Ultimate check — 13 diagrams checked
 
 - \`docs/bad-class.puml\` **error** line 2: Order is missing \\} _(\`unterminated-class\`)_
 - \`docs/remote.puml\` **warning** line 2: Remote include: plantuml\\-ultimate never fetches it, and the app's renderer blocks it _(\`remote-include\`)_
@@ -14,7 +14,7 @@ Checks cover syntax diagnostics (the parsers' own, plus source checks for Sequen
 `;
 
 exports[`check > prints the text and Markdown forms > text 1`] = `
-"plantuml-ultimate check: 12 diagrams checked
+"plantuml-ultimate check: 13 diagrams checked
 
 docs/bad-class.puml:2:1: error [unterminated-class] Order is missing }
 docs/remote.puml:2:1: warning [remote-include] Remote include: plantuml-ultimate never fetches it, and the app's renderer blocks it
@@ -26,13 +26,18 @@ project.pumlproject: error [project-document-missing] Project document "docs/wbs
 
 exports[`review > prints the Markdown form 1`] = `
 "<!-- plantuml-ultimate:review -->
-### PlantUML Ultimate review — 12 diagrams changed
+### PlantUML Ultimate review — 13 diagrams changed
 
 Compared \`base\` with the working tree.
 
 **\`docs/bad-class.puml\`** (Class) · added · 1 error
 
 - **error** line 2: Order is missing \\} _(\`unterminated-class\`)_
+
+**\`docs/classes.puml\`** (Class) · modified · no problems
+
+- **Add field \\\`\\+email: String\\\` to \\\`User\\\`** — Field \\\`\\+email: String\\\` is added to \\\`User\\\`\\. _(confirmed)_
+- **Change composition \\\`User → Order\\\`: type** — type association → composition\\. _(confirmed)_
 
 **\`docs/containers.puml\`** (C4) · modified · no problems
 
@@ -87,9 +92,13 @@ The semantic review compares Sequence, Gantt, C4, State, Class, Mindmap and WBS 
 exports[`review > prints the text form 1`] = `
 "plantuml-ultimate review: base -> working tree
 
-12 PlantUML files changed
+13 PlantUML files changed
 
 A docs/bad-class.puml (Class)
+
+M docs/classes.puml (Class)
+  - [confirmed] Add field \`+email: String\` to \`User\` - Field \`+email: String\` is added to \`User\`.
+  - [confirmed] Change composition \`User → Order\`: type - type association → composition.
 
 M docs/containers.puml (C4)
   - [confirmed] Change container \`db\`: label - label "Database" → "Primary database".

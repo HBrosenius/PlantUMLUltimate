@@ -44,7 +44,7 @@ function toChanges(raw: readonly RawChange[]): Change[] {
   return changes;
 }
 
-/** `class` and `component` share one review in review-core (it only looks at classes under `component`). */
+/** A diagram that moves between `class` and `component` is still the same kind of diagram for the comparison. */
 function reviewKind(kind: DiagramKind | undefined): DiagramKind | undefined {
   return kind === "class" ? "component" : kind;
 }
@@ -70,7 +70,7 @@ function compare(
     return { status: "not-reviewed", reason: "unsupported-kind", message: kindLabel(afterKind) };
   }
   try {
-    const groups = buildReviewGroups(before, after, reviewKind(afterKind)!).map((group) => ({
+    const groups = buildReviewGroups(before, after, afterKind).map((group) => ({
       title: group.title,
       detail: group.detail,
       changeKind: group.changeKind,
