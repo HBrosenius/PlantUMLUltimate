@@ -9,7 +9,7 @@ import {
   type ClassRelationship,
 } from "@plantuml-studio/diagram-class";
 import type { TextRange } from "@plantuml-studio/language-core";
-import { diffVersionSources } from "./version-diff";
+import type { VersionDiffLine } from "./version-diff";
 
 /**
  * Semantic review of two class sources. Entities are matched by name (the alias when the declaration has one), then
@@ -69,14 +69,15 @@ const MAX_LISTED = 8;
 /** More than this share of a source inside `!if` or procedures is left to the line review. */
 const MAX_PROTECTED_SHARE = 0.5;
 /** Parser errors that mean the source is not a well-formed class diagram, so it gets the line review. */
-const FATAL_CODES = new Set([
+// Top-level `new Set(...)` counts as a side effect for the bundler and would pull this module into the main chunk.
+const FATAL_CODES = [
   "unterminated-class",
   "unterminated-package",
   "unterminated-note",
   "unterminated-group",
   "unexpected-package-end",
   "duplicate-alias",
-]);
+];
 const PROTECTED_OPENERS = ["!if", "!while", "!foreach", "!procedure", "!function", "!unquoted"];
 
 const KIND_NOUN: Record<string, string> = { abstract: "abstract class" };
@@ -134,7 +135,7 @@ function openSide(source: string): Side | undefined {
   } catch {
     return undefined;
   }
-  if (document.diagnostics.some((item) => item.severity === "error" && FATAL_CODES.has(item.code ?? "")))
+  if (document.diagnostics.some((item) => item.severity === "error" && FATAL_CODES.includes(item.code ?? "")))
     return undefined;
   if (document.entities.length + document.relationships.length === 0) return undefined;
   if (
@@ -255,7 +256,7 @@ function implicitNamesOf(document: ClassDocument, lines: readonly string[], star
 
 // -- Relations --------------------------------------------------------------------------------------------------------
 
-const ARROW_CHARACTERS = new Set("-.<>|*o#x+}^");
+const ARROW_CHARACTERS = "-.<>|*o#x+}^";
 const arrowHasHead = (character: string) => character !== "-" && character !== ".";
 
 interface Oriented {
@@ -271,7 +272,7 @@ interface Oriented {
  * modifiers or direction words keep the order they were written in.
  */
 function orient(item: ClassRelationship, from: string, to: string): Oriented {
-  const plain = [...item.arrow].every((character) => ARROW_CHARACTERS.has(character));
+  const plain = [...item.arrow].every((character) => ARROW_CHARACTERS.includes(character));
   const first = item.arrow[0] ?? "-";
   const last = item.arrow[item.arrow.length - 1] ?? "-";
   const base: Oriented = {
@@ -384,7 +385,11 @@ function pairMembers(lefts: readonly ClassMember[], rights: readonly ClassMember
 
 // -- Review -----------------------------------------------------------------------------------------------------------
 
-export function buildClassReview(leftSource: string, rightSource: string): ClassReviewModel | undefined {
+export function buildClassReview(
+  leftSource: string,
+  rightSource: string,
+  diff: readonly VersionDiffLine[],
+): ClassReviewModel | undefined {
   const left = openSide(leftSource);
   const right = openSide(rightSource);
   if (!left || !right) return undefined;
@@ -1061,7 +1066,7 @@ export function buildClassReview(leftSource: string, rightSource: string): Class
   // decide whether a hunk holds the whole change.
   const changedLeft = new Set<number>();
   const changedRight = new Set<number>();
-  for (const line of diffVersionSources(leftSource, rightSource)) {
+  for (const line of diff) {
     if (line.kind === "removed" && line.leftNumber) changedLeft.add(line.leftNumber - 1);
     if (line.kind === "added" && line.rightNumber) changedRight.add(line.rightNumber - 1);
   }

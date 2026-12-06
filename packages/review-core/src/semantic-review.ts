@@ -686,7 +686,7 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
         ? buildWbsReview(leftSource, rightSource)
         : undefined;
   // Undefined when either source cannot be compared by entity (unparseable, includes, mostly preprocessor code).
-  const classReview = kind === "class" ? buildClassReview(leftSource, rightSource) : undefined;
+  const classReview = kind === "class" ? buildClassReview(leftSource, rightSource, diff) : undefined;
   const groups: ReviewGroup[] = [];
   const beforeTheme = plantUmlTheme(leftSource);
   const afterTheme = plantUmlTheme(rightSource);
