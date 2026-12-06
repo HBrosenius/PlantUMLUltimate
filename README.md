@@ -11,7 +11,7 @@ Try the hosted application at [plantuml.brosenius.se](https://plantuml.brosenius
 - Diagram-type chooser for WBS, Gantt, Activity, Sequence, Use Case, Class, Component, Mindmap, State, and C4 documents
 - CodeMirror editor with diagram-specific syntax highlighting, diagnostics, quick fixes, and context-aware completion
 - Semantic reference highlighting, navigation, and document-wide rename actions
-- Conservative Sequence semantic review with grouped acceptance and local patch/report export
+- Conservative semantic review for every diagram kind, with grouped acceptance and local patch/report export
 - Official PlantUML rendering through the browser-local `@plantuml/core` engine
 - Code, split, and diagram-only views
 - Multiple open documents with reorderable tabs and independent per-document settings
@@ -163,7 +163,7 @@ Supported objects can be selected directly in the preview. Visual edits generate
 
 ## AI-assisted edits
 
-Select part of a Sequence, Gantt, C4, State, or Mindmap diagram, describe the change in plain words, and the assistant proposes PlantUML source. The feature is off until you turn it on in Settings and choose a provider (Anthropic, OpenAI, or xAI); you bring your own API key, which is entered in Settings and kept on your device. The app shows what will be sent before anything leaves the browser.
+Select part of any diagram except a Component diagram (Sequence, Gantt, C4, State, Mindmap, WBS, Class, Use Case, or Activity), describe the change in plain words, and the assistant proposes PlantUML source. The feature is off until you turn it on in Settings and choose a provider (Anthropic, OpenAI, or xAI); you bring your own API key, which is entered in Settings and kept on your device. The app shows what will be sent before anything leaves the browser.
 
 A proposal is parsed, checked and rendered first, then shown in the semantic review, where you accept it group by group. Nothing is applied automatically, and an accepted proposal is one undo step. See the [AI edits plan](docs/ai-edits-plan.md).
 
@@ -366,7 +366,7 @@ PlantUML syntax that is not understood by the visual Gantt adapter is preserved 
 
 Semantic reference and rename support currently covers Gantt tasks and people, Sequence participants, Use Case actors, use cases and packages, Class entities and packages, Activity actions and partitions, and WBS nodes. Renames are syntax-aware and update declarations and references without replacing unrelated text.
 
-Open **Diagram outline** from the command palette to search or filter diagram elements and jump to their source or rendered position. **File → Version history** stores checkpoints and compares source or rendered diagrams. For supported Gantt and Sequence edits, semantic review groups related changes so they can be inspected and accepted together; comparisons can also be exported as a patch or report. See [Semantic review](docs/semantic-review.md).
+Open **Diagram outline** from the command palette to search or filter diagram elements and jump to their source or rendered position. **File → Version history** stores checkpoints and compares source or rendered diagrams. For every diagram kind, semantic review groups related changes so they can be inspected and accepted together; comparisons can also be exported as a patch or report. See [Semantic review](docs/semantic-review.md).
 
 ## Delivery Scenario Lab and Jira
 
