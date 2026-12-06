@@ -119,6 +119,39 @@ Project starts 2026-11-02
 -- Sales
 @endmindmap</code></pre>
         </article>
+        <article>
+          <h3>State diagram: a document's life cycle</h3>
+          <p>
+            State diagrams show the states of something and the transitions between them. <code>[*]</code> marks the
+            start and the end, and the text after the colon labels a transition.
+          </p>
+          <pre><code>@startuml
+[*] --&gt; Draft
+Draft --&gt; Review : submit
+Review --&gt; Draft : request changes
+Review --&gt; Published : approve
+Published --&gt; [*]
+@enduml</code></pre>
+        </article>
+        <article>
+          <h3>C4 diagram: a system and its neighbours</h3>
+          <p>
+            C4 diagrams describe software architecture. This system context diagram uses the C4 library that ships with
+            the editor: a person, the system and an external system, joined by labelled relationships.
+          </p>
+          <pre><code>@startuml
+!include &lt;C4/C4_Context&gt;
+
+title System context for a web shop
+
+Person(customer, "Customer", "Buys products online")
+System(shop, "Web shop", "Lets customers browse and order")
+System_Ext(payments, "Payment provider", "Takes card payments")
+
+Rel(customer, shop, "Orders", "HTTPS")
+Rel(shop, payments, "Takes payments", "HTTPS")
+@enduml</code></pre>
+        </article>
         <p>
           For additional syntax, see the <a href="https://plantuml.com/">official PlantUML documentation</a>. For
           tool-specific actions, open Help (?) in the editor.

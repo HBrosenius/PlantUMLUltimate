@@ -92,6 +92,10 @@ describe("starter examples", () => {
     const sprint = sprintReleaseSource(new Date(2026, 11, 5));
     expect(sprint).toContain("[Sprint 2] starts at [Sprint 1]'s end");
     expect(sprint).toContain("[Go live] happens at [Release hardening]'s end");
+    expect(sprint).toContain("[Sprint 1] is 100% completed");
+    expect(sprint).toContain("[Sprint 2] is 15% completed");
+    expect(sprint).toContain("[Release hardening] is 0% completed");
+    expect(sprint).not.toContain("[Sprint 2] is 100% completed");
   });
 
   it("reads the example source at access time so it follows the current date", () => {
