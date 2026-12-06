@@ -89,13 +89,7 @@ function settingsOf(document: TreeReviewDocument): DiagramSetting[] {
   furniture("header", document.header ?? controls?.header);
   furniture("footer", document.footer ?? controls?.footer);
   furniture("legend", document.legend ?? controls?.legend);
-  // A mindmap exposes the normalised `left-to-right`; WBS keeps the raw keyword `left to right direction` in `controls`.
-  const direction =
-    document.direction ??
-    (controls?.direction && {
-      ...controls.direction,
-      value: controls.direction.value.replace(/ direction$/, "").replaceAll(" ", "-"),
-    });
+  const direction = document.direction ?? controls?.direction;
   if (direction) result.push({ name: "direction", value: direction.value, ranges: [direction.range] });
   const switches = document.sideSwitches ?? controls?.sideSwitches ?? [];
   if (switches.length)
