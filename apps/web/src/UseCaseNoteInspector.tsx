@@ -1,4 +1,5 @@
 import { InspectorPanel } from "./InspectorPanel";
+import { requestAiEditDialog } from "./features/ai-edits/ai-edit-bridge";
 import { useEffect, useState } from "react";
 import type { UseCaseNote, UseCaseNoteInput } from "@plantuml-studio/diagram-usecase";
 import { ColorField } from "./ColorField";
@@ -100,6 +101,9 @@ export function UseCaseNoteInspector({
           />
         </fieldset>
         <div className="inspector-actions">
+          <button type="button" onClick={() => requestAiEditDialog(note.sourceRange)}>
+            Ask AI to change this…
+          </button>
           <button type="button" className="danger" onClick={onDelete}>
             Delete note
           </button>

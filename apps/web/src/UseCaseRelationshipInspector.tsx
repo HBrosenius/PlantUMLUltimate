@@ -1,4 +1,5 @@
 import { InspectorPanel } from "./InspectorPanel";
+import { requestAiEditDialog } from "./features/ai-edits/ai-edit-bridge";
 import { useEffect, useState } from "react";
 import type {
   UseCaseRelationship,
@@ -165,6 +166,9 @@ export function UseCaseRelationshipInspector({
           </label>
         </details>
         <div className="inspector-actions">
+          <button type="button" onClick={() => requestAiEditDialog(relationship.sourceRange)}>
+            Ask AI to change this…
+          </button>
           <button type="button" className="danger" onClick={onDelete}>
             Delete relationship
           </button>

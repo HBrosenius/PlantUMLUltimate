@@ -579,6 +579,11 @@ export function AppOverlays({
               "wbs-node",
               "class-entity",
               "class-package",
+              "actor",
+              "usecase",
+              "usecase-package",
+              "activity-action",
+              "activity-partition",
             ].includes(
               (symbolMenu.occurrence ?? (symbolMenu.position !== undefined ? symbolAt(symbolMenu.position) : undefined))
                 ?.kind ?? "",

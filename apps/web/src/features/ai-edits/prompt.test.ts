@@ -136,3 +136,23 @@ describe("Class rules", () => {
     expect(systemPromptFor("wbs")).not.toContain("Class diagram rules");
   });
 });
+
+describe("Use Case and Activity rules", () => {
+  it("adds the Use Case rules, including closed packages and elements that relationships use", () => {
+    const prompt = systemPromptFor("usecase");
+    expect(prompt).toContain("Use Case diagram rules");
+    expect(prompt).toContain("Never delete an actor or use case that a relationship or note still uses");
+    expect(prompt).toContain("do not flip it without a request");
+    expect(prompt).toContain("Never edit inside an `!if`");
+    expect(systemPromptFor("class")).not.toContain("Use Case diagram rules");
+  });
+
+  it("adds the Activity rules, including matched control blocks", () => {
+    const prompt = systemPromptFor("activity");
+    expect(prompt).toContain("Activity diagram rules");
+    expect(prompt).toContain("Keep every control block closed and matched");
+    expect(prompt).toContain("`end fork`");
+    expect(prompt).toContain("Never edit inside an `!if`");
+    expect(systemPromptFor("usecase")).not.toContain("Activity diagram rules");
+  });
+});
