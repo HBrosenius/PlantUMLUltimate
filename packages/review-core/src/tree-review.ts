@@ -1,5 +1,5 @@
 import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
-import type { TreeNode, TreeRelationship } from "@plantuml-studio/diagram-tree";
+import type { TreeControl, TreeControls, TreeNode, TreeRelationship } from "@plantuml-studio/diagram-tree";
 import { parseWbs } from "@plantuml-studio/diagram-wbs";
 import type { TextRange } from "@plantuml-studio/language-core";
 
@@ -55,6 +55,50 @@ export interface TreeReviewModel {
 export interface TreeReviewDocument {
   nodes: Array<TreeNode & { alias?: string }>;
   relationships?: TreeRelationship[];
+  /** WBS keeps title, caption and the like in `controls`; a mindmap exposes them (and the direction) directly. */
+  controls?: TreeControls;
+  direction?: { value: string; range: TextRange };
+  title?: TreeControl;
+  caption?: TreeControl;
+  header?: TreeControl;
+  footer?: TreeControl;
+  legend?: TreeControl;
+  sideSwitches?: TreeControls["sideSwitches"];
+}
+
+interface DiagramSetting {
+  name: string;
+  value: string;
+  ranges: TextRange[];
+}
+
+/** Title, caption, header, footer, legend, direction and `left side` / `right side` lines of a parsed tree. */
+function settingsOf(document: TreeReviewDocument): DiagramSetting[] {
+  const controls = document.controls;
+  const result: DiagramSetting[] = [];
+  const furniture = (name: string, control: TreeControl | undefined) => {
+    if (control)
+      result.push({
+        name,
+        value: control.placement ? `${control.placement} ${control.text}` : control.text,
+        ranges: [control.range],
+      });
+  };
+  furniture("title", document.title ?? controls?.title);
+  furniture("caption", document.caption ?? controls?.caption);
+  furniture("header", document.header ?? controls?.header);
+  furniture("footer", document.footer ?? controls?.footer);
+  furniture("legend", document.legend ?? controls?.legend);
+  const direction = document.direction ?? controls?.direction;
+  if (direction) result.push({ name: "direction", value: direction.value, ranges: [direction.range] });
+  const switches = document.sideSwitches ?? controls?.sideSwitches ?? [];
+  if (switches.length)
+    result.push({
+      name: "side switches",
+      value: switches.map((item) => item.side).join(", "),
+      ranges: switches.map((item) => item.range),
+    });
+  return result;
 }
 
 type TreeNodeWithAlias = TreeReviewDocument["nodes"][number];
@@ -139,6 +183,7 @@ function openSide(source: string, parse: (source: string) => TreeReviewDocument)
     children.set(node.parentId, siblings);
   }
   for (const item of document.relationships ?? []) mark(item.sourceRange);
+  for (const setting of settingsOf(document)) setting.ranges.forEach(mark);
   return {
     document,
     lines,
@@ -576,6 +621,42 @@ export function buildTreeReview(
       leftLines: new Set(),
       rightLines: lines,
       scoped: scopedAt(right, lines),
+      leftTargets: [],
+      rightTargets: [],
+    });
+  }
+
+  // Title, caption, header, footer, legend, direction and side switches.
+  const beforeSettings = settingsOf(left.document);
+  const afterSettings = settingsOf(right.document);
+  const settingLines = (side: Side, setting: DiagramSetting | undefined) => {
+    const lines = new Set<number>();
+    for (const range of setting?.ranges ?? []) for (const line of linesOf(side, range)) lines.add(line);
+    return lines;
+  };
+  const names = [...beforeSettings, ...afterSettings].map((item) => item.name);
+  for (const name of names.filter((item, index) => names.indexOf(item) === index)) {
+    const a = beforeSettings.find((item) => item.name === name);
+    const b = afterSettings.find((item) => item.name === name);
+    if (a?.value === b?.value) continue;
+    const leftLines = settingLines(left, a);
+    const rightLines = settingLines(right, b);
+    changes.push({
+      verb: !a ? "added" : !b ? "removed" : "changed",
+      noun: "setting",
+      title: !a
+        ? `Set ${name} ${quote(b!.value)}`
+        : !b
+          ? `Remove ${name} ${quote(a.value)}`
+          : `Change ${name} ${quote(a.value)} → ${quote(b.value)}`,
+      detail: !a
+        ? `The ${name} is set to ${quote(b!.value)}.`
+        : !b
+          ? `The ${name} ${quote(a.value)} is removed.`
+          : `The ${name} changes from ${quote(a.value)} to ${quote(b.value)}.`,
+      leftLines,
+      rightLines,
+      scoped: scopedAt(left, leftLines) || scopedAt(right, rightLines),
       leftTargets: [],
       rightTargets: [],
     });
