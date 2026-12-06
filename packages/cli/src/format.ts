@@ -1,4 +1,4 @@
-import { escapeMarkdown } from "@plantuml-studio/review-core";
+import { describeKindsWith, escapeMarkdown } from "@plantuml-studio/review-core";
 import type { OpenInApp } from "./args";
 import { OPEN_LINK_LABEL, openLinkFor } from "./open-link";
 import {
@@ -175,7 +175,7 @@ function checkMarkdown(result: CheckResult): string {
 }
 
 const REVIEW_SCOPE_NOTE =
-  "The semantic review compares Sequence, Gantt, C4, State, Class, Use case, Activity, Mindmap and WBS diagrams. Other diagram kinds are listed as not " +
+  `The semantic review compares ${describeKindsWith("semanticReview", kindLabel)} diagrams. Files whose kind cannot be detected are listed as not ` +
   "reviewed. It does not render diagrams. " +
   SCOPE_NOTE;
 

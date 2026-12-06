@@ -2,6 +2,7 @@ import { CodeEditor, type SourceRepairRequest } from "../CodeEditor";
 import { reportEditorSelection } from "../features/ai-edits/ai-edit-bridge";
 import { SOURCE_EDIT_DESCRIPTION, type SourceProblemPreview } from "../features/documents/use-source-commands";
 import { findTaskAt, parseGantt } from "@plantuml-studio/diagram-gantt";
+import { supportsSymbolRename } from "@plantuml-studio/review-core";
 import { findSequenceObjectAt } from "@plantuml-studio/diagram-sequence";
 import { findUseCaseObjectAt } from "@plantuml-studio/diagram-usecase";
 import { findClassObjectAt } from "@plantuml-studio/diagram-class";
@@ -216,31 +217,9 @@ export function buildSourceEditor({
       symbolHighlights={symbolHighlights}
       remoteParticipants={collaborationAppliesToActiveDiagram ? activeParticipants : []}
       remoteEditFlash={collaborationAppliesToActiveDiagram ? remoteEditFlash : undefined}
-      onRenameRequest={
-        workspace.diagramKind === "gantt" ||
-        workspace.diagramKind === "sequence" ||
-        workspace.diagramKind === "usecase" ||
-        workspace.diagramKind === "class" ||
-        workspace.diagramKind === "component" ||
-        workspace.diagramKind === "activity" ||
-        workspace.diagramKind === "wbs" ||
-        workspace.diagramKind === "mindmap" ||
-        workspace.diagramKind === "c4" ||
-        workspace.diagramKind === "state"
-          ? requestSymbolRename
-          : undefined
-      }
+      onRenameRequest={supportsSymbolRename(workspace.diagramKind) ? requestSymbolRename : undefined}
       onSymbolContextMenu={
-        workspace.diagramKind === "gantt" ||
-        workspace.diagramKind === "sequence" ||
-        workspace.diagramKind === "usecase" ||
-        workspace.diagramKind === "class" ||
-        workspace.diagramKind === "component" ||
-        workspace.diagramKind === "activity" ||
-        workspace.diagramKind === "wbs" ||
-        workspace.diagramKind === "mindmap" ||
-        workspace.diagramKind === "c4" ||
-        workspace.diagramKind === "state"
+        supportsSymbolRename(workspace.diagramKind)
           ? (position, x, y) => {
               if (!symbolAt(position)) return false;
               setSymbolMenu({ position, x, y });

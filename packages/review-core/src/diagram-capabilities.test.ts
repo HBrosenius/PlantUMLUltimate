@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import {
+  DIAGRAM_CAPABILITIES,
+  DIAGRAM_KIND_ORDER,
+  describeKindsWith,
+  hasSemanticReview,
+  joinWithAnd,
+  kindsWith,
+  supportsAiEdit,
+  supportsSymbolRename,
+} from "./diagram-capabilities";
+import type { DiagramKind } from "./diagram-kind";
+
+describe("the capability table", () => {
+  it("has one row for every kind and an order that lists each kind once", () => {
+    const rows = Object.keys(DIAGRAM_CAPABILITIES).sort();
+    expect([...DIAGRAM_KIND_ORDER].sort()).toEqual(rows);
+    expect(new Set(DIAGRAM_KIND_ORDER).size).toBe(DIAGRAM_KIND_ORDER.length);
+    for (const kind of DIAGRAM_KIND_ORDER) expect(DIAGRAM_CAPABILITIES[kind].label.length, kind).toBeGreaterThan(0);
+  });
+
+  it("pins what each kind can do today", () => {
+    expect(kindsWith("semanticReview")).toEqual(DIAGRAM_KIND_ORDER);
+    expect(kindsWith("symbolRename")).toEqual(DIAGRAM_KIND_ORDER);
+    expect(kindsWith("aiEdit")).toEqual([
+      "sequence",
+      "gantt",
+      "c4",
+      "state",
+      "mindmap",
+      "wbs",
+      "class",
+      "usecase",
+      "activity",
+    ]);
+    expect(supportsAiEdit("component")).toBe(false);
+    expect(supportsAiEdit("activity")).toBe(true);
+    expect(hasSemanticReview("component")).toBe(true);
+    expect(supportsSymbolRename("sequence")).toBe(true);
+  });
+
+  it("names the AI edit kinds the way the assistant's message does", () => {
+    expect(describeKindsWith("aiEdit")).toBe("Sequence, Gantt, C4, State, Mindmap, WBS, Class, Use Case and Activity");
+  });
+
+  it("joins labels with commas and a final and", () => {
+    expect(joinWithAnd([])).toBe("");
+    expect(joinWithAnd(["A"])).toBe("A");
+    expect(joinWithAnd(["A", "B"])).toBe("A and B");
+    expect(joinWithAnd(["A", "B", "C"])).toBe("A, B and C");
+    const kinds: DiagramKind[] = ["gantt", "wbs"];
+    expect(joinWithAnd(kinds.map((kind) => DIAGRAM_CAPABILITIES[kind].label))).toBe("Gantt and WBS");
+  });
+});

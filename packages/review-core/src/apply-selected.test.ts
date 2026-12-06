@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DiagramKind } from "./diagram-kind";
-import { applyReviewGroups, buildReviewGroups, hasSemanticReview, type ReviewGroup } from "./semantic-review";
+import { hasSemanticReview } from "./diagram-capabilities";
+import { applyReviewGroups, buildReviewGroups, type ReviewGroup } from "./semantic-review";
 
 // A Record keyed by DiagramKind fails to compile when a kind is added, so this list cannot go stale.
 const KINDS: Record<DiagramKind, true> = {
