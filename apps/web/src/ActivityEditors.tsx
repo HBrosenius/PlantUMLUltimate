@@ -1,4 +1,5 @@
 import { InspectorPanel } from "./InspectorPanel";
+import { requestAiEditDialog } from "./features/ai-edits/ai-edit-bridge";
 import { useEffect, useRef, useState } from "react";
 import type {
   ActivityActionInput,
@@ -350,6 +351,11 @@ export function ActivityControlInspector({
         <p className="field-hint">
           Structural control types are preserved; editable text saves when you leave the field.
         </p>
+        <div className="inspector-actions">
+          <button type="button" onClick={() => requestAiEditDialog(item.sourceRange)}>
+            Ask AI to change this…
+          </button>
+        </div>
         {canDeleteBlock && (
           <div className="inspector-actions">
             <button type="button" className="danger" onClick={onDelete}>
@@ -391,6 +397,9 @@ export function ActivityTerminalInspector({
           </label>
         </fieldset>
         <div className="inspector-actions">
+          <button type="button" onClick={() => requestAiEditDialog(item.sourceRange)}>
+            Ask AI to change this…
+          </button>
           <button type="button" className="danger" onClick={onDelete}>
             Delete terminal
           </button>
@@ -476,6 +485,9 @@ export function ActivityArrowInspector({
           />
         </fieldset>
         <div className="inspector-actions">
+          <button type="button" onClick={() => requestAiEditDialog(item.sourceRange)}>
+            Ask AI to change this…
+          </button>
           <button type="button" className="danger" onClick={onDelete}>
             Delete explicit arrow
           </button>
@@ -584,6 +596,9 @@ export function ActivityActionInspector({
           />
         </fieldset>
         <div className="inspector-actions">
+          <button type="button" onClick={() => requestAiEditDialog(item.sourceRange)}>
+            Ask AI to change this…
+          </button>
           <button type="button" className="danger" onClick={onDelete}>
             Delete action
           </button>
@@ -813,6 +828,9 @@ export function ActivityPartitionInspector({
           />
         </fieldset>
         <div className="inspector-actions">
+          <button type="button" onClick={() => requestAiEditDialog(item.sourceRange)}>
+            Ask AI to change this…
+          </button>
           <button type="button" className="danger" onClick={onDelete}>
             Delete partition
           </button>
@@ -936,6 +954,9 @@ export function ActivityNoteInspector({
           />
         </fieldset>
         <div className="inspector-actions">
+          <button type="button" onClick={() => requestAiEditDialog(item.sourceRange)}>
+            Ask AI to change this…
+          </button>
           <button type="button" className="danger" onClick={onDelete}>
             Delete note
           </button>

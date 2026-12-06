@@ -1,4 +1,5 @@
 import { InspectorPanel } from "./InspectorPanel";
+import { requestAiEditDialog } from "./features/ai-edits/ai-edit-bridge";
 import { useEffect, useState } from "react";
 import type { UseCasePackage, UseCasePackageInput } from "@plantuml-studio/diagram-usecase";
 import { ColorField } from "./ColorField";
@@ -84,6 +85,9 @@ export function UseCasePackageInspector({
         </fieldset>
         <p className="field-hint">Deleting a container keeps its contents and removes only the boundary.</p>
         <div className="inspector-actions">
+          <button type="button" onClick={() => requestAiEditDialog(item.sourceRange)}>
+            Ask AI to change this…
+          </button>
           <button type="button" className="danger" onClick={onDelete}>
             Remove container
           </button>

@@ -400,6 +400,7 @@ export function UseCaseDiagramPreview({
         zoom={zoom}
         onZoomChange={onZoomChange}
         onFit={navigation.fit}
+        askAi
         leading={
           <>
             {onInlineRename && (

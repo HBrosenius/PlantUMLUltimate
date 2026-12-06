@@ -227,6 +227,7 @@ export function ActivityDiagramPreview({
         zoom={zoom}
         onZoomChange={onZoomChange}
         onFit={navigation.fit}
+        askAi
         leading={
           <>
             {onInlineRename && (
