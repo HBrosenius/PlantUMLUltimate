@@ -97,4 +97,14 @@ describe("WBS parser", () => {
     expect(document.nodes.map((node) => node.label)).toEqual(["Root", "Child"]);
     expect(document.nodes[0]).toMatchObject({ id: "wbs-0", depth: 1 });
   });
+
+  it("records direction lines as controls instead of unknown lines", () => {
+    const document = parseWbs("@startwbs\nLeft  To Right direction\n* Project\n** Plan\n@endwbs");
+    expect(document.diagnostics).toEqual([]);
+    expect(document.unknown).toEqual([]);
+    expect(document.controls.direction?.value).toBe("left to right direction");
+    expect(document.nodes.map((node) => node.label)).toEqual(["Project", "Plan"]);
+    const unsupported = parseWbs("@startwbs\nright to left direction\n* Project\n@endwbs");
+    expect(unsupported.controls.direction).toBeUndefined();
+  });
 });

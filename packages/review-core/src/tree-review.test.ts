@@ -315,6 +315,20 @@ ${BASE.replace("*** Web", "*** Browser")}`,
   });
 });
 
+describe("wbs direction lines", () => {
+  const run = (before: string, after: string) => review("wbs", before, after);
+
+  it("reports a direction change, set and remove", () => {
+    const ltr = `left to right direction
+${BASE}`;
+    const ttb = `top to bottom direction
+${BASE}`;
+    expect(titles(run(ltr, ttb))).toEqual(['Change direction "left-to-right" → "top-to-bottom"']);
+    expect(titles(run(BASE, ttb))).toEqual(['Set direction "top-to-bottom"']);
+    expect(titles(run(ltr, BASE))).toEqual(['Remove direction "left-to-right"']);
+  });
+});
+
 describe("mindmap settings", () => {
   const run = (before: string, after: string) => review("mindmap", before, after);
 
