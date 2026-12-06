@@ -25,7 +25,9 @@ test("new Gantt diagrams use today's calendar and highlight today", async ({ pag
   await prepareEditor(page);
   const editor = page.locator(".cm-content");
   await expect(editor).toContainText(`Project starts ${stockholmDate(now, -7)}`);
-  await expect(editor).toContainText(`[Backend] starts ${stockholmDate(now, -3)}`);
+  await expect(editor).toContainText("[Backend] on {Bob} starts at [Architecture]'s end");
+  await expect(editor).toContainText(`[Architecture] on {Alice} starts ${stockholmDate(now, -7)}`);
+  await expect(editor).toContainText("[Release] happens at [Testing]'s end");
   await expect(editor).toContainText("today is colored in #AAF");
   await expect(page.locator('.diagram svg rect[fill="#AAAAFF"], .diagram svg rect[fill="#AAF"]')).not.toHaveCount(0);
 
@@ -40,6 +42,7 @@ test("new Gantt diagrams use today's calendar and highlight today", async ({ pag
     .getByRole("button", { name: "Create diagram", exact: true })
     .click();
   await expect(editor).toContainText(`Project starts ${stockholmDate(now, -6)}`);
-  await expect(editor).toContainText(`[Backend] starts ${stockholmDate(now, -2)}`);
+  await expect(editor).toContainText("[Backend] on {Bob} starts at [Architecture]'s end");
+  await expect(editor).toContainText(`[Architecture] on {Alice} starts ${stockholmDate(now, -6)}`);
   await expect(editor).toContainText("today is colored in #AAF");
 });
