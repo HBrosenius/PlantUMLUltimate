@@ -87,6 +87,7 @@ import { useActivityController } from "./features/activity/use-activity-controll
 import type { ClassDialogKind } from "./features/class/ClassDialogs";
 import { useClassActions } from "./features/class/use-class-actions";
 import { useClassController } from "./features/class/use-class-controller";
+import { classAiEditRange, classAiSelectionRange } from "./features/class/class-ai";
 import { parseClassSettings } from "./class-settings";
 
 import { useGanttCalendarActions } from "./features/gantt/use-gantt-calendar-actions";
@@ -2310,10 +2311,17 @@ export function App() {
               ? mindmapAiEditRange(mindmapSelection.document, mindmapSelection.selectedNodeId)
               : workspace.diagramKind === "wbs"
                 ? treeAiEditRange(wbsDocument, selectedWbsNodeId)
-                : (
-                    sequenceDocument.messages.find((item) => item.id === selectedSequenceMessageId) ??
-                    sequenceDocument.participants.find((item) => item.id === selectedSequenceParticipantId)
-                  )?.sourceRange,
+                : workspace.diagramKind === "class"
+                  ? classAiSelectionRange({
+                      entity: selectedClassEntity,
+                      relationship: selectedClassRelationship,
+                      package: selectedClassPackage,
+                      note: selectedClassNote,
+                    })
+                  : (
+                      sequenceDocument.messages.find((item) => item.id === selectedSequenceMessageId) ??
+                      sequenceDocument.participants.find((item) => item.id === selectedSequenceParticipantId)
+                    )?.sourceRange,
     openAiSettings: () => {
       setSettingsCategory("AI assistant");
       setSettingsOpen(true);
@@ -2332,9 +2340,11 @@ export function App() {
               ? mindmapAiEditRange(mindmapSelection.document, occurrence.key)
               : workspace.diagramKind === "wbs"
                 ? treeAiEditRange(wbsDocument, occurrence.key)
-                : sequenceDocument.participants.find(
-                    (item) => item.id === occurrence.key || item.alias === occurrence.key,
-                  )?.sourceRange) ?? occurrence.range,
+                : workspace.diagramKind === "class"
+                  ? classAiEditRange(classDocument, occurrence.key)
+                  : sequenceDocument.participants.find(
+                      (item) => item.id === occurrence.key || item.alias === occurrence.key,
+                    )?.sourceRange) ?? occurrence.range,
     );
   const startInlineRename = (id: string, anchor: Element) => {
     if (commandReadOnly || diagramMulti.multiple || status !== "idle" || anchor.closest("[data-class-member-id]"))

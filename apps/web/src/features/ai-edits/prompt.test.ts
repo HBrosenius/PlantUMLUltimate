@@ -124,3 +124,15 @@ describe("WBS rules", () => {
     expect(systemPromptFor("mindmap")).not.toContain("WBS diagram rules");
   });
 });
+
+describe("Class rules", () => {
+  it("adds the Class rules to the system prompt, including closed bodies, relationships and preprocessor blocks", () => {
+    const prompt = systemPromptFor("class");
+    expect(prompt).toContain("Class diagram rules");
+    expect(prompt).toContain("every class, interface, enum and package body closed");
+    expect(prompt).toContain("Never delete a class that a relationship or note still uses");
+    expect(prompt).toContain("do not flip it without a request");
+    expect(prompt).toContain("Never edit inside an `!if`");
+    expect(systemPromptFor("wbs")).not.toContain("Class diagram rules");
+  });
+});

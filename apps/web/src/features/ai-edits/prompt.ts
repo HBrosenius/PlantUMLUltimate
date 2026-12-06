@@ -79,6 +79,17 @@ const KIND_RULES: Partial<Record<DiagramKind, string>> = {
     "- Never edit inside an `!if`, `!ifdef`, `!procedure`, `!function`, `!while` or `!foreach` block, and keep every `!include`, `!define` and `!theme` line as written. Nodes that come from an include cannot be seen: do not add them again.",
     "- When the selection is a node, it contains that node and its whole subtree: change, add or remove nodes within that subtree and leave the rest of the diagram alone.",
   ].join("\n"),
+  class: [
+    "Class diagram rules (PlantUML class diagrams):",
+    "- Keep the `@startuml` and `@enduml` lines. Keep every class, interface, enum and package body closed with its `}`, and every multi-line `note ... end note` closed.",
+    '- Keep the declaration form of each entity as written (`class Order`, `class "Order Item" as OI`, `abstract class`, `interface`, `enum`). Do not rename an entity or its alias unless the instruction asks for it, and when you do, update every relationship, note and package member that uses the old name.',
+    "- Never delete a class that a relationship or note still uses, unless you also remove those lines. Never add a relationship to a name you did not declare or that is not already in the diagram.",
+    "- Members: fields and methods go one per line inside the body, with the visibility marker kept as written (`+`, `-`, `#`, `~`). `{static}` and `{abstract}` modifiers stay on their member. Enum values are plain lines.",
+    '- A relationship is one line with two names and an arrow such as `<|--`, `*--`, `o--`, `-->`, `..>` or `..|>`. Keep the arrow style, the multiplicities (`"1"`, `"many"`) and the label as written unless the instruction changes them. The arrow direction decides which end is the parent: do not flip it without a request.',
+    "- Keep stereotypes (`<<Entity>>`), colours, generics (`Box<T>`), `skinparam`, `<style>`, `hide`, `set`, `title`, `left to right direction` and `together` lines as written, unless the instruction asks to change them.",
+    "- Never edit inside an `!if`, `!ifdef`, `!procedure`, `!function`, `!while` or `!foreach` block, and keep every `!include`, `!define` and `!theme` line as written. Classes that come from an include cannot be seen: do not declare them again.",
+    "- When the selection is a class, it contains its members: change members within it and leave other classes alone unless the instruction names them.",
+  ].join("\n"),
   wbs: [
     "WBS diagram rules (PlantUML work breakdown structures):",
     "- Keep the `@startwbs` and `@endwbs` lines. The diagram has exactly one root, the single node at depth 1; every other node is a descendant of it.",

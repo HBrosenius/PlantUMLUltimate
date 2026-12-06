@@ -2,6 +2,7 @@ import { parseGantt } from "@plantuml-studio/diagram-gantt";
 import { parseSequence } from "@plantuml-studio/diagram-sequence";
 import { parseC4 } from "@plantuml-studio/diagram-c4";
 import { parseState } from "@plantuml-studio/diagram-state";
+import { parseClassDiagram } from "@plantuml-studio/diagram-class";
 import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
 import { parseWbs } from "@plantuml-studio/diagram-wbs";
 import { analyzeDiagram } from "../../diagram-diagnostics";
@@ -279,6 +280,61 @@ function treeProblem(kind: TreeCheckKind, before: string, after: string): string
   return undefined;
 }
 
+/** Parser errors that mean a Class proposal broke the structure: an unclosed body, package or note, or a clash. */
+const CLASS_STRUCTURE_CODES: readonly string[] = [
+  "unterminated-class",
+  "unterminated-package",
+  "unterminated-note",
+  "unterminated-group",
+  "unexpected-package-end",
+  "duplicate-alias",
+];
+
+const classErrorCounts = (document: ReturnType<typeof parseClassDiagram>) => {
+  const counts = new Map<string, number>();
+  for (const item of document.diagnostics)
+    if (item.severity === "error" && item.code && CLASS_STRUCTURE_CODES.includes(item.code))
+      counts.set(item.code, (counts.get(item.code) ?? 0) + 1);
+  return counts;
+};
+
+/**
+ * What a Class proposal must keep beyond parsing: bodies, packages and notes closed, no new alias clash, no class
+ * dropped while a relationship or note still points at it (PlantUML would draw an empty class there), and the
+ * preprocessor-controlled regions and `!include` lines untouched. `before` is the document the proposal was made from.
+ */
+function classProblem(before: string, after: string): string | undefined {
+  const next = parseClassDiagram(after);
+  const previous = parseClassDiagram(before);
+  const size = (document: typeof next) => document.entities.length + document.relationships.length;
+  if (size(next) === 0 && size(previous) > 0 && includeLines(after).length === 0)
+    return "The proposal has no classes or relationships left.";
+  const previousCounts = classErrorCounts(previous);
+  for (const [code, count] of classErrorCounts(next)) {
+    if (count <= (previousCounts.get(code) ?? 0)) continue;
+    const message = next.diagnostics.find((item) => item.severity === "error" && item.code === code)!.message;
+    return `${message}.`;
+  }
+  const declared = new Set(next.entities.map((entity) => entity.id));
+  const dropped = previous.entities.filter((entity) => !declared.has(entity.id));
+  for (const entity of dropped) {
+    const relation = next.relationships.find((item) => item.from === entity.id || item.to === entity.id);
+    if (relation)
+      return `The class ${entity.label} was removed but a relationship still uses it: remove the relationship too, or keep the class.`;
+    if (next.notes.some((note) => note.targetId === entity.id))
+      return `The class ${entity.label} was removed but a note still points at it: remove the note too, or keep the class.`;
+  }
+  const blocksBefore = preprocessorBlocks(before);
+  const blocksAfter = preprocessorBlocks(after);
+  if (blocksBefore.length !== blocksAfter.length || blocksBefore.some((text, index) => text !== blocksAfter[index]))
+    return "The proposal changed an !if, !procedure or loop block, which must stay as written.";
+  const includesBefore = includeLines(before);
+  const includesAfter = includeLines(after);
+  if (includesBefore.length !== includesAfter.length || includesBefore.some((t, i) => t !== includesAfter[i]))
+    return "The proposal changed an !include line, which must stay as written.";
+  return undefined;
+}
+
 const MINDMAP_CHECK: TreeCheckKind = { name: "mindmap", parse: parseMindmap, structureCodes: MINDMAP_STRUCTURE_CODES };
 const WBS_CHECK: TreeCheckKind = { name: "WBS", parse: parseWbs, structureCodes: WBS_STRUCTURE_CODES };
 
@@ -300,6 +356,9 @@ export function parseProblem(kind: DiagramKind, source: string, against?: string
         return "The proposal has no C4 elements or relationships left.";
     } else if (kind === "state") {
       const problem = stateProblem(against ?? source, source);
+      if (problem) return problem;
+    } else if (kind === "class") {
+      const problem = classProblem(against ?? source, source);
       if (problem) return problem;
     } else if (kind === "mindmap" || kind === "wbs") {
       const problem = treeProblem(kind === "wbs" ? WBS_CHECK : MINDMAP_CHECK, against ?? source, source);

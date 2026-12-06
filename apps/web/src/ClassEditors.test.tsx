@@ -7,6 +7,7 @@ import type { ClassEntity, ClassMember, ClassMemberInput } from "@plantuml-studi
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { onAiEditDialogRequest } from "./features/ai-edits/ai-edit-bridge";
 import { ClassEntityInspector } from "./ClassEditors";
 
 afterEach(cleanup);
@@ -74,5 +75,48 @@ describe("ClassMemberRow parameter reordering", () => {
     await user.keyboard("{Enter}");
     expect(parameterNames()).toEqual(["c", "a", "b"]);
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Move parameter 1 down" }));
+  });
+});
+
+describe("ClassEntityInspector Ask AI", () => {
+  const entity: ClassEntity = {
+    id: "user",
+    kind: "class",
+    label: "User",
+    members: [],
+    sourceRange: { from: 11, to: 31 },
+    openRange: { from: 11, to: 20 },
+  };
+  const renderInspector = (componentMode: boolean) =>
+    render(
+      <ClassEntityInspector
+        componentMode={componentMode}
+        entity={entity}
+        entities={[entity]}
+        packages={[]}
+        onChange={vi.fn()}
+        onPackageChange={vi.fn()}
+        onDelete={vi.fn()}
+        onMemberAdd={vi.fn()}
+        onMemberChange={vi.fn()}
+        onMemberDelete={vi.fn()}
+        onMemberMove={vi.fn()}
+        onMemberReveal={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+  it("asks AI about the class with its source range", async () => {
+    const listener = vi.fn();
+    const stop = onAiEditDialogRequest(listener);
+    renderInspector(false);
+    await userEvent.click(screen.getByRole("button", { name: "Ask AI to change this…" }));
+    stop();
+    expect(listener).toHaveBeenCalledWith(entity.sourceRange);
+  });
+
+  it("offers no Ask AI button for Component diagrams, which the assistant does not change yet", () => {
+    renderInspector(true);
+    expect(screen.queryByRole("button", { name: "Ask AI to change this…" })).toBeNull();
   });
 });
