@@ -37,17 +37,20 @@ saturday are closed
 sunday are closed
 today is colored in #AAF
 
-[Architecture] starts ${dateAt(-7)}
+[Architecture] on {Alice} starts ${dateAt(-7)}
 [Architecture] lasts 4 days
 
-[Backend] starts ${dateAt(-3)}
+[Backend] on {Bob} starts at [Architecture]'s end
 [Backend] lasts 8 days
 
-[Frontend] starts ${dateAt(-3)}
+[Frontend] on {Alice} starts at [Architecture]'s end
 [Frontend] lasts 10 days
 
-[Testing] starts ${dateAt(5)}
+[Testing] on {Bob} starts at [Backend]'s end
+[Testing] starts at [Frontend]'s end
 [Testing] lasts 5 days
+
+[Release] happens at [Testing]'s end
 
 @endgantt`;
 }

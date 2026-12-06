@@ -103,14 +103,14 @@ test("restores diagram focus after closing and workspace focus after deleting", 
 test("navigates between task inspectors with the preview arrows", async ({ page }) => {
   await page.locator('[data-task-id="architecture"] .bar').click();
   const inspector = page.getByRole("complementary", { name: "Task inspector" });
-  await expect(inspector.getByLabel("Name")).toHaveValue("Architecture");
+  await expect(inspector.getByLabel("Name", { exact: true })).toHaveValue("Architecture");
 
   await page.getByRole("button", { name: "Next task" }).click();
-  await expect(inspector.getByLabel("Name")).toHaveValue("Backend");
+  await expect(inspector.getByLabel("Name", { exact: true })).toHaveValue("Backend");
   await expect(inspector).toBeVisible();
 
   await page.getByRole("button", { name: "Previous task" }).click();
-  await expect(inspector.getByLabel("Name")).toHaveValue("Architecture");
+  await expect(inspector.getByLabel("Name", { exact: true })).toHaveValue("Architecture");
   await expect(inspector).toBeVisible();
 });
 

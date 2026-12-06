@@ -125,6 +125,8 @@ test("searches the diagram outline and jumps to source and rendered selection", 
   const outlineSearch = outline.getByLabel("Search diagram elements");
   await expect(outlineSearch).toBeFocused();
   await outlineSearch.fill("Architecture");
+  // The starter's dependencies mention Architecture too, so narrow to tasks.
+  await outline.getByLabel("Filter diagram element type").selectOption("task");
   await expect(outline.getByRole("list", { name: "Diagram elements" }).getByRole("listitem")).toHaveCount(1);
   await outline.getByRole("button", { name: /Architecture/ }).click();
 
@@ -132,9 +134,9 @@ test("searches the diagram outline and jumps to source and rendered selection", 
   await expect(page.locator(".cm-content")).toBeVisible();
   await expect(page.locator(".cm-selectionBackground").first()).toBeVisible();
   await expect(page.locator('[data-task-id="architecture"]')).toHaveAttribute("data-selected", "true");
-  await expect(page.getByRole("complementary", { name: "Task inspector" }).getByLabel("Name")).toHaveValue(
-    "Architecture",
-  );
+  await expect(
+    page.getByRole("complementary", { name: "Task inspector" }).getByLabel("Name", { exact: true }),
+  ).toHaveValue("Architecture");
 
   await page.keyboard.press("Control+Shift+o");
   await expect(outlineSearch).toBeFocused();
