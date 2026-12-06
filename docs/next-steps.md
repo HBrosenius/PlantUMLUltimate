@@ -1,5 +1,7 @@
 # PlantUML Ultimate: next steps
 
+Current review and ranked roadmap, 2026-12-06: see [next-steps-2026-12-06.md](next-steps-2026-12-06.md).
+
 Current follow-up, 2026-10-11: see [large-document next steps](archive/large-document-next-steps-2026-10-11.md) for the measured Gantt performance, oversized-preview and document-navigation work. The September plan below remains historical context.
 
 Status review, 2026-10-11: this September reliability plan is substantially addressed and is not the current feature backlog. Renderer isolation, lifecycle extraction and release documentation now exist; application-level service limits and several external validation gates remain. See [current implementation inventory](archive/plan-status-2026-10-11.md) before acting on the historical recommendations below.
