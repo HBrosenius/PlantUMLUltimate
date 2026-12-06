@@ -35,14 +35,16 @@ describe("Gantt proposals", () => {
 });
 
 describe("AI edit support", () => {
-  it("covers Sequence, Gantt, C4, State, Mindmap and WBS", () => {
+  it("covers Sequence, Gantt, C4, State, Mindmap, WBS and Class", () => {
     expect(aiEditSupports("sequence")).toBe(true);
     expect(aiEditSupports("gantt")).toBe(true);
     expect(aiEditSupports("c4")).toBe(true);
     expect(aiEditSupports("state")).toBe(true);
     expect(aiEditSupports("mindmap")).toBe(true);
     expect(aiEditSupports("wbs")).toBe(true);
-    expect(aiEditSupports("class")).toBe(false);
+    expect(aiEditSupports("class")).toBe(true);
+    expect(aiEditSupports("component")).toBe(false);
+    expect(aiEditSupports("usecase")).toBe(false);
   });
 });
 

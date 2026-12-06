@@ -482,6 +482,7 @@ export function ClassDiagramPreview({
         zoom={zoom}
         onZoomChange={onZoomChange}
         onFit={navigation.fit}
+        askAi={diagramKind === "class"}
         leading={
           <>
             {onInlineRename && (

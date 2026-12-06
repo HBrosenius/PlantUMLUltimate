@@ -4,7 +4,7 @@ import { onAiEditDialogRequest, currentEditorSelection, type AiEditRange } from 
 import { getAiAssistantState, isAiAssistantReady, loadRememberedAiKey, subscribeAiAssistant } from "./ai-settings";
 
 /** Diagram kinds the assistant can change. */
-export const AI_EDIT_KINDS: readonly DiagramKind[] = ["sequence", "gantt", "c4", "state", "mindmap", "wbs"];
+export const AI_EDIT_KINDS: readonly DiagramKind[] = ["sequence", "gantt", "c4", "state", "mindmap", "wbs", "class"];
 
 export function aiEditSupports(kind: DiagramKind): boolean {
   return AI_EDIT_KINDS.includes(kind);
@@ -56,7 +56,7 @@ export function useAiEditLauncher(input: AiEditLauncherInput) {
     if (current.readOnly) return current.notify("This document is read-only, so the AI assistant cannot change it.");
     if (!aiEditSupports(current.kind))
       return current.notify(
-        "The AI assistant can change Sequence, Gantt, C4, State, Mindmap and WBS diagrams for now.",
+        "The AI assistant can change Sequence, Gantt, C4, State, Mindmap, WBS and Class diagrams for now.",
       );
     await loadRememberedAiKey();
     if (!isAiAssistantReady()) {

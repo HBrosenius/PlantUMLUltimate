@@ -151,7 +151,7 @@ The Add menu creates participants, messages, fragments, activations, notes, refe
 The other diagram editors provide the same source-first workflow with diagram-specific creation tools and inspectors:
 
 - **Use Case** supports actors, use cases, packages, notes, relationships, endpoint reconnection, reordering, and general diagram settings.
-- **Class** supports classes and related entity kinds, packages, notes, relationships, structured fields and methods, member parameters, type completion, and general diagram settings.
+- **Class** supports classes and related entity kinds, packages, notes, relationships, structured fields and methods, member parameters, type completion, general diagram settings, and AI-assisted edits (right-click a class or use Ask AI to change this… in its inspector) that are reviewed per change before they are applied.
 - **Component** supports software components, interfaces, databases, queues, clouds, nodes, artifacts, files, folders, rectangles, packages, notes, relationships, and general diagram settings.
 - **Activity** supports actions, partitions, notes, control structures, terminals, arrows, visual reordering, and connection workflows.
 - **WBS** supports node creation, structured branch editing, subtree movement, relationships, colors, and keyboard or pointer reordering.
