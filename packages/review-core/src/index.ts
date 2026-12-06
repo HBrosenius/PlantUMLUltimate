@@ -4,6 +4,7 @@
  * tsconfig has no DOM library, so anything that needs a browser global fails to compile here.
  */
 export * from "./c4-review";
+export * from "./activity-review";
 export * from "./class-review";
 export * from "./diagram-kind";
 export * from "./open-link";
@@ -12,4 +13,5 @@ export * from "./review-markdown";
 export * from "./semantic-review";
 export * from "./state-review";
 export * from "./tree-review";
+export * from "./usecase-review";
 export * from "./version-diff";

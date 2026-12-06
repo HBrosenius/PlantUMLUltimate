@@ -1,7 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`check > prints the text and Markdown forms > markdown 1`] = `
-"### PlantUML Ultimate check — 13 diagrams checked
+"### PlantUML Ultimate check — 14 diagrams checked
 
 - \`docs/bad-class.puml\` **error** line 2: Order is missing \\} _(\`unterminated-class\`)_
 - \`docs/remote.puml\` **warning** line 2: Remote include: plantuml\\-ultimate never fetches it, and the app's renderer blocks it _(\`remote-include\`)_
@@ -14,7 +14,7 @@ Checks cover syntax diagnostics (the parsers' own, plus source checks for Sequen
 `;
 
 exports[`check > prints the text and Markdown forms > text 1`] = `
-"plantuml-ultimate check: 13 diagrams checked
+"plantuml-ultimate check: 14 diagrams checked
 
 docs/bad-class.puml:2:1: error [unterminated-class] Order is missing }
 docs/remote.puml:2:1: warning [remote-include] Remote include: plantuml-ultimate never fetches it, and the app's renderer blocks it
@@ -26,9 +26,13 @@ project.pumlproject: error [project-document-missing] Project document "docs/wbs
 
 exports[`review > prints the Markdown form 1`] = `
 "<!-- plantuml-ultimate:review -->
-### PlantUML Ultimate review — 13 diagrams changed
+### PlantUML Ultimate review — 14 diagrams changed
 
 Compared \`base\` with the working tree.
+
+**\`docs/activity.puml\`** (Activity) · modified · no problems
+
+- **Add 1 branch and 1 action** — Add branch \\\`else \\(no\\)\\\` in decision \\\`In stock?\\\`; Add action \\\`Notify customer\\\` in the else branch of decision \\\`In stock?\\\`\\. _(confirmed)_
 
 **\`docs/bad-class.puml\`** (Class) · added · 1 error
 
@@ -71,7 +75,8 @@ Compared \`base\` with the working tree.
 
 **\`docs/usecase.puml\`** (Use case) · modified · no problems
 
-- Not reviewed: Use case
+- **Add use case \\\`Log out\\\`** — Use case \\\`Log out\\\` is declared\\. _(confirmed)_
+- **Add relationship \\\`User → Log out\\\`** — Relationship \\\`User → Log out\\\` is added\\. _(confirmed)_
 
 **\`docs/wbs-b.puml\`** (WBS) · deleted
 
@@ -83,7 +88,7 @@ Compared \`base\` with the working tree.
 
 - \`project.pumlproject\` **error** Project document "docs/wbs\\-b\\.puml" does not exist \\(1 link points at it\\) _(\`project-document-missing\`)_
 
-The semantic review compares Sequence, Gantt, C4, State, Class, Mindmap and WBS diagrams. Other diagram kinds are listed as not reviewed. It does not render diagrams. Checks cover syntax diagnostics (the parsers' own, plus source checks for Sequence and C4 diagrams), unmatched \`@start\` and \`@end\` lines, remote \`!include\` lines and \`project.pumlproject\` manifests. Includes are never fetched or followed.
+The semantic review compares Sequence, Gantt, C4, State, Class, Use case, Activity, Mindmap and WBS diagrams. Other diagram kinds are listed as not reviewed. It does not render diagrams. Checks cover syntax diagnostics (the parsers' own, plus source checks for Sequence and C4 diagrams), unmatched \`@start\` and \`@end\` lines, remote \`!include\` lines and \`project.pumlproject\` manifests. Includes are never fetched or followed.
 
 2 errors, 0 warnings, 0 notes.
 "
@@ -92,7 +97,10 @@ The semantic review compares Sequence, Gantt, C4, State, Class, Mindmap and WBS 
 exports[`review > prints the text form 1`] = `
 "plantuml-ultimate review: base -> working tree
 
-13 PlantUML files changed
+14 PlantUML files changed
+
+M docs/activity.puml (Activity)
+  - [confirmed] Add 1 branch and 1 action - Add branch \`else (no)\` in decision \`In stock?\`; Add action \`Notify customer\` in the else branch of decision \`In stock?\`.
 
 A docs/bad-class.puml (Class)
 
@@ -125,7 +133,8 @@ M docs/states.puml (State)
   - [confirmed] Add 1 state and 1 transition - Add state \`Paused\`; Add transition \`Running\` → \`Paused\`.
 
 M docs/usecase.puml (Use case)
-  not reviewed: Use case
+  - [confirmed] Add use case \`Log out\` - Use case \`Log out\` is declared.
+  - [confirmed] Add relationship \`User → Log out\` - Relationship \`User → Log out\` is added.
 
 D docs/wbs-b.puml (WBS)
 

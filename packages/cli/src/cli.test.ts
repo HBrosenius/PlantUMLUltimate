@@ -45,6 +45,7 @@ describe("review", () => {
     expect(result.base).toEqual({ ref: "base" });
     expect(result.head).toEqual({ type: "working-tree" });
     expect(result.files.map((file) => [file.path, file.oldPath, file.status, file.kind, file.review.status])).toEqual([
+      ["docs/activity.puml", undefined, "modified", "activity", "reviewed"],
       ["docs/bad-class.puml", undefined, "added", "class", "not-applicable"],
       ["docs/classes.puml", undefined, "modified", "class", "reviewed"],
       ["docs/containers.puml", undefined, "modified", "c4", "reviewed"],
@@ -55,7 +56,7 @@ describe("review", () => {
       ["docs/removed.puml", undefined, "deleted", "sequence", "not-applicable"],
       ["docs/sequence.puml", undefined, "modified", "sequence", "reviewed"],
       ["docs/states.puml", undefined, "modified", "state", "reviewed"],
-      ["docs/usecase.puml", undefined, "modified", "usecase", "not-reviewed"],
+      ["docs/usecase.puml", undefined, "modified", "usecase", "reviewed"],
       ["docs/wbs-b.puml", undefined, "deleted", "wbs", "not-applicable"],
       ["docs/work.puml", undefined, "modified", "wbs", "reviewed"],
     ]);
@@ -77,17 +78,17 @@ describe("review", () => {
     expect(titles("docs/mindmap.puml")).toEqual(['Add "Survey"', 'Rename "Backend" to "API"']);
     expect(titles("docs/work.puml")).toEqual(['Add "Mockups"']);
     expect(titles("docs/guides/new-name.puml")).toEqual(["Add message Bob → Carol"]);
-    const unsupported = result.files.find((file) => file.path === "docs/usecase.puml")!;
-    expect(unsupported.review).toEqual({ status: "not-reviewed", reason: "unsupported-kind", message: "Use case" });
+    expect(titles("docs/usecase.puml")).toEqual(["Add use case `Log out`", "Add relationship `User → Log out`"]);
+    expect(titles("docs/activity.puml")).toEqual(["Add 1 branch and 1 action"]);
     expect(result.summary).toMatchObject({
-      files: 13,
+      files: 14,
       added: 2,
       deleted: 2,
-      modified: 8,
+      modified: 9,
       renamed: 1,
-      reviewed: 8,
-      notReviewed: 1,
-      groups: 11,
+      reviewed: 10,
+      notReviewed: 0,
+      groups: 14,
     });
   });
 
@@ -172,7 +173,7 @@ describe("review", () => {
 
   it("does not claim more than it detects", async () => {
     const markdown = (await cli(repo.root, "review", "--base", "base", "--format", "markdown")).stdout;
-    expect(markdown).toContain("Not reviewed: Use case");
+    expect(markdown).not.toContain("Not reviewed:");
     expect(markdown).toContain("does not render diagrams");
     expect(markdown).toContain("Includes are never fetched or followed.");
   });
@@ -279,7 +280,7 @@ describe("check", () => {
     });
     expect(result.files.find((file) => file.path === "docs/sequence.puml")?.syntax).toBe("checked");
     expect(result.files.find((file) => file.path === "docs/containers.puml")?.syntax).toBe("checked");
-    expect(result.summary).toEqual({ files: 13, ignored: 0, errors: 2, warnings: 1, notes: 0 });
+    expect(result.summary).toEqual({ files: 14, ignored: 0, errors: 2, warnings: 1, notes: 0 });
     expect(result.ignoredBy).toEqual([]);
   });
 

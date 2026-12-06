@@ -9,6 +9,8 @@ import {
 import { buildC4Review, describeC4Hunk, type C4ReviewTarget } from "./c4-review";
 import { buildMindmapReview, buildWbsReview, describeTreeHunk, type TreeReviewTarget } from "./tree-review";
 import { buildClassReview, describeClassHunk } from "./class-review";
+import { buildUseCaseReview, describeUseCaseHunk, type UseCaseReviewTarget } from "./usecase-review";
+import { buildActivityReview, describeActivityHunk, type ActivityReviewTarget } from "./activity-review";
 import { buildStateReview, describeStateHunk, type StateReviewTarget } from "./state-review";
 import type { DiagramKind } from "./diagram-kind";
 import { diffVersionSources, type VersionDiffLine } from "./version-diff";
@@ -38,7 +40,9 @@ export type ReviewTarget =
   | { kind: "class-relationship"; from: string; to: string; label?: string }
   | C4ReviewTarget
   | StateReviewTarget
-  | TreeReviewTarget;
+  | TreeReviewTarget
+  | UseCaseReviewTarget
+  | ActivityReviewTarget;
 
 type SequenceItem =
   | { kind: "participant"; line: number; value: SequenceParticipant }
@@ -687,6 +691,9 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
         : undefined;
   // Undefined when either source cannot be compared by entity (unparseable, includes, mostly preprocessor code).
   const classReview = kind === "class" ? buildClassReview(leftSource, rightSource, diff) : undefined;
+  // Undefined when either source cannot be compared by element (unparseable, includes, mostly preprocessor code).
+  const useCaseReview = kind === "usecase" ? buildUseCaseReview(leftSource, rightSource, diff) : undefined;
+  const activityReview = kind === "activity" ? buildActivityReview(leftSource, rightSource, diff) : undefined;
   const groups: ReviewGroup[] = [];
   const beforeTheme = plantUmlTheme(leftSource);
   const afterTheme = plantUmlTheme(rightSource);
@@ -740,6 +747,11 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
     const classHunk = classReview
       ? describeClassHunk(classReview, startLeft, deleteCount, startRight, replacement.length)
       : undefined;
+    const flowHunk = useCaseReview
+      ? describeUseCaseHunk(useCaseReview, startLeft, deleteCount, startRight, replacement.length)
+      : activityReview
+        ? describeActivityHunk(activityReview, startLeft, deleteCount, startRight, replacement.length)
+        : undefined;
     const description =
       themeOnly && beforeTheme !== afterTheme
         ? {
@@ -778,9 +790,11 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
                     ? stateHunk
                     : kind === "class" && classHunk
                       ? classHunk
-                      : treeHunk
-                        ? treeHunk
-                        : describeSequenceChange([], []);
+                      : flowHunk
+                        ? flowHunk
+                        : treeHunk
+                          ? treeHunk
+                          : describeSequenceChange([], []);
     return {
       id,
       ...description,
@@ -796,15 +810,17 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
             ? (stateHunk?.leftTargets ?? [])
             : kind === "class" && classHunk
               ? classHunk.leftTargets
-              : treeHunk
-                ? treeHunk.leftTargets
-                : kind === "sequence"
-                  ? sequenceTargets(removed)
-                  : kind === "gantt"
-                    ? ganttTargets(removedGantt, removedGanttDependencies)
-                    : kind === "component"
-                      ? classTargets(removedClass)
-                      : [],
+              : flowHunk
+                ? flowHunk.leftTargets
+                : treeHunk
+                  ? treeHunk.leftTargets
+                  : kind === "sequence"
+                    ? sequenceTargets(removed)
+                    : kind === "gantt"
+                      ? ganttTargets(removedGantt, removedGanttDependencies)
+                      : kind === "component"
+                        ? classTargets(removedClass)
+                        : [],
       rightTargets:
         kind === "c4"
           ? (c4Hunk?.rightTargets ?? [])
@@ -812,15 +828,17 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
             ? (stateHunk?.rightTargets ?? [])
             : kind === "class" && classHunk
               ? classHunk.rightTargets
-              : treeHunk
-                ? treeHunk.rightTargets
-                : kind === "sequence"
-                  ? sequenceTargets(added)
-                  : kind === "gantt"
-                    ? ganttTargets(addedGantt, addedGanttDependencies)
-                    : kind === "component"
-                      ? classTargets(addedClass)
-                      : [],
+              : flowHunk
+                ? flowHunk.rightTargets
+                : treeHunk
+                  ? treeHunk.rightTargets
+                  : kind === "sequence"
+                    ? sequenceTargets(added)
+                    : kind === "gantt"
+                      ? ganttTargets(addedGantt, addedGanttDependencies)
+                      : kind === "component"
+                        ? classTargets(addedClass)
+                        : [],
     };
   };
   let leftCursor = 0;
