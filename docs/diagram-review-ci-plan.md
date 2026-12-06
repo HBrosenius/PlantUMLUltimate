@@ -6,13 +6,13 @@ Status: decided 2026-11-24 (see [section 7](#7-decisions)); **R0 done 2026-12-01
 
 The [20 Nov review](next-steps-2026-11-20.md) listed five big features. Four are now built:
 
-| Item | Feature                              | Status                                             |
-| ---- | ------------------------------------ | -------------------------------------------------- |
-| B1   | AI-assisted edits through the review | Built (A0–A6): Sequence and Gantt, three providers |
-| B2   | Mindmap                              | Built (S1–S5)                                      |
-| B3   | Snapshots                            | Built (S1–S4)                                      |
-| B4   | GitHub, then GitLab                  | Built; GitLab L0 (real-server check) still open    |
-| B5   | State diagrams                       | Not started                                        |
+| Item | Feature                              | Status                                                                                                                             |
+| ---- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| B1   | AI-assisted edits through the review | Built (A0–A6): Sequence and Gantt first, then every kind except Component (see [AI edits plan](ai-edits-plan.md)); three providers |
+| B2   | Mindmap                              | Built (S1–S5)                                                                                                                      |
+| B3   | Snapshots                            | Built (S1–S4)                                                                                                                      |
+| B4   | GitHub, then GitLab                  | Built; GitLab L0 (real-server check) still open                                                                                    |
+| B5   | State diagrams                       | Not started                                                                                                                        |
 
 The app's best work now happens **inside** the app. The primary user from the strategy, "developers and technical leads maintaining PlantUML in Git", spends most of their review time **outside** it: in a pull request or merge request. A reviewer today sees this:
 
@@ -37,7 +37,7 @@ What it is **not**: it does not infer diagrams from code, and it does not claim 
 
 ## 1. What exists to build on
 
-- **Semantic review** (`apps/web/src/semantic-review.ts`, `buildReviewGroups`): Sequence and Gantt in depth, a line diff for the other types. Used by version history, AI edits and the propose flows. `createReviewMarkdown` already turns it into the PR description text.
+- **Semantic review** (`apps/web/src/semantic-review.ts`, `buildReviewGroups`): every diagram kind has named change groups (see [semantic review](semantic-review.md)); Sequence and Gantt were first. Used by version history, AI edits and the propose flows. `createReviewMarkdown` already turns it into the PR description text.
 - **Parsers** in `packages/diagram-*` and `packages/language-plantuml`: diagram detection, diagnostics and the structures the review compares.
 - **Project links** (`packages/project-model`): links between diagrams, which can be checked for targets that no longer exist.
 - **Rendering** with the official `@plantuml/core` browser build in a sandboxed worker ([rendering.md](rendering.md)). It needs a browser: DOM, OffscreenCanvas or a font atlas.
