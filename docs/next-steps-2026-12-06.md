@@ -59,6 +59,8 @@ Value is for a daily single user. Effort: **S** hours, **M** a day or two, **L**
 
 **First slice:** list what is in the main chunk (a one-off `rollup-plugin-visualizer` or `vite build --sourcemap` plus `source-map-explorer`, not committed), pick the three biggest on-demand modules and load them with `import()` from the dialogs that use them. Re-run `check-bundle-size` and record the new headroom. Raising the 385 KiB budget should be the last resort.
 
+**Progress (done):** the guess was wrong. A one-off source-map breakdown of the main chunk showed that none of the review builders or `proposal-checks.ts` are in it (their dialogs were already lazy). The largest on-demand modules that were eager were the snapshot page template (`snapshot-html.ts`, now loaded with `import()` when a snapshot is exported) and `NewDocumentDialog.tsx` (now a lazy dialog; its logo moved to `PlantUmlUltimateLogo.tsx` so Settings does not pull the chooser in). Main chunk 381.6 → 370.7 KiB gzip (1250.0 → 1214.1 KiB raw), 14.3 KiB of headroom; the budget is unchanged. Next candidates if needed: the Git host clients (`github-client.ts`, `gitlab-client.ts`, ~19 KiB minified, reached through `git-hosts.ts`).
+
 ### 4. One capability table per diagram kind, and a table-driven smoke spec — value: medium–high, effort: M
 
 **What:** replace the hand-written kind lists with one record per `DiagramKind` (`review`, `aiEdit`, `symbolRename`, …) next to `diagram-kind.ts`, derive the lists and messages from it, and add one spec that loops over the ten kinds.

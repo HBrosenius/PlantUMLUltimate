@@ -106,3 +106,9 @@ export const ProposeNewFileDialog = lazyFeature<
   "the propose-new-file dialog",
   { silent: true },
 );
+
+export const NewDocumentDialog = lazyFeature<ComponentProps<typeof import("../NewDocumentDialog").NewDocumentDialog>>(
+  () => import("../NewDocumentDialog").then((module) => ({ default: module.NewDocumentDialog })),
+  "the new document chooser",
+  { silent: true },
+);
