@@ -74,6 +74,8 @@ test("scopes Find to canvas focus, preserves source search and keeps diagram vie
   const find = page.getByRole("complementary", { name: "Find in diagram", exact: true });
   await expect(find.getByLabel("Search diagram elements")).toBeFocused();
   await find.getByLabel("Search diagram elements").fill("Architecture");
+  // The starter's dependencies mention Architecture too, so narrow to tasks.
+  await find.getByLabel("Filter diagram element type").selectOption("task");
   await expect(find.getByRole("listitem")).toHaveCount(1);
   await expect(page.locator('[data-task-id="architecture"][data-outline-match="true"]').first()).toBeVisible();
   await page.screenshot({ path: "test-results/a23-canvas-find.png" });
