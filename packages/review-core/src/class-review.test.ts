@@ -219,10 +219,7 @@ describe("class review", () => {
   });
 
   it("combines changes in one hunk under a summary title", () => {
-    const after = BASE.replace("  +name: String", "  +name: String\n  +email: String\n  +phone: String").replace(
-      "+total: Money",
-      "+total: Money",
-    );
+    const after = BASE.replace("  +name: String", "  +name: String\n  +email: String\n  +phone: String");
     const groups = run(BASE, after);
     expect(titles(groups)).toEqual(["Add 2 fields"]);
     expect(groups[0]!.detail).toContain("Add field `+email: String` to `User`");
