@@ -391,3 +391,32 @@ test("creates a Class relationship by dragging between classes", async ({ page }
 
   await expect(page.locator(".cm-content")).toContainText("Customer --> Invoice");
 });
+
+test("highlights both ends and the line of an unlabeled Class relationship in version history", async ({ page }) => {
+  await page.getByRole("button", { name: "New diagram tab" }).click();
+  await page
+    .getByRole("dialog", { name: "Choose a diagram type" })
+    .getByRole("button", { name: /Class diagram/ })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Choose a diagram type" })
+    .getByRole("button", { name: "Create diagram", exact: true })
+    .click();
+  await setSource(page, "@startuml\nclass Order\nclass Customer\nclass Payment\n@enduml");
+  await page.getByRole("button", { name: "File" }).click();
+  await page.getByRole("menuitem", { name: "Version history…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Version history" });
+  await dialog.getByLabel("New version name").fill("Before link");
+  await dialog.getByRole("button", { name: "Create version" }).click();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+
+  await setSource(page, "@startuml\nclass Order\nclass Customer\nclass Payment\nOrder --> Customer\n@enduml");
+  await page.getByRole("button", { name: "File" }).click();
+  await page.getByRole("menuitem", { name: "Version history…" }).click();
+  await dialog.getByRole("button", { name: "Review", exact: true }).click();
+  await dialog.getByRole("button", { name: "Show Add association `Order → Customer` in rendered diagrams" }).click();
+  const current = dialog.getByLabel("Current working copy rendered diagram");
+  await expect(current.locator("g.entity.semantic-render-highlight")).toHaveCount(2, { timeout: 40_000 });
+  await expect(current.locator("g.link.semantic-render-highlight")).toHaveCount(1);
+  await expect(current.locator("g.entity.semantic-render-highlight")).toContainText(["Order", "Customer"]);
+});
