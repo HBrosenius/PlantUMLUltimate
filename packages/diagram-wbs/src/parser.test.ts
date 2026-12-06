@@ -97,4 +97,19 @@ describe("WBS parser", () => {
     expect(document.nodes.map((node) => node.label)).toEqual(["Root", "Child"]);
     expect(document.nodes[0]).toMatchObject({ id: "wbs-0", depth: 1 });
   });
+
+  it("keeps direction lines as unknown lines, because PlantUML reports a syntax error for them in a WBS", () => {
+    // Checked against the bundled engine: all four forms render as "Syntax Error?" after @startwbs.
+    for (const line of [
+      "left to right direction",
+      "top to bottom direction",
+      "right to left direction",
+      "bottom to top direction",
+    ]) {
+      const document = parseWbs(`@startwbs\n${line}\n* Project\n@endwbs`);
+      expect(document.controls.direction).toBeUndefined();
+      expect(document.unknown.map((item) => item.text)).toEqual([line]);
+      expect(document.nodes.map((node) => node.label)).toEqual(["Project"]);
+    }
+  });
 });
