@@ -1,4 +1,11 @@
-import { openRibbonGroup, prepareEditor, setSource, source, readEditorSource } from "./editor-helpers";
+import {
+  openRibbonGroup,
+  prepareEditor,
+  setSource,
+  source,
+  readEditorSource,
+  waitForInitialFit,
+} from "./editor-helpers";
 import { test, expect } from "./coverage";
 
 test("touchpad scrolling pans and pinch zooms without changing source or page zoom", async ({ page }) => {
@@ -6,6 +13,7 @@ test("touchpad scrolling pans and pinch zooms without changing source or page zo
   await prepareEditor(page);
   const text = source(Array.from({ length: 60 }, (_, i) => `[Task ${i + 1}] lasts 60 days`).join("\n"));
   await setSource(page, text);
+  await waitForInitialFit(page);
   const viewport = page.locator(".preview-viewport");
   const zoom = page.getByRole("button", { name: /Reset zoom/ });
   const beforeZoom = await zoom.textContent();

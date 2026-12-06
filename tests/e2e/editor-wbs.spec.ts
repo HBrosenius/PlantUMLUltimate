@@ -5,6 +5,7 @@ import {
   prepareEditor,
   setSource,
   waitForDiagramRender,
+  waitForInitialFit,
 } from "./editor-helpers";
 import { expect, test } from "./coverage";
 
@@ -232,6 +233,7 @@ test("reorders a WBS branch and moves it from left to right with one drag", asyn
     .getByRole("button", { name: "Create diagram", exact: true })
     .click();
   await setSource(page, "@startwbs\n* Project\n-- Research\n++ Delivery\n@endwbs");
+  await waitForInitialFit(page);
 
   const research = page.locator("text[data-wbs-node-id]", { hasText: "Research" }).first();
   const delivery = page.locator("text[data-wbs-node-id]", { hasText: "Delivery" }).first();
@@ -264,6 +266,7 @@ test("moves a WBS branch to the left by dropping in empty space beside the root"
     .getByRole("button", { name: "Create diagram", exact: true })
     .click();
   await setSource(page, "@startwbs\n* Project\n++ Research\n++ Delivery\n@endwbs");
+  await waitForInitialFit(page);
 
   const research = page.locator("text[data-wbs-node-id]", { hasText: "Research" }).first();
   const root = page.locator("text[data-wbs-node-id]", { hasText: "Project" }).first();

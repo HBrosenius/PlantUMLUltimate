@@ -52,8 +52,11 @@ export function useDiagramNavigation(
 
   zoomChangeRef.current = onZoomChange;
   useEffect(() => {
-    if (autoFitRef.current && Math.abs(autoFitRef.current.zoom - zoom) > 0.0001) autoFitRef.current = undefined;
-  }, [zoom]);
+    const auto = autoFitRef.current;
+    if (auto && Math.abs(auto.zoom - zoom) > 0.0001) autoFitRef.current = undefined;
+    // Tests wait on this to know the first automatic fit has been rendered; before it the diagram still moves.
+    else if (auto) viewportRef.current?.setAttribute("data-initial-fit", "done");
+  }, [zoom, viewportRef]);
   useLayoutEffect(() => {
     const wheel = wheelRef.current;
     const viewport = viewportRef.current;
@@ -285,6 +288,7 @@ export function useDiagramNavigation(
   const fittedDocument = useRef<string | undefined>(undefined);
   useEffect(() => {
     const viewport = viewportRef.current;
+    if (viewport && fittedDocument.current !== initialDocumentId) delete viewport.dataset.initialFit;
     if (
       options?.initialFit?.fit === false ||
       !viewport ||
@@ -356,6 +360,8 @@ export function useDiagramNavigation(
       );
       autoFitRef.current = { documentId: initialDocumentId, zoom: next };
       zoomChangeRef.current(next, "auto");
+      // An unchanged zoom commits nothing, so mark it here; a changed one is marked when it renders (below).
+      if (Math.abs(next - zoomRef.current) < 0.0001) viewport.dataset.initialFit = "done";
       viewport.scrollLeft = 0;
       viewport.scrollTop = 0;
     };
