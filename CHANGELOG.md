@@ -4,15 +4,21 @@ All notable changes to PlantUML Ultimate are documented in this file.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-06
+
 ### Added
 
 - **New diagram types:** Mindmap (#135-#143, #153), State (#188-#200) and C4 with the bundled C4-PlantUML library (#168-#176). Each has parsing, diagnostics, an outline, visual editing on the canvas and in Stage, editor parity (rename, references, bulk edits) and semantic review in version history. Mindmap also has bulk actions and copy, paste and duplicate for selected nodes.
-- **AI-assisted edits:** describe a change to a selected part of a diagram and review the proposal before applying it. Bring your own key for Anthropic, OpenAI or xAI (#146-#151). Supported for Sequence, Gantt, C4, State and Mindmap (#149, #150, #177, #202, #237).
+- **AI-assisted edits:** describe a change to a selected part of a diagram and review the proposal before applying it. Bring your own key for Anthropic, OpenAI or xAI (#146-#151). Supported for every diagram kind: Sequence, Gantt, C4, State (#149, #150, #177, #202), Mindmap (#237), WBS (#243), Class (#247), and Use Case and Activity (#251).
 - **GitHub and GitLab:** open files from repositories, propose changes as pull or merge requests, propose new files, and merge upstream changes first (#160-#167). The GitLab client is tested against mocks only.
 - **Snapshots:** Export to a read-only HTML file for a diagram or a whole document, with Gantt task details on hover and optional PlantUML source (#155-#159).
 - **Diagram review CLI and CI:** the private `plantuml-ultimate` command with `check`, `review` and `report` (#207, #208, #223, #225, #227, #228), team rules in `.plantuml-ultimate.json` (#233), a GitHub workflow that comments on pull requests (#226), a GitLab CI template (#234) and "Open in PlantUML Ultimate" links (#232).
 - **Icons and includes:** `!include` support with sprites rendered in diagrams (#168, #169), and bundled icon sets (Font Awesome 5, Material, Devicon, Kubernetes) with completion, an icon picker and credits (#178-#185, #206, #210, #219).
 - **Gantt:** tasks can start after several predecessors (#132) and quick fixes for repeated anchors and duplicate starts (#128).
+- **Semantic review for every diagram kind:** review groups for Mindmap and WBS (#242), Class (#244), and Use Case and Activity (#248), including title, caption and direction changes in Mindmap and WBS (#246). Version history highlights both ends of a changed relationship (#250).
+- **Render diagnostics:** a PlantUML "Syntax Error? line N" that the app's own parsers accept now counts in the status bar and is listed in Issues with the offending line (#239).
+- **Gantt starter:** the default starter shows dependencies, people and a milestone (#245).
+- **Guide:** examples for State and C4, realistic sprint progress and relative Gantt examples (#241, #246).
 - **Interface:** one toolbar row per diagram preview with a More menu (#203), small diagrams open at the Fit zoom (#199), inspectors apply edits as you type (#215), Gantt display options and diagram text moved into Diagram options (#218, #221, #222, #224), and the chooser and Settings categories became tabs (#144, #154, #212).
 
 ### Changed
@@ -25,6 +31,8 @@ All notable changes to PlantUML Ultimate are documented in this file.
 
 ### Fixed
 
+- The status bar no longer says "No issues" beside a PlantUML syntax error, and the "+" button stays visible at the end of the tab strip on phones (#239).
+- WBS `left to right direction` and similar lines stay flagged, because PlantUML rejects them (#249).
 - A feature that fails to render no longer unmounts the editor, and uncaught errors and unhandled rejections show a notice. Renderer failures retry, and a slow superseded render no longer kills the renderer worker (#198).
 - Dialogs that ignored Escape, a command palette click that closed what it opened, and menus that opened off-screen (#174).
 - Inspector edits made while the editor sync was pending are kept (#214), and only the tab that accepted a service-worker update reloads.
@@ -115,6 +123,8 @@ First stable release. The document format, project files, Jira integration and c
 
 - Initial release of the local-first PlantUML editor.
 
+[Unreleased]: https://github.com/HBrosenius/PlantUMLUltimate/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/HBrosenius/PlantUMLUltimate/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/HBrosenius/PlantUMLUltimate/compare/v0.2.0...v1.0.0
 [0.2.0]: https://github.com/HBrosenius/PlantUMLUltimate/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/HBrosenius/PlantUMLUltimate/releases/tag/v0.1.0
