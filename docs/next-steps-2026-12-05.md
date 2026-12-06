@@ -1,5 +1,7 @@
 # What to do next — review of 2026-12-05
 
+> **Superseded on 2026-12-06 by [next-steps-2026-12-06.md](next-steps-2026-12-06.md).** Kept for history.
+
 Baseline: `main` at `21fee8f`, 15 days after [the 20 Nov review](next-steps-2026-11-20.md), which this replaces. Status: proposal for review. Nothing here is implemented.
 
 ## How this was put together
