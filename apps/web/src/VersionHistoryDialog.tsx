@@ -15,6 +15,7 @@ import {
   createUnifiedPatch,
   type ReviewTarget,
 } from "@plantuml-studio/review-core";
+import { findRelationshipShapes } from "./review-relationship-highlight";
 import { useDiagramNavigation } from "./useDiagramNavigation";
 import { addCanonicalGanttOverlay } from "./render/canonical-gantt-overlay";
 import { parseGantt } from "@plantuml-studio/diagram-gantt";
@@ -832,6 +833,14 @@ function highlightReviewSvg(svg: string, highlights: readonly ReviewHighlight[])
       target.kind === "state-transition" ||
       target.kind === "usecase-relationship"
     ) {
+      if (target.kind !== "state-transition") {
+        const shapes = findRelationshipShapes(root, target);
+        if (shapes.ends.length || shapes.link) {
+          shapes.ends.forEach((end) => mark(end as SVGElement, state));
+          mark(shapes.link as SVGElement | undefined, state);
+          continue;
+        }
+      }
       if (!target.label) continue;
       const matches = text.filter((element) => element.textContent?.trim() === target.label);
       if (matches.length === 1) mark(matches[0], state);

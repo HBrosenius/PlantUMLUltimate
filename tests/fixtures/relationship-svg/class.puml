@@ -1,0 +1,7 @@
+@startuml
+class Order
+class Customer
+class Payment
+Order --> Customer
+Order --> Payment : pays
+@enduml
