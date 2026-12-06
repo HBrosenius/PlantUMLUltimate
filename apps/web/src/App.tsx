@@ -88,6 +88,8 @@ import type { ClassDialogKind } from "./features/class/ClassDialogs";
 import { useClassActions } from "./features/class/use-class-actions";
 import { useClassController } from "./features/class/use-class-controller";
 import { classAiEditRange, classAiSelectionRange } from "./features/class/class-ai";
+import { usecaseAiEditRange, usecaseAiSelectionRange } from "./features/usecase/usecase-ai";
+import { activityAiEditRange, activityAiSelectionRange } from "./features/activity/activity-ai";
 import { parseClassSettings } from "./class-settings";
 
 import { useGanttCalendarActions } from "./features/gantt/use-gantt-calendar-actions";
@@ -2318,10 +2320,26 @@ export function App() {
                       package: selectedClassPackage,
                       note: selectedClassNote,
                     })
-                  : (
-                      sequenceDocument.messages.find((item) => item.id === selectedSequenceMessageId) ??
-                      sequenceDocument.participants.find((item) => item.id === selectedSequenceParticipantId)
-                    )?.sourceRange,
+                  : workspace.diagramKind === "usecase"
+                    ? usecaseAiSelectionRange({
+                        element: selectedUseCaseElement,
+                        relationship: selectedUseCaseRelationship,
+                        package: selectedUseCasePackage,
+                        note: selectedUseCaseNote,
+                      })
+                    : workspace.diagramKind === "activity"
+                      ? activityAiSelectionRange({
+                          action: selectedActivityAction,
+                          terminal: selectedActivityTerminal,
+                          partition: selectedActivityPartition,
+                          note: selectedActivityNote,
+                          control: selectedActivityControl,
+                          arrow: selectedActivityArrow,
+                        })
+                      : (
+                          sequenceDocument.messages.find((item) => item.id === selectedSequenceMessageId) ??
+                          sequenceDocument.participants.find((item) => item.id === selectedSequenceParticipantId)
+                        )?.sourceRange,
     openAiSettings: () => {
       setSettingsCategory("AI assistant");
       setSettingsOpen(true);
@@ -2342,9 +2360,13 @@ export function App() {
                 ? treeAiEditRange(wbsDocument, occurrence.key)
                 : workspace.diagramKind === "class"
                   ? classAiEditRange(classDocument, occurrence.key)
-                  : sequenceDocument.participants.find(
-                      (item) => item.id === occurrence.key || item.alias === occurrence.key,
-                    )?.sourceRange) ?? occurrence.range,
+                  : workspace.diagramKind === "usecase"
+                    ? usecaseAiEditRange(useCaseDocument, occurrence.key)
+                    : workspace.diagramKind === "activity"
+                      ? activityAiEditRange(activityDocument, occurrence.key)
+                      : sequenceDocument.participants.find(
+                          (item) => item.id === occurrence.key || item.alias === occurrence.key,
+                        )?.sourceRange) ?? occurrence.range,
     );
   const startInlineRename = (id: string, anchor: Element) => {
     if (commandReadOnly || diagramMulti.multiple || status !== "idle" || anchor.closest("[data-class-member-id]"))

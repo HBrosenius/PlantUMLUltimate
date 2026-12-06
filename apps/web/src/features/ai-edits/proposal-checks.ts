@@ -3,6 +3,8 @@ import { parseSequence } from "@plantuml-studio/diagram-sequence";
 import { parseC4 } from "@plantuml-studio/diagram-c4";
 import { parseState } from "@plantuml-studio/diagram-state";
 import { parseClassDiagram } from "@plantuml-studio/diagram-class";
+import { parseUseCase } from "@plantuml-studio/diagram-usecase";
+import { parseActivity } from "@plantuml-studio/diagram-activity";
 import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
 import { parseWbs } from "@plantuml-studio/diagram-wbs";
 import { analyzeDiagram } from "../../diagram-diagnostics";
@@ -335,6 +337,103 @@ function classProblem(before: string, after: string): string | undefined {
   return undefined;
 }
 
+/** Error counts by code for the structural codes of a parser's diagnostics. */
+function structureErrorCounts(
+  diagnostics: readonly { severity: string; code?: string | undefined }[],
+  codes: readonly string[],
+) {
+  const counts = new Map<string, number>();
+  for (const item of diagnostics)
+    if (item.severity === "error" && item.code && codes.includes(item.code))
+      counts.set(item.code, (counts.get(item.code) ?? 0) + 1);
+  return counts;
+}
+
+/** The first structural error code that occurs more often after the change than before, as its parser message. */
+function newStructureError(
+  before: readonly { severity: string; code?: string | undefined; message: string }[],
+  after: readonly { severity: string; code?: string | undefined; message: string }[],
+  codes: readonly string[],
+): string | undefined {
+  const previousCounts = structureErrorCounts(before, codes);
+  for (const [code, count] of structureErrorCounts(after, codes)) {
+    if (count <= (previousCounts.get(code) ?? 0)) continue;
+    return `${after.find((item) => item.severity === "error" && item.code === code)!.message}.`;
+  }
+  return undefined;
+}
+
+/** A changed `!if`, procedure or loop block, or a changed `!include` line. */
+function preprocessorProblem(before: string, after: string): string | undefined {
+  const blocksBefore = preprocessorBlocks(before);
+  const blocksAfter = preprocessorBlocks(after);
+  if (blocksBefore.length !== blocksAfter.length || blocksBefore.some((text, index) => text !== blocksAfter[index]))
+    return "The proposal changed an !if, !procedure or loop block, which must stay as written.";
+  const includesBefore = includeLines(before);
+  const includesAfter = includeLines(after);
+  if (includesBefore.length !== includesAfter.length || includesBefore.some((t, i) => t !== includesAfter[i]))
+    return "The proposal changed an !include line, which must stay as written.";
+  return undefined;
+}
+
+/** Parser errors that mean a Use Case proposal broke the structure: an unclosed package, rectangle or note, or a clash. */
+const USECASE_STRUCTURE_CODES: readonly string[] = [
+  "unterminated-package",
+  "unterminated-note",
+  "unexpected-package-end",
+  "duplicate-alias",
+];
+
+/**
+ * What a Use Case proposal must keep beyond parsing: packages, rectangles and notes closed, no new alias clash,
+ * no actor or use case dropped while a relationship or note still uses it, and the preprocessor-controlled
+ * regions and `!include` lines untouched. `before` is the document the proposal was made from.
+ */
+function usecaseProblem(before: string, after: string): string | undefined {
+  const next = parseUseCase(after);
+  const previous = parseUseCase(before);
+  const size = (document: typeof next) => document.elements.length + document.relationships.length;
+  if (size(next) === 0 && size(previous) > 0 && includeLines(after).length === 0)
+    return "The proposal has no actors, use cases or relationships left.";
+  const structure = newStructureError(previous.diagnostics, next.diagnostics, USECASE_STRUCTURE_CODES);
+  if (structure) return structure;
+  const declared = new Set(next.elements.map((element) => element.id));
+  for (const element of previous.elements) {
+    if (declared.has(element.id)) continue;
+    if (next.relationships.some((item) => item.from === element.id || item.to === element.id))
+      return `The element ${element.label} was removed but a relationship still uses it: remove the relationship too, or keep the element.`;
+    if (next.notes.some((note) => note.targetIds.includes(element.id)))
+      return `The element ${element.label} was removed but a note still points at it: remove the note too, or keep the element.`;
+  }
+  return preprocessorProblem(before, after);
+}
+
+/** Parser errors that mean an Activity proposal broke the structure: an unclosed partition, note or flow block. */
+const ACTIVITY_STRUCTURE_CODES: readonly string[] = [
+  "unterminated-partition",
+  "unterminated-control",
+  "unterminated-note",
+  "unexpected-partition-end",
+  "mismatched-control",
+];
+
+/**
+ * What an Activity proposal must keep beyond parsing: partitions, notes and flow blocks (if, switch, while,
+ * repeat, fork, split) closed and matched, and the preprocessor-controlled regions and `!include` lines untouched.
+ * `before` is the document the proposal was made from.
+ */
+function activityProblem(before: string, after: string): string | undefined {
+  const next = parseActivity(after);
+  const previous = parseActivity(before);
+  const size = (document: typeof next) => document.nodes.length + document.controls.length + document.partitions.length;
+  if (size(next) === 0 && size(previous) > 0 && includeLines(after).length === 0)
+    return "The proposal has no activities left.";
+  return (
+    newStructureError(previous.diagnostics, next.diagnostics, ACTIVITY_STRUCTURE_CODES) ??
+    preprocessorProblem(before, after)
+  );
+}
+
 const MINDMAP_CHECK: TreeCheckKind = { name: "mindmap", parse: parseMindmap, structureCodes: MINDMAP_STRUCTURE_CODES };
 const WBS_CHECK: TreeCheckKind = { name: "WBS", parse: parseWbs, structureCodes: WBS_STRUCTURE_CODES };
 
@@ -359,6 +458,12 @@ export function parseProblem(kind: DiagramKind, source: string, against?: string
       if (problem) return problem;
     } else if (kind === "class") {
       const problem = classProblem(against ?? source, source);
+      if (problem) return problem;
+    } else if (kind === "usecase") {
+      const problem = usecaseProblem(against ?? source, source);
+      if (problem) return problem;
+    } else if (kind === "activity") {
+      const problem = activityProblem(against ?? source, source);
       if (problem) return problem;
     } else if (kind === "mindmap" || kind === "wbs") {
       const problem = treeProblem(kind === "wbs" ? WBS_CHECK : MINDMAP_CHECK, against ?? source, source);
