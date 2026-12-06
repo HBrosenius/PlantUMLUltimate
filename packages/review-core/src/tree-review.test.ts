@@ -272,3 +272,93 @@ describe("wbs specific forms", () => {
     expect(titles(run(withArrow, `${base}\na -> b #red`))).toEqual(["Change relationship a -> b"]);
   });
 });
+
+describe.each(["mindmap", "wbs"] as const)("tree review settings (%s)", (kind) => {
+  const run = (before: string, after: string) => review(kind, before, after);
+
+  it("reports a title and a caption being added, changed and removed", () => {
+    const groups = run(
+      BASE,
+      `title Launch
+caption Figure 1
+${BASE}`,
+    );
+    expect(titles(groups)).toEqual(["Add 2 settings"]);
+    expect(groups.every((group) => group.confidence === "confirmed")).toBe(true);
+    const titled = `title Launch
+${BASE}`;
+    expect(titles(run(titled, titled.replace("Launch", "Release")))).toEqual(['Change title "Launch" → "Release"']);
+    expect(titles(run(titled, BASE))).toEqual(['Remove title "Launch"']);
+  });
+
+  it("reports a header and a footer change", () => {
+    expect(
+      titles(
+        run(
+          `footer A
+${BASE}`,
+          `footer B
+${BASE}`,
+        ),
+      ),
+    ).toEqual(['Change footer "A" → "B"']);
+  });
+
+  it("keeps a settings change apart from a node change", () => {
+    const groups = run(
+      `title A
+${BASE}`,
+      `title B
+${BASE.replace("*** Web", "*** Browser")}`,
+    );
+    expect(titles(groups)).toEqual(['Change title "A" → "B"', 'Rename "Web" to "Browser"']);
+  });
+});
+
+describe("mindmap settings", () => {
+  const run = (before: string, after: string) => review("mindmap", before, after);
+
+  it("reports a direction change", () => {
+    expect(
+      titles(
+        run(
+          `left to right direction
+${BASE}`,
+          `top to bottom direction
+${BASE}`,
+        ),
+      ),
+    ).toEqual(['Change direction "left-to-right" → "top-to-bottom"']);
+    expect(
+      titles(
+        run(
+          BASE,
+          `top to bottom direction
+${BASE}`,
+        ),
+      ),
+    ).toEqual(['Set direction "top-to-bottom"']);
+  });
+
+  it("reports a side switch being added or changed", () => {
+    expect(
+      titles(
+        run(
+          BASE,
+          `left side
+${BASE}`,
+        ),
+      ),
+    ).toEqual(['Set side switches "left"']);
+    expect(
+      titles(
+        run(
+          `left side
+${BASE}`,
+          `right side
+${BASE}`,
+        ),
+      ),
+    ).toEqual(['Change side switches "left" → "right"']);
+  });
+});

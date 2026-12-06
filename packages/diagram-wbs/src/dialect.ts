@@ -13,4 +13,5 @@ export const WBS_DIALECT: TreeDialect = {
   allowAliases: true,
   allowArrows: true,
   skipStyleBlocks: true,
+  furniture: true,
 };

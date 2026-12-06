@@ -44,7 +44,7 @@ sunday are closed
 @endgantt`;
 }
 
-/** Starts a week before `today` (moved to a working day), so progress and the Today marker sit mid-plan. */
+/** Sprint 1 (a week back) is done, Sprint 2 is just under way, the rest is upcoming at 0%. */
 export function sprintReleaseSource(today = new Date()): string {
   const start = workingDayFromToday(today, -7);
   return `@startgantt
@@ -54,16 +54,18 @@ saturday are closed
 sunday are closed
 
 [Sprint 1] starts ${start}
-[Sprint 1] lasts 10 days
+[Sprint 1] lasts 5 days
 [Sprint 1] is 100% completed
 [Sprint 2] starts at [Sprint 1]'s end
 [Sprint 2] lasts 10 days
-[Sprint 2] is 40% completed
+[Sprint 2] is 15% completed
 [Code freeze] happens at [Sprint 2]'s end
 [Release hardening] starts at [Code freeze]'s end
 [Release hardening] lasts 4 days
+[Release hardening] is 0% completed
 [Release notes] starts at [Code freeze]'s end
 [Release notes] lasts 2 days
+[Release notes] is 0% completed
 [Go live] happens at [Release hardening]'s end
 @endgantt`;
 }
