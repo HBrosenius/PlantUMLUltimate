@@ -8,6 +8,7 @@ import {
 } from "@plantuml-studio/diagram-class";
 import { buildC4Review, describeC4Hunk, type C4ReviewTarget } from "./c4-review";
 import { buildMindmapReview, buildWbsReview, describeTreeHunk, type TreeReviewTarget } from "./tree-review";
+import { buildClassReview, describeClassHunk } from "./class-review";
 import { buildStateReview, describeStateHunk, type StateReviewTarget } from "./state-review";
 import type { DiagramKind } from "./diagram-kind";
 import { diffVersionSources, type VersionDiffLine } from "./version-diff";
@@ -684,6 +685,8 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
       : kind === "wbs"
         ? buildWbsReview(leftSource, rightSource)
         : undefined;
+  // Undefined when either source cannot be compared by entity (unparseable, includes, mostly preprocessor code).
+  const classReview = kind === "class" ? buildClassReview(leftSource, rightSource) : undefined;
   const groups: ReviewGroup[] = [];
   const beforeTheme = plantUmlTheme(leftSource);
   const afterTheme = plantUmlTheme(rightSource);
@@ -734,6 +737,9 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
     const treeHunk = treeReview
       ? describeTreeHunk(treeReview, startLeft, deleteCount, startRight, replacement.length)
       : undefined;
+    const classHunk = classReview
+      ? describeClassHunk(classReview, startLeft, deleteCount, startRight, replacement.length)
+      : undefined;
     const description =
       themeOnly && beforeTheme !== afterTheme
         ? {
@@ -770,9 +776,11 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
                   ? c4Hunk
                   : kind === "state" && stateHunk
                     ? stateHunk
-                    : treeHunk
-                      ? treeHunk
-                      : describeSequenceChange([], []);
+                    : kind === "class" && classHunk
+                      ? classHunk
+                      : treeHunk
+                        ? treeHunk
+                        : describeSequenceChange([], []);
     return {
       id,
       ...description,
@@ -786,29 +794,33 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
           ? (c4Hunk?.leftTargets ?? [])
           : kind === "state"
             ? (stateHunk?.leftTargets ?? [])
-            : treeHunk
-              ? treeHunk.leftTargets
-              : kind === "sequence"
-                ? sequenceTargets(removed)
-                : kind === "gantt"
-                  ? ganttTargets(removedGantt, removedGanttDependencies)
-                  : kind === "component"
-                    ? classTargets(removedClass)
-                    : [],
+            : kind === "class" && classHunk
+              ? classHunk.leftTargets
+              : treeHunk
+                ? treeHunk.leftTargets
+                : kind === "sequence"
+                  ? sequenceTargets(removed)
+                  : kind === "gantt"
+                    ? ganttTargets(removedGantt, removedGanttDependencies)
+                    : kind === "component"
+                      ? classTargets(removedClass)
+                      : [],
       rightTargets:
         kind === "c4"
           ? (c4Hunk?.rightTargets ?? [])
           : kind === "state"
             ? (stateHunk?.rightTargets ?? [])
-            : treeHunk
-              ? treeHunk.rightTargets
-              : kind === "sequence"
-                ? sequenceTargets(added)
-                : kind === "gantt"
-                  ? ganttTargets(addedGantt, addedGanttDependencies)
-                  : kind === "component"
-                    ? classTargets(addedClass)
-                    : [],
+            : kind === "class" && classHunk
+              ? classHunk.rightTargets
+              : treeHunk
+                ? treeHunk.rightTargets
+                : kind === "sequence"
+                  ? sequenceTargets(added)
+                  : kind === "gantt"
+                    ? ganttTargets(addedGantt, addedGanttDependencies)
+                    : kind === "component"
+                      ? classTargets(addedClass)
+                      : [],
     };
   };
   let leftCursor = 0;

@@ -63,7 +63,7 @@ test("renders every changed diagram of the fixture repository into one offline p
 
   // One section per changed diagram; each has a picture, except the one with a deliberate syntax error.
   const sections = html.split('<section class="file" id="file-').slice(1);
-  expect(sections).toHaveLength(12);
+  expect(sections).toHaveLength(13);
   const withoutPicture = sections
     .filter((section) => !section.includes("<svg"))
     .map((section) => /<code>([^<]+)<\/code>/.exec(section)![1]);

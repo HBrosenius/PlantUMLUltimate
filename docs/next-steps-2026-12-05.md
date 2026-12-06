@@ -18,7 +18,7 @@ Baseline: `main` at `21fee8f`, 15 days after [the 20 Nov review](next-steps-2026
 1. **Almost everything from 20 Nov has landed**, and all five bigger features are done. B1 (AI edits) covers five diagram types, and B6 (diagram review in CI) went from plan to a working CLI, a GitHub workflow and a GitLab template. The code is in good shape; no console errors in any of the ten types.
 2. **The app now outruns its documentation.** The README, the changelog (nothing since 1.0.0 on 13 Nov), the public guide and the page description don't mention State, C4, the AI assistant, GitHub/GitLab, snapshots or the CLI. A few plan documents still say "nothing implemented". That is the cheapest thing to fix and the one a visitor sees first (E13, E14).
 3. **Two small bugs deserve a fix soon.** The status bar says "No issues" next to a red syntax error on Sequence, Use Case and C4 (E11), and on a phone the "+" new-diagram button is pushed off screen as soon as there are two tabs (E12).
-4. **The biggest remaining gap between diagram types is review.** Only Sequence, Gantt, Component, C4 and State got semantic review groups (Mindmap and WBS followed with M6, this PR). Class, Use Case and Activity get one "Unclassified source change" group per hunk, in version history, in AI proposals and in the CLI's pull request comment (M6, B8). Mindmap and WBS share one tree package, so they are the cheap first step.
+4. **The biggest remaining gap between diagram types is review.** Only Sequence, Gantt, Component, C4 and State got semantic review groups (Mindmap and WBS followed with M6, Class with the review half of B8). Use Case and Activity get one "Unclassified source change" group per hunk, in version history, in AI proposals and in the CLI's pull request comment (M6, B8). Mindmap and WBS share one tree package, so they are the cheap first step.
 
 ## Since 20 Nov
 
@@ -115,6 +115,8 @@ Effort assumes one developer: **M ≈ 1–3 weeks, L ≈ 3–6 weeks**.
 **What:** the same treatment State and C4 got: a review module that names changes ("add class `Invoice`", "rename actor", "add decision branch"), then AI edits on top. The last time the type list was widened (State, C4) the pattern took about three PRs per kind.
 
 **Why:** these are the three classic UML types a daily user is most likely to hand-edit and review in version history. Today a change to a class diagram is one "Unclassified source change" group (confirmed by probe; see M6), and the symbol, diagnostics and rename parity is already there (`semantic-symbol-provider.ts:161-181` handles all ten kinds), so review is the missing piece. The CLI's pull request comment gets better for free, because it uses the same `buildReviewGroups`.
+
+**Progress:** the review half of the Class slice is done (semantic review groups in `packages/review-core/src/class-review.ts`, used by version history, the CLI's `review` command and the proposal checks). AI edits for Class are the remaining half, with Use Case and Activity after it.
 
 **First slice:** Class only, since `diagram-class` already has typed entities, members and relationships. Do M6 first to settle how a "tree or graph item" description and target highlighting are structured.
 

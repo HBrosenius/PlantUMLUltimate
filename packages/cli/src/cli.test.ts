@@ -46,6 +46,7 @@ describe("review", () => {
     expect(result.head).toEqual({ type: "working-tree" });
     expect(result.files.map((file) => [file.path, file.oldPath, file.status, file.kind, file.review.status])).toEqual([
       ["docs/bad-class.puml", undefined, "added", "class", "not-applicable"],
+      ["docs/classes.puml", undefined, "modified", "class", "reviewed"],
       ["docs/containers.puml", undefined, "modified", "c4", "reviewed"],
       ["docs/guides/new-name.puml", "docs/old-name.puml", "renamed", "sequence", "reviewed"],
       ["docs/mindmap.puml", undefined, "modified", "mindmap", "reviewed"],
@@ -69,20 +70,24 @@ describe("review", () => {
       "Change relationship `web → api`: label",
     ]);
     expect(titles("docs/states.puml")).toEqual(["Add 1 state and 1 transition"]);
+    expect(titles("docs/classes.puml")).toEqual([
+      "Add field `+email: String` to `User`",
+      "Change composition `User → Order`: type",
+    ]);
     expect(titles("docs/mindmap.puml")).toEqual(['Add "Survey"', 'Rename "Backend" to "API"']);
     expect(titles("docs/work.puml")).toEqual(['Add "Mockups"']);
     expect(titles("docs/guides/new-name.puml")).toEqual(["Add message Bob → Carol"]);
     const unsupported = result.files.find((file) => file.path === "docs/usecase.puml")!;
     expect(unsupported.review).toEqual({ status: "not-reviewed", reason: "unsupported-kind", message: "Use case" });
     expect(result.summary).toMatchObject({
-      files: 12,
+      files: 13,
       added: 2,
       deleted: 2,
-      modified: 7,
+      modified: 8,
       renamed: 1,
-      reviewed: 7,
+      reviewed: 8,
       notReviewed: 1,
-      groups: 9,
+      groups: 11,
     });
   });
 
@@ -274,7 +279,7 @@ describe("check", () => {
     });
     expect(result.files.find((file) => file.path === "docs/sequence.puml")?.syntax).toBe("checked");
     expect(result.files.find((file) => file.path === "docs/containers.puml")?.syntax).toBe("checked");
-    expect(result.summary).toEqual({ files: 12, ignored: 0, errors: 2, warnings: 1, notes: 0 });
+    expect(result.summary).toEqual({ files: 13, ignored: 0, errors: 2, warnings: 1, notes: 0 });
     expect(result.ignoredBy).toEqual([]);
   });
 
