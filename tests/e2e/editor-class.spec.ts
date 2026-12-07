@@ -420,3 +420,29 @@ test("highlights both ends and the line of an unlabeled Class relationship in ve
   await expect(current.locator("g.link.semantic-render-highlight")).toHaveCount(1);
   await expect(current.locator("g.entity.semantic-render-highlight")).toContainText(["Order", "Customer"]);
 });
+
+test("opens version history on the review groups for a Class diagram", async ({ page }) => {
+  await page.getByRole("button", { name: "New diagram tab" }).click();
+  await page
+    .getByRole("dialog", { name: "Choose a diagram type" })
+    .getByRole("button", { name: /Class diagram/ })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Choose a diagram type" })
+    .getByRole("button", { name: "Create diagram", exact: true })
+    .click();
+  await setSource(page, "@startuml\nclass Order\n@enduml");
+  await page.getByRole("button", { name: "File" }).click();
+  await page.getByRole("menuitem", { name: "Version history…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Version history" });
+  await dialog.getByLabel("New version name").fill("Before Zed");
+  await dialog.getByRole("button", { name: "Create version" }).click();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+
+  await setSource(page, "@startuml\nclass Order\nclass Zed\n@enduml");
+  await page.getByRole("button", { name: "File" }).click();
+  await page.getByRole("menuitem", { name: "Version history…" }).click();
+  // No click on Review: the dialog opens there by itself for every kind that has semantic review.
+  await expect(dialog.getByRole("button", { name: "Review", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.getByText("Add class `Zed`").first()).toBeVisible();
+});

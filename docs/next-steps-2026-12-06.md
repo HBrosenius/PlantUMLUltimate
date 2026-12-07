@@ -37,6 +37,8 @@ Value is for a daily single user. Effort: **S** hours, **M** a day or two, **L**
 
 ### 1. Open Version history on the review groups for every kind that has them — value: high, effort: S
 
+**Progress (done):** `hasSemanticReview(kind)` is exported from `packages/review-core` (a switch, no default, so a new `DiagramKind` fails to compile) and now drives both the dialog's initial view and `project-change-review.ts`. `apply-selected.test.ts` iterates every `DiagramKind` and checks that Apply selected on a chosen subset of groups is correct for Class, Use Case, Activity, Mindmap and WBS; `editor-class.spec.ts` opens Version history on a Class diagram and expects the Review view without clicking it. The Apply check found nothing unsafe: partial applies leave unchosen lines untouched, and the dialog already validates the reviewed source before enabling Apply.
+
 **What:** one shared "this kind has semantic review" answer, used by the dialog's initial mode and by project change review.
 
 **Evidence:** `VersionHistoryDialog.tsx:90-94` picks `"semantic"` only for `sequence`, `gantt`, `c4` and `state`. `project-change-review.ts:88-94` lists gantt, sequence, component, c4 and state. `buildReviewGroups` handles all ten. Observed: after adding one element to each kind and opening File → Version history, WBS ("Add \"Extra item\""), Activity ("Add action `Extra step`"), Use Case ("Add actor `Zed`"), Class ("Add class `Zed`") and Mindmap ("Add \"Extra\"") all had a correct group, but the dialog opened on the Source diff with a one-line "Add class `Zed`" caption squeezed beside the navigation buttons. The user has to know to click Review.
