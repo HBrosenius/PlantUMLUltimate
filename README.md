@@ -152,7 +152,7 @@ The other diagram editors provide the same source-first workflow with diagram-sp
 
 - **Use Case** supports actors, use cases, packages, notes, relationships, endpoint reconnection, reordering, general diagram settings, and AI-assisted edits (right-click an actor or use case, or use Ask AI to change this… in its inspector) that are reviewed per change before they are applied.
 - **Class** supports classes and related entity kinds, packages, notes, relationships, structured fields and methods, member parameters, type completion, general diagram settings, and AI-assisted edits (right-click a class or use Ask AI to change this… in its inspector) that are reviewed per change before they are applied.
-- **Component** supports software components, interfaces, databases, queues, clouds, nodes, artifacts, files, folders, rectangles, packages, notes, relationships, and general diagram settings.
+- **Component** supports software components, interfaces, databases, queues, clouds, nodes, artifacts, files, folders, rectangles, packages, notes, relationships, general diagram settings, and AI-assisted edits (right-click a component or container, or use Ask AI to change this… in its inspector) that are reviewed per change before they are applied.
 - **Activity** supports actions, partitions, notes, control structures, terminals, arrows, visual reordering, connection workflows, and AI-assisted edits (right-click an action or partition, or use Ask AI to change this… in its inspector) that are reviewed per change before they are applied.
 - **WBS** supports node creation, structured branch editing, subtree movement, relationships, colors, and keyboard or pointer reordering.
 - **Mindmap** supports adding, renaming, deleting, moving and reordering nodes, side changes, bulk actions, and copy, paste and duplicate for selected nodes.
@@ -163,7 +163,7 @@ Supported objects can be selected directly in the preview. Visual edits generate
 
 ## AI-assisted edits
 
-Select part of any diagram except a Component diagram (Sequence, Gantt, C4, State, Mindmap, WBS, Class, Use Case, or Activity), describe the change in plain words, and the assistant proposes PlantUML source. The feature is off until you turn it on in Settings and choose a provider (Anthropic, OpenAI, or xAI); you bring your own API key, which is entered in Settings and kept on your device. The app shows what will be sent before anything leaves the browser.
+Select part of any diagram (Sequence, Gantt, C4, State, Mindmap, WBS, Class, Use Case, Activity, or Component), describe the change in plain words, and the assistant proposes PlantUML source. The feature is off until you turn it on in Settings and choose a provider (Anthropic, OpenAI, or xAI); you bring your own API key, which is entered in Settings and kept on your device. The app shows what will be sent before anything leaves the browser.
 
 A proposal is parsed, checked and rendered first, then shown in the semantic review, where you accept it group by group. Nothing is applied automatically, and an accepted proposal is one undo step. See the [AI edits plan](docs/ai-edits-plan.md).
 

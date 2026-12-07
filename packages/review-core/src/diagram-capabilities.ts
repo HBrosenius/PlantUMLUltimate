@@ -32,7 +32,7 @@ export const DIAGRAM_CAPABILITIES: Readonly<Record<DiagramKind, DiagramCapabilit
   class: { label: "Class", semanticReview: true, aiEdit: true, symbolRename: true },
   usecase: { label: "Use Case", semanticReview: true, aiEdit: true, symbolRename: true },
   activity: { label: "Activity", semanticReview: true, aiEdit: true, symbolRename: true },
-  component: { label: "Component", semanticReview: true, aiEdit: false, symbolRename: true },
+  component: { label: "Component", semanticReview: true, aiEdit: true, symbolRename: true },
 };
 
 /** Every kind, in the table's display order. */
