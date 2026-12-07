@@ -58,6 +58,53 @@ describe("starter examples", () => {
     },
   );
 
+  it("offers a second example for the single-example kinds, each with its own thumbnail", () => {
+    for (const kind of ["sequence", "usecase", "class", "component", "state", "gantt"] as const) {
+      const cards = STARTER_EXAMPLES.filter((example) => example.kind === kind);
+      expect(cards.length, kind).toBeGreaterThanOrEqual(2);
+      const variants = cards.map((example) => example.thumbnail);
+      expect(variants[0], `${kind} first card keeps the default thumbnail`).toBeUndefined();
+      expect(new Set(variants).size, `${kind} thumbnails`).toBe(cards.length);
+    }
+  });
+
+  it("gives the new examples a semantic outline", () => {
+    const source = (id: string) => STARTER_EXAMPLES.find((example) => example.id === id)!.source;
+    const retry = parseSequence(source("payment-retry"));
+    expect(retry.participants.map((item) => item.id)).toEqual(["checkout", "gateway", "orders"]);
+    expect(source("payment-retry")).toMatch(/^loop up to 3 attempts$/m);
+    expect(source("payment-retry")).toMatch(/^ {2}alt charge succeeded$/m);
+    expect(source("payment-retry")).toMatch(/^ {2}else temporary failure$/m);
+
+    const library = parseUseCase(source("library-lending"));
+    expect(library.actors.map((item) => item.label)).toEqual(["Member", "Librarian"]);
+    expect(library.useCases).toHaveLength(6);
+    expect(library.relationships.map((item) => item.kind)).toEqual(
+      expect.arrayContaining(["include", "extend"] as never[]),
+    );
+
+    const payments = parseClassDiagram(source("payment-methods"));
+    expect(payments.entities.map((item) => [item.label, item.kind])).toEqual([
+      ["PaymentMethod", "interface"],
+      ["BasePayment", "abstract"],
+      ["CardPayment", "class"],
+      ["BankTransfer", "class"],
+    ]);
+    expect(payments.relationships).toHaveLength(3);
+
+    const plugins = parseClassDiagram(source("reporting-plugins"));
+    expect(plugins.entities.map((item) => item.label)).toEqual(
+      expect.arrayContaining(["Export API", "Report builder", "Plugin loader", "PDF export", "CSV export"]),
+    );
+    expect(plugins.relationships).toHaveLength(5);
+
+    const download = parseState(source("download-job"));
+    expect(download.states.map((item) => item.name)).toEqual(
+      expect.arrayContaining(["Queued", "Active", "Connecting", "Receiving", "Verifying", "Paused", "Failed", "Done"]),
+    );
+    expect(download.transitions.length).toBeGreaterThanOrEqual(10);
+  });
+
   it("builds Gantt examples relative to today, on working days, and keeps them parseable", () => {
     const todays = [
       new Date(2026, 11, 5, 12),
