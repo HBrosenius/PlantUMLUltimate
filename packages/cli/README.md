@@ -153,8 +153,8 @@ Compares the PlantUML files that changed between `--base` and `--head`, using th
 - `--base` needs the history to be present (in CI: a full or sufficiently deep checkout). The CLI never fetches.
 - Added, deleted, renamed (with or without edits) and modified files are handled. A pure rename lists
   "no semantic changes found". Added and deleted files list no groups.
-- **Reviewed in depth:** Sequence, Gantt, C4, State, and Class/Component. Every other kind, a kind that changed, or an
-  undetectable kind prints `not reviewed: <kind>`. There is no line-diff fallback.
+- **Reviewed in depth:** every diagram kind (Sequence, Gantt, C4, State, Class, Component, Use Case, Activity, Mindmap and WBS).
+  A kind that changed, or an undetectable kind, prints `not reviewed: <kind>`. There is no line-diff fallback.
 - The checks above run on the head version of each changed file, plus any manifest that changed or that lists a
   document this change removes or renames.
 - Review depth is what `review-core` offers. A change that mixes kinds (for example a message retargeted while a

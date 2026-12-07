@@ -77,6 +77,8 @@ Value is for a daily single user. Effort: **S** hours, **M** a day or two, **L**
 
 **First slice:** one docs PR, after #251, that updates those two lines and the guide page. Wait for the 1.1.0 PR so the changelog and README do not conflict.
 
+**Progress (done):** 1.1.0 (#253) already fixed the README lines and the "can change …" message in `use-ai-edit-launcher.ts`, and the in-app Help already lists every AI-edit kind. What was left: `docs/ai-edits-plan.md` (semantic review "for Sequence, Gantt and Class"), `docs/diagram-review-ci-plan.md` (B1 row and the semantic review bullet), and `packages/cli/README.md` ("Reviewed in depth: Sequence, Gantt, C4, State, and Class/Component", while `REVIEWED_KINDS` has all ten). Not changed: the scope note in `packages/cli/src/format.ts` (and its snapshot) lists nine kinds and omits Component; fixing it is a code change for item 4's table.
+
 ### 6. AI edit evaluation for the five newer kinds — value: medium, effort: S per kind
 
 **What:** `scripts/ai-edit-eval-tasks.mjs` has 45 tasks and only Sequence (login, payment, checkout) and Gantt (15) are represented, so there is no measure of how well the model does on C4, State, Mindmap, WBS or Class, where the prompt rules and proposal checks were written without it.
