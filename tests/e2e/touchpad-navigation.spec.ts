@@ -119,9 +119,14 @@ test("navigates both what-if diagrams independently without editing either plan"
       element.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, ctrlKey: true, deltaY: -80 }));
     });
     await expect(viewport).not.toHaveClass(/diagram-wheel-zooming/);
+    // Both labels are read on every poll: the linked zoom reaches the other pane in a later render.
     await expect
-      .poll(async () => await dialog.getByRole("button", { name: "Reset base plan zoom", exact: true }).textContent())
-      .toBe(await scenario.getByRole("button", { name: /Reset zoom/ }).textContent());
+      .poll(async () => {
+        const baseZoom = await dialog.getByRole("button", { name: "Reset base plan zoom", exact: true }).textContent();
+        const scenarioZoom = await scenario.getByRole("button", { name: /Reset zoom/ }).textContent();
+        return baseZoom === scenarioZoom;
+      })
+      .toBe(true);
     await viewport.evaluate((element) => {
       element.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaX: 40, deltaY: 60 }));
     });
