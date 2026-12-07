@@ -751,3 +751,16 @@
     radial-gradient(circle at 92% 4%, color-mix(in srgb, #7c3aed 19%, transparent), transparent 42%),
     linear-gradient(135deg, color-mix(in srgb, var(--accent) 9%, var(--panel)), var(--panel) 68%);
 }
+.version-single-empty {
+  display: grid;
+  gap: 3px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+}
+.version-single-empty p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
