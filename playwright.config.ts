@@ -14,7 +14,10 @@ export default defineConfig({
   // failures, while 8 left too little CPU per render and Firefox C4 renders hit the test timeout. Override with
   // PW_WORKERS (for example PW_WORKERS=2 on a smaller machine, or 1 to debug one test at a time).
   workers: process.env.CI ? 2 : Number(process.env.PW_WORKERS) || 4,
-  reporter: process.env.CI ? [["list"], ["./tests/playwright-failure-reporter.ts"]] : "list",
+  // The JSON report feeds scripts/playwright-flaky-summary.mjs, which lists tests that passed only on a retry.
+  reporter: process.env.CI
+    ? [["list"], ["./tests/playwright-failure-reporter.ts"], ["json", { outputFile: "playwright-report/results.json" }]]
+    : "list",
   use: {
     baseURL: "http://127.0.0.1:5173",
     // Avoid tracing successful first attempts in CI; retain local failure traces.
