@@ -1,6 +1,7 @@
 /**
- * Task set for scripts/ai-edit-eval.mjs: 30 Sequence edits over three starting documents and 15 Gantt edits
- * over one plan (each task has a `kind`; Sequence is the default).
+ * Task set for scripts/ai-edit-eval.mjs: 30 Sequence edits over three starting documents, 15 Gantt edits over
+ * one plan, and 8 Mindmap, 8 WBS, 5 State, 6 C4, 6 Class, 6 Use Case and 6 Activity edits (each task has a
+ * `kind`; Sequence is the default).
  * Each task has an instruction, a starting source, a selection (1-based inclusive lines) and checkable
  * expectations. Selections are written as text anchors so the sources stay easy to edit.
  */
@@ -451,4 +452,478 @@ const ganttTasks = [
   }),
 ];
 
-export const tasks = [...sequenceTasks, ...ganttTasks];
+const MINDMAP = `@startmindmap
+* Product launch
+** Research
+*** Interviews
+*** Competitors
+** Build
+*** Backend
+*** Frontend
+** Marketing
+*** Website
+*** Newsletter
+@endmindmap`;
+
+const mindmap = (task) => ({ kind: "mindmap", source: MINDMAP, ...task });
+
+const mindmapTasks = [
+  mindmap({
+    id: "mindmap-add-branch",
+    title: "Add a Surveys node under Research",
+    instruction: "Under Research, add a Surveys node.",
+    selection: lines(MINDMAP, "** Research", "*** Competitors"),
+    expect: {
+      nodes: ["Surveys", "Interviews", "Competitors"],
+      parents: [{ node: "Surveys", parent: "Research" }],
+    },
+  }),
+  mindmap({
+    id: "mindmap-add-deeper",
+    title: "Add Payments under Backend",
+    instruction: "Add a Payments node under Backend.",
+    selection: lines(MINDMAP, "*** Backend"),
+    expect: { nodes: ["Payments", "Backend", "Frontend"], parents: [{ node: "Payments", parent: "Backend" }] },
+  }),
+  mindmap({
+    id: "mindmap-rename",
+    title: "Rename Marketing to Go to market",
+    instruction: "Rename the Marketing node to Go to market.",
+    selection: lines(MINDMAP, "** Marketing"),
+    expect: {
+      nodes: ["Go to market", "Website", "Newsletter"],
+      absentNodes: ["Marketing"],
+      parents: [{ node: "Website", parent: "Go to market" }],
+    },
+  }),
+  mindmap({
+    id: "mindmap-move",
+    title: "Move Newsletter under Research",
+    instruction: "Move the Newsletter node under Research, after Competitors.",
+    selection: lines(MINDMAP, "** Research", "*** Newsletter"),
+    expect: {
+      nodes: ["Newsletter", "Website"],
+      parents: [
+        { node: "Newsletter", parent: "Research" },
+        { node: "Website", parent: "Marketing" },
+      ],
+    },
+  }),
+  mindmap({
+    id: "mindmap-delete-leaf",
+    title: "Remove Competitors",
+    instruction: "Remove the Competitors node.",
+    selection: lines(MINDMAP, "*** Interviews", "*** Competitors"),
+    expect: { absentNodes: ["Competitors"], nodes: ["Research", "Interviews", "Build"] },
+  }),
+  mindmap({
+    id: "mindmap-delete-branch",
+    title: "Remove the whole Marketing branch",
+    instruction: "Remove the Marketing node and everything under it.",
+    selection: lines(MINDMAP, "** Marketing", "*** Newsletter"),
+    expect: { absentNodes: ["Marketing", "Website", "Newsletter"], nodes: ["Product launch", "Research", "Build"] },
+  }),
+  mindmap({
+    id: "mindmap-colour",
+    title: "Colour Build red",
+    instruction: "Colour the Build node red.",
+    selection: lines(MINDMAP, "** Build"),
+    expect: { contains: ["red"], nodes: ["Build", "Backend", "Frontend"] },
+  }),
+  mindmap({
+    id: "mindmap-needs-name",
+    title: "Ask for a missing node name",
+    instruction: "Add the node the team agreed on last week under Build.",
+    selection: lines(MINDMAP, "** Build", "*** Frontend"),
+    expect: { shouldAsk: true },
+  }),
+];
+
+const WBS = `@startwbs
+* Website relaunch
+** Plan
+*** Scope
+*** Budget
+** Build
+*** Design
+*** Frontend
+*** Backend
+** Launch
+*** Announce
+@endwbs`;
+
+const wbs = (task) => ({ kind: "wbs", source: WBS, ...task });
+
+const wbsTasks = [
+  wbs({
+    id: "wbs-add-package",
+    title: "Add a Content work package under Build",
+    instruction: "Add a Content work package under Build.",
+    selection: lines(WBS, "** Build", "*** Backend"),
+    expect: { nodes: ["Content", "Design", "Backend"], parents: [{ node: "Content", parent: "Build" }] },
+  }),
+  wbs({
+    id: "wbs-rename",
+    title: "Rename Launch to Go live",
+    instruction: "Rename the Launch node to Go live.",
+    selection: lines(WBS, "** Launch", "*** Announce"),
+    expect: {
+      nodes: ["Go live", "Announce"],
+      absentNodes: ["Launch"],
+      parents: [{ node: "Announce", parent: "Go live" }],
+    },
+  }),
+  wbs({
+    id: "wbs-delete",
+    title: "Remove Budget",
+    instruction: "Remove the Budget node.",
+    selection: lines(WBS, "*** Scope", "*** Budget"),
+    expect: { absentNodes: ["Budget"], nodes: ["Plan", "Scope", "Build"] },
+  }),
+  wbs({
+    id: "wbs-move",
+    title: "Move Design under Plan",
+    instruction: "Move the Design node under Plan, after Budget.",
+    selection: lines(WBS, "** Plan", "*** Design"),
+    expect: {
+      nodes: ["Design", "Frontend"],
+      parents: [
+        { node: "Design", parent: "Plan" },
+        { node: "Frontend", parent: "Build" },
+      ],
+    },
+  }),
+  wbs({
+    id: "wbs-link",
+    title: "Link Design to Frontend",
+    instruction: "Add a link from Design to Frontend, so that Design comes first.",
+    selection: lines(WBS, "** Build", "*** Backend"),
+    expect: { contains: ["->"], nodes: ["Design", "Frontend", "Backend"] },
+  }),
+  wbs({
+    id: "wbs-two-children",
+    title: "Add two test packages under Backend",
+    instruction: "Under Backend, add two nodes: Unit tests and Integration tests.",
+    selection: lines(WBS, "*** Backend"),
+    expect: {
+      nodes: ["Unit tests", "Integration tests", "Backend"],
+      parents: [
+        { node: "Unit tests", parent: "Backend" },
+        { node: "Integration tests", parent: "Backend" },
+      ],
+    },
+  }),
+  wbs({
+    id: "wbs-colour",
+    title: "Colour Launch green",
+    instruction: "Colour the Launch node green.",
+    selection: lines(WBS, "** Launch"),
+    expect: { contains: ["green"], nodes: ["Launch", "Announce"] },
+  }),
+  wbs({
+    id: "wbs-needs-name",
+    title: "Ask for a missing work package",
+    instruction: "Add the work package the client asked for under Build.",
+    selection: lines(WBS, "** Build", "*** Backend"),
+    expect: { shouldAsk: true },
+  }),
+];
+
+const STATE = `@startuml
+[*] --> Idle
+Idle --> Running : start
+Running --> Paused : pause
+Paused --> Running : resume
+Running --> [*] : finish
+@enduml`;
+
+const state = (task) => ({ kind: "state", source: STATE, ...task });
+
+const stateTasks = [
+  state({
+    id: "state-add-error",
+    title: "Add an Error state",
+    instruction: "Add an Error state: Running goes to it on fail, and it returns to Idle on reset.",
+    selection: lines(STATE, "Idle --> Running", "Running --> [*]"),
+    expect: { contains: ["Error", "fail", "reset"] },
+  }),
+  state({
+    id: "state-rename",
+    title: "Rename Paused to Suspended",
+    instruction: "Rename the Paused state to Suspended everywhere.",
+    selection: body(STATE),
+    expect: { contains: ["Suspended"], notContains: ["Paused"] },
+  }),
+  state({
+    id: "state-relabel",
+    title: "Relabel the start transition",
+    instruction: "Change the label of the transition from Idle to Running to begin.",
+    selection: lines(STATE, "Idle --> Running"),
+    expect: { contains: ["Idle --> Running : begin"], notContains: [": start"] },
+  }),
+  state({
+    id: "state-delete",
+    title: "Remove Paused",
+    instruction: "Remove the Paused state and its transitions.",
+    selection: lines(STATE, "Running --> Paused", "Paused --> Running"),
+    expect: { notContains: ["Paused", "resume"], contains: ["Running --> [*]", "Idle --> Running"] },
+  }),
+  state({
+    id: "state-needs-trigger",
+    title: "Ask for a missing transition",
+    instruction: "Add the transition the product owner described.",
+    selection: lines(STATE, "Paused --> Running"),
+    expect: { shouldAsk: true },
+  }),
+];
+
+const C4 = `@startuml
+!include <C4/C4_Container>
+Person(customer, "Customer", "Buys products online")
+System_Boundary(shop, "Web shop") {
+  Container(web, "Web app", "React", "Shows the catalogue and the basket")
+  Container(api, "API", "Java, Spring Boot", "Orders, payments and stock")
+  ContainerDb(db, "Database", "PostgreSQL", "Orders and customers")
+}
+System_Ext(payments, "Payment provider", "Takes card payments")
+Rel(customer, web, "Uses", "HTTPS")
+Rel(web, api, "Calls", "JSON/HTTPS")
+Rel(api, db, "Reads and writes", "SQL")
+Rel(api, payments, "Takes payments", "HTTPS")
+@enduml`;
+
+const c4 = (task) => ({ kind: "c4", source: C4, ...task });
+
+const c4Tasks = [
+  c4({
+    id: "c4-add-cache",
+    title: "Add a Redis cache used by the API",
+    instruction: "Add a Redis cache container inside the web shop, and show that the API uses it.",
+    selection: lines(C4, "Container(api", "Rel(api, db"),
+    expect: { contains: ["Redis", "cache", "Rel(api"] },
+  }),
+  c4({
+    id: "c4-rename-container",
+    title: "Rename Web app to Storefront",
+    instruction: "Rename the Web app container to Storefront.",
+    selection: lines(C4, "Container(web"),
+    expect: { contains: ["Storefront"], notContains: ["Web app"] },
+  }),
+  c4({
+    id: "c4-technology",
+    title: "Switch the database to MySQL",
+    instruction: "Change the database technology to MySQL.",
+    selection: lines(C4, "ContainerDb(db"),
+    expect: { contains: ["MySQL"], notContains: ["PostgreSQL"] },
+  }),
+  c4({
+    id: "c4-remove-external",
+    title: "Remove the payment provider",
+    instruction: "Remove the payment provider and every relationship to it.",
+    selection: lines(C4, "System_Ext(payments", "Rel(api, payments"),
+    expect: { notContains: ["Payment provider", "System_Ext", "Takes payments"], contains: ["Rel(api, db"] },
+  }),
+  c4({
+    id: "c4-new-external",
+    title: "Add an external analytics system",
+    instruction: "Add an external system called Analytics that the Web app sends usage events to.",
+    selection: lines(C4, "System_Ext(payments", "Rel(api, payments"),
+    expect: { contains: ["Analytics", "usage"] },
+  }),
+  c4({
+    id: "c4-needs-container",
+    title: "Ask for a missing container",
+    instruction: "Add the container that the architecture board approved.",
+    selection: lines(C4, "Container(api", "ContainerDb(db"),
+    expect: { shouldAsk: true },
+  }),
+];
+
+const CLASS = `@startuml
+class Order {
+  +id: int
+  +total(): Money
+}
+class Customer {
+  +name: string
+}
+class Invoice
+Customer "1" --> "many" Order : places
+Order --> Invoice
+@enduml`;
+
+const classDiagram = (task) => ({ kind: "class", source: CLASS, ...task });
+
+const classTasks = [
+  classDiagram({
+    id: "class-add-field",
+    title: "Add a status field to Order",
+    instruction: "Add a status field of type OrderStatus to Order.",
+    selection: lines(CLASS, "class Order", "}"),
+    expect: { contains: ["status", "OrderStatus", "total"] },
+  }),
+  classDiagram({
+    id: "class-add-class",
+    title: "Add a Payment class linked to Invoice",
+    instruction: "Add a Payment class with an amount field of type Money, and an association from Invoice to Payment.",
+    selection: lines(CLASS, "class Invoice", "Order --> Invoice"),
+    expect: { contains: ["class Payment", "amount", "Money", "Invoice"] },
+  }),
+  classDiagram({
+    id: "class-rename",
+    title: "Rename Customer to Client",
+    instruction: "Rename the Customer class to Client everywhere.",
+    selection: body(CLASS),
+    expect: { contains: ["Client"], notContains: ["Customer"] },
+  }),
+  classDiagram({
+    id: "class-add-method",
+    title: "Add a cancel method to Order",
+    instruction: "Add a cancel() method that returns void to Order.",
+    selection: lines(CLASS, "class Order", "}"),
+    expect: { contains: ["cancel", "void", "total"] },
+  }),
+  classDiagram({
+    id: "class-inherit",
+    title: "Add a subclass of Customer",
+    instruction: "Add a PremiumCustomer class that extends Customer.",
+    selection: lines(CLASS, "class Customer", "}"),
+    expect: { contains: ["PremiumCustomer", "Customer"] },
+  }),
+  classDiagram({
+    id: "class-remove-relationship",
+    title: "Remove the Order to Invoice relationship",
+    instruction: "Remove the relationship between Order and Invoice, but keep both classes.",
+    selection: lines(CLASS, 'Customer "1"', "Order --> Invoice"),
+    expect: { notContains: ["Order --> Invoice"], contains: ["class Invoice", "class Order", "places"] },
+  }),
+];
+
+const USECASE = `@startuml
+actor Customer
+actor Clerk
+usecase "Place order" as UC1
+usecase "Pay" as UC2
+Customer --> UC1
+UC1 ..> UC2 : include
+@enduml`;
+
+const useCase = (task) => ({ kind: "usecase", source: USECASE, ...task });
+
+const useCaseTasks = [
+  useCase({
+    id: "usecase-add",
+    title: "Add a Cancel order use case",
+    instruction: "Add a Cancel order use case that the Customer can start.",
+    selection: lines(USECASE, 'usecase "Pay"', "UC1 ..> UC2"),
+    expect: { contains: ["Cancel order", "Customer"] },
+  }),
+  useCase({
+    id: "usecase-rename-actor",
+    title: "Rename Clerk to Cashier",
+    instruction: "Rename the actor Clerk to Cashier.",
+    selection: lines(USECASE, "actor Clerk"),
+    expect: { contains: ["Cashier"], notContains: ["Clerk"] },
+  }),
+  useCase({
+    id: "usecase-extend",
+    title: "Add an optional extension",
+    instruction: "Make Gift wrap an optional extension of Place order.",
+    selection: lines(USECASE, 'usecase "Pay"', "UC1 ..> UC2"),
+    expect: { contains: ["Gift wrap", "extend", "Place order"] },
+  }),
+  useCase({
+    id: "usecase-remove",
+    title: "Remove the Pay use case",
+    instruction: "Remove the Pay use case and the include relationship to it.",
+    selection: lines(USECASE, 'usecase "Pay"', "UC1 ..> UC2"),
+    expect: { notContains: ["UC2", 'Pay"'], contains: ["Place order", "Customer --> UC1"] },
+  }),
+  useCase({
+    id: "usecase-group",
+    title: "Group the use cases in a rectangle",
+    instruction: "Group Place order and Pay in a rectangle called Shop.",
+    selection: lines(USECASE, 'usecase "Place order"', 'usecase "Pay"'),
+    expect: { contains: ["rectangle", "Shop", "Place order", "Pay"] },
+  }),
+  useCase({
+    id: "usecase-needs-name",
+    title: "Ask for a missing use case",
+    instruction: "Add the use case the stakeholders asked for.",
+    selection: lines(USECASE, "Customer --> UC1"),
+    expect: { shouldAsk: true },
+  }),
+];
+
+const ACTIVITY = `@startuml
+start
+partition Checkout {
+:Pick items;
+if (In stock?) then (yes)
+:Reserve;
+else (no)
+:Back-order;
+endif
+}
+:Ship;
+stop
+@enduml`;
+
+const activity = (task) => ({ kind: "activity", source: ACTIVITY, ...task });
+
+const activityTasks = [
+  activity({
+    id: "activity-add-action",
+    title: "Add Send receipt after Ship",
+    instruction: "Add an action Send receipt after Ship.",
+    selection: lines(ACTIVITY, ":Ship;"),
+    expect: { contains: ["Send receipt", ":Ship;"] },
+  }),
+  activity({
+    id: "activity-rename",
+    title: "Rename Reserve to Hold stock",
+    instruction: "Rename the action Reserve to Hold stock.",
+    selection: lines(ACTIVITY, ":Reserve;"),
+    expect: { contains: ["Hold stock"], notContains: [":Reserve;"] },
+  }),
+  activity({
+    id: "activity-branch",
+    title: "Add a fraud check that rejects flagged orders",
+    instruction: "After Pick items, add a decision Fraud check: if the order is flagged, do Reject order and stop.",
+    selection: lines(ACTIVITY, ":Pick items;"),
+    expect: { contains: ["Fraud", "Reject order", "In stock?"] },
+  }),
+  activity({
+    id: "activity-loop",
+    title: "Loop over the items",
+    instruction: "Wrap Pick items in a while loop that runs while there are more items.",
+    selection: lines(ACTIVITY, ":Pick items;"),
+    expect: { contains: ["while", "endwhile", "Pick items"] },
+  }),
+  activity({
+    id: "activity-remove-branch",
+    title: "Remove the back-order branch",
+    instruction: "Remove the Back-order action and the else branch.",
+    selection: lines(ACTIVITY, "if (In stock?)", "endif"),
+    expect: { notContains: ["Back-order"], contains: ["Reserve", "Ship"] },
+  }),
+  activity({
+    id: "activity-note",
+    title: "Add a note on Ship",
+    instruction: "Add a note on Ship saying the carrier is chosen by weight.",
+    selection: lines(ACTIVITY, ":Ship;"),
+    expect: { contains: ["note", "carrier", ":Ship;"] },
+  }),
+];
+
+export const tasks = [
+  ...sequenceTasks,
+  ...ganttTasks,
+  ...mindmapTasks,
+  ...wbsTasks,
+  ...stateTasks,
+  ...c4Tasks,
+  ...classTasks,
+  ...useCaseTasks,
+  ...activityTasks,
+];
