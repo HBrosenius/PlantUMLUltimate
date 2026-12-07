@@ -1,4 +1,4 @@
-import { openDiagramOptions, fillSource, prepareEditor, setSource } from "./editor-helpers";
+import { openDiagramOptions, fillSource, prepareEditor, setSource, settleDiagramZoom } from "./editor-helpers";
 import { expect, test } from "./coverage";
 
 test.beforeEach(async ({ page }) => prepareEditor(page));
@@ -82,6 +82,9 @@ test("distinguishes task and milestone slack units on a closed weekend", async (
   await expect(milestone).toContainText("0 calendar days");
   const task = report.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Build", exact: true }) });
   await expect(task).toContainText("0 working days");
+  // Opening the report narrows the pane, and the diagram re-fits with a short zoom transition. A hover that starts
+  // while the bar is still moving ends with the pointer beside it, and Firefox does not re-fire pointerover.
+  await settleDiagramZoom(page);
   await page.locator('.diagram [data-task-id="release"]').first().hover();
   const hover = page.getByLabel("Task details for Release");
   for (const label of ["Total slack", "Free slack"]) {
