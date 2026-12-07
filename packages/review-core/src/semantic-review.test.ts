@@ -397,19 +397,19 @@ describe("semantic review", () => {
 
     expect(buildReviewGroups(before, after, "component")).toMatchObject([
       {
-        title: "Rename component Order service to Checkout service",
+        title: "Rename component `Order service` → `Checkout service`",
         confidence: "confirmed",
         leftTargets: [{ kind: "class-entity", id: "orders", label: "Order service", alias: "Orders" }],
         rightTargets: [{ kind: "class-entity", id: "orders", label: "Checkout service", alias: "Orders" }],
       },
       {
-        title: "Change connection orders → db",
+        title: "Change dependency `Checkout service → Order records`: type, label",
         confidence: "confirmed",
         leftTargets: [{ kind: "class-relationship", from: "orders", to: "db", label: "reads" }],
         rightTargets: [{ kind: "class-relationship", from: "orders", to: "db", label: "queries" }],
       },
       {
-        title: "Add queue Events",
+        title: "Add queue `Events`",
         confidence: "confirmed",
         rightTargets: [{ kind: "class-entity", id: "events", label: "Events" }],
       },
