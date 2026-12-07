@@ -1,6 +1,6 @@
-import { expect, test } from "./coverage";
+import { expect, test, type Page } from "./coverage";
 
-test("creates a document from a starter example", async ({ page }) => {
+async function openExamples(page: Page) {
   await page.goto("/");
   const onboarding = page.getByRole("dialog", { name: "Welcome to PlantUML Ultimate" });
   const chooser = page.getByRole("dialog", { name: "Choose a diagram type" });
@@ -12,6 +12,20 @@ test("creates a document from a starter example", async ({ page }) => {
   }
   await expect(chooser).toBeVisible();
   await chooser.getByRole("tab", { name: "Examples", exact: true }).click();
+  return chooser;
+}
+
+/** The markup of each example card's thumbnail, minus generated ids, in card order. */
+async function thumbnailMarkup(chooser: ReturnType<Page["locator"]>) {
+  return chooser
+    .locator(".starter-example-options button")
+    .evaluateAll((buttons) =>
+      buttons.map((button) => (button.querySelector("svg")?.innerHTML ?? "").replace(/ id="[^"]*"/g, "")),
+    );
+}
+
+test("creates a document from a starter example", async ({ page }) => {
+  const chooser = await openExamples(page);
   await chooser.getByLabel("Example diagram type").selectOption("sequence");
   await expect(chooser.getByRole("heading", { name: "Try an example" })).toBeVisible();
   await chooser.getByRole("button", { name: /Login with OAuth/ }).click();
@@ -26,4 +40,40 @@ test("creates a document from a starter example", async ({ page }) => {
   await expect(page.locator(".diagram svg")).toBeVisible({ timeout: 20_000 });
   await expect(page.locator(".diagram svg")).not.toContainText("Syntax Error");
   await expect(page.locator(".diagram svg")).toContainText("Exchange code for tokens");
+});
+
+// The second example of each kind that used to have only one: it must have its own thumbnail and render with the
+// bundled engine without a syntax error.
+const secondExamples = [
+  { kind: "sequence", title: "Payment with retry", source: "loop up to 3 attempts", text: "Charge card" },
+  { kind: "usecase", title: "Library lending", source: 'usecase "Borrow book" as Borrow', text: "Borrow book" },
+  { kind: "class", title: "Payment methods", source: "abstract class BasePayment", text: "CardPayment" },
+  { kind: "component", title: "Reporting plugins", source: 'interface "Export API" as ExportApi', text: "PDF export" },
+  { kind: "state", title: "Download job", source: "Failed --> Queued : retry", text: "Verifying" },
+] as const;
+
+for (const example of secondExamples) {
+  test(`creates the ${example.title} example and renders it`, async ({ page }) => {
+    const chooser = await openExamples(page);
+    await chooser.getByLabel("Example diagram type").selectOption(example.kind);
+    await expect(chooser.locator(".starter-example-options button")).toHaveCount(2);
+    const thumbnails = await thumbnailMarkup(chooser);
+    expect(thumbnails[0]).not.toBe("");
+    expect(thumbnails[1]).not.toBe(thumbnails[0]);
+    await chooser.getByRole("button", { name: new RegExp(example.title) }).click();
+    await chooser.getByRole("button", { name: "Create diagram", exact: true }).click();
+    await expect(chooser).toBeHidden();
+    await expect(page.locator(".cm-content")).toContainText(example.source);
+    await expect(page.locator(".diagram svg")).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator(".diagram svg")).not.toContainText("Syntax Error");
+    await expect(page.locator(".diagram svg")).toContainText(example.text);
+  });
+}
+
+test("offers two visibly different Gantt example thumbnails", async ({ page }) => {
+  const chooser = await openExamples(page);
+  await chooser.getByLabel("Example diagram type").selectOption("gantt");
+  const thumbnails = await thumbnailMarkup(chooser);
+  expect(thumbnails).toHaveLength(2);
+  expect(thumbnails[1]).not.toBe(thumbnails[0]);
 });

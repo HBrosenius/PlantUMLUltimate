@@ -7,6 +7,8 @@ export interface StarterExample {
   kind: DiagramKind;
   title: string;
   description: string;
+  /** Picks a thumbnail variant in the chooser; cards of one kind without it share the kind's default. */
+  thumbnail?: string;
   source: string;
 }
 
@@ -87,6 +89,7 @@ export const STARTER_EXAMPLES: StarterExample[] = [
     kind: "gantt",
     title: "Sprint release schedule",
     description: "Two sprints with a code freeze, release hardening and a go-live milestone.",
+    thumbnail: "sprints",
     get source() {
       return sprintReleaseSource();
     },
@@ -168,6 +171,30 @@ end
 @enduml`,
   },
   {
+    id: "payment-retry",
+    kind: "sequence",
+    title: "Payment with retry",
+    description: "Charge a card up to three times, with a loop and an alt for temporary failures.",
+    thumbnail: "retry",
+    source: `@startuml
+title Payment with retry
+participant Checkout
+participant "Payment gateway" as Gateway
+participant "Order service" as Orders
+
+loop up to 3 attempts
+  Checkout -> Gateway: Charge card
+  alt charge succeeded
+    Gateway --> Checkout: Payment confirmed
+    Checkout -> Orders: Mark order paid
+  else temporary failure
+    Gateway --> Checkout: 503 try again later
+    Checkout -> Checkout: Wait before retrying
+  end
+end
+@enduml`,
+  },
+  {
     id: "online-shop",
     kind: "usecase",
     title: "Online shop",
@@ -197,6 +224,36 @@ Checkout ..> Pay : <<include>>
 Discount ..> Checkout : <<extend>>
 Pay --> PSP
 Manager --> Products
+@enduml`,
+  },
+  {
+    id: "library-lending",
+    kind: "usecase",
+    title: "Library lending",
+    description: "Members borrow and return books; librarians run the catalogue.",
+    thumbnail: "library",
+    source: `@startuml
+left to right direction
+
+actor Member
+actor Librarian
+
+rectangle "Library" {
+  usecase "Search catalogue" as Search
+  usecase "Borrow book" as Borrow
+  usecase "Check availability" as Availability
+  usecase "Return book" as Return
+  usecase "Pay late fee" as Fee
+  usecase "Register new book" as Register
+}
+
+Member --> Search
+Member --> Borrow
+Member --> Return
+Borrow ..> Availability : <<include>>
+Fee ..> Return : <<extend>>
+Librarian --> Register
+Librarian --> Return
 @enduml`,
   },
   {
@@ -261,6 +318,41 @@ OrderRepository ..> Order : persists
 @enduml`,
   },
   {
+    id: "payment-methods",
+    kind: "class",
+    title: "Payment methods",
+    description: "An interface, an abstract base class and two implementations.",
+    thumbnail: "inheritance",
+    source: `@startuml
+skinparam classAttributeIconSize 0
+
+interface PaymentMethod {
+  +authorize(amount: Money): boolean
+  +capture(amount: Money): void
+}
+
+abstract class BasePayment {
+  #reference: String
+  +capture(amount: Money): void
+  #log(message: String): void
+}
+
+class CardPayment {
+  -cardToken: String
+  +authorize(amount: Money): boolean
+}
+
+class BankTransfer {
+  -iban: String
+  +authorize(amount: Money): boolean
+}
+
+PaymentMethod <|.. BasePayment
+BasePayment <|-- CardPayment
+BasePayment <|-- BankTransfer
+@enduml`,
+  },
+  {
     id: "web-app-architecture",
     kind: "component",
     title: "Web app architecture",
@@ -290,6 +382,36 @@ Catalogue --> CatalogueDb : reads
 Orders --> OrdersDb : reads and writes
 Orders ..> Events : publishes
 Catalogue ..> Events : subscribes
+@enduml`,
+  },
+  {
+    id: "reporting-plugins",
+    kind: "component",
+    title: "Reporting plugins",
+    description: "A report builder that loads export plugins through a shared interface.",
+    thumbnail: "plugins",
+    source: `@startuml
+left to right direction
+
+interface "Export API" as ExportApi
+
+package "Reporting" {
+  component "Report builder" as Builder
+  component "Plugin loader" as Loader
+}
+
+package "Plugins" {
+  component "PDF export" as Pdf
+  component "CSV export" as Csv
+}
+
+database "Data warehouse" as Warehouse
+
+Builder --> Warehouse : queries
+Builder --> Loader : discovers plugins
+Loader ..> ExportApi : uses
+Pdf ..|> ExportApi
+Csv ..|> ExportApi
 @enduml`,
   },
   {
@@ -412,6 +534,28 @@ check --> Returned : rejected
 Returned --> Closed
 Cancelled --> [*]
 Closed --> [*]
+@enduml`,
+  },
+  {
+    id: "download-job",
+    kind: "state",
+    title: "Download job",
+    description: "A download that can pause, fail and retry, with a nested receiving state.",
+    thumbnail: "retry",
+    source: `@startuml
+[*] --> Queued
+Queued --> Active : slot free
+state Active {
+  [*] --> Connecting
+  Connecting --> Receiving : connected
+  Receiving --> Verifying : last byte
+}
+Active --> Paused : pause
+Paused --> Active : resume
+Active --> Failed : network error
+Failed --> Queued : retry
+Verifying --> Done : checksum ok
+Done --> [*]
 @enduml`,
   },
   ...C4_STARTERS.map((starter) => ({

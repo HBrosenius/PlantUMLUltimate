@@ -1,5 +1,5 @@
 import { PersonalStarterLibrary } from "./PersonalStarters";
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import type { DiagramKind } from "./model";
 import { STARTER_EXAMPLES, type StarterExample } from "./starter-examples";
 import { starterSource } from "./use-workspace-documents";
@@ -288,7 +288,7 @@ export function NewDocumentDialog({
                 aria-pressed={selectedExample?.id === example.id}
                 onClick={() => setSelectedExample(example)}
               >
-                <DiagramKindPreview kind={example.kind} />
+                <DiagramKindPreview kind={example.kind} variant={example.thumbnail} />
                 <span className="starter-example-kind">{kindLabel(example.kind)}</span>
                 <strong>{example.title}</strong>
                 <span>{example.description}</span>
@@ -342,8 +342,154 @@ function kindLabel(kind: DiagramKind): string {
   return OPTIONS.find((option) => option.kind === kind)?.title.replace(/ diagram$/, "") ?? kind;
 }
 
-function DiagramKindPreview({ kind }: { kind: DiagramKind }) {
+/** Thumbnails for example cards that must differ from the first card of their kind. */
+function ExampleVariantPreview({ kind, variant }: { kind: DiagramKind; variant: string }) {
+  const frame = (children: ReactNode) => (
+    <svg className="diagram-kind-preview" viewBox="0 0 240 112" aria-hidden="true">
+      <rect className="preview-canvas" x="1" y="1" width="238" height="110" rx="10" />
+      {children}
+    </svg>
+  );
+  if (kind === "gantt" && variant === "sprints")
+    return frame(
+      <>
+        <path className="preview-grid" d="M80 14V98M120 14V98M160 14V98M200 14V98" />
+        <rect x="18" y="20" width="60" height="14" rx="7" fill="#60a5fa" />
+        <rect x="18" y="20" width="60" height="14" rx="7" fill="#2563eb" opacity=".5" />
+        <rect x="82" y="42" width="76" height="14" rx="7" fill="#7c3aed" opacity=".35" />
+        <rect x="82" y="42" width="26" height="14" rx="7" fill="#7c3aed" />
+        <rect x="124" y="64" width="40" height="14" rx="7" fill="#60a5fa" opacity=".35" />
+        <path d="m196 90 8-8 8 8-8 8z" fill="#f59e0b" />
+        <path className="preview-link" d="M164 71H190V90M78 27h12V49" />
+        <text x="18" y="52">
+          Sprint 1
+        </text>
+        <text x="18" y="74">
+          Freeze
+        </text>
+        <text x="150" y="102">
+          Go live
+        </text>
+      </>,
+    );
+  if (kind === "sequence" && variant === "retry")
+    return frame(
+      <>
+        <path className="preview-lifeline" d="M56 30V102M184 30V102" />
+        <rect x="26" y="12" width="60" height="18" rx="5" fill="#6366f1" />
+        <rect x="154" y="12" width="60" height="18" rx="5" fill="#38bdf8" />
+        <rect x="14" y="40" width="212" height="58" rx="4" fill="none" stroke="#64748b" strokeDasharray="4 3" />
+        <text x="20" y="53">
+          loop
+        </text>
+        <path className="preview-message" d="M58 62H180l-8-5m8 5-8 5" />
+        <path className="preview-return" d="M180 74H60l8-5m-8 5 8 5" />
+        <path d="M14 80H226" fill="none" stroke="#64748b" strokeDasharray="2 3" />
+        <path className="preview-return" d="M180 90H60l8-5m-8 5 8 5" />
+        <text x="96" y="58">
+          charge
+        </text>
+        <text x="100" y="72">
+          503
+        </text>
+      </>,
+    );
+  if (kind === "usecase" && variant === "library")
+    return frame(
+      <>
+        <rect x="80" y="12" width="148" height="88" rx="8" fill="none" stroke="#94a3b8" />
+        <g className="preview-person">
+          <circle cx="32" cy="30" r="6" />
+          <path d="M32 36v14m-10-7h20" />
+          <circle cx="32" cy="76" r="6" />
+          <path d="M32 82v14m-10-7h20" />
+        </g>
+        <ellipse cx="124" cy="32" rx="30" ry="11" fill="#14b8a6" opacity=".85" />
+        <ellipse cx="124" cy="62" rx="30" ry="11" fill="#2563eb" opacity=".85" />
+        <ellipse cx="124" cy="88" rx="30" ry="9" fill="#2563eb" opacity=".5" />
+        <ellipse cx="196" cy="62" rx="26" ry="11" fill="#f59e0b" opacity=".85" />
+        <path className="preview-message" d="M44 38 94 32M44 44 94 60M44 82 94 88M154 62H170" />
+        <path className="preview-link" d="M124 73V79" />
+        <text x="196" y="86" textAnchor="middle">
+          extend
+        </text>
+      </>,
+    );
+  if (kind === "class" && variant === "inheritance")
+    return frame(
+      <>
+        <g fill="none" stroke="#64748b">
+          <rect x="84" y="10" width="72" height="26" rx="4" strokeDasharray="4 3" />
+          <rect x="84" y="46" width="72" height="22" rx="4" />
+          <rect x="22" y="82" width="72" height="22" rx="4" />
+          <rect x="146" y="82" width="72" height="22" rx="4" />
+          <path d="M120 36v10m-5-8 5-5 5 5M120 76v-8m0 8H58V82m62-6h64V82" />
+          <path d="m115 68 5-8 5 8z" fill="#fff" />
+        </g>
+        <text x="120" y="27" textAnchor="middle">
+          «interface»
+        </text>
+        <text x="120" y="62" textAnchor="middle">
+          BasePayment
+        </text>
+        <text x="58" y="97" textAnchor="middle">
+          Card
+        </text>
+        <text x="182" y="97" textAnchor="middle">
+          Transfer
+        </text>
+      </>,
+    );
+  if (kind === "component" && variant === "plugins")
+    return frame(
+      <>
+        <g fill="none" stroke="#64748b">
+          <rect x="14" y="36" width="64" height="40" rx="5" />
+          <rect x="132" y="14" width="64" height="30" rx="5" />
+          <rect x="132" y="68" width="64" height="30" rx="5" />
+          <circle cx="106" cy="56" r="7" />
+          <path d="M78 56h21m14 0h19M120 56V29h12M120 56v27h12" />
+        </g>
+        <text x="46" y="60" textAnchor="middle">
+          Builder
+        </text>
+        <text x="164" y="33" textAnchor="middle">
+          PDF
+        </text>
+        <text x="164" y="87" textAnchor="middle">
+          CSV
+        </text>
+        <text x="106" y="78" textAnchor="middle">
+          API
+        </text>
+      </>,
+    );
+  if (kind === "state" && variant === "retry")
+    return frame(
+      <>
+        <circle cx="20" cy="30" r="6" fill="#2563eb" />
+        <path className="preview-link" d="M26 30H40M92 30h20M164 30h20M212 30h6M64 46V66M64 82V86" />
+        <rect x="40" y="18" width="52" height="24" rx="10" fill="#60a5fa" />
+        <rect x="112" y="14" width="100" height="62" rx="10" fill="none" stroke="#818cf8" strokeWidth="2" />
+        <rect x="122" y="40" width="34" height="20" rx="8" fill="#818cf8" />
+        <rect x="164" y="40" width="40" height="20" rx="8" fill="#818cf8" />
+        <path className="preview-link" d="M156 50h8M168 76c0 16-90 16-90 0" />
+        <rect x="40" y="86" width="48" height="16" rx="8" fill="#f59e0b" />
+        <text className="preview-light-text" x="66" y="34" textAnchor="middle">
+          Queued
+        </text>
+        <text x="112" y="10">
+          Active
+        </text>
+      </>,
+    );
+  return null;
+}
+
+function DiagramKindPreview({ kind, variant }: { kind: DiagramKind; variant?: string | undefined }) {
   const uid = useId();
+  const variantPreview = variant ? ExampleVariantPreview({ kind, variant }) : null;
+  if (variantPreview) return variantPreview;
   if (kind === "mindmap")
     return (
       <svg className="diagram-kind-preview" viewBox="0 0 240 112" aria-hidden="true">

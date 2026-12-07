@@ -125,6 +125,8 @@ Value is for a daily single user. Effort: **S** hours, **M** a day or two, **L**
 
 **First slice:** one more example for Sequence (a retry with `alt`/`loop`) and Class (inheritance and an interface), with distinct thumbnails; keep them in `starter-examples.ts` and cover them in the existing `starter-examples.spec.ts`.
 
+**Progress (done):** Sequence ("Payment with retry": a `loop` around an `alt`/`else`), Use Case ("Library lending": include and extend), Class ("Payment methods": an interface, an abstract base class and two implementations), Component ("Reporting plugins": plugins behind a shared interface) and State ("Download job": a nested state, pause and retry) now have a second example in `starter-examples.ts`, so every kind has at least two. Thumbnails are not generated: `DiagramKindPreview` in `NewDocumentDialog.tsx` was one hand-drawn SVG per kind, which is why both Gantt cards looked alike. `StarterExample` now has an optional `thumbnail` variant name; the first card of a kind keeps the kind's default, and the new cards (and the second Gantt card) pick a variant drawn in `ExampleVariantPreview`. The unit test checks that thumbnails differ within each kind and that each new example has the expected entities and relationships; `starter-examples.spec.ts` opens each new example, checks the two cards' thumbnail markup differs, and checks the bundled engine renders it without "Syntax Error". Not changed: the C4, WBS, Activity and Mindmap thumbnails, which still repeat within their kind.
+
 ### 12. Remote branch hygiene — value: low, effort: S
 
 **What:** `git ls-remote --heads origin` lists 69 heads, almost all squash-merged. GitHub can delete a head branch when its pull request is merged (a repository setting, owner-only).
