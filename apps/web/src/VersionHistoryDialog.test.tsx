@@ -54,3 +54,60 @@ it("cannot set the old version as baseline while a new checkpoint is saving", as
   await user.click(baseline);
   expect(onSetBaseline).toHaveBeenCalledWith(next);
 });
+
+const initial: DocumentVersion = {
+  id: "initial",
+  historyId: "history",
+  source: "@startuml\nclass Order\n@enduml",
+  sourceHash: "initial",
+  fileName: "orders.pumlu",
+  diagramKind: "class",
+  createdAt: "2026-12-06T10:00:00Z",
+  reason: "opened",
+  label: "Initial version",
+  pinned: false,
+};
+const baseProps = {
+  versions: [initial],
+  currentSource: initial.source,
+  onCreate: vi.fn(async () => initial),
+  onRestore: vi.fn(async () => {}),
+  onUpdate: vi.fn(async () => {}),
+  onDelete: vi.fn(async () => {}),
+  onSetBaseline: vi.fn(async () => {}),
+  diagramKind: "class" as const,
+  fileName: initial.fileName,
+  onApplyReview: vi.fn(async () => true),
+  onClose: vi.fn(),
+};
+
+it("explains a single initial version instead of offering rename, pin, baseline and delete", () => {
+  render(<VersionHistoryDialog {...baseProps} />);
+  expect(screen.getByText("Only the initial version is saved")).toBeInTheDocument();
+  expect(screen.queryByText(/No changes between these versions/)).not.toBeInTheDocument();
+  for (const name of [
+    "Save name",
+    "Pin Initial version",
+    "Set as baseline",
+    "Delete",
+    "Source",
+    "Rendered",
+    "Restore this version",
+  ]) {
+    expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+  }
+  expect(screen.getByRole("button", { name: "Import base…" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Import comparison…" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Create version" })).toBeInTheDocument();
+});
+
+it("shows the full controls once there is a second version or the working copy differs", () => {
+  const second = { ...initial, id: "second", label: "Second", reason: "manual" as const };
+  const view = render(<VersionHistoryDialog {...baseProps} versions={[second, initial]} />);
+  expect(screen.queryByText("Only the initial version is saved")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Save name" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Restore this version" })).toBeInTheDocument();
+  view.rerender(<VersionHistoryDialog {...baseProps} currentSource="@startuml\nclass Order\nclass Zed\n@enduml" />);
+  expect(screen.queryByText("Only the initial version is saved")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Set as baseline" })).toBeInTheDocument();
+});
