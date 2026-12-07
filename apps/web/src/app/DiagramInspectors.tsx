@@ -1,3 +1,4 @@
+import { usesClassModel } from "@plantuml-studio/review-core";
 import { BulkDiagramInspector } from "../BulkDiagramInspector";
 import { BulkTaskInspector } from "../BulkTaskInspector";
 import {
@@ -381,7 +382,7 @@ export function DiagramInspectors({
           onCloseSelection={clearSelectedUseCaseObject}
         />
       )}
-      {(workspace.diagramKind === "class" || workspace.diagramKind === "component") && (
+      {usesClassModel(workspace.diagramKind) && (
         <ClassInspectors
           componentMode={workspace.diagramKind === "component"}
           settingsOpen={classSettingsOpen}
@@ -443,7 +444,7 @@ export function DiagramInspectors({
           onCloseSelection={clearSelectedActivityObject}
         />
       )}
-      {(workspace.diagramKind === "class" || workspace.diagramKind === "component") && (
+      {usesClassModel(workspace.diagramKind) && (
         <ClassDialogs
           componentMode={workspace.diagramKind === "component"}
           active={classDialogKind}

@@ -1,3 +1,4 @@
+import { hasWorkList } from "@plantuml-studio/review-core";
 import type { JiraDiagramStatus } from "@plantuml-studio/jira-integration";
 import type { ProjectSettings } from "../project-settings";
 import { FeatureErrorBoundary } from "../FeatureErrorBoundary";
@@ -555,7 +556,7 @@ export function WorkspaceMain({
               : undefined,
         }}
       >
-        {mobileListActive && (workspace.diagramKind === "gantt" || workspace.diagramKind === "wbs") && (
+        {mobileListActive && hasWorkList(workspace.diagramKind) && (
           <MobileWorkList
             key={tabs.activeId}
             kind={workspace.diagramKind}

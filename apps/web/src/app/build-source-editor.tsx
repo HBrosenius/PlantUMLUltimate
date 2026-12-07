@@ -2,7 +2,7 @@ import { CodeEditor, type SourceRepairRequest } from "../CodeEditor";
 import { reportEditorSelection } from "../features/ai-edits/ai-edit-bridge";
 import { SOURCE_EDIT_DESCRIPTION, type SourceProblemPreview } from "../features/documents/use-source-commands";
 import { findTaskAt, parseGantt } from "@plantuml-studio/diagram-gantt";
-import { supportsSymbolRename } from "@plantuml-studio/review-core";
+import { supportsSymbolRename, usesClassModel } from "@plantuml-studio/review-core";
 import { findSequenceObjectAt } from "@plantuml-studio/diagram-sequence";
 import { findUseCaseObjectAt } from "@plantuml-studio/diagram-usecase";
 import { findClassObjectAt } from "@plantuml-studio/diagram-class";
@@ -263,7 +263,7 @@ export function buildSourceEditor({
           setSourceSymbol(occurrence ? { kind: occurrence.kind, key: occurrence.key } : undefined);
           setSourceSymbolPosition(occurrence ? position : undefined);
           selectUseCaseFromSource(occurrence?.key, findUseCaseObjectAt(useCaseDocument, position)?.id);
-        } else if (workspace.diagramKind === "class" || workspace.diagramKind === "component") {
+        } else if (usesClassModel(workspace.diagramKind)) {
           const occurrence = symbolAt(position);
           setSourceSymbol(occurrence ? { kind: occurrence.kind, key: occurrence.key } : undefined);
           setSourceSymbolPosition(occurrence ? position : undefined);

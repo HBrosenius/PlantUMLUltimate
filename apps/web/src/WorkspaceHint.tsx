@@ -2,6 +2,30 @@ import { useState } from "react";
 import type { DiagramKind } from "./model";
 import { storageGet } from "./safe-storage";
 
+/** What the user selects, as the hint names it. Exhaustive, so a new kind must say what it has. */
+function hintObject(kind: DiagramKind): string {
+  switch (kind) {
+    case "gantt":
+      return "task";
+    case "sequence":
+      return "participant or message";
+    case "wbs":
+      return "work package";
+    case "activity":
+      return "action";
+    case "usecase":
+      return "actor or use case";
+    case "c4":
+      return "person, system or container";
+    case "state":
+      return "state";
+    case "mindmap":
+    case "class":
+    case "component":
+      return "object";
+  }
+}
+
 export function WorkspaceHint({ kind }: { kind: DiagramKind }) {
   const key = `plantuml-ultimate.hint.${kind}`;
   const [open, setOpen] = useState(() => storageGet(key) !== "dismissed");
@@ -13,22 +37,7 @@ export function WorkspaceHint({ kind }: { kind: DiagramKind }) {
       /* Keep dismissal for this mounted diagram. */
     }
   };
-  const item =
-    kind === "gantt"
-      ? "task"
-      : kind === "sequence"
-        ? "participant or message"
-        : kind === "wbs"
-          ? "work package"
-          : kind === "activity"
-            ? "action"
-            : kind === "usecase"
-              ? "actor or use case"
-              : kind === "c4"
-                ? "person, system or container"
-                : kind === "state"
-                  ? "state"
-                  : "object";
+  const item = hintObject(kind);
   return (
     <span className="workspace-hint" data-inspector-trigger>
       <button type="button" aria-expanded={open} onClick={() => (open ? dismiss() : setOpen(true))}>

@@ -90,215 +90,253 @@ export function useDiagramOutlineEntries({
       id;
     const extras: DiagramOutlineEntry[] = [];
 
-    if (workspace.diagramKind === "gantt") {
-      parseResult.document.dependencies.forEach((item, index) =>
-        extras.push(
-          entry(
-            `dependency:${index}`,
-            "gantt-dependency",
-            "Dependency",
-            `${named(item.predecessorTaskId)} → ${named(item.successorTaskId)}`,
-            item.sourceRange,
-            { type: "gantt-dependency", index },
-            "Dependencies",
-          ),
-        ),
-      );
-      parseResult.document.dividers.forEach((item, index) =>
-        extras.push(
-          entry(`divider:${index}`, "gantt-divider", "Divider", item.label, item.sourceRange, {
-            type: "gantt-divider",
-            index,
-          }),
-        ),
-      );
-      parseResult.document.verticalSeparators.forEach((item, index) =>
-        extras.push(
-          entry(
-            `separator:${index}`,
-            "gantt-separator",
-            "Separator",
-            `${item.taskLabel} ${item.anchor} ${item.direction} ${Math.abs(item.offset)} day${Math.abs(item.offset) === 1 ? "" : "s"}`,
-            item.sourceRange,
-            { type: "gantt-separator", index },
-          ),
-        ),
-      );
-    } else if (workspace.diagramKind === "sequence") {
-      sequenceDocument.messages.forEach((item) =>
-        extras.push(
-          entry(
-            `message:${item.id}`,
-            "sequence-message",
-            "Message",
-            item.label || `${named(item.from)} → ${named(item.to)}`,
-            item.sourceRange,
-            { type: "sequence-message", id: item.id },
-            `${named(item.from)} → ${named(item.to)}`,
-          ),
-        ),
-      );
-      sequenceStructures.forEach((item) => {
-        const typeLabel =
-          "branches" in item
-            ? "Fragment"
-            : "placement" in item
-              ? "Note"
-              : "participant" in item && "kind" in item
-                ? "Activation"
-                : "fromAnchor" in item
-                  ? "Duration"
-                  : "participants" in item && "multiline" in item
-                    ? "Reference"
-                    : "participants" in item
-                      ? "Participant box"
-                      : "command" in item
-                        ? "Autonumber"
-                        : "participantKind" in item
-                          ? "Creation"
-                          : "Timeline item";
-        const label =
-          "text" in item
-            ? item.text
-            : "label" in item && item.label
-              ? item.label
-              : "participant" in item
-                ? `${"kind" in item ? item.kind : "create"} ${item.participant}`
-                : "command" in item
-                  ? `${item.command} ${item.value}`.trim()
-                  : typeLabel;
-        extras.push(
-          entry(
-            `structure:${item.id}`,
-            `sequence-${typeLabel.toLowerCase().replaceAll(" ", "-")}`,
-            typeLabel,
-            label,
-            item.sourceRange,
-            {
-              type: "sequence-structure",
-              id: item.id,
-            },
+    switch (workspace.diagramKind) {
+      case "gantt": {
+        parseResult.document.dependencies.forEach((item, index) =>
+          extras.push(
+            entry(
+              `dependency:${index}`,
+              "gantt-dependency",
+              "Dependency",
+              `${named(item.predecessorTaskId)} → ${named(item.successorTaskId)}`,
+              item.sourceRange,
+              { type: "gantt-dependency", index },
+              "Dependencies",
+            ),
           ),
         );
-      });
-    } else if (workspace.diagramKind === "usecase") {
-      useCaseDocument.relationships.forEach((item) =>
-        extras.push(
-          entry(
-            `usecase:${item.id}`,
-            "usecase-relationship",
-            "Relationship",
-            item.label || `${named(item.from)} → ${named(item.to)}`,
-            item.sourceRange,
-            {
+        parseResult.document.dividers.forEach((item, index) =>
+          extras.push(
+            entry(`divider:${index}`, "gantt-divider", "Divider", item.label, item.sourceRange, {
+              type: "gantt-divider",
+              index,
+            }),
+          ),
+        );
+        parseResult.document.verticalSeparators.forEach((item, index) =>
+          extras.push(
+            entry(
+              `separator:${index}`,
+              "gantt-separator",
+              "Separator",
+              `${item.taskLabel} ${item.anchor} ${item.direction} ${Math.abs(item.offset)} day${Math.abs(item.offset) === 1 ? "" : "s"}`,
+              item.sourceRange,
+              { type: "gantt-separator", index },
+            ),
+          ),
+        );
+        break;
+      }
+      case "sequence": {
+        sequenceDocument.messages.forEach((item) =>
+          extras.push(
+            entry(
+              `message:${item.id}`,
+              "sequence-message",
+              "Message",
+              item.label || `${named(item.from)} → ${named(item.to)}`,
+              item.sourceRange,
+              { type: "sequence-message", id: item.id },
+              `${named(item.from)} → ${named(item.to)}`,
+            ),
+          ),
+        );
+        sequenceStructures.forEach((item) => {
+          const typeLabel =
+            "branches" in item
+              ? "Fragment"
+              : "placement" in item
+                ? "Note"
+                : "participant" in item && "kind" in item
+                  ? "Activation"
+                  : "fromAnchor" in item
+                    ? "Duration"
+                    : "participants" in item && "multiline" in item
+                      ? "Reference"
+                      : "participants" in item
+                        ? "Participant box"
+                        : "command" in item
+                          ? "Autonumber"
+                          : "participantKind" in item
+                            ? "Creation"
+                            : "Timeline item";
+          const label =
+            "text" in item
+              ? item.text
+              : "label" in item && item.label
+                ? item.label
+                : "participant" in item
+                  ? `${"kind" in item ? item.kind : "create"} ${item.participant}`
+                  : "command" in item
+                    ? `${item.command} ${item.value}`.trim()
+                    : typeLabel;
+          extras.push(
+            entry(
+              `structure:${item.id}`,
+              `sequence-${typeLabel.toLowerCase().replaceAll(" ", "-")}`,
+              typeLabel,
+              label,
+              item.sourceRange,
+              {
+                type: "sequence-structure",
+                id: item.id,
+              },
+            ),
+          );
+        });
+        break;
+      }
+      case "usecase": {
+        useCaseDocument.relationships.forEach((item) =>
+          extras.push(
+            entry(
+              `usecase:${item.id}`,
+              "usecase-relationship",
+              "Relationship",
+              item.label || `${named(item.from)} → ${named(item.to)}`,
+              item.sourceRange,
+              {
+                type: "usecase-object",
+                id: item.id,
+              },
+            ),
+          ),
+        );
+        useCaseDocument.notes.forEach((item) =>
+          extras.push(
+            entry(`usecase:${item.id}`, "usecase-note", "Note", item.text, item.sourceRange, {
               type: "usecase-object",
               id: item.id,
-            },
+            }),
           ),
-        ),
-      );
-      useCaseDocument.notes.forEach((item) =>
-        extras.push(
-          entry(`usecase:${item.id}`, "usecase-note", "Note", item.text, item.sourceRange, {
-            type: "usecase-object",
-            id: item.id,
-          }),
-        ),
-      );
-    } else if (workspace.diagramKind === "class" || workspace.diagramKind === "component") {
-      classDocument.relationships.forEach((item) =>
-        extras.push(
-          entry(
-            `class:${item.id}`,
-            "class-relationship",
-            "Relationship",
-            item.label || `${named(item.from)} → ${named(item.to)}`,
-            item.sourceRange,
-            {
+        );
+        break;
+      }
+      case "class":
+      case "component": {
+        classDocument.relationships.forEach((item) =>
+          extras.push(
+            entry(
+              `class:${item.id}`,
+              "class-relationship",
+              "Relationship",
+              item.label || `${named(item.from)} → ${named(item.to)}`,
+              item.sourceRange,
+              {
+                type: "class-object",
+                id: item.id,
+              },
+            ),
+          ),
+        );
+        classDocument.notes.forEach((item) =>
+          extras.push(
+            entry(`class:${item.id}`, "class-note", "Note", item.text, item.sourceRange, {
               type: "class-object",
               id: item.id,
-            },
+            }),
           ),
-        ),
-      );
-      classDocument.notes.forEach((item) =>
-        extras.push(
-          entry(`class:${item.id}`, "class-note", "Note", item.text, item.sourceRange, {
-            type: "class-object",
-            id: item.id,
-          }),
-        ),
-      );
-    } else if (workspace.diagramKind === "activity") {
-      activityDocument.controls.forEach((item) =>
-        extras.push(
-          entry(
-            `activity:${item.id}`,
-            "activity-control",
-            "Control",
-            item.condition ?? item.label ?? item.kind,
-            item.sourceRange,
-            {
+        );
+        break;
+      }
+      case "activity": {
+        activityDocument.controls.forEach((item) =>
+          extras.push(
+            entry(
+              `activity:${item.id}`,
+              "activity-control",
+              "Control",
+              item.condition ?? item.label ?? item.kind,
+              item.sourceRange,
+              {
+                type: "activity-object",
+                id: item.id,
+              },
+            ),
+          ),
+        );
+        activityDocument.notes.forEach((item) =>
+          extras.push(
+            entry(`activity:${item.id}`, "activity-note", "Note", item.text, item.sourceRange, {
               type: "activity-object",
               id: item.id,
-            },
+            }),
           ),
-        ),
-      );
-      activityDocument.notes.forEach((item) =>
-        extras.push(
-          entry(`activity:${item.id}`, "activity-note", "Note", item.text, item.sourceRange, {
-            type: "activity-object",
-            id: item.id,
-          }),
-        ),
-      );
-      activityDocument.arrows.forEach((item) =>
-        extras.push(
-          entry(`activity:${item.id}`, "activity-arrow", "Arrow", item.label ?? "Arrow", item.sourceRange, {
-            type: "activity-object",
-            id: item.id,
-          }),
-        ),
-      );
-    } else if (workspace.diagramKind === "c4") {
-      extras.push(...c4OutlineEntries(source));
-    } else if (workspace.diagramKind === "state") {
-      extras.push(...stateOutlineEntries(source));
-    } else if (workspace.diagramKind === "wbs") {
-      wbsDocument.relationships.forEach((item) =>
-        extras.push(
-          entry(
-            `wbs:${item.id}`,
-            "wbs-relationship",
-            "Relationship",
-            `${named(item.from)} → ${named(item.to)}`,
-            item.sourceRange,
-            {
-              type: "wbs-relationship",
+        );
+        activityDocument.arrows.forEach((item) =>
+          extras.push(
+            entry(`activity:${item.id}`, "activity-arrow", "Arrow", item.label ?? "Arrow", item.sourceRange, {
+              type: "activity-object",
               id: item.id,
-            },
+            }),
           ),
-        ),
-      );
+        );
+        break;
+      }
+      case "c4": {
+        extras.push(...c4OutlineEntries(source));
+        break;
+      }
+      case "state": {
+        extras.push(...stateOutlineEntries(source));
+        break;
+      }
+      case "wbs": {
+        wbsDocument.relationships.forEach((item) =>
+          extras.push(
+            entry(
+              `wbs:${item.id}`,
+              "wbs-relationship",
+              "Relationship",
+              `${named(item.from)} → ${named(item.to)}`,
+              item.sourceRange,
+              {
+                type: "wbs-relationship",
+                id: item.id,
+              },
+            ),
+          ),
+        );
+        break;
+      }
+      case "mindmap":
+        break;
     }
 
     const contexts = new Map<string, { label: string; parentId?: string | undefined }>();
-    if (workspace.diagramKind === "wbs") {
-      for (const node of wbsDocument.nodes) contexts.set(node.id, node);
-    } else if (workspace.diagramKind === "mindmap") {
-      for (const node of parseMindmap(workspace.source).nodes) contexts.set(node.id, node);
-    } else if (workspace.diagramKind === "usecase") {
-      for (const item of useCaseDocument.packages) contexts.set(item.id, item);
-      for (const item of useCaseDocument.elements)
-        contexts.set(item.id, { label: item.label, parentId: item.packageId });
-    } else if (workspace.diagramKind === "class" || workspace.diagramKind === "component") {
-      for (const item of classDocument.packages) contexts.set(item.id, item);
-      for (const item of classDocument.entities) contexts.set(item.id, { label: item.label, parentId: item.packageId });
-    } else if (workspace.diagramKind === "activity") {
-      for (const item of activityDocument.partitions) contexts.set(item.id, item);
-      for (const item of activityDocument.nodes)
-        contexts.set(item.id, { label: item.label ?? item.kind, parentId: item.partitionId });
+    switch (workspace.diagramKind) {
+      case "wbs": {
+        for (const node of wbsDocument.nodes) contexts.set(node.id, node);
+        break;
+      }
+      case "mindmap": {
+        for (const node of parseMindmap(workspace.source).nodes) contexts.set(node.id, node);
+        break;
+      }
+      case "usecase": {
+        for (const item of useCaseDocument.packages) contexts.set(item.id, item);
+        for (const item of useCaseDocument.elements)
+          contexts.set(item.id, { label: item.label, parentId: item.packageId });
+        break;
+      }
+      case "class":
+      case "component": {
+        for (const item of classDocument.packages) contexts.set(item.id, item);
+        for (const item of classDocument.entities)
+          contexts.set(item.id, { label: item.label, parentId: item.packageId });
+        break;
+      }
+      case "activity": {
+        for (const item of activityDocument.partitions) contexts.set(item.id, item);
+        for (const item of activityDocument.nodes)
+          contexts.set(item.id, { label: item.label ?? item.kind, parentId: item.partitionId });
+        break;
+      }
+      case "gantt":
+      case "sequence":
+      case "c4":
+      case "state":
+        break;
     }
     const groupedSemantic = semantic.map((item) => {
       const key = item.target.type === "semantic" ? item.target.occurrence.key : "";

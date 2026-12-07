@@ -5,7 +5,7 @@ import { OpenWorkDialog } from "../OpenWorkDialog";
 import { originProvider } from "../features/git/git-origin";
 import { OpenFromGitDialog } from "../features/git/OpenFromGitDialog";
 import { starterSource } from "../use-workspace-documents";
-import { setPlantUmlTheme } from "@plantuml-studio/review-core";
+import { hasWorkList, setPlantUmlTheme } from "@plantuml-studio/review-core";
 import { parseGantt, renameTask, applySourceEdits } from "@plantuml-studio/diagram-gantt";
 import { applicationWbsAdapter } from "../diagram-adapters";
 import { convertWbsToGantt } from "../wbs-gantt";
@@ -384,7 +384,7 @@ export function DiagramDialogs({
         <CommandPalette
           commands={[
             ...commands,
-            ...(workspace.diagramKind === "gantt" || workspace.diagramKind === "wbs"
+            ...(hasWorkList(workspace.diagramKind)
               ? linkedDiagramActions.map((action, index) => ({
                   id: `plan.${workspace.diagramKind}.linked-${index}`,
                   label: action.label,
