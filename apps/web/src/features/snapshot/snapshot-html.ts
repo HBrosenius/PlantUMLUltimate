@@ -69,7 +69,7 @@ const kindLabels: Record<string, string> = {
 export const snapshotCspTemplate =
   "default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-{HASH}'; base-uri 'none'; form-action 'none'";
 
-const externalProtocols = new Set(["http:", "https:", "mailto:"]);
+const externalProtocols: readonly string[] = ["http:", "https:", "mailto:"];
 const safeImageData = /^data:image\/(?:png|jpeg|gif|webp);base64,[a-z0-9+/=\s]+$/i;
 
 export function escapeHtml(text: string): string {
@@ -157,7 +157,7 @@ export function sanitizeSnapshotSvg(
         }
         let allowed: boolean;
         try {
-          allowed = externalProtocols.has(new URL(value).protocol);
+          allowed = externalProtocols.includes(new URL(value).protocol);
         } catch {
           allowed = false;
         }
