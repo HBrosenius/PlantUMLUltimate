@@ -1,6 +1,11 @@
 import type { PortableProject, PortableProjectDiagram, PortableProjectLink } from "@plantuml-studio/document-format";
 import { reverseImpact } from "@plantuml-studio/project-model";
-import { buildReviewGroups, createUnifiedPatch, diffVersionSources } from "@plantuml-studio/review-core";
+import {
+  buildReviewGroups,
+  createUnifiedPatch,
+  diffVersionSources,
+  hasSemanticReview,
+} from "@plantuml-studio/review-core";
 
 export type DiagramChangeKind = "added" | "deleted" | "renamed" | "source" | "history" | "settings";
 
@@ -85,12 +90,7 @@ function changedDiagram(
   const sourceComparison = kinds.includes("source")
     ? (() => {
         const diff = diffVersionSources(before.document.current.source, after.document.current.source);
-        const semantic =
-          after.document.current.diagramKind === "gantt" ||
-          after.document.current.diagramKind === "sequence" ||
-          after.document.current.diagramKind === "component" ||
-          after.document.current.diagramKind === "c4" ||
-          after.document.current.diagramKind === "state";
+        const semantic = hasSemanticReview(after.document.current.diagramKind);
         return {
           mode: semantic ? ("semantic" as const) : ("source" as const),
           addedLines: diff.filter((line) => line.kind === "added").length,
