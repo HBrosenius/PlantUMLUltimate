@@ -61,6 +61,8 @@ Value is for a daily single user. Effort: **S** hours, **M** a day or two, **L**
 
 **First slice:** list what is in the main chunk (a one-off `rollup-plugin-visualizer` or `vite build --sourcemap` plus `source-map-explorer`, not committed), pick the three biggest on-demand modules and load them with `import()` from the dialogs that use them. Re-run `check-bundle-size` and record the new headroom. Raising the 385 KiB budget should be the last resort.
 
+**Progress (done):** the guess was wrong. A one-off source-map breakdown of the main chunk showed that none of the review builders or `proposal-checks.ts` are in it (their dialogs were already lazy). The largest on-demand modules that were eager were the snapshot page template (`snapshot-html.ts`, now loaded with `import()` when a snapshot is exported) and `NewDocumentDialog.tsx` (now a lazy dialog; its logo moved to `PlantUmlUltimateLogo.tsx` so Settings does not pull the chooser in). Main chunk 381.6 → 370.7 KiB gzip (1250.0 → 1214.1 KiB raw), 14.3 KiB of headroom; the budget is unchanged. Next candidates if needed: the Git host clients (`github-client.ts`, `gitlab-client.ts`, ~19 KiB minified, reached through `git-hosts.ts`).
+
 ### 4. One capability table per diagram kind, and a table-driven smoke spec — value: medium–high, effort: M
 
 **What:** replace the hand-written kind lists with one record per `DiagramKind` (`review`, `aiEdit`, `symbolRename`, …) next to `diagram-kind.ts`, derive the lists and messages from it, and add one spec that loops over the ten kinds.
@@ -75,6 +77,8 @@ Value is for a daily single user. Effort: **S** hours, **M** a day or two, **L**
 
 **First slice:** one docs PR, after #251, that updates those two lines and the guide page. Wait for the 1.1.0 PR so the changelog and README do not conflict.
 
+**Progress (done):** 1.1.0 (#253) already fixed the README lines and the "can change …" message in `use-ai-edit-launcher.ts`, and the in-app Help already lists every AI-edit kind. What was left: `docs/ai-edits-plan.md` (semantic review "for Sequence, Gantt and Class"), `docs/diagram-review-ci-plan.md` (B1 row and the semantic review bullet), and `packages/cli/README.md` ("Reviewed in depth: Sequence, Gantt, C4, State, and Class/Component", while `REVIEWED_KINDS` has all ten). Not changed: the scope note in `packages/cli/src/format.ts` (and its snapshot) lists nine kinds and omits Component; fixing it is a code change for item 4's table.
+
 ### 6. AI edit evaluation for the five newer kinds — value: medium, effort: S per kind
 
 **What:** `scripts/ai-edit-eval-tasks.mjs` has 45 tasks and only Sequence (login, payment, checkout) and Gantt (15) are represented, so there is no measure of how well the model does on C4, State, Mindmap, WBS or Class, where the prompt rules and proposal checks were written without it.
@@ -82,6 +86,8 @@ Value is for a daily single user. Effort: **S** hours, **M** a day or two, **L**
 **Evidence:** the task list's `kind` field appears once (`gantt`). The script needs a real key; running it is an owner action, writing the tasks is not. This never touches tests (no network, no keys in CI).
 
 **First slice:** 6–8 tasks for Mindmap (add branch, rename, move, delete) and WBS in the same style, so the owner can run `scripts/ai-edit-eval.mjs` once and see pass rates; then State, C4 and Class.
+
+**Progress (done):** `scripts/ai-edit-eval-tasks.mjs` now has 45 more tasks: Mindmap 8, WBS 8, State 5, C4 6, Class 6, Use Case 6 and Activity 6 (the eval script already passed each task's `kind` to the prompt; no script change was needed). `eval-scoring.ts` was Sequence/Gantt only (it framed every other kind with `@startuml` and parsed it as a Sequence diagram), so it now uses the right `@start…`/`@end…` frame per kind and has `nodes`, `absentNodes` and `parents` expectations for Mindmap and WBS; the other kinds use `contains`/`notContains` plus the existing "no new errors" check. Unit tests check task counts, that every starting source is framed and has no errors, that the request uses the kind's own prompt rules, that doing nothing never scores as valid, and the node and parent scoring. Nothing calls an API. The owner can run `ANTHROPIC_API_KEY=… node scripts/ai-edit-eval.mjs --task mindmap-add-branch` (repeatable, or no filter for all 90 tasks) when a key is handy.
 
 ### 7. Component: make review accurate and finish the AI-edit set — value: medium, effort: M
 

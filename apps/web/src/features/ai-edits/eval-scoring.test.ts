@@ -2,7 +2,9 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { analyzeDiagram } from "../../diagram-diagnostics";
 import { renderMarkdown, scoreResponse, summarize, type EvalTask } from "./eval-scoring";
+import { buildProviderRequest, systemPromptFor } from "./prompt";
 import { measureScope } from "./selection-scope";
 
 const usage = { inputTokens: 1000, outputTokens: 200, cacheReadTokens: 0, cacheWriteTokens: 0 };
@@ -175,6 +177,96 @@ describe("the task file and the script", () => {
 
     const outside = good.replace("Project starts 2026-09-01", "Project starts 2026-09-02");
     expect(scoreResponse(split, response(outside), usage, "claude-opus-5-5").scopeViolation).toBe(true);
+  });
+
+  const loadTasks = async () =>
+    (
+      (await import(/* @vite-ignore */ new URL(`file:///${tasksPath.replace(/\\/g, "/")}`).href)) as {
+        tasks: EvalTask[];
+      }
+    ).tasks;
+
+  it("has the planned number of tasks for each newer kind", async () => {
+    const counts: Record<string, number> = {};
+    for (const entry of await loadTasks())
+      counts[entry.kind ?? "sequence"] = (counts[entry.kind ?? "sequence"] ?? 0) + 1;
+    expect(counts).toMatchObject({
+      sequence: 30,
+      gantt: 15,
+      mindmap: 8,
+      wbs: 8,
+      state: 5,
+      c4: 6,
+      class: 6,
+      usecase: 6,
+      activity: 6,
+    });
+  });
+
+  it("starts every newer-kind task from a framed source that parses without errors", async () => {
+    const newer = (await loadTasks()).filter((entry) => entry.kind && !["sequence", "gantt"].includes(entry.kind));
+    expect(newer.length).toBeGreaterThanOrEqual(45);
+    for (const entry of newer) {
+      const kind = entry.kind!;
+      const [open, close] =
+        kind === "mindmap" || kind === "wbs" ? [`@start${kind}`, `@end${kind}`] : ["@startuml", "@enduml"];
+      expect(entry.source.startsWith(open), entry.id).toBe(true);
+      expect(entry.source.endsWith(close), entry.id).toBe(true);
+      const errors = analyzeDiagram(kind, entry.source).diagnostics.filter(
+        (diagnostic) => diagnostic.severity === "error",
+      );
+      expect(errors, entry.id).toEqual([]);
+      const lines = entry.source.split("\n");
+      expect(entry.selection.startLine, entry.id).toBeGreaterThanOrEqual(1);
+      expect(entry.selection.endLine, entry.id).toBeLessThanOrEqual(lines.length);
+      expect(entry.selection.startLine, entry.id).toBeLessThanOrEqual(entry.selection.endLine);
+      // The eval sends the same request the app would, with this kind's prompt rules.
+      const request = buildProviderRequest({ ...entry, kind });
+      expect(request.user, entry.id).toContain(entry.instruction);
+      expect(request.system, entry.id).toBe(systemPromptFor(kind));
+      expect(request.system, entry.id).not.toBe(systemPromptFor("sequence"));
+      // Node expectations only make sense where the scorer can read nodes.
+      if (kind !== "mindmap" && kind !== "wbs") {
+        expect(entry.expect.nodes ?? [], entry.id).toEqual([]);
+        expect(entry.expect.parents ?? [], entry.id).toEqual([]);
+      }
+      // Doing nothing, and asking when the task is not about asking, must never count as success.
+      expect(scoreResponse(entry, response(entry.source), usage, "claude-opus-5-5").valid, entry.id).toBe(false);
+      if (!entry.expect.shouldAsk)
+        expect(
+          scoreResponse(entry, { revisedSource: "", summary: "", questions: ["Which one?"] }, usage, "claude-opus-5-5")
+            .valid,
+          entry.id,
+        ).toBe(false);
+    }
+  });
+
+  it("scores Mindmap tasks by node and parent, and WBS tasks the same way", async () => {
+    const all = await loadTasks();
+    const add = all.find((entry) => entry.id === "mindmap-add-branch")!;
+    const good = add.source.replace("*** Competitors", "*** Competitors\n*** Surveys");
+    expect(scoreResponse(add, response(good), usage, "claude-opus-5-5")).toMatchObject({
+      outcome: "valid",
+      valid: true,
+    });
+    const wrongParent = add.source.replace("*** Frontend", "*** Frontend\n*** Surveys");
+    const wrong = scoreResponse(add, response(wrongParent), usage, "claude-opus-5-5");
+    expect(wrong.checks.filter((check) => !check.pass).map((check) => check.name)).toContain(
+      "node Surveys is under Research",
+    );
+    const unframed = scoreResponse(add, response(good.replace("@endmindmap", "")), usage, "claude-opus-5-5");
+    expect(unframed.valid).toBe(false);
+
+    const rename = all.find((entry) => entry.id === "wbs-rename")!;
+    const renamed = rename.source.replace("** Launch", "** Go live");
+    expect(scoreResponse(rename, response(renamed), usage, "claude-opus-5-5")).toMatchObject({ valid: true });
+    const stillThere = scoreResponse(
+      rename,
+      response(`${renamed}\n`.replace("@endwbs\n", "** Launch\n@endwbs")),
+      usage,
+      "claude-opus-5-5",
+    );
+    expect(stillThere.valid).toBe(false);
   });
 
   it("refuses to run without ANTHROPIC_API_KEY and never reaches the network", () => {

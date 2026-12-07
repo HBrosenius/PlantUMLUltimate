@@ -4,7 +4,6 @@ import { SaveStarterDialog } from "../PersonalStarters";
 import { OpenWorkDialog } from "../OpenWorkDialog";
 import { originProvider } from "../features/git/git-origin";
 import { OpenFromGitDialog } from "../features/git/OpenFromGitDialog";
-import { NewDocumentDialog } from "../NewDocumentDialog";
 import { starterSource } from "../use-workspace-documents";
 import { setPlantUmlTheme } from "@plantuml-studio/review-core";
 import { parseGantt, renameTask, applySourceEdits } from "@plantuml-studio/diagram-gantt";
@@ -33,6 +32,7 @@ import {
   LinkedWorkPreviewDialog,
   ProposeChangeDialog,
   ProposeNewFileDialog,
+  NewDocumentDialog,
 } from "./lazy-diagram-dialogs";
 import type { DocumentSnapshot, WorkspaceSession, WorkspaceSnapshot } from "../workspace-storage";
 import type { ActivityDialogKind } from "../features/activity/ActivityDialogs";

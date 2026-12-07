@@ -2,7 +2,7 @@ import { loadEditorPreferences, saveEditorPreferences } from "./editor-preferenc
 import { useRef, useState } from "react";
 import { useDialogFocus } from "./use-dialog-focus";
 import { ThemeGallery } from "./ThemeGallery";
-import { PlantUmlUltimateLogo } from "./NewDocumentDialog";
+import { PlantUmlUltimateLogo } from "./PlantUmlUltimateLogo";
 import type { Theme } from "./model";
 import { AiAssistantSettings } from "./features/ai-edits/AiAssistantSettings";
 import { GitHubSettings } from "./features/github/GitHubSettings";

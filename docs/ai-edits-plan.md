@@ -17,7 +17,7 @@ The AI only has to produce source. Almost everything after that is built:
 
 - **Semantic review.** `buildReviewGroups(left, right, kind)` in
   `apps/web/src/semantic-review.ts:638` (since moved to `packages/review-core`) groups a source change into named,
-  confidence-rated groups for Sequence, Gantt and Class.
+  confidence-rated groups for every diagram kind (see [semantic review](semantic-review.md)).
   `applyReviewGroups(left, groups, selectedIds)` (`:1004`) applies the chosen
   ones. Today only `VersionHistoryDialog.tsx` uses them (`:116-120`).
 - **Guarded apply.** Version history applies through

@@ -52,6 +52,11 @@ jobs:
           E2E_COVERAGE: "1"
           COVERAGE_SHARD: ${{ matrix.shard }}
           HOME: /root
+      - name: Summarize failed and flaky tests
+        if: always()
+        env:
+          SUMMARY_TITLE: coverage-browser (chromium) · shard ${{ matrix.shard }}/4
+        run: node scripts/playwright-flaky-summary.mjs playwright-report/results.json "$SUMMARY_TITLE" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload browser coverage
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -139,6 +144,11 @@ jobs:
         env:
           # Firefox requires a home directory owned by the container's root user.
           HOME: /root
+      - name: Summarize failed and flaky tests
+        if: always()
+        env:
+          SUMMARY_TITLE: ${{ matrix.browser }} · shard ${{ matrix.shard }}/4
+        run: node scripts/playwright-flaky-summary.mjs playwright-report/results.json "$SUMMARY_TITLE" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload Playwright failure artifacts
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
