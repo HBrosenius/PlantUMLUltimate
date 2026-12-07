@@ -511,9 +511,15 @@ export function useDiagramNavigation(
       cursorY,
     };
     wheelRef.current = wheel;
+    let lastFrameAt = performance.now();
     const animate = () => {
+      // The easing is per elapsed time (0.32 per 16 ms), not per frame, so a slow or throttled frame rate
+      // finishes the gesture in the same time instead of stretching it over many late frames.
+      const frameAt = performance.now();
+      const step = 1 - Math.pow(0.68, Math.max(1, (frameAt - lastFrameAt) / 16));
+      lastFrameAt = frameAt;
       const difference = wheel.target - wheel.current;
-      const next = Math.abs(difference) < 0.002 ? wheel.target : wheel.current + difference * 0.32;
+      const next = Math.abs(difference) < 0.002 ? wheel.target : wheel.current + difference * step;
       wheel.current = next;
       const diagram = viewport.querySelector<HTMLElement>(".diagram");
       if (diagram) diagram.style.transform = `scale(${next})`;
