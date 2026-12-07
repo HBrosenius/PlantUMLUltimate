@@ -36,8 +36,9 @@ describe("the capability table", () => {
       "class",
       "usecase",
       "activity",
+      "component",
     ]);
-    expect(supportsAiEdit("component")).toBe(false);
+    expect(supportsAiEdit("component")).toBe(true);
     expect(supportsAiEdit("activity")).toBe(true);
     expect(hasSemanticReview("component")).toBe(true);
     expect(supportsSymbolRename("sequence")).toBe(true);
@@ -67,7 +68,9 @@ describe("the capability table", () => {
   });
 
   it("names the AI edit kinds the way the assistant's message does", () => {
-    expect(describeKindsWith("aiEdit")).toBe("Sequence, Gantt, C4, State, Mindmap, WBS, Class, Use Case and Activity");
+    expect(describeKindsWith("aiEdit")).toBe(
+      "Sequence, Gantt, C4, State, Mindmap, WBS, Class, Use Case, Activity and Component",
+    );
   });
 
   it("joins labels with commas and a final and", () => {

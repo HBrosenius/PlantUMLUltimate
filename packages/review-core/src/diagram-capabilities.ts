@@ -55,7 +55,7 @@ export const DIAGRAM_CAPABILITIES: Readonly<Record<DiagramKind, DiagramCapabilit
   class: row("Class", { aiEdit: true, classModel: true, personalStarter: true }),
   usecase: row("Use Case", { aiEdit: true, personalStarter: true }),
   activity: row("Activity", { aiEdit: true, personalStarter: true }),
-  component: row("Component", { classModel: true, personalStarter: true }),
+  component: row("Component", { aiEdit: true, classModel: true, personalStarter: true }),
 };
 
 /** Every kind, in the table's display order. */

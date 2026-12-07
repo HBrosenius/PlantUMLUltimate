@@ -90,6 +90,17 @@ const KIND_RULES: Partial<Record<DiagramKind, string>> = {
     "- Never edit inside an `!if`, `!ifdef`, `!procedure`, `!function`, `!while` or `!foreach` block, and keep every `!include`, `!define` and `!theme` line as written. Classes that come from an include cannot be seen: do not declare them again.",
     "- When the selection is a class, it contains its members: change members within it and leave other classes alone unless the instruction names them.",
   ].join("\n"),
+  component: [
+    "Component diagram rules (PlantUML component diagrams):",
+    "- Keep the `@startuml` and `@enduml` lines. Keep every `package`, `node`, `folder`, `frame`, `cloud`, `database`, `rectangle` and `component` body closed with its `}`, and every multi-line `note ... end note` closed.",
+    '- Keep the declaration form of each element as written (`component "API gateway" as Gateway`, `[API gateway] as Gateway`, `() "Orders API" as OrdersApi`, `interface Orders`, `database`, `queue`, `node`, `cloud`, `artifact`). Do not change the kind of an element (a `database` stays a `database`) or rename it or its alias unless the instruction asks for it, and when you do, update every connection, note and container member that uses the old name.',
+    "- Never delete a component or interface that a connection or note still uses, unless you also remove those lines. Never add a connection to a name you did not declare or that is not already in the diagram.",
+    "- A connection is one line with two endpoints and an arrow: `-->`, `..>`, `--`, or a socket and ball such as `-(0-` and `--(`. Keep the arrow style, direction hint (`-left->`), colour and label as written unless the instruction changes them. The arrow direction decides which end is the source: do not flip it without a request.",
+    "- Containers (`package`, `node`, `cloud`, `folder`, `frame`, `rectangle`) hold the components declared inside their braces: moving a component into or out of a container means moving its declaration line between the braces. Keep ports (`portin`, `portout`) inside the component body they belong to.",
+    "- Keep stereotypes (`<<service>>`), colours, `skinparam`, `<style>`, `hide`, `title`, `left to right direction` and `top to bottom direction` lines as written, unless the instruction asks to change them.",
+    "- Never edit inside an `!if`, `!ifdef`, `!procedure`, `!function`, `!while` or `!foreach` block, and keep every `!include`, `!define` and `!theme` line as written. Components that come from an include cannot be seen: do not declare them again.",
+    "- When the selection is a component, interface, container, note or connection, change within it and leave the rest of the diagram alone unless the instruction names other elements. A container contains its whole body.",
+  ].join("\n"),
   usecase: [
     "Use Case diagram rules (PlantUML use case diagrams):",
     "- Keep the `@startuml` and `@enduml` lines. Keep every `package` and `rectangle` body closed with its `}`, and every multi-line `note ... end note` closed.",

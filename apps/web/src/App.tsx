@@ -2315,6 +2315,7 @@ export function App() {
       case "wbs":
         return treeAiEditRange(wbsDocument, selectedWbsNodeId);
       case "class":
+      case "component":
         return classAiSelectionRange({
           entity: selectedClassEntity,
           relationship: selectedClassRelationship,
@@ -2342,8 +2343,6 @@ export function App() {
           sequenceDocument.messages.find((item) => item.id === selectedSequenceMessageId) ??
           sequenceDocument.participants.find((item) => item.id === selectedSequenceParticipantId)
         )?.sourceRange;
-      case "component":
-        return undefined;
     }
   };
   const symbolAiRange = (kind: DiagramKind, key: string): { from: number; to: number } | undefined => {
@@ -2359,6 +2358,7 @@ export function App() {
       case "wbs":
         return treeAiEditRange(wbsDocument, key);
       case "class":
+      case "component":
         return classAiEditRange(classDocument, key);
       case "usecase":
         return usecaseAiEditRange(useCaseDocument, key);
@@ -2366,8 +2366,6 @@ export function App() {
         return activityAiEditRange(activityDocument, key);
       case "sequence":
         return sequenceDocument.participants.find((item) => item.id === key || item.alias === key)?.sourceRange;
-      case "component":
-        return undefined;
     }
   };
   const { aiEdit, askAi, askAiAt, closeAiEdit } = useAiEditLauncher({
