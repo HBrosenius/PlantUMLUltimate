@@ -228,6 +228,11 @@ export function ActivityDiagramPreview({
         onZoomChange={onZoomChange}
         onFit={navigation.fit}
         askAi
+        status={
+          <span className="usecase-keyboard-help">
+            Drag flow items to reorder · drag an action's blue handle to connect · Alt+↑/↓ reorders
+          </span>
+        }
         leading={
           <>
             {onInlineRename && (
@@ -353,7 +358,6 @@ export function ActivityDiagramPreview({
               ))}
           </div>
         )}
-        <span className="usecase-keyboard-help">Click an action to inspect it</span>
       </PreviewToolbar>
       <div
         className="preview-viewport"
@@ -497,9 +501,6 @@ export function ActivityDiagramPreview({
           </div>
         </>
       )}
-      <p className="preview-hint">
-        Drag flow items to reorder · select an action and drag its blue handle to create a transition · Alt+↑/↓ reorders
-      </p>
       <PreviewRenderNotice
         status={renderStatus}
         error={renderError}

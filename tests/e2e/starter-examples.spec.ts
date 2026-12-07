@@ -70,6 +70,23 @@ for (const example of secondExamples) {
   });
 }
 
+// No kind repeats a thumbnail among its own cards (C4 has five, the others two).
+for (const [kind, count] of [
+  ["c4", 5],
+  ["wbs", 2],
+  ["activity", 2],
+  ["mindmap", 2],
+] as const) {
+  test(`gives every ${kind} example its own thumbnail`, async ({ page }) => {
+    const chooser = await openExamples(page);
+    await chooser.getByLabel("Example diagram type").selectOption(kind);
+    await expect(chooser.locator(".starter-example-options button")).toHaveCount(count);
+    const thumbnails = await thumbnailMarkup(chooser);
+    expect(thumbnails.every((markup) => markup !== "")).toBe(true);
+    expect(new Set(thumbnails).size).toBe(count);
+  });
+}
+
 test("offers two visibly different Gantt example thumbnails", async ({ page }) => {
   const chooser = await openExamples(page);
   await chooser.getByLabel("Example diagram type").selectOption("gantt");

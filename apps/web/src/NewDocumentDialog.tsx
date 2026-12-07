@@ -483,6 +483,145 @@ function ExampleVariantPreview({ kind, variant }: { kind: DiagramKind; variant: 
         </text>
       </>,
     );
+  if (kind === "wbs" && variant === "release")
+    return frame(
+      <>
+        <path
+          className="preview-link"
+          d="M120 28V40M120 40H30V54M120 40H90V54M120 40H150V54M120 40H210V54M30 72V82M90 72V82M90 82V88M150 72V82M210 72V82"
+        />
+        <rect x="88" y="10" width="64" height="18" rx="6" fill="#2563eb" />
+        <g fill="#60a5fa">
+          <rect x="8" y="54" width="44" height="18" rx="6" />
+          <rect x="68" y="54" width="44" height="18" rx="6" />
+          <rect x="128" y="54" width="44" height="18" rx="6" />
+          <rect x="188" y="54" width="44" height="18" rx="6" />
+        </g>
+        <g fill="#94a3b8">
+          <rect x="12" y="82" width="36" height="12" rx="4" />
+          <rect x="72" y="82" width="36" height="12" rx="4" />
+          <rect x="132" y="82" width="36" height="12" rx="4" />
+          <rect x="192" y="82" width="36" height="12" rx="4" />
+        </g>
+        <text className="preview-light-text" x="120" y="23" textAnchor="middle">
+          App 2.0
+        </text>
+      </>,
+    );
+  if (kind === "activity" && variant === "triage")
+    return frame(
+      <>
+        <circle cx="16" cy="40" r="6" fill="#2563eb" />
+        <path className="preview-link" d="M22 40H30M82 40H94M146 40H158M198 40H212M178 60V90H56V54" />
+        <rect x="30" y="26" width="52" height="28" rx="10" fill="#60a5fa" />
+        <rect x="94" y="26" width="52" height="28" rx="10" fill="#60a5fa" />
+        <path d="m178 18 20 22-20 22-20-22z" fill="#c084fc" />
+        <circle cx="222" cy="40" r="8" fill="none" stroke="#2563eb" strokeWidth="3" />
+        <circle cx="222" cy="40" r="4" fill="#2563eb" />
+        <text className="preview-light-text" x="56" y="44" textAnchor="middle">
+          Work
+        </text>
+        <text className="preview-light-text" x="120" y="44" textAnchor="middle">
+          Reply
+        </text>
+        <text x="184" y="80">
+          no: repeat
+        </text>
+      </>,
+    );
+  if (kind === "mindmap" && variant === "study")
+    return frame(
+      <>
+        <g fill="none" stroke="#64748b" strokeWidth="1.5">
+          <path d="M96 56H72M72 56V26H54M72 56V86H54M144 56H168M168 56V26H186M168 56V86H186" />
+        </g>
+        <rect x="96" y="42" width="48" height="28" rx="14" fill="#2563eb" />
+        <rect x="14" y="17" width="40" height="18" rx="6" fill="#86efac" />
+        <rect x="14" y="77" width="40" height="18" rx="6" fill="#93c5fd" />
+        <rect x="186" y="17" width="40" height="18" rx="6" fill="#60a5fa" />
+        <path d="M186 98H226" stroke="#64748b" strokeWidth="1.5" />
+        <path d="M186 98V86" stroke="#64748b" strokeWidth="1.5" />
+        <text x="190" y="94">
+          note
+        </text>
+      </>,
+    );
+  if (kind === "c4" && variant === "c4-container")
+    return frame(
+      <>
+        <rect x="64" y="8" width="168" height="96" rx="6" fill="none" stroke="#94a3b8" strokeDasharray="5 4" />
+        <g className="preview-person">
+          <circle cx="30" cy="38" r="6" />
+          <path d="M30 44v14m-10-8h20" />
+        </g>
+        <rect x="74" y="20" width="52" height="24" rx="4" fill="#2563eb" />
+        <rect x="74" y="66" width="52" height="24" rx="4" fill="#2563eb" />
+        <path className="preview-link" d="M42 48H74M100 44V66M126 78H160" />
+        <path d="M160 64c0-6 40-6 40 0v22c0 6-40 6-40 0z" fill="#64748b" />
+        <path d="M160 64c0 6 40 6 40 0" fill="none" stroke="#fff" strokeOpacity=".6" />
+      </>,
+    );
+  if (kind === "c4" && variant === "c4-component")
+    return frame(
+      <>
+        <rect x="8" y="38" width="36" height="32" rx="4" fill="#2563eb" />
+        <rect x="56" y="8" width="130" height="96" rx="6" fill="none" stroke="#94a3b8" strokeDasharray="5 4" />
+        <g fill="#60a5fa">
+          <rect x="66" y="16" width="52" height="20" rx="4" />
+          <rect x="66" y="46" width="52" height="20" rx="4" />
+          <rect x="66" y="76" width="52" height="20" rx="4" />
+        </g>
+        <path className="preview-link" d="M44 54H56M92 36V46M92 66V76M118 86H196" />
+        <path d="M196 70c0-6 28-6 28 0v22c0 6-28 6-28 0z" fill="#64748b" />
+      </>,
+    );
+  if (kind === "c4" && variant === "c4-dynamic")
+    return frame(
+      <>
+        <g className="preview-person">
+          <circle cx="24" cy="40" r="6" />
+          <path d="M24 46v14m-10-8h20" />
+        </g>
+        <rect x="64" y="28" width="48" height="26" rx="4" fill="#2563eb" />
+        <rect x="136" y="28" width="48" height="26" rx="4" fill="#2563eb" />
+        <path d="M200 66c0-6 32-6 32 0v22c0 6-32 6-32 0z" fill="#64748b" />
+        <path className="preview-message" d="M36 40H64M112 36H136M184 48L206 66M136 48L112 48" />
+        <g fill="#f59e0b">
+          <circle cx="50" cy="32" r="7" />
+          <circle cx="124" cy="26" r="7" />
+          <circle cx="198" cy="52" r="7" />
+          <circle cx="124" cy="62" r="7" />
+        </g>
+        <g textAnchor="middle" className="preview-light-labels">
+          <text x="50" y="35">
+            1
+          </text>
+          <text x="124" y="29">
+            2
+          </text>
+          <text x="198" y="55">
+            3
+          </text>
+          <text x="124" y="65">
+            4
+          </text>
+        </g>
+      </>,
+    );
+  if (kind === "c4" && variant === "c4-deployment")
+    return frame(
+      <>
+        <rect x="12" y="10" width="216" height="92" rx="6" fill="none" stroke="#94a3b8" />
+        <rect x="24" y="26" width="92" height="64" rx="5" fill="none" stroke="#64748b" strokeDasharray="5 4" />
+        <rect x="128" y="26" width="88" height="64" rx="5" fill="none" stroke="#64748b" strokeDasharray="5 4" />
+        <rect x="36" y="44" width="68" height="30" rx="4" fill="#2563eb" />
+        <rect x="140" y="44" width="64" height="30" rx="4" fill="#64748b" />
+        <path className="preview-link" d="M104 59H140" />
+        <text x="20" y="22">
+          Cloud
+        </text>
+      </>,
+    );
   return null;
 }
 

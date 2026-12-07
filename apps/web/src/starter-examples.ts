@@ -124,6 +124,7 @@ export const STARTER_EXAMPLES: StarterExample[] = [
     kind: "wbs",
     title: "Mobile app release",
     description: "Deliverables for shipping a new app version to both stores.",
+    thumbnail: "release",
     source: `@startwbs
 * Mobile app 2.0
 ** Product
@@ -456,6 +457,7 @@ stop
     kind: "activity",
     title: "Support ticket triage",
     description: "Classify incoming tickets, escalate urgent ones and loop until resolved.",
+    thumbnail: "triage",
     source: `@startuml
 title Support ticket triage
 start
@@ -497,6 +499,7 @@ stop
     kind: "mindmap",
     title: "Study plan",
     description: "A balanced mindmap with branches on both sides, colours and a boxless note.",
+    thumbnail: "study",
     source: `@startmindmap
 * Exam preparation
 ++[#lightgreen] Topics
@@ -563,6 +566,7 @@ Done --> [*]
     kind: "c4" as const,
     title: starter.title,
     description: starter.description,
+    ...(starter.level === "context" ? {} : { thumbnail: `c4-${starter.level}` }),
     source: starter.source,
   })),
 ];
