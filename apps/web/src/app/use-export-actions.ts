@@ -23,12 +23,10 @@ import {
   type WorkspaceSession,
   type WorkspaceSnapshot,
 } from "../workspace-storage";
-import {
-  buildSnapshotDocumentHtml,
-  buildSnapshotHtml,
-  snapshotFileName,
-  type SnapshotDiagram,
-} from "../features/snapshot/snapshot-html";
+import type { SnapshotDiagram } from "../features/snapshot/snapshot-html";
+
+/** The snapshot page template is only needed when the user exports one, so it stays out of the main chunk. */
+const loadSnapshotHtml = () => import("../features/snapshot/snapshot-html");
 import { snapshotRelations, type RenderedDiagram } from "../features/snapshot/render-queue";
 import { ganttTaskDetails, markSnapshotTasks, type SnapshotTaskDetails } from "../features/snapshot/gantt-task-details";
 import type { SharedDocument } from "../shared-document";
@@ -226,6 +224,7 @@ export function useExportActions({
       try {
         const versionLabel = await snapshotVersionLabel();
         const name = activeDocument.displayName || workspace.fileName.replace(/\.(pumlu|puml|plantuml)$/i, "");
+        const { buildSnapshotHtml, snapshotFileName } = await loadSnapshotHtml();
         const html = await buildSnapshotHtml({
           ...withTaskDetails(workspace.diagramKind, decorateExportSvg(result.svg), workspace.source),
           source: workspace.source,
@@ -274,6 +273,7 @@ export function useExportActions({
           : {}),
         ...(entry.error ? { error: entry.error } : {}),
       }));
+      const { buildSnapshotDocumentHtml, snapshotFileName } = await loadSnapshotHtml();
       const html = await buildSnapshotDocumentHtml({
         documentName: sharedDocument.name || activeDocument.displayName || "Document",
         diagrams,
