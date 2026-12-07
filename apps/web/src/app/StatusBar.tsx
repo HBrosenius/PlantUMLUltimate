@@ -1,3 +1,4 @@
+import { DIAGRAM_CAPABILITIES } from "@plantuml-studio/review-core";
 import { renderSizeLimit } from "../render/size-limit";
 import { problemCountLabel } from "./problem-count-label";
 import { previewStatusLabel } from "../render/preview-status";
@@ -91,27 +92,7 @@ export function StatusBar({
         >
           {problemCountLabel(diagnosticCount, unsupportedCount)}
         </button>
-        <span>
-          {workspace.diagramKind === "sequence"
-            ? "Sequence"
-            : workspace.diagramKind === "usecase"
-              ? "Use Case"
-              : workspace.diagramKind === "class" || workspace.diagramKind === "component"
-                ? workspace.diagramKind === "component"
-                  ? "Component"
-                  : "Class"
-                : workspace.diagramKind === "activity"
-                  ? "Activity"
-                  : workspace.diagramKind === "wbs"
-                    ? "WBS"
-                    : workspace.diagramKind === "mindmap"
-                      ? "Mindmap"
-                      : workspace.diagramKind === "c4"
-                        ? "C4"
-                        : workspace.diagramKind === "state"
-                          ? "State"
-                          : "Gantt"}
-        </span>
+        <span>{DIAGRAM_CAPABILITIES[workspace.diagramKind].label}</span>
         <IncludesStatus documentId={tabs.activeId} />
         <details className="render-details" open={renderSizeLimit(result?.error) ? true : undefined}>
           <summary>

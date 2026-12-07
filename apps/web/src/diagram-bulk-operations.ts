@@ -1,3 +1,4 @@
+import { usesClassModel } from "@plantuml-studio/review-core";
 import {
   collectC4SymbolOccurrences,
   parseC4,
@@ -112,151 +113,174 @@ export function diagramBulkItems(kind: BulkDiagramKind, source: string): Diagram
       ...(changeColor ? { changeColor } : {}),
     });
   };
-  if (kind === "class" || kind === "component") {
-    const doc = parseClassDiagram(source);
-    doc.entities.forEach((item) =>
-      add("data-class-object-id", item, true, true, item.sourceRange, undefined, item.openRange),
-    );
-    doc.packages.forEach((item) =>
-      add("data-class-object-id", item, true, false, item.sourceRange, undefined, item.openRange),
-    );
-    doc.relationships.forEach((item) =>
-      add("data-class-object-id", item, true, false, item.sourceRange, (color) =>
-        updateClassRelationship(source, doc, item, { ...item, color }),
-      ),
-    );
-    doc.notes.forEach((item) => add("data-class-object-id", item));
-  } else if (kind === "usecase") {
-    const doc = parseUseCase(source);
-    doc.elements.forEach((item) => add("data-usecase-object-id", item, true, true));
-    doc.packages.forEach((item) =>
-      add("data-usecase-object-id", item, true, true, item.sourceRange, undefined, item.openRange),
-    );
-    doc.relationships.forEach((item) =>
-      add("data-usecase-object-id", item, true, false, item.sourceRange, (color) =>
-        updateUseCaseRelationship(source, doc, item, { ...item, color }),
-      ),
-    );
-    doc.notes.forEach((item) => add("data-usecase-object-id", item));
-  } else if (kind === "sequence") {
-    const doc = parseSequence(source);
-    doc.participants.forEach((item) => add("data-sequence-participant-id", item, true, true));
-    doc.messages.forEach((item) =>
-      add("data-sequence-message-id", item, true, false, item.sourceRange, (color) => {
-        let styled = false;
-        const arrow = item.arrow.replace(/\[([^\]]*)\]/g, (_match, values: string) => {
-          const modifiers = values.split(",").filter((value) => !value.trim().startsWith("#"));
-          if (color && !styled) modifiers.push(color);
-          styled = true;
-          return modifiers.length ? `[${modifiers.join(",")}]` : "";
-        });
-        const at = arrow.indexOf("-");
-        return updateSequenceMessage(source, item, {
-          ...item,
-          arrow: color && !styled && at >= 0 ? `${arrow.slice(0, at + 1)}[${color}]${arrow.slice(at + 1)}` : arrow,
-        });
-      }),
-    );
-    [
-      ...doc.fragments,
-      ...doc.notes,
-      ...doc.activations,
-      ...doc.timelineItems,
-      ...doc.references,
-      ...doc.boxes,
-      ...doc.autonumbers,
-      ...doc.creations,
-      ...doc.durations,
-    ].forEach((item) => add("data-sequence-structure-id", item, "color" in item || "text" in item, false));
-  } else if (kind === "activity") {
-    const doc = parseActivity(source);
-    doc.nodes.forEach((item) =>
-      add("data-activity-object-id", item, item.kind === "action", item.kind === "action", item.sourceRange, (color) =>
-        updateActivityAction(source, item, { ...item, color }),
-      ),
-    );
-    doc.partitions.forEach((item) =>
-      add("data-activity-object-id", item, true, false, item.sourceRange, undefined, item.openRange),
-    );
-    doc.notes.forEach((item) => add("data-activity-object-id", item));
-    doc.arrows.forEach((item) =>
-      add("data-activity-object-id", item, true, false, item.sourceRange, (color) =>
-        updateActivityArrow(source, item, { ...item, color }),
-      ),
-    );
-    const ends: Record<string, string> = {
-      if: "endif",
-      switch: "endswitch",
-      fork: "end-fork",
-      split: "end-split",
-      repeat: "repeat-while",
-      while: "endwhile",
-    };
-    doc.controls.forEach((item, index) => {
-      let depth = 0;
-      let range = item.sourceRange;
-      if (ends[item.kind]) {
-        for (const next of doc.controls.slice(index + 1)) {
-          if (next.kind === item.kind) depth++;
-          if (next.kind === ends[item.kind]) {
-            if (depth) depth--;
-            else {
-              range = { from: range.from, to: next.sourceRange.to };
-              break;
+  switch (kind) {
+    case "class":
+    case "component": {
+      const doc = parseClassDiagram(source);
+      doc.entities.forEach((item) =>
+        add("data-class-object-id", item, true, true, item.sourceRange, undefined, item.openRange),
+      );
+      doc.packages.forEach((item) =>
+        add("data-class-object-id", item, true, false, item.sourceRange, undefined, item.openRange),
+      );
+      doc.relationships.forEach((item) =>
+        add("data-class-object-id", item, true, false, item.sourceRange, (color) =>
+          updateClassRelationship(source, doc, item, { ...item, color }),
+        ),
+      );
+      doc.notes.forEach((item) => add("data-class-object-id", item));
+      break;
+    }
+    case "usecase": {
+      const doc = parseUseCase(source);
+      doc.elements.forEach((item) => add("data-usecase-object-id", item, true, true));
+      doc.packages.forEach((item) =>
+        add("data-usecase-object-id", item, true, true, item.sourceRange, undefined, item.openRange),
+      );
+      doc.relationships.forEach((item) =>
+        add("data-usecase-object-id", item, true, false, item.sourceRange, (color) =>
+          updateUseCaseRelationship(source, doc, item, { ...item, color }),
+        ),
+      );
+      doc.notes.forEach((item) => add("data-usecase-object-id", item));
+      break;
+    }
+    case "sequence": {
+      const doc = parseSequence(source);
+      doc.participants.forEach((item) => add("data-sequence-participant-id", item, true, true));
+      doc.messages.forEach((item) =>
+        add("data-sequence-message-id", item, true, false, item.sourceRange, (color) => {
+          let styled = false;
+          const arrow = item.arrow.replace(/\[([^\]]*)\]/g, (_match, values: string) => {
+            const modifiers = values.split(",").filter((value) => !value.trim().startsWith("#"));
+            if (color && !styled) modifiers.push(color);
+            styled = true;
+            return modifiers.length ? `[${modifiers.join(",")}]` : "";
+          });
+          const at = arrow.indexOf("-");
+          return updateSequenceMessage(source, item, {
+            ...item,
+            arrow: color && !styled && at >= 0 ? `${arrow.slice(0, at + 1)}[${color}]${arrow.slice(at + 1)}` : arrow,
+          });
+        }),
+      );
+      [
+        ...doc.fragments,
+        ...doc.notes,
+        ...doc.activations,
+        ...doc.timelineItems,
+        ...doc.references,
+        ...doc.boxes,
+        ...doc.autonumbers,
+        ...doc.creations,
+        ...doc.durations,
+      ].forEach((item) => add("data-sequence-structure-id", item, "color" in item || "text" in item, false));
+      break;
+    }
+    case "activity": {
+      const doc = parseActivity(source);
+      doc.nodes.forEach((item) =>
+        add(
+          "data-activity-object-id",
+          item,
+          item.kind === "action",
+          item.kind === "action",
+          item.sourceRange,
+          (color) => updateActivityAction(source, item, { ...item, color }),
+        ),
+      );
+      doc.partitions.forEach((item) =>
+        add("data-activity-object-id", item, true, false, item.sourceRange, undefined, item.openRange),
+      );
+      doc.notes.forEach((item) => add("data-activity-object-id", item));
+      doc.arrows.forEach((item) =>
+        add("data-activity-object-id", item, true, false, item.sourceRange, (color) =>
+          updateActivityArrow(source, item, { ...item, color }),
+        ),
+      );
+      const ends: Record<string, string> = {
+        if: "endif",
+        switch: "endswitch",
+        fork: "end-fork",
+        split: "end-split",
+        repeat: "repeat-while",
+        while: "endwhile",
+      };
+      doc.controls.forEach((item, index) => {
+        let depth = 0;
+        let range = item.sourceRange;
+        if (ends[item.kind]) {
+          for (const next of doc.controls.slice(index + 1)) {
+            if (next.kind === item.kind) depth++;
+            if (next.kind === ends[item.kind]) {
+              if (depth) depth--;
+              else {
+                range = { from: range.from, to: next.sourceRange.to };
+                break;
+              }
             }
           }
         }
+        add("data-activity-object-id", item, false, false, range);
+      });
+      for (const control of doc.controls) {
+        if (ends[control.kind]) continue;
+        const item = items.find((item) => item.id === control.id)!;
+        const enclosing = items
+          .filter(
+            (candidate) =>
+              candidate.copyRange.from <= item.range.from &&
+              candidate.copyRange.to >= item.range.to &&
+              candidate.copyRange.to > candidate.range.to,
+          )
+          .sort((a, b) => a.copyRange.to - a.copyRange.from - (b.copyRange.to - b.copyRange.from))[0];
+        if (enclosing) item.copyRange = enclosing.copyRange;
       }
-      add("data-activity-object-id", item, false, false, range);
-    });
-    for (const control of doc.controls) {
-      if (ends[control.kind]) continue;
-      const item = items.find((item) => item.id === control.id)!;
-      const enclosing = items
-        .filter(
-          (candidate) =>
-            candidate.copyRange.from <= item.range.from &&
-            candidate.copyRange.to >= item.range.to &&
-            candidate.copyRange.to > candidate.range.to,
-        )
-        .sort((a, b) => a.copyRange.to - a.copyRange.from - (b.copyRange.to - b.copyRange.from))[0];
-      if (enclosing) item.copyRange = enclosing.copyRange;
+      break;
     }
-  } else if (kind === "mindmap") {
-    const doc = parseMindmap(source);
-    const sidesApply = !isMirroredDirection(doc);
-    for (const node of doc.nodes) {
-      // A node written in Markdown form can only be edited as text.
-      const editable = !mindmapEditBlocker(doc, node);
-      add("data-mindmap-node-id", node, !node.markdown, !node.markdown, node.subtreeRange);
-      const item = items[items.length - 1]!;
-      item.boxless = !node.markdown;
-      item.deletable = editable;
-      item.side = sidesApply && !mindmapSideBlocker(source, doc, node);
+    case "mindmap": {
+      const doc = parseMindmap(source);
+      const sidesApply = !isMirroredDirection(doc);
+      for (const node of doc.nodes) {
+        // A node written in Markdown form can only be edited as text.
+        const editable = !mindmapEditBlocker(doc, node);
+        add("data-mindmap-node-id", node, !node.markdown, !node.markdown, node.subtreeRange);
+        const item = items[items.length - 1]!;
+        item.boxless = !node.markdown;
+        item.deletable = editable;
+        item.side = sidesApply && !mindmapSideBlocker(source, doc, node);
+      }
+      break;
     }
-  } else if (kind === "c4") {
-    items.push(...c4BulkItems(source));
-  } else if (kind === "state") {
-    items.push(...stateBulkEntries(source).map((entry) => entry.item));
-  } else {
-    const doc = parseWbs(source);
-    doc.nodes.forEach((item) =>
-      add("data-wbs-node-id", item, true, true, item.subtreeRange, (color) =>
-        updateWbsNode(source, item, {
-          label: item.label,
-          color,
-          ...(item.textColor ? { textColor: item.textColor } : {}),
-          ...(item.stereotype ? { stereotype: item.stereotype } : {}),
-          ...(item.link ? { link: item.link } : {}),
-          ...(item.icon ? { icon: item.icon } : {}),
-        }),
-      ),
-    );
-    doc.relationships.forEach((item) =>
-      add("data-wbs-relationship-id", item, true, false, item.sourceRange, (color) =>
-        updateWbsRelationshipColor(source, item, color),
-      ),
-    );
+    case "c4": {
+      items.push(...c4BulkItems(source));
+      break;
+    }
+    case "state": {
+      items.push(...stateBulkEntries(source).map((entry) => entry.item));
+      break;
+    }
+    case "wbs": {
+      const doc = parseWbs(source);
+      doc.nodes.forEach((item) =>
+        add("data-wbs-node-id", item, true, true, item.subtreeRange, (color) =>
+          updateWbsNode(source, item, {
+            label: item.label,
+            color,
+            ...(item.textColor ? { textColor: item.textColor } : {}),
+            ...(item.stereotype ? { stereotype: item.stereotype } : {}),
+            ...(item.link ? { link: item.link } : {}),
+            ...(item.icon ? { icon: item.icon } : {}),
+          }),
+        ),
+      );
+      doc.relationships.forEach((item) =>
+        add("data-wbs-relationship-id", item, true, false, item.sourceRange, (color) =>
+          updateWbsRelationshipColor(source, item, color),
+        ),
+      );
+      break;
+    }
   }
   return items;
 }
@@ -740,7 +764,7 @@ export function copyDiagramItems(
   );
   const includes = (range: Range) => ranges.some((part) => range.from >= part.from && range.to <= part.to);
   // Keep edges and attached notes between the copied declarations, without pulling external elements in.
-  if (kind === "class" || kind === "component" || kind === "usecase") {
+  if (usesClassModel(kind) || kind === "usecase") {
     const doc = kind === "usecase" ? parseUseCase(source) : parseClassDiagram(source);
     const declarations = "entities" in doc ? doc.entities : doc.elements;
     const ids = new Set([
@@ -858,7 +882,7 @@ function copyStateItems(source: string, selected: readonly DiagramBulkItem[]): D
 function occurrences(kind: BulkDiagramKind, source: string) {
   if (kind === "c4") return collectC4SymbolOccurrences(source);
   if (kind === "state") return collectStateSymbolOccurrences(source, parseState(source));
-  if (kind === "class" || kind === "component") return collectClassSymbolOccurrences(source, parseClassDiagram(source));
+  if (usesClassModel(kind)) return collectClassSymbolOccurrences(source, parseClassDiagram(source));
   if (kind === "usecase") return collectUseCaseSymbolOccurrences(source, parseUseCase(source));
   if (kind === "sequence") {
     const doc = parseSequence(source);

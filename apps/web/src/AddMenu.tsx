@@ -1,3 +1,4 @@
+import { usesClassModel } from "@plantuml-studio/review-core";
 import { memo, useEffect, useRef, useState } from "react";
 import { diagramAcceptsIcons } from "./icon-picker";
 import { optionShortcut } from "./platform-shortcuts";
@@ -353,7 +354,7 @@ function AddMenuView({
                 <span>Note…</span>
               </button>
             </>
-          ) : diagramKind === "class" || diagramKind === "component" ? (
+          ) : usesClassModel(diagramKind) ? (
             <>
               <button
                 role={inline ? undefined : "menuitem"}
