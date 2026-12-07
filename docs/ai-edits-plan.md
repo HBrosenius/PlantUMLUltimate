@@ -1,6 +1,6 @@
 # AI-assisted edits through the review pipeline — plan
 
-Status: built. Written 2026-11-22; A0 and A1 (#147), A2 (#148), A3 Sequence (#149), A4 Gantt (#150) and A6 OpenAI and xAI (#151) are merged, and C4 (#177), State (#202) Mindmap (#237), WBS (#243), Class (#247), Use Case and Activity followed. A5 (Worker proxy) is not built: the app uses bring-your-own keys only. The section 0 file references are from the plan date, and the review logic has since moved to `packages/review-core`. Item B1 in
+Status: built. Written 2026-11-22; A0 and A1 (#147), A2 (#148), A3 Sequence (#149), A4 Gantt (#150) and A6 OpenAI and xAI (#151) are merged, and C4 (#177), State (#202) Mindmap (#237), WBS (#243), Class (#247), Use Case, Activity and Component followed. A5 (Worker proxy) is not built: the app uses bring-your-own keys only. The section 0 file references are from the plan date, and the review logic has since moved to `packages/review-core`. Item B1 in
 [next-steps-2026-11-20.md](next-steps-2026-11-20.md); feature set 4 in the
 [feature strategy](feature-strategy.md).
 
@@ -212,7 +212,7 @@ A proposal reaches the review panel only if all of these pass:
   limits. Medium.
 - **A6 — More providers: OpenAI (ChatGPT) and xAI (Grok).** Requested
   2026-11-22. See section 5. Medium.
-- **Later.** Further diagram kinds (Sequence, Gantt, C4, State, Class, Use Case, Activity, Mindmap and WBS are supported; Class, Use Case and Activity proposals are reviewed per class, member, element, relationship and flow step; Mindmap and WBS proposals are reviewed per node since the tree review of M6) as their semantic review matures; "explain
+- **Later.** Further diagram kinds (Sequence, Gantt, C4, State, Class, Use Case, Activity, Component, Mindmap and WBS are supported; Class, Use Case, Activity and Component proposals are reviewed per class, member, element, connection and flow step; Mindmap and WBS proposals are reviewed per node since the tree review of M6) as their semantic review matures; "explain
   this dependency" and "repair this diagnostic" commands; local inference; the
   same bounded edit contract exposed to agents.
 

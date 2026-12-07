@@ -115,8 +115,12 @@ describe("ClassEntityInspector Ask AI", () => {
     expect(listener).toHaveBeenCalledWith(entity.sourceRange);
   });
 
-  it("offers no Ask AI button for Component diagrams, which the assistant does not change yet", () => {
+  it("asks AI about the component with its source range in a Component diagram too", async () => {
+    const listener = vi.fn();
+    const stop = onAiEditDialogRequest(listener);
     renderInspector(true);
-    expect(screen.queryByRole("button", { name: "Ask AI to change this…" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Ask AI to change this…" }));
+    stop();
+    expect(listener).toHaveBeenCalledWith(entity.sourceRange);
   });
 });
