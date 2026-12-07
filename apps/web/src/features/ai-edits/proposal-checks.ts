@@ -300,17 +300,22 @@ const classErrorCounts = (document: ReturnType<typeof parseClassDiagram>) => {
   return counts;
 };
 
+/** What a Class and a Component proposal call their objects and the lines between them. */
+const CLASS_WORDS = { entity: "class", entities: "classes", relation: "relationship" };
+const COMPONENT_WORDS = { entity: "component", entities: "components", relation: "connection" };
+
 /**
- * What a Class proposal must keep beyond parsing: bodies, packages and notes closed, no new alias clash, no class
- * dropped while a relationship or note still points at it (PlantUML would draw an empty class there), and the
- * preprocessor-controlled regions and `!include` lines untouched. `before` is the document the proposal was made from.
+ * What a Class or Component proposal must keep beyond parsing (the class parser reads both): bodies, packages,
+ * containers and notes closed, no new alias clash, no class or component dropped while a relationship, connection
+ * or note still points at it (PlantUML would draw an empty one there), and the preprocessor-controlled regions and
+ * `!include` lines untouched. `before` is the document the proposal was made from.
  */
-function classProblem(before: string, after: string): string | undefined {
+function classProblem(before: string, after: string, words = CLASS_WORDS): string | undefined {
   const next = parseClassDiagram(after);
   const previous = parseClassDiagram(before);
   const size = (document: typeof next) => document.entities.length + document.relationships.length;
   if (size(next) === 0 && size(previous) > 0 && includeLines(after).length === 0)
-    return "The proposal has no classes or relationships left.";
+    return `The proposal has no ${words.entities} or ${words.relation}s left.`;
   const previousCounts = classErrorCounts(previous);
   for (const [code, count] of classErrorCounts(next)) {
     if (count <= (previousCounts.get(code) ?? 0)) continue;
@@ -322,9 +327,9 @@ function classProblem(before: string, after: string): string | undefined {
   for (const entity of dropped) {
     const relation = next.relationships.find((item) => item.from === entity.id || item.to === entity.id);
     if (relation)
-      return `The class ${entity.label} was removed but a relationship still uses it: remove the relationship too, or keep the class.`;
+      return `The ${words.entity} ${entity.label} was removed but a ${words.relation} still uses it: remove the ${words.relation} too, or keep the ${words.entity}.`;
     if (next.notes.some((note) => note.targetId === entity.id))
-      return `The class ${entity.label} was removed but a note still points at it: remove the note too, or keep the class.`;
+      return `The ${words.entity} ${entity.label} was removed but a note still points at it: remove the note too, or keep the ${words.entity}.`;
   }
   const blocksBefore = preprocessorBlocks(before);
   const blocksAfter = preprocessorBlocks(after);
@@ -456,8 +461,8 @@ export function parseProblem(kind: DiagramKind, source: string, against?: string
     } else if (kind === "state") {
       const problem = stateProblem(against ?? source, source);
       if (problem) return problem;
-    } else if (kind === "class") {
-      const problem = classProblem(against ?? source, source);
+    } else if (kind === "class" || kind === "component") {
+      const problem = classProblem(against ?? source, source, kind === "component" ? COMPONENT_WORDS : CLASS_WORDS);
       if (problem) return problem;
     } else if (kind === "usecase") {
       const problem = usecaseProblem(against ?? source, source);

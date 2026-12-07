@@ -370,11 +370,9 @@ export function ClassEntityInspector({
           </label>
         </fieldset>
         <div className="inspector-actions">
-          {!componentMode && (
-            <button type="button" onClick={() => requestAiEditDialog(entity.sourceRange)}>
-              Ask AI to change this…
-            </button>
-          )}
+          <button type="button" onClick={() => requestAiEditDialog(entity.sourceRange)}>
+            Ask AI to change this…
+          </button>
           <button type="button" className="danger" onClick={onDelete}>
             Delete object
           </button>
@@ -1009,11 +1007,9 @@ export function ClassRelationshipInspector({
           />
         </fieldset>
         <div className="inspector-actions">
-          {!componentMode && (
-            <button type="button" onClick={() => requestAiEditDialog(item.sourceRange)}>
-              Ask AI to change this…
-            </button>
-          )}
+          <button type="button" onClick={() => requestAiEditDialog(item.sourceRange)}>
+            Ask AI to change this…
+          </button>
           <button type="button" className="danger" onClick={onDelete}>
             Delete relationship
           </button>
@@ -1214,11 +1210,9 @@ export function ClassPackageInspector({
           </label>
         </fieldset>
         <div className="inspector-actions">
-          {!componentMode && (
-            <button type="button" onClick={() => requestAiEditDialog(item.sourceRange)}>
-              Ask AI to change this…
-            </button>
-          )}
+          <button type="button" onClick={() => requestAiEditDialog(item.sourceRange)}>
+            Ask AI to change this…
+          </button>
           <button type="button" className="danger" onClick={onDelete}>
             Remove {componentMode ? "container" : "package"}
           </button>
@@ -1405,11 +1399,9 @@ export function ClassNoteInspector({
           <ColorField value={v.color ?? ""} onChange={(color) => setV({ ...v, color })} onBlur={() => onChange(v)} />
         </fieldset>
         <div className="inspector-actions">
-          {!componentMode && (
-            <button type="button" onClick={() => requestAiEditDialog(item.sourceRange)}>
-              Ask AI to change this…
-            </button>
-          )}
+          <button type="button" onClick={() => requestAiEditDialog(item.sourceRange)}>
+            Ask AI to change this…
+          </button>
           <button type="button" className="danger" onClick={onDelete}>
             Delete note
           </button>
