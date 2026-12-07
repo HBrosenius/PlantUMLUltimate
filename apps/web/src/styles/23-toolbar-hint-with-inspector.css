@@ -1,0 +1,19 @@
+/* While a side inspector narrows the workspace, the preview toolbar's status hint (for example "Drag the square
+   handle to move...") would be cut off with an ellipsis. Give it its own line below the toolbar row and let it
+   wrap, so the whole sentence stays readable. The buttons start at the left so the inspector does not cover them. Loaded after the toolbar rules it overrides. */
+.app.has-side-inspector .preview-tools-row {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.app.has-side-inspector .preview-tools-row > .preview-tools-status {
+  flex: 1 0 100%;
+  order: 99;
+  overflow: visible;
+  text-align: left;
+  text-overflow: clip;
+  white-space: normal;
+}
+.app.has-side-inspector .preview-tools-status > .usecase-keyboard-help {
+  margin-left: 0;
+  white-space: normal;
+}

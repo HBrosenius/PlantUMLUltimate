@@ -101,6 +101,14 @@ export function VersionHistoryDialog({
   const [importError, setImportError] = useState("");
   const selected = versions.find((version) => version.id === selectedId) ?? versions[0];
   const compare = versions.find((version) => version.id === compareId);
+  // A fresh document has one automatic "Initial version" that equals the working copy: nothing to compare, rename,
+  // pin or delete yet. Importing a file brings the comparison back.
+  const onlyInitialVersion =
+    versions.length === 1 &&
+    versions[0]!.reason === "opened" &&
+    versions[0]!.source === currentSource &&
+    !importedBase &&
+    !importedComparison;
   const rightSource =
     compareId === "imported" ? (importedComparison?.source ?? currentSource) : (compare?.source ?? currentSource);
   const leftSource =
@@ -329,16 +337,18 @@ export function VersionHistoryDialog({
                         {version.id === baselineVersionId ? " · baseline" : version.pinned ? " · pinned" : ""}
                       </span>
                     </button>
-                    <button
-                      type="button"
-                      className="version-pin"
-                      aria-label={`${version.pinned ? "Unpin" : "Pin"} ${versionTitle(version)}`}
-                      title={version.pinned ? "Unpin version" : "Pin version"}
-                      disabled={version.id === baselineVersionId}
-                      onClick={() => void onUpdate(version, { pinned: !version.pinned })}
-                    >
-                      {version.pinned ? "★" : "☆"}
-                    </button>
+                    {!onlyInitialVersion && (
+                      <button
+                        type="button"
+                        className="version-pin"
+                        aria-label={`${version.pinned ? "Unpin" : "Pin"} ${versionTitle(version)}`}
+                        title={version.pinned ? "Unpin version" : "Pin version"}
+                        disabled={version.id === baselineVersionId}
+                        onClick={() => void onUpdate(version, { pinned: !version.pinned })}
+                      >
+                        {version.pinned ? "★" : "☆"}
+                      </button>
+                    )}
                   </div>
                 ))
               ) : (
@@ -413,36 +423,38 @@ export function VersionHistoryDialog({
                   Import comparison
                 </button>
               </div>
-              <div className="version-view-switch" role="group" aria-label="Comparison view">
-                <button
-                  type="button"
-                  aria-pressed={comparisonView === "semantic"}
-                  onClick={() => setComparisonView("semantic")}
-                >
-                  Review
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={comparisonView === "source"}
-                  onClick={() => setComparisonView("source")}
-                >
-                  Source
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={comparisonView === "rendered"}
-                  onClick={() => setComparisonView("rendered")}
-                >
-                  Rendered
-                </button>
-              </div>
+              {!onlyInitialVersion && (
+                <div className="version-view-switch" role="group" aria-label="Comparison view">
+                  <button
+                    type="button"
+                    aria-pressed={comparisonView === "semantic"}
+                    onClick={() => setComparisonView("semantic")}
+                  >
+                    Review
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={comparisonView === "source"}
+                    onClick={() => setComparisonView("source")}
+                  >
+                    Source
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={comparisonView === "rendered"}
+                    onClick={() => setComparisonView("rendered")}
+                  >
+                    Rendered
+                  </button>
+                </div>
+              )}
             </div>
             {importError ? (
               <p className="version-import-error" role="alert">
                 {importError}
               </p>
             ) : null}
-            {selected && !importedBase && (
+            {selected && !importedBase && !onlyInitialVersion && (
               <div className="version-edit-controls">
                 {selected.author && (
                   <span
@@ -481,7 +493,17 @@ export function VersionHistoryDialog({
                 </button>
               </div>
             )}
-            {comparisonView === "source" && (
+            {onlyInitialVersion && (
+              <div className="version-single-empty" role="status">
+                <strong>Only the initial version is saved</strong>
+                <p>
+                  It matches your current diagram, so there is nothing to compare yet. Edit the diagram, then choose
+                  Save checkpoint to keep a named version you can compare, review and restore later. You can also import
+                  a PlantUML file above to use as the base or comparison.
+                </p>
+              </div>
+            )}
+            {!onlyInitialVersion && comparisonView === "source" && (
               <div className="version-diff-navigation">
                 <label>
                   <input
@@ -511,7 +533,7 @@ export function VersionHistoryDialog({
                 </span>
               </div>
             )}
-            {comparisonView === "semantic" ? (
+            {onlyInitialVersion ? null : comparisonView === "semantic" ? (
               <ReviewPanel
                 groups={reviewGroups}
                 diagramKind={diagramKind}

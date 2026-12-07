@@ -209,7 +209,7 @@ export function ClassEntityInspector({
     >
       <header>
         <div>
-          <strong>{entity.kind} inspector</strong>
+          <strong>{entity.kind.charAt(0).toUpperCase() + entity.kind.slice(1)} inspector</strong>
           <small>Edit identity, appearance, and placement{componentMode ? "" : ", including members"}</small>
         </div>
         <button onClick={onClose} aria-label={`Close ${componentMode ? "Component" : "Class"} object inspector`}>
