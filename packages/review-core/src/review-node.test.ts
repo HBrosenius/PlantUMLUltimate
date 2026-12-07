@@ -24,11 +24,11 @@ const cases: { name: string; kind: DiagramKind; left: string; right: string; tit
   },
   {
     name: "class",
-    kind: "component",
+    kind: "class",
     left: "@startuml\nclass User {\n  +name: String\n}\nclass Order\nUser --> Order\n@enduml\n",
     right:
       "@startuml\nclass User {\n  +name: String\n  +email: String\n}\nclass Order\nclass Invoice\nUser --> Order\nOrder --> Invoice\n@enduml\n",
-    titles: ["Unclassified source change", "Add class Invoice", "Add connection order → invoice"],
+    titles: ["Add field `+email: String` to `User`", "Add class `Invoice`", "Add association `Order → Invoice`"],
   },
   {
     name: "c4",

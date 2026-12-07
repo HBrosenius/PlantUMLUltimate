@@ -166,7 +166,7 @@ describe("project change review", () => {
 
     expect(reviewProjectChanges(before, after).diagrams[0]?.sourceComparison).toMatchObject({
       mode: "semantic",
-      summaries: [{ title: "Rename component Order service to Checkout service", confidence: "confirmed" }],
+      summaries: [{ title: "Rename component `Order service` → `Checkout service`", confidence: "confirmed" }],
     });
   });
 

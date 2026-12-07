@@ -68,7 +68,7 @@ Orders ..> Events : publishes
   await navigator.getByRole("button", { name: "Review", exact: true }).click();
   await expect(navigator.getByText("source", { exact: true })).toBeVisible();
   await expect(navigator.getByText(/Semantic review/)).toBeVisible();
-  await expect(navigator.getByText("Rename component Web application to Checkout service")).toBeVisible();
+  await expect(navigator.getByText("Rename component `Web application` → `Checkout service`")).toBeVisible();
 
   const download = page.waitForEvent("download");
   await navigator.getByRole("button", { name: "Export review report" }).click();
