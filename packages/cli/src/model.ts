@@ -1,4 +1,4 @@
-import type { DiagramKind } from "@plantuml-studio/review-core";
+import { kindsWith, type DiagramKind } from "@plantuml-studio/review-core";
 
 /** Version of the JSON output shape. Bump it when a field is removed or changes meaning. */
 export const JSON_VERSION = 1;
@@ -117,19 +117,8 @@ export function kindLabel(kind: DiagramKind | null | undefined): string {
   return kind ? KIND_LABEL[kind] : "unknown diagram kind";
 }
 
-/** The kinds the semantic review compares in depth. Everything else is listed as "not reviewed". */
-export const REVIEWED_KINDS: ReadonlySet<DiagramKind> = new Set<DiagramKind>([
-  "sequence",
-  "gantt",
-  "c4",
-  "state",
-  "usecase",
-  "activity",
-  "mindmap",
-  "wbs",
-  "class",
-  "component",
-]);
+/** The kinds the semantic review compares in depth (the `semanticReview` column of the capability table). */
+export const REVIEWED_KINDS: ReadonlySet<DiagramKind> = new Set<DiagramKind>(kindsWith("semanticReview"));
 
 /** Same list as the web app's `PLANTUML_EXTENSIONS` (features/git/git-provider.ts). */
 export const PLANTUML_EXTENSIONS: readonly string[] = [".puml", ".plantuml", ".pu", ".iuml", ".wsd"];

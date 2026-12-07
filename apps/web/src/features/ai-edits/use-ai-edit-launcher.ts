@@ -1,23 +1,17 @@
+import { describeKindsWith, supportsAiEdit } from "@plantuml-studio/review-core";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { DiagramKind } from "../../model";
 import { onAiEditDialogRequest, currentEditorSelection, type AiEditRange } from "./ai-edit-bridge";
 import { getAiAssistantState, isAiAssistantReady, loadRememberedAiKey, subscribeAiAssistant } from "./ai-settings";
 
-/** Diagram kinds the assistant can change. */
-export const AI_EDIT_KINDS: readonly DiagramKind[] = [
-  "sequence",
-  "gantt",
-  "c4",
-  "state",
-  "mindmap",
-  "wbs",
-  "class",
-  "usecase",
-  "activity",
-];
-
+/** Whether the assistant can change this kind. The list lives in the capability table (`aiEdit`). */
 export function aiEditSupports(kind: DiagramKind): boolean {
-  return AI_EDIT_KINDS.includes(kind);
+  return supportsAiEdit(kind);
+}
+
+/** What the assistant says when asked to change a kind it does not support. */
+export function unsupportedAiEditMessage(): string {
+  return `The AI assistant can change ${describeKindsWith("aiEdit")} diagrams for now.`;
 }
 
 /** True when the user has turned the assistant on. Menus that are otherwise unchanged use this to stay quiet. */
@@ -64,10 +58,7 @@ export function useAiEditLauncher(input: AiEditLauncherInput) {
   const askAi = useCallback(async (explicit?: AiEditRange) => {
     const current = latest.current;
     if (current.readOnly) return current.notify("This document is read-only, so the AI assistant cannot change it.");
-    if (!aiEditSupports(current.kind))
-      return current.notify(
-        "The AI assistant can change Sequence, Gantt, C4, State, Mindmap, WBS, Class, Use Case and Activity diagrams for now.",
-      );
+    if (!aiEditSupports(current.kind)) return current.notify(unsupportedAiEditMessage());
     await loadRememberedAiKey();
     if (!isAiAssistantReady()) {
       current.notify("Turn on the AI assistant and add a key in Settings first.");
