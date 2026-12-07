@@ -62,5 +62,7 @@ test("undoing a Gantt change leaves no semantic change to review", async ({ page
   await expect(page.locator(".cm-content .cm-line")).toHaveText(initialLines);
 
   const history = await openHistory(page);
-  await expect(history.getByText("No changes between these versions.", { exact: true })).toBeVisible();
+  // Undo returned the working copy to the initial version, so there is nothing to compare or review.
+  await expect(history.getByText("Only the initial version is saved", { exact: true })).toBeVisible();
+  await expect(history.getByRole("checkbox")).toHaveCount(0);
 });

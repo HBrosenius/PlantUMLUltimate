@@ -715,9 +715,11 @@ export function VersionHistoryDialog({
               </>
             )}
             <div className="dialog-actions">
-              <button type="button" disabled={!selected} onClick={() => selected && void onRestore(selected)}>
-                Restore this version
-              </button>
+              {!onlyInitialVersion && (
+                <button type="button" disabled={!selected} onClick={() => selected && void onRestore(selected)}>
+                  Restore this version
+                </button>
+              )}
               <button type="button" onClick={onClose} disabled={creating}>
                 Close
               </button>

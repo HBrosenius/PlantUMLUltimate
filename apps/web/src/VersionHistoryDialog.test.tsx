@@ -85,7 +85,15 @@ it("explains a single initial version instead of offering rename, pin, baseline 
   render(<VersionHistoryDialog {...baseProps} />);
   expect(screen.getByText("Only the initial version is saved")).toBeInTheDocument();
   expect(screen.queryByText(/No changes between these versions/)).not.toBeInTheDocument();
-  for (const name of ["Save name", "Pin Initial version", "Set as baseline", "Delete", "Source", "Rendered"]) {
+  for (const name of [
+    "Save name",
+    "Pin Initial version",
+    "Set as baseline",
+    "Delete",
+    "Source",
+    "Rendered",
+    "Restore this version",
+  ]) {
     expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   }
   expect(screen.getByRole("button", { name: "Import base…" })).toBeInTheDocument();
@@ -98,6 +106,7 @@ it("shows the full controls once there is a second version or the working copy d
   const view = render(<VersionHistoryDialog {...baseProps} versions={[second, initial]} />);
   expect(screen.queryByText("Only the initial version is saved")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Save name" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Restore this version" })).toBeInTheDocument();
   view.rerender(<VersionHistoryDialog {...baseProps} currentSource="@startuml\nclass Order\nclass Zed\n@enduml" />);
   expect(screen.queryByText("Only the initial version is saved")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Set as baseline" })).toBeInTheDocument();

@@ -24,6 +24,8 @@ test("a fresh document's version history explains itself instead of offering poi
   }
   await expect(dialog.getByRole("button", { name: "Import base…" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Import comparison…" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Restore this version" })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "Close", exact: true })).toBeVisible();
 
   // Saving a checkpoint gives two versions, so the full controls return.
   await dialog.getByRole("button", { name: "Create version" }).click();
