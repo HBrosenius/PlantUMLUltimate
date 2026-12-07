@@ -87,6 +87,8 @@ Value is for a daily single user. Effort: **S** hours, **M** a day or two, **L**
 
 **First slice:** 6–8 tasks for Mindmap (add branch, rename, move, delete) and WBS in the same style, so the owner can run `scripts/ai-edit-eval.mjs` once and see pass rates; then State, C4 and Class.
 
+**Progress (done):** `scripts/ai-edit-eval-tasks.mjs` now has 45 more tasks: Mindmap 8, WBS 8, State 5, C4 6, Class 6, Use Case 6 and Activity 6 (the eval script already passed each task's `kind` to the prompt; no script change was needed). `eval-scoring.ts` was Sequence/Gantt only (it framed every other kind with `@startuml` and parsed it as a Sequence diagram), so it now uses the right `@start…`/`@end…` frame per kind and has `nodes`, `absentNodes` and `parents` expectations for Mindmap and WBS; the other kinds use `contains`/`notContains` plus the existing "no new errors" check. Unit tests check task counts, that every starting source is framed and has no errors, that the request uses the kind's own prompt rules, that doing nothing never scores as valid, and the node and parent scoring. Nothing calls an API. The owner can run `ANTHROPIC_API_KEY=… node scripts/ai-edit-eval.mjs --task mindmap-add-branch` (repeatable, or no filter for all 90 tasks) when a key is handy.
+
 ### 7. Component: make review accurate and finish the AI-edit set — value: medium, effort: M
 
 **What:** after #251 Component is the only kind with no AI edits, and its review is the oldest: it reuses the class parser (`describeComponentChange(removedClass, addedClass)`).
