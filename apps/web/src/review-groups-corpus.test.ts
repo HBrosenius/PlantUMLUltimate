@@ -25,13 +25,18 @@ const ADDED_LINE: Record<DiagramKind, string> = {
 
 const isStructural = (line: string) => /^\s*@(start|end)/i.test(line) || !line.trim();
 
+function lastIndexWhere<T>(items: T[], test: (item: T) => boolean): number {
+  for (let index = items.length - 1; index >= 0; index -= 1) if (test(items[index]!)) return index;
+  return -1;
+}
+
 function contentLines(lines: string[]): number[] {
   return lines.flatMap((line, index) => (isStructural(line) ? [] : [index]));
 }
 
 function addLine(source: string, kind: DiagramKind): string {
   const lines = source.split("\n");
-  const end = lines.findLastIndex((line) => /^\s*@end/i.test(line));
+  const end = lastIndexWhere(lines, (line) => /^\s*@end/i.test(line));
   lines.splice(end < 0 ? lines.length : end, 0, ADDED_LINE[kind]);
   return lines.join("\n");
 }
@@ -50,7 +55,7 @@ function renameInLine(source: string): string {
   const target = content[Math.floor(content.length / 3)];
   if (target !== undefined) {
     const words = lines[target]!.split(" ");
-    const index = words.findLastIndex((word) => /^[A-Za-z]{4,}$/.test(word));
+    const index = lastIndexWhere(words, (word) => /^[A-Za-z]{4,}$/.test(word));
     if (index >= 0) words[index] = `${words[index]}Renamed`;
     lines[target] = words.join(" ");
   }
