@@ -37,6 +37,12 @@ describe("Apply selected on the newer kinds", () => {
       second: "class Order",
     },
     {
+      kind: "component",
+      before: wrap('component "Web" as Web\ncomponent "Api" as Api\n[Db] as Db\nWeb --> Api\nApi --> Db'),
+      first: 'component "Web" as Web',
+      second: "[Db] as Db",
+    },
+    {
       kind: "usecase",
       before: wrap('actor Customer\nactor Clerk\nusecase "Pay" as UC1\nCustomer --> UC1'),
       first: "actor Customer",

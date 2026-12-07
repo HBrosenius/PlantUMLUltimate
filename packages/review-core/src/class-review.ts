@@ -50,7 +50,29 @@ interface ClassChange {
   rightTargets: ClassReviewTarget[];
 }
 
+/** What the hunk descriptions call things: a Component review reuses this model, so it says "component". */
+export interface ClassReviewWording {
+  itemNoun: string;
+  understood: string;
+  meaning: string;
+  reorder: string;
+}
+
+const CLASS_WORDING: ClassReviewWording = {
+  itemNoun: "class item",
+  understood: "classes, members, relations, packages or notes",
+  meaning: "No class, member, relation or package changes meaning.",
+  reorder: "Reorder or reformat class declarations",
+};
+const COMPONENT_WORDING: ClassReviewWording = {
+  itemNoun: "component item",
+  understood: "components, interfaces, connections, containers or notes",
+  meaning: "No component, connection or container changes meaning.",
+  reorder: "Reorder or reformat component declarations",
+};
+
 export interface ClassReviewModel {
+  wording: ClassReviewWording;
   changes: ClassChange[];
   leftRecognized: Set<number>;
   rightRecognized: Set<number>;
@@ -206,6 +228,59 @@ function openSide(source: string): Side | undefined {
   const implicitNames = implicitNamesOf(document, lines, starts);
   return { document, lines, starts, recognized, comments, scoped, entities, packages, implicitNames };
 }
+
+interface Setting {
+  name: string;
+  value: string;
+  line: number;
+}
+
+const TEXT_SETTINGS = ["title", "caption", "header", "footer"];
+
+/**
+ * The one-line settings the parser skips: title, caption, header, footer, skinparam NAME VALUE, hide, show and the
+ * layout direction. A line a declaration already owns (a member called "title") is left alone, and the block forms
+ * (`title` ... `end title`, `skinparam x {`) stay unrecognised.
+ */
+function settingsOf(side: Side): Map<string, Setting> {
+  const found = new Map<string, Setting>();
+  side.lines.forEach((raw, line) => {
+    if (side.recognized.has(line) || side.comments.has(line)) return;
+    const text = collapse(raw);
+    const lower = text.toLowerCase();
+    const space = text.indexOf(" ");
+    const word = space < 0 ? lower : lower.slice(0, space);
+    let name: string | undefined;
+    let value = "";
+    if (lower === "left to right direction" || lower === "top to bottom direction") {
+      name = "layout direction";
+      value = lower.slice(0, -" direction".length);
+    } else if (TEXT_SETTINGS.includes(word) && space > 0) {
+      name = word;
+      value = text.slice(space + 1);
+    } else if (word === "skinparam" && !text.endsWith("{")) {
+      const tokens = text.split(" ");
+      if (tokens.length >= 3) {
+        name = `skinparam ${tokens[1]!}`;
+        value = tokens.slice(2).join(" ");
+      }
+    } else if ((word === "hide" || word === "show") && space > 0) name = lower;
+    if (name === undefined) return;
+    const base = name.toLowerCase();
+    let key = base;
+    for (let copy = 2; found.has(key); copy += 1) key = `${base}#${copy}`;
+    found.set(key, { name, value, line });
+    side.recognized.add(line);
+  });
+  return found;
+}
+
+const settingName = (item: Setting) =>
+  !item.value
+    ? code(item.name)
+    : TEXT_SETTINGS.includes(item.name)
+      ? `${item.name} ${quote(item.value)}`
+      : `${item.name} ${item.value}`;
 
 const rangeLines = (side: Side, range: TextRange) => {
   const lines = new Set<number>();
@@ -389,11 +464,14 @@ export function buildClassReview(
   leftSource: string,
   rightSource: string,
   diff: readonly VersionDiffLine[],
+  diagram: "class" | "component" = "class",
 ): ClassReviewModel | undefined {
   const left = openSide(leftSource);
   const right = openSide(rightSource);
   if (!left || !right) return undefined;
   const changes: ClassChange[] = [];
+  /** A plain line between two components is a connection; the class kinds keep their UML names. */
+  const relationWord = (kind: string) => (diagram === "component" && kind === "association" ? "connection" : kind);
 
   // -- Entity matching --------------------------------------------------------------------------------------------
   /** Left entity id to right entity id, for every entity that exists on both sides under some name. */
@@ -587,12 +665,16 @@ export function buildClassReview(
         for (const line of referencingLines(right, after.id)) rightLines.add(line);
       }
       const kindOnly = fields.length === 1 && fields[0]![0] === "kind";
+      // A Component whose only change is its label is renamed (its alias, when it has one, keeps the identity).
+      const labelOnly = diagram === "component" && fields.length === 1 && fields[0]![0] === "label";
       changes.push({
-        verb: "changed",
+        verb: labelOnly ? "renamed" : "changed",
         noun: kindNoun(after.kind),
-        title: kindOnly
-          ? `Change ${code(after.label)} from ${kindNoun(before.kind)} to ${kindNoun(after.kind)}`
-          : `Change ${kindNoun(after.kind)} ${code(after.label)}: ${fields.map(([name]) => name).join(", ")}`,
+        title: labelOnly
+          ? `Rename ${kindNoun(after.kind)} ${code(before.label)} → ${code(after.label)}`
+          : kindOnly
+            ? `Change ${code(after.label)} from ${kindNoun(before.kind)} to ${kindNoun(after.kind)}`
+            : `Change ${kindNoun(after.kind)} ${code(after.label)}: ${fields.map(([name]) => name).join(", ")}`,
         detail: `${fields.map(([, text]) => text).join("; ")}.`,
         leftLines,
         rightLines,
@@ -881,8 +963,8 @@ export function buildClassReview(
     changes.push({
       verb: "removed",
       noun: "relation",
-      title: `Remove ${item.relation.kind} ${relationEnds(item)}`,
-      detail: `The ${item.relation.kind} ${relationText(item)}${labelText(item)} is removed.`,
+      title: `Remove ${relationWord(item.relation.kind)} ${relationEnds(item)}`,
+      detail: `The ${relationWord(item.relation.kind)} ${relationText(item)}${labelText(item)} is removed.`,
       leftLines: relationLines(item),
       rightLines: new Set(),
       scoped: relationScoped(item),
@@ -893,8 +975,8 @@ export function buildClassReview(
     changes.push({
       verb: "added",
       noun: "relation",
-      title: `Add ${item.relation.kind} ${relationEnds(item)}`,
-      detail: `The ${item.relation.kind} ${relationText(item)}${labelText(item)} is added.`,
+      title: `Add ${relationWord(item.relation.kind)} ${relationEnds(item)}`,
+      detail: `The ${relationWord(item.relation.kind)} ${relationText(item)}${labelText(item)} is added.`,
       leftLines: new Set(),
       rightLines: relationLines(item),
       scoped: relationScoped(item),
@@ -905,8 +987,8 @@ export function buildClassReview(
     changes.push({
       verb: "changed",
       noun: "relation",
-      title: `Reconnect ${after.relation.kind} ${relationEnds(before)} to ${relationEnds(after)}`,
-      detail: `The ${after.relation.kind}${labelText(after)} now runs ${relationEnds(after)} instead of ${relationEnds(before)}.`,
+      title: `Reconnect ${relationWord(after.relation.kind)} ${relationEnds(before)} to ${relationEnds(after)}`,
+      detail: `The ${relationWord(after.relation.kind)}${labelText(after)} now runs ${relationEnds(after)} instead of ${relationEnds(before)}.`,
       leftLines: relationLines(before),
       rightLines: relationLines(after),
       scoped: relationScoped(before) || relationScoped(after),
@@ -950,8 +1032,8 @@ export function buildClassReview(
       verb: "changed",
       noun: "relation",
       title: reverseOnly
-        ? `Reverse ${b.kind} ${relationEnds(after)}`
-        : `Change ${b.kind} ${relationEnds(after)}: ${fields.map(([name]) => name).join(", ")}`,
+        ? `Reverse ${relationWord(b.kind)} ${relationEnds(after)}`
+        : `Change ${relationWord(b.kind)} ${relationEnds(after)}: ${fields.map(([name]) => name).join(", ")}`,
       detail: `${fields.map(([, text]) => text).join("; ")}.`,
       leftLines: relationLines(before),
       rightLines: relationLines(after),
@@ -1062,6 +1144,55 @@ export function buildClassReview(
     }
   }
 
+  // -- Settings (Component only: the Class review keeps these lines unclassified, which its tests pin) ---------------
+  const settingsLeft = diagram === "component" ? settingsOf(left) : new Map<string, Setting>();
+  const settingsRight = diagram === "component" ? settingsOf(right) : new Map<string, Setting>();
+  for (const [key, before] of settingsLeft) {
+    const after = settingsRight.get(key);
+    const lines = new Set([before.line]);
+    if (!after) {
+      changes.push({
+        verb: "removed",
+        noun: "setting",
+        title: `Remove ${settingName(before)}`,
+        detail: `The ${settingName(before)} is removed.`,
+        leftLines: lines,
+        rightLines: new Set(),
+        scoped: scopedAt(left, lines),
+        leftTargets: [],
+        rightTargets: [],
+      });
+    } else if (after.value !== before.value) {
+      const rightLines = new Set([after.line]);
+      changes.push({
+        verb: "changed",
+        noun: "setting",
+        title: `Change ${settingName(after)}`,
+        detail: `${describeValue("value", before.value, after.value)}.`,
+        leftLines: lines,
+        rightLines,
+        scoped: scopedAt(left, lines) || scopedAt(right, rightLines),
+        leftTargets: [],
+        rightTargets: [],
+      });
+    }
+  }
+  for (const [key, after] of settingsRight) {
+    if (settingsLeft.has(key)) continue;
+    const lines = new Set([after.line]);
+    changes.push({
+      verb: "added",
+      noun: "setting",
+      title: `Add ${settingName(after)}`,
+      detail: `The ${settingName(after)} is added.`,
+      leftLines: new Set(),
+      rightLines: lines,
+      scoped: scopedAt(right, lines),
+      leftTargets: [],
+      rightTargets: [],
+    });
+  }
+
   // A change owns only the lines that differ between the sources: its other lines (an unchanged body, say) never
   // decide whether a hunk holds the whole change.
   const changedLeft = new Set<number>();
@@ -1079,6 +1210,7 @@ export function buildClassReview(
     .filter((change) => change.leftLines.size + change.rightLines.size > 0);
 
   return {
+    wording: diagram === "component" ? COMPONENT_WORDING : CLASS_WORDING,
     changes: owned,
     leftRecognized: left.recognized,
     rightRecognized: right.recognized,
@@ -1090,7 +1222,7 @@ export function buildClassReview(
   };
 }
 
-function summarize(changes: readonly ClassChange[]): string {
+function summarize(changes: readonly ClassChange[], itemNoun: string): string {
   const verbWord: Record<ChangeVerb, string> = {
     added: "add",
     removed: "remove",
@@ -1104,14 +1236,14 @@ function summarize(changes: readonly ClassChange[]): string {
     nouns.set(item.noun, (nouns.get(item.noun) ?? 0) + 1);
     byVerb.set(item.verb, nouns);
   }
-  if (byVerb.size > 2) return `Change ${plural(changes.length, "class item")}`;
+  if (byVerb.size > 2) return `Change ${plural(changes.length, itemNoun)}`;
   const sentence = [...byVerb].map(
     ([verb, nouns]) =>
       `${verbWord[verb]} ${
         nouns.size > 2
           ? plural(
               [...nouns.values()].reduce((sum, count) => sum + count, 0),
-              "class item",
+              itemNoun,
             )
           : [...nouns].map(([noun, count]) => plural(count, noun)).join(" and ")
       }`,
@@ -1146,8 +1278,7 @@ export function describeClassHunk(
   if (unrecognized.length)
     return {
       title: "Unclassified source change",
-      detail:
-        "This change includes lines that are not classes, members, relations, packages or notes the review understands. Review every changed line in Source.",
+      detail: `This change includes lines that are not ${model.wording.understood} the review understands. Review every changed line in Source.`,
       confidence: "unclassified",
       leftTargets: [],
       rightTargets: [],
@@ -1158,13 +1289,13 @@ export function describeClassHunk(
     if (onlyBlankOrComment)
       return {
         title: "Edit comments or blank lines",
-        detail: "No class, member, relation or package changes meaning.",
+        detail: model.wording.meaning,
         confidence: "confirmed",
         leftTargets: [],
         rightTargets: [],
       };
     return {
-      title: "Reorder or reformat class declarations",
+      title: model.wording.reorder,
       detail:
         "The declarations keep their meaning; they are moved or rewritten. Where the other side of a move is in another change, apply them together.",
       confidence: deleteCount > 0 && addCount > 0 ? "confirmed" : "probable",
@@ -1188,7 +1319,10 @@ export function describeClassHunk(
   const part = touching.length === 1 && split ? (model.parts.get(touching[0]!) ?? 0) + 1 : 0;
   if (part) model.parts.set(touching[0]!, part);
   return {
-    title: touching.length === 1 ? `${touching[0]!.title}${part ? ` (part ${part})` : ""}` : summarize(touching),
+    title:
+      touching.length === 1
+        ? `${touching[0]!.title}${part ? ` (part ${part})` : ""}`
+        : summarize(touching, model.wording.itemNoun),
     detail: [touching.length === 1 ? touching[0]!.detail : `${listed.join("; ")}${extra}.`, ...notes].join(" "),
     confidence: split || scoped ? "probable" : "confirmed",
     leftTargets: touching.flatMap((change) => change.leftTargets),

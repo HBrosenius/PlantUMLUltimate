@@ -1,14 +1,9 @@
 import { parseSequence, type SequenceMessage, type SequenceParticipant } from "@plantuml-studio/diagram-sequence";
 import { parseGantt, type GanttDependency, type GanttTask } from "@plantuml-studio/diagram-gantt";
-import {
-  parseClassDiagram,
-  type ClassEntity,
-  type ClassPackage,
-  type ClassRelationship,
-} from "@plantuml-studio/diagram-class";
 import { buildC4Review, describeC4Hunk, type C4ReviewTarget } from "./c4-review";
 import { buildMindmapReview, buildWbsReview, describeTreeHunk, type TreeReviewTarget } from "./tree-review";
 import { buildClassReview, describeClassHunk } from "./class-review";
+import { buildComponentReview, describeComponentHunk } from "./component-review";
 import { buildUseCaseReview, describeUseCaseHunk, type UseCaseReviewTarget } from "./usecase-review";
 import { buildActivityReview, describeActivityHunk, type ActivityReviewTarget } from "./activity-review";
 import { buildStateReview, describeStateHunk, type StateReviewTarget } from "./state-review";
@@ -54,10 +49,6 @@ type GanttItem = {
   value: GanttTask;
 };
 type GanttDependencyItem = { line: number; value: GanttDependency };
-type ClassItem =
-  | { kind: "entity"; line: number; value: ClassEntity }
-  | { kind: "package"; line: number; value: ClassPackage }
-  | { kind: "relationship"; line: number; value: ClassRelationship };
 
 const lineAt = (source: string, offset: number) => source.slice(0, offset).split("\n").length - 1;
 
@@ -153,23 +144,6 @@ function ganttDependencyItems(source: string): GanttDependencyItem[] {
   }));
 }
 
-function classItems(source: string): ClassItem[] {
-  const parsed = parseClassDiagram(source);
-  return [
-    ...parsed.entities.map((value) => ({ kind: "entity" as const, line: lineAt(source, value.openRange.from), value })),
-    ...parsed.packages.map((value) => ({
-      kind: "package" as const,
-      line: lineAt(source, value.openRange.from),
-      value,
-    })),
-    ...parsed.relationships.map((value) => ({
-      kind: "relationship" as const,
-      line: lineAt(source, value.sourceRange.from),
-      value,
-    })),
-  ];
-}
-
 function sequenceTargets(items: readonly SequenceItem[]): ReviewTarget[] {
   const targets: ReviewTarget[] = [];
   for (const item of items) {
@@ -198,123 +172,6 @@ function ganttTargets(items: readonly GanttItem[], dependencies: readonly GanttD
       successorId: value.successorTaskId,
     })),
   ];
-}
-
-function classTargets(items: readonly ClassItem[]): ReviewTarget[] {
-  return items.map((item) => {
-    if (item.kind === "relationship")
-      return {
-        kind: "class-relationship" as const,
-        from: item.value.from,
-        to: item.value.to,
-        ...(item.value.label ? { label: item.value.label } : {}),
-      };
-    return {
-      kind: item.kind === "entity" ? ("class-entity" as const) : ("class-package" as const),
-      id: item.value.id,
-      label: item.value.label,
-      ...(item.value.alias ? { alias: item.value.alias } : {}),
-    };
-  });
-}
-
-function describeComponentChange(
-  removed: ClassItem[],
-  added: ClassItem[],
-): Pick<ReviewGroup, "title" | "detail" | "confidence"> {
-  if (removed.length === 1 && added.length === 1 && removed[0]!.kind === added[0]!.kind) {
-    const before = removed[0]!;
-    const after = added[0]!;
-    if (before.kind === "entity" && after.kind === "entity") {
-      const stableAlias = before.value.alias && before.value.alias === after.value.alias;
-      const stableId = before.value.id === after.value.id;
-      if (stableAlias || stableId) {
-        const renamed = before.value.label !== after.value.label;
-        return {
-          title: renamed
-            ? `Rename ${after.value.kind} ${before.value.label} to ${after.value.label}`
-            : `Modify ${after.value.kind} ${after.value.label}`,
-          detail: `The unchanged ${stableAlias ? "alias" : "identifier"} confirms the component object's identity.`,
-          confidence: "confirmed",
-        };
-      }
-      if (before.value.kind === after.value.kind)
-        return {
-          title: `Possible ${after.value.kind} rename: ${before.value.label} → ${after.value.label}`,
-          detail: "The declaration remains the same kind, but no stable alias confirms its identity.",
-          confidence: "probable",
-        };
-    }
-    if (before.kind === "package" && after.kind === "package") {
-      const stableAlias = before.value.alias && before.value.alias === after.value.alias;
-      if (stableAlias || before.value.id === after.value.id)
-        return {
-          title:
-            before.value.label === after.value.label
-              ? `Modify container ${after.value.label}`
-              : `Rename container ${before.value.label} to ${after.value.label}`,
-          detail: `The unchanged ${stableAlias ? "alias" : "identifier"} confirms the container's identity.`,
-          confidence: "confirmed",
-        };
-    }
-    if (before.kind === "relationship" && after.kind === "relationship") {
-      const sameEndpoints = before.value.from === after.value.from && before.value.to === after.value.to;
-      return {
-        title: sameEndpoints
-          ? `Change connection ${after.value.from} → ${after.value.to}`
-          : `Reconnect ${before.value.from} → ${before.value.to} as ${after.value.from} → ${after.value.to}`,
-        detail: sameEndpoints
-          ? "Both endpoints retain their parsed component identities."
-          : "One recognized component connection is replaced by another.",
-        confidence: "confirmed",
-      };
-    }
-  }
-  if (!removed.length && added.length) {
-    if (added.every((item) => item.kind === "entity"))
-      return {
-        title:
-          added.length === 1
-            ? `Add ${added[0]!.value.kind} ${added[0]!.value.label}`
-            : `Add component objects (${added.length})`,
-        detail: "All added lines are recognized component object declarations.",
-        confidence: "confirmed",
-      };
-    if (added.every((item) => item.kind === "relationship"))
-      return {
-        title:
-          added.length === 1
-            ? `Add connection ${added[0]!.value.from} → ${added[0]!.value.to}`
-            : `Add component connections (${added.length})`,
-        detail: "All added lines are recognized component connections.",
-        confidence: "confirmed",
-      };
-  }
-  if (!added.length && removed.length) {
-    if (removed.every((item) => item.kind === "entity"))
-      return {
-        title:
-          removed.length === 1
-            ? `Remove ${removed[0]!.value.kind} ${removed[0]!.value.label}`
-            : `Remove component objects (${removed.length})`,
-        detail: "All removed lines are recognized component object declarations.",
-        confidence: "confirmed",
-      };
-    if (removed.every((item) => item.kind === "relationship"))
-      return {
-        title:
-          removed.length === 1
-            ? `Remove connection ${removed[0]!.value.from} → ${removed[0]!.value.to}`
-            : `Remove component connections (${removed.length})`,
-        detail: "All removed lines are recognized component connections.",
-        confidence: "confirmed",
-      };
-  }
-  return {
-    title: "Unclassified source change",
-    detail: "Review the source lines directly. This change is not eligible for partial semantic acceptance.",
-    confidence: "unclassified",
-  };
 }
 
 function describeSequenceChange(
@@ -654,8 +511,6 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
   let rightGanttItems: GanttItem[] = [];
   let leftGanttDependencies: GanttDependencyItem[] = [];
   let rightGanttDependencies: GanttDependencyItem[] = [];
-  let leftClassItems: ClassItem[] = [];
-  let rightClassItems: ClassItem[] = [];
   if (kind === "sequence") {
     try {
       leftItems = sequenceItems(leftSource);
@@ -670,14 +525,6 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
     leftGanttDependencies = ganttDependencyItems(leftSource);
     rightGanttDependencies = ganttDependencyItems(rightSource);
   }
-  if (kind === "component") {
-    try {
-      leftClassItems = classItems(leftSource);
-      rightClassItems = classItems(rightSource);
-    } catch {
-      // Oversized or otherwise unparseable input still receives a bounded raw-source review.
-    }
-  }
   // Undefined when either side has no C4 elements or relationships, which gets the line review.
   const c4Review = kind === "c4" ? buildC4Review(leftSource, rightSource) : undefined;
   // Undefined when either source cannot be compared by state (unparseable, includes, mostly preprocessor code).
@@ -691,6 +538,8 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
         : undefined;
   // Undefined when either source cannot be compared by entity (unparseable, includes, mostly preprocessor code).
   const classReview = kind === "class" ? buildClassReview(leftSource, rightSource, diff) : undefined;
+  // The Component editor reads the same declarations, plus the [Name] and () Name shorthands.
+  const componentReview = kind === "component" ? buildComponentReview(leftSource, rightSource, diff) : undefined;
   // Undefined when either source cannot be compared by element (unparseable, includes, mostly preprocessor code).
   const useCaseReview = kind === "usecase" ? buildUseCaseReview(leftSource, rightSource, diff) : undefined;
   const activityReview = kind === "activity" ? buildActivityReview(leftSource, rightSource, diff) : undefined;
@@ -714,10 +563,6 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
       (item) => item.line >= startLeft && item.line < startLeft + deleteCount,
     );
     const addedGanttDependencies = rightGanttDependencies.filter(
-      (item) => item.line >= startRight && item.line < startRight + replacement.length,
-    );
-    const removedClass = leftClassItems.filter((item) => item.line >= startLeft && item.line < startLeft + deleteCount);
-    const addedClass = rightClassItems.filter(
       (item) => item.line >= startRight && item.line < startRight + replacement.length,
     );
     const changedLeftLines = leftSource.split("\n").slice(startLeft, startLeft + deleteCount);
@@ -746,7 +591,9 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
       : undefined;
     const classHunk = classReview
       ? describeClassHunk(classReview, startLeft, deleteCount, startRight, replacement.length)
-      : undefined;
+      : componentReview
+        ? describeComponentHunk(componentReview, startLeft, deleteCount, startRight, replacement.length)
+        : undefined;
     const flowHunk = useCaseReview
       ? describeUseCaseHunk(useCaseReview, startLeft, deleteCount, startRight, replacement.length)
       : activityReview
@@ -782,19 +629,17 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
                   rightGanttItems,
                   rightGanttDependencies,
                 )
-              : kind === "component"
-                ? describeComponentChange(removedClass, addedClass)
-                : kind === "c4" && c4Hunk
-                  ? c4Hunk
-                  : kind === "state" && stateHunk
-                    ? stateHunk
-                    : kind === "class" && classHunk
-                      ? classHunk
-                      : flowHunk
-                        ? flowHunk
-                        : treeHunk
-                          ? treeHunk
-                          : describeSequenceChange([], []);
+              : kind === "c4" && c4Hunk
+                ? c4Hunk
+                : kind === "state" && stateHunk
+                  ? stateHunk
+                  : (kind === "class" || kind === "component") && classHunk
+                    ? classHunk
+                    : flowHunk
+                      ? flowHunk
+                      : treeHunk
+                        ? treeHunk
+                        : describeSequenceChange([], []);
     return {
       id,
       ...description,
@@ -808,7 +653,7 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
           ? (c4Hunk?.leftTargets ?? [])
           : kind === "state"
             ? (stateHunk?.leftTargets ?? [])
-            : kind === "class" && classHunk
+            : classHunk
               ? classHunk.leftTargets
               : flowHunk
                 ? flowHunk.leftTargets
@@ -818,15 +663,13 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
                     ? sequenceTargets(removed)
                     : kind === "gantt"
                       ? ganttTargets(removedGantt, removedGanttDependencies)
-                      : kind === "component"
-                        ? classTargets(removedClass)
-                        : [],
+                      : [],
       rightTargets:
         kind === "c4"
           ? (c4Hunk?.rightTargets ?? [])
           : kind === "state"
             ? (stateHunk?.rightTargets ?? [])
-            : kind === "class" && classHunk
+            : classHunk
               ? classHunk.rightTargets
               : flowHunk
                 ? flowHunk.rightTargets
@@ -836,9 +679,7 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
                     ? sequenceTargets(added)
                     : kind === "gantt"
                       ? ganttTargets(addedGantt, addedGanttDependencies)
-                      : kind === "component"
-                        ? classTargets(addedClass)
-                        : [],
+                      : [],
     };
   };
   let leftCursor = 0;
