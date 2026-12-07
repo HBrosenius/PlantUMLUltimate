@@ -71,7 +71,8 @@ export async function waitForDiagramRender(page: Page) {
   await settleDiagramZoom(page);
 }
 
-async function settleDiagramZoom(page: Page) {
+/** Waits two frames and for every running diagram animation (the zoom transition) to finish. */
+export async function settleDiagramZoom(page: Page) {
   await page.evaluate(async () => {
     await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     await Promise.all(
@@ -80,6 +81,16 @@ async function settleDiagramZoom(page: Page) {
       ),
     );
   });
+}
+
+/**
+ * Waits for the first automatic fit of the open document. The default template and any later source arrive as
+ * separate SVGs, and the fit lands a few frames after the first: measuring a drag target before that point
+ * measures a diagram that is about to move. The app sets data-initial-fit on the viewport when the fit has landed.
+ */
+export async function waitForInitialFit(page: Page) {
+  await expect(page.locator(".preview-viewport[data-initial-fit='done']")).toHaveCount(1, { timeout: 45_000 });
+  await settleDiagramZoom(page);
 }
 
 /**
