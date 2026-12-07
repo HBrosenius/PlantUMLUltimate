@@ -1,11 +1,17 @@
 import { applySourceEdits, parseGantt, setTaskLinks, setTaskResources } from "@plantuml-studio/diagram-gantt";
 import { diagnosticsForDiagram } from "./diagram-diagnostics";
-import { detectDiagramKind } from "@plantuml-studio/review-core";
+import { DIAGRAM_CAPABILITIES, detectDiagramKind, supportsPersonalStarter } from "@plantuml-studio/review-core";
 import { importedDiagramKind } from "./import-source";
 import type { DiagramKind } from "./model";
 
 export const PERSONAL_STARTERS_KEY = "plantuml-studio.personal-starters.v1";
-const kinds: DiagramKind[] = ["gantt", "wbs", "mindmap", "sequence", "class", "component", "activity", "usecase"];
+function isStarterKind(kind: unknown): kind is DiagramKind {
+  return (
+    typeof kind === "string" &&
+    Object.hasOwn(DIAGRAM_CAPABILITIES, kind) &&
+    supportsPersonalStarter(kind as DiagramKind)
+  );
+}
 export interface PersonalStarter {
   id: string;
   title: string;
@@ -47,7 +53,7 @@ function checked(value: unknown): Omit<PersonalStarter, "id"> {
     item.title.length > 100 ||
     typeof item.description !== "string" ||
     item.description.length > 2000 ||
-    !kinds.includes(item.kind as DiagramKind) ||
+    !isStarterKind(item.kind) ||
     typeof item.source !== "string"
   )
     throw new Error("Invalid starter name, description, type, or source.");

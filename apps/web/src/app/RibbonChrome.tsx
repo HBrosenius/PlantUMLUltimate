@@ -1,3 +1,4 @@
+import { usesClassModel } from "@plantuml-studio/review-core";
 import { useMemo } from "react";
 import { parseState } from "@plantuml-studio/diagram-state";
 import { stateContainers } from "../features/state/state-forms";
@@ -621,7 +622,7 @@ export function RibbonChrome({
                       Diagram settings
                     </button>
                   )}
-                  {(workspace.diagramKind === "class" || workspace.diagramKind === "component") && (
+                  {usesClassModel(workspace.diagramKind) && (
                     <button
                       disabled={commandReadOnly}
                       title={commandReadOnly ? "Viewing only" : undefined}

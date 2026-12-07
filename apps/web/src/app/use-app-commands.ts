@@ -1,3 +1,5 @@
+import { usesClassModel } from "@plantuml-studio/review-core";
+import type { DiagramKind } from "../model";
 import { useMemo, type Dispatch, type SetStateAction } from "react";
 import { diagramAcceptsIcons } from "../icon-picker";
 import { aiEditSupports } from "../features/ai-edits/use-ai-edit-launcher";
@@ -311,7 +313,7 @@ export function useAppCommands({
               run: () => openDialog({ kind: `add-usecase-${kind}` }),
             })),
           ]
-        : workspace.diagramKind === "class" || workspace.diagramKind === "component"
+        : usesClassModel(workspace.diagramKind)
           ? (["entity", "relationship", "package", "note"] as const).map((kind) => ({
               id: `edit.add-class-${kind}`,
               label: `Add ${kind}…`,
@@ -376,20 +378,28 @@ export function useAppCommands({
                       run: () => openDialog(dialog),
                     }))
                   : [];
-    const settingsCommand =
-      workspace.diagramKind === "sequence"
-        ? openSequenceSettings
-        : workspace.diagramKind === "usecase"
-          ? openUseCaseSettingsFromToolbar
-          : workspace.diagramKind === "class" || workspace.diagramKind === "component"
-            ? openClassSettingsFromToolbar
-            : workspace.diagramKind === "activity"
-              ? openActivitySettingsFromToolbar
-              : workspace.diagramKind === "c4"
-                ? openC4SettingsFromToolbar
-                : workspace.diagramKind === "state"
-                  ? openStateSettingsFromToolbar
-                  : undefined;
+    const settingsCommandFor = (kind: DiagramKind) => {
+      switch (kind) {
+        case "sequence":
+          return openSequenceSettings;
+        case "usecase":
+          return openUseCaseSettingsFromToolbar;
+        case "class":
+        case "component":
+          return openClassSettingsFromToolbar;
+        case "activity":
+          return openActivitySettingsFromToolbar;
+        case "c4":
+          return openC4SettingsFromToolbar;
+        case "state":
+          return openStateSettingsFromToolbar;
+        case "gantt":
+        case "mindmap":
+        case "wbs":
+          return undefined;
+      }
+    };
+    const settingsCommand = settingsCommandFor(workspace.diagramKind);
     return [
       { id: "file.version-history", label: "Version history…", category: "File", run: () => void openVersionHistory() },
       {

@@ -17,22 +17,45 @@ export interface DiagramCapabilities {
   aiEdit: boolean;
   /** The source editor offers Rename symbol and Find references. */
   symbolRename: boolean;
+  /** Source is a list of tasks or nodes with dates or links: the phone work list and the Plan commands apply. */
+  workList: boolean;
+  /** Parsed and edited as classes, members and relationships (Class and Component share one model). */
+  classModel: boolean;
+  /** Source is a tree of depth-marker lines (WBS and Mindmap). */
+  treeMarkers: boolean;
+  /** "Save as personal starter" accepts this kind. */
+  personalStarter: boolean;
 }
 
 export type DiagramCapability = Exclude<keyof DiagramCapabilities, "label">;
 
+/** A row where every capability defaults to what most kinds do (review and symbol rename on, the rest off). */
+function row(label: string, overrides: Partial<Omit<DiagramCapabilities, "label">> = {}): DiagramCapabilities {
+  return {
+    label,
+    semanticReview: true,
+    aiEdit: false,
+    symbolRename: true,
+    workList: false,
+    classModel: false,
+    treeMarkers: false,
+    personalStarter: false,
+    ...overrides,
+  };
+}
+
 /** In display order. A new `DiagramKind` fails to compile until it has a row. */
 export const DIAGRAM_CAPABILITIES: Readonly<Record<DiagramKind, DiagramCapabilities>> = {
-  sequence: { label: "Sequence", semanticReview: true, aiEdit: true, symbolRename: true },
-  gantt: { label: "Gantt", semanticReview: true, aiEdit: true, symbolRename: true },
-  c4: { label: "C4", semanticReview: true, aiEdit: true, symbolRename: true },
-  state: { label: "State", semanticReview: true, aiEdit: true, symbolRename: true },
-  mindmap: { label: "Mindmap", semanticReview: true, aiEdit: true, symbolRename: true },
-  wbs: { label: "WBS", semanticReview: true, aiEdit: true, symbolRename: true },
-  class: { label: "Class", semanticReview: true, aiEdit: true, symbolRename: true },
-  usecase: { label: "Use Case", semanticReview: true, aiEdit: true, symbolRename: true },
-  activity: { label: "Activity", semanticReview: true, aiEdit: true, symbolRename: true },
-  component: { label: "Component", semanticReview: true, aiEdit: false, symbolRename: true },
+  sequence: row("Sequence", { aiEdit: true, personalStarter: true }),
+  gantt: row("Gantt", { aiEdit: true, workList: true, personalStarter: true }),
+  c4: row("C4", { aiEdit: true }),
+  state: row("State", { aiEdit: true }),
+  mindmap: row("Mindmap", { aiEdit: true, treeMarkers: true, personalStarter: true }),
+  wbs: row("WBS", { aiEdit: true, workList: true, treeMarkers: true, personalStarter: true }),
+  class: row("Class", { aiEdit: true, classModel: true, personalStarter: true }),
+  usecase: row("Use Case", { aiEdit: true, personalStarter: true }),
+  activity: row("Activity", { aiEdit: true, personalStarter: true }),
+  component: row("Component", { classModel: true, personalStarter: true }),
 };
 
 /** Every kind, in the table's display order. */
@@ -51,6 +74,11 @@ export const DIAGRAM_KIND_ORDER: readonly DiagramKind[] = [
 
 export const hasSemanticReview = (kind: DiagramKind): boolean => DIAGRAM_CAPABILITIES[kind].semanticReview;
 export const supportsAiEdit = (kind: DiagramKind): boolean => DIAGRAM_CAPABILITIES[kind].aiEdit;
+export const hasWorkList = (kind: DiagramKind): kind is "gantt" | "wbs" => DIAGRAM_CAPABILITIES[kind].workList;
+export const usesClassModel = (kind: DiagramKind): kind is "class" | "component" =>
+  DIAGRAM_CAPABILITIES[kind].classModel;
+export const hasTreeMarkers = (kind: DiagramKind): kind is "wbs" | "mindmap" => DIAGRAM_CAPABILITIES[kind].treeMarkers;
+export const supportsPersonalStarter = (kind: DiagramKind): boolean => DIAGRAM_CAPABILITIES[kind].personalStarter;
 export const supportsSymbolRename = (kind: DiagramKind): boolean => DIAGRAM_CAPABILITIES[kind].symbolRename;
 
 /** The kinds that have a capability, in display order. */

@@ -425,10 +425,10 @@ export function WorkspaceDiagramPane({
   wbsNodeSchedule,
   workspace,
 }: WorkspaceDiagramPaneProps) {
-  return (
-    <>
-      {viewMode !== "code" &&
-        (workspace.diagramKind === "gantt" ? (
+  const diagramEditor = () => {
+    switch (workspace.diagramKind) {
+      case "gantt":
+        return (
           <DiagramPreview
             initialFit={initialDiagramFit}
             svg={previewSvg}
@@ -593,7 +593,9 @@ export function WorkspaceDiagramPane({
                   }
             }
           />
-        ) : workspace.diagramKind === "sequence" ? (
+        );
+      case "sequence":
+        return (
           <SequenceDiagramPreview
             editingEnabled={result?.source === workspace.source}
             geometryDocument={previewSequence}
@@ -628,7 +630,9 @@ export function WorkspaceDiagramPane({
             onMessageCreate={createSequenceMessageByDrag}
             onMessageExternalize={externalizeSequenceMessage}
           />
-        ) : workspace.diagramKind === "usecase" ? (
+        );
+      case "usecase":
+        return (
           <UseCaseDiagramPreview
             onInlineRename={commandReadOnly ? undefined : startInlineRename}
             initialFit={initialDiagramFit}
@@ -652,7 +656,10 @@ export function WorkspaceDiagramPane({
             onMoveToPackage={moveUseCaseElementByDrag}
             onReorder={reorderUseCaseElementByDrag}
           />
-        ) : workspace.diagramKind === "class" || workspace.diagramKind === "component" ? (
+        );
+      case "class":
+      case "component":
+        return (
           <ClassDiagramPreview
             editingEnabled={result?.source === workspace.source}
             geometryDocument={previewClass}
@@ -682,7 +689,9 @@ export function WorkspaceDiagramPane({
             onMoveToPackage={moveClassEntityByDrag}
             onReorder={reorderClassEntityByDrag}
           />
-        ) : workspace.diagramKind === "activity" ? (
+        );
+      case "activity":
+        return (
           <ActivityDiagramPreview
             onInlineRename={commandReadOnly ? undefined : startInlineRename}
             initialFit={initialDiagramFit}
@@ -710,7 +719,9 @@ export function WorkspaceDiagramPane({
             onConnect={connectActivityActionsByDrag}
             onAttachNote={attachActivityNoteByDrag}
           />
-        ) : workspace.diagramKind === "mindmap" ? (
+        );
+      case "mindmap":
+        return (
           <MindmapDiagramPreview
             editingEnabled={result?.source === workspace.source}
             initialFit={initialDiagramFit}
@@ -739,7 +750,9 @@ export function WorkspaceDiagramPane({
               )
             }
           />
-        ) : workspace.diagramKind === "c4" ? (
+        );
+      case "c4":
+        return (
           <C4DiagramPreview
             editingEnabled={result?.source === workspace.source}
             onInlineRename={commandReadOnly ? undefined : c4.startInlineRename}
@@ -762,7 +775,9 @@ export function WorkspaceDiagramPane({
             onRelationshipReconnect={c4.reconnectByDrag}
             onMove={c4.moveByDrag}
           />
-        ) : workspace.diagramKind === "state" ? (
+        );
+      case "state":
+        return (
           <StateDiagramPreview
             editingEnabled={result?.source === workspace.source}
             initialFit={initialDiagramFit}
@@ -787,7 +802,9 @@ export function WorkspaceDiagramPane({
             onMove={(id, parentId) => void state.moveByDrag(id, parentId)}
             onNotice={setInteractionMessage}
           />
-        ) : (
+        );
+      case "wbs":
+        return (
           <WbsDiagramPreview
             editingEnabled={result?.source === workspace.source}
             geometryDocument={previewWbs}
@@ -826,7 +843,8 @@ export function WorkspaceDiagramPane({
             onRelationshipCreate={createWbsRelationship}
             onRelationshipReconnect={reconnectWbsArrow}
           />
-        ))}
-    </>
-  );
+        );
+    }
+  };
+  return <>{viewMode !== "code" && diagramEditor()}</>;
 }

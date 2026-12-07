@@ -4,10 +4,14 @@ import {
   DIAGRAM_KIND_ORDER,
   describeKindsWith,
   hasSemanticReview,
+  hasTreeMarkers,
+  hasWorkList,
   joinWithAnd,
   kindsWith,
   supportsAiEdit,
+  supportsPersonalStarter,
   supportsSymbolRename,
+  usesClassModel,
 } from "./diagram-capabilities";
 import type { DiagramKind } from "./diagram-kind";
 
@@ -37,6 +41,29 @@ describe("the capability table", () => {
     expect(supportsAiEdit("activity")).toBe(true);
     expect(hasSemanticReview("component")).toBe(true);
     expect(supportsSymbolRename("sequence")).toBe(true);
+  });
+
+  it("pins the structural capabilities and keeps their helpers in step with the table, for every kind", () => {
+    expect(kindsWith("workList")).toEqual(["gantt", "wbs"]);
+    expect(kindsWith("classModel")).toEqual(["class", "component"]);
+    expect(kindsWith("treeMarkers")).toEqual(["mindmap", "wbs"]);
+    expect(kindsWith("personalStarter")).toEqual([
+      "sequence",
+      "gantt",
+      "mindmap",
+      "wbs",
+      "class",
+      "usecase",
+      "activity",
+      "component",
+    ]);
+    for (const kind of DIAGRAM_KIND_ORDER) {
+      const caps = DIAGRAM_CAPABILITIES[kind];
+      expect(hasWorkList(kind), kind).toBe(caps.workList);
+      expect(usesClassModel(kind), kind).toBe(caps.classModel);
+      expect(hasTreeMarkers(kind), kind).toBe(caps.treeMarkers);
+      expect(supportsPersonalStarter(kind), kind).toBe(caps.personalStarter);
+    }
   });
 
   it("names the AI edit kinds the way the assistant's message does", () => {
