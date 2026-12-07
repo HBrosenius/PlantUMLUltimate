@@ -1087,6 +1087,28 @@ export function applyReviewGroups(
   return lines.join("\n");
 }
 
+/**
+ * Whether `buildReviewGroups` produces semantic change groups for this kind, which is what Version history and the
+ * project change review use to pick the Review view over the raw source diff. A switch rather than a top-level Set
+ * so the lazily loaded review modules stay out of the main bundle; it has no default, so a new `DiagramKind` fails
+ * to compile until it is listed here.
+ */
+export function hasSemanticReview(kind: DiagramKind): boolean {
+  switch (kind) {
+    case "sequence":
+    case "gantt":
+    case "c4":
+    case "state":
+    case "wbs":
+    case "mindmap":
+    case "class":
+    case "usecase":
+    case "activity":
+    case "component":
+      return true;
+  }
+}
+
 export function createUnifiedPatch(fileName: string, leftSource: string, rightSource: string): string {
   const diff = diffVersionSources(leftSource, rightSource);
   const leftCount = leftSource.split("\n").length;

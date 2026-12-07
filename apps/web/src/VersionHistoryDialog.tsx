@@ -13,6 +13,7 @@ import {
   detectDiagramKind,
   diffVersionSources,
   createUnifiedPatch,
+  hasSemanticReview,
   type ReviewTarget,
 } from "@plantuml-studio/review-core";
 import { findRelationshipShapes } from "./review-relationship-highlight";
@@ -88,9 +89,7 @@ export function VersionHistoryDialog({
   const [changesOnly, setChangesOnly] = useState(false);
   const [changeIndex, setChangeIndex] = useState(0);
   const [comparisonView, setComparisonView] = useState<"semantic" | "source" | "rendered">(
-    diagramKind === "sequence" || diagramKind === "gantt" || diagramKind === "c4" || diagramKind === "state"
-      ? "semantic"
-      : "source",
+    hasSemanticReview(diagramKind) ? "semantic" : "source",
   );
   const [creating, setCreating] = useState(false);
   const [applying, setApplying] = useState(false);
