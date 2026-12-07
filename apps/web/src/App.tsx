@@ -2313,7 +2313,7 @@ export function App() {
               ? mindmapAiEditRange(mindmapSelection.document, mindmapSelection.selectedNodeId)
               : workspace.diagramKind === "wbs"
                 ? treeAiEditRange(wbsDocument, selectedWbsNodeId)
-                : workspace.diagramKind === "class"
+                : workspace.diagramKind === "class" || workspace.diagramKind === "component"
                   ? classAiSelectionRange({
                       entity: selectedClassEntity,
                       relationship: selectedClassRelationship,
@@ -2358,7 +2358,7 @@ export function App() {
               ? mindmapAiEditRange(mindmapSelection.document, occurrence.key)
               : workspace.diagramKind === "wbs"
                 ? treeAiEditRange(wbsDocument, occurrence.key)
-                : workspace.diagramKind === "class"
+                : workspace.diagramKind === "class" || workspace.diagramKind === "component"
                   ? classAiEditRange(classDocument, occurrence.key)
                   : workspace.diagramKind === "usecase"
                     ? usecaseAiEditRange(useCaseDocument, occurrence.key)

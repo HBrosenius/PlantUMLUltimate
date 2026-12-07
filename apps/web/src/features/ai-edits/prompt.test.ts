@@ -156,3 +156,17 @@ describe("Use Case and Activity rules", () => {
     expect(systemPromptFor("usecase")).not.toContain("Activity diagram rules");
   });
 });
+
+describe("Component rules", () => {
+  it("adds the Component rules, including closed containers, connections and kept element kinds", () => {
+    const prompt = systemPromptFor("component");
+    expect(prompt).toContain("Component diagram rules");
+    expect(prompt).toContain("every `package`, `node`, `folder`");
+    expect(prompt).toContain("Never delete a component or interface that a connection or note still uses");
+    expect(prompt).toContain("a `database` stays a `database`");
+    expect(prompt).toContain("do not flip it without a request");
+    expect(prompt).toContain("Never edit inside an `!if`");
+    expect(systemPromptFor("class")).not.toContain("Component diagram rules");
+    expect(systemPromptFor("component")).not.toContain("Class diagram rules");
+  });
+});

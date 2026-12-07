@@ -1,7 +1,7 @@
 /**
  * Task set for scripts/ai-edit-eval.mjs: 30 Sequence edits over three starting documents, 15 Gantt edits over
- * one plan, and 8 Mindmap, 8 WBS, 5 State, 6 C4, 6 Class, 6 Use Case and 6 Activity edits (each task has a
- * `kind`; Sequence is the default).
+ * one plan, and 8 Mindmap, 8 WBS, 5 State, 6 C4, 6 Class, 6 Use Case, 6 Activity and 6 Component edits (each
+ * task has a `kind`; Sequence is the default).
  * Each task has an instruction, a starting source, a selection (1-based inclusive lines) and checkable
  * expectations. Selections are written as text anchors so the sources stay easy to edit.
  */
@@ -739,6 +739,71 @@ const c4Tasks = [
   }),
 ];
 
+const COMPONENT = `@startuml
+left to right direction
+
+component "Web app" as Web
+node "Platform" {
+  component "API gateway" as Gateway
+  component "Order service" as Orders
+  database "Orders database" as Db
+}
+queue "Events" as Events
+
+Web --> Gateway : HTTPS
+Gateway --> Orders : REST
+Orders --> Db : reads and writes
+Orders ..> Events : publishes
+@enduml`;
+
+const component = (task) => ({ kind: "component", source: COMPONENT, ...task });
+
+const componentTasks = [
+  component({
+    id: "component-add-service",
+    title: "Add a Payment service the Order service calls",
+    instruction: "Add a Payment service next to the Order service in the Platform, and have the Order service call it.",
+    selection: lines(COMPONENT, 'node "Platform"', "Orders --> Db"),
+    expect: { contains: ["Payment", "Orders --> Db"] },
+  }),
+  component({
+    id: "component-rename",
+    title: "Rename Order service to Checkout service",
+    instruction: 'Rename the component "Order service" to "Checkout service".',
+    selection: body(COMPONENT),
+    expect: { contains: ["Checkout service", "Orders -->"], notContains: ["Order service"] },
+  }),
+  component({
+    id: "component-remove-queue",
+    title: "Remove the Events queue and its connection",
+    instruction: "Remove the Events queue and the connection that publishes to it.",
+    selection: lines(COMPONENT, 'queue "Events"', "Orders ..> Events"),
+    expect: { notContains: ["Events", "publishes"], contains: ["Orders --> Db", "Gateway --> Orders"] },
+  }),
+  component({
+    id: "component-interface",
+    title: "Give the API gateway a Public API interface",
+    instruction:
+      "Give the API gateway a Public API interface, and have the Web app use that interface instead of the gateway.",
+    selection: lines(COMPONENT, 'node "Platform"', "Web --> Gateway"),
+    expect: { contains: ["Public API", "Web"], notContains: ["Web --> Gateway"] },
+  }),
+  component({
+    id: "component-wrap-in-package",
+    title: "Put the Web app in a Browser package",
+    instruction: "Put the Web app in a package called Browser.",
+    selection: lines(COMPONENT, 'component "Web app"'),
+    expect: { contains: ["package", "Browser", "Web app", "Web --> Gateway"] },
+  }),
+  component({
+    id: "component-needs-host",
+    title: "Ask for a missing hosting provider",
+    instruction: "Move the Platform node to the cloud provider we signed the contract with.",
+    selection: lines(COMPONENT, 'node "Platform"'),
+    expect: { shouldAsk: true },
+  }),
+];
+
 const CLASS = `@startuml
 class Order {
   +id: int
@@ -926,4 +991,5 @@ export const tasks = [
   ...classTasks,
   ...useCaseTasks,
   ...activityTasks,
+  ...componentTasks,
 ];
