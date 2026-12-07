@@ -1,5 +1,8 @@
+import type { TreeNode } from "@plantuml-studio/diagram-tree";
 import { parseGantt } from "@plantuml-studio/diagram-gantt";
+import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
 import { parseSequence } from "@plantuml-studio/diagram-sequence";
+import { parseWbs } from "@plantuml-studio/diagram-wbs";
 import { analyzeDiagram } from "../../diagram-diagnostics";
 import type { DiagramKind } from "../../model";
 import { estimateCostUsd, type AiUsage } from "./models";
@@ -27,6 +30,12 @@ export interface EvalExpectations {
   tasks?: string[];
   /** Gantt: task labels that must not exist afterwards. */
   absentTasks?: string[];
+  /** Mindmap and WBS: node labels (case-insensitive) that must exist afterwards. */
+  nodes?: string[];
+  /** Mindmap and WBS: node labels that must not exist afterwards. */
+  absentNodes?: string[];
+  /** Mindmap and WBS: each node must sit directly under the named parent node. */
+  parents?: Array<{ node: string; parent: string }>;
   /** The model should ask a question instead of changing anything. */
   shouldAsk?: boolean;
 }
@@ -70,6 +79,13 @@ const errorMessages = (kind: DiagramKind, source: string): string[] =>
     .diagnostics.filter((diagnostic) => diagnostic.severity === "error")
     .map((diagnostic) => diagnostic.message);
 
+/** The start and end lines a proposal must have; every kind not listed uses @startuml and @enduml. */
+const FRAMES: Partial<Record<DiagramKind, [string, string]>> = {
+  gantt: ["@startgantt", "@endgantt"],
+  mindmap: ["@startmindmap", "@endmindmap"],
+  wbs: ["@startwbs", "@endwbs"],
+};
+
 const has = (haystack: string, needle: string) => haystack.toLowerCase().includes(needle.toLowerCase());
 
 export function scoreResponse(
@@ -107,19 +123,23 @@ export function scoreResponse(
   const revised = response.revisedSource;
   const leaked = revised.includes(SELECTION_START_MARKER) || revised.includes(SELECTION_END_MARKER);
   checks.push({ name: "selection markers removed", pass: !leaked });
-  const [open, close] = kind === "gantt" ? ["@startgantt", "@endgantt"] : ["@startuml", "@enduml"];
+  const [open, close] = FRAMES[kind] ?? ["@startuml", "@enduml"];
   const framed = new RegExp(`^\\s*${open}\\b`, "i").test(revised) && new RegExp(`${close}\\s*$`, "i").test(revised);
   checks.push({ name: `has ${open}/${close}`, pass: framed });
 
   let document: ReturnType<typeof parseSequence> | undefined;
   let ganttDocument: ReturnType<typeof parseGantt>["document"] | undefined;
+  let treeDocument: { nodes: readonly TreeNode[] } | undefined;
   try {
     if (kind === "gantt") ganttDocument = parseGantt(revised).document;
-    else document = parseSequence(revised);
+    else if (kind === "mindmap") treeDocument = parseMindmap(revised);
+    else if (kind === "wbs") treeDocument = parseWbs(revised);
+    else if (kind === "sequence") document = parseSequence(revised);
   } catch (error) {
     checks.push({ name: "parses", pass: false, detail: String(error) });
   }
-  if (document || ganttDocument) checks.push({ name: "parses", pass: true });
+  // The other kinds have no parser that can throw: their errors arrive as diagnostics, checked below.
+  if (document || ganttDocument || treeDocument) checks.push({ name: "parses", pass: true });
 
   const before = errorMessages(kind, task.source);
   const added = errorMessages(kind, revised).filter((message) => {
@@ -169,6 +189,29 @@ export function scoreResponse(
       checks.push({ name: `task ${wanted} exists`, pass: labels.includes(wanted.toLowerCase()) });
     for (const unwanted of task.expect.absentTasks ?? [])
       checks.push({ name: `task ${unwanted} is gone`, pass: !labels.includes(unwanted.toLowerCase()) });
+  }
+  if (treeDocument) {
+    const labelOf = (node: { label: string }) => node.label.toLowerCase();
+    const nodes = treeDocument.nodes;
+    for (const wanted of task.expect.nodes ?? [])
+      checks.push({
+        name: `node ${wanted} exists`,
+        pass: nodes.some((node) => labelOf(node) === wanted.toLowerCase()),
+      });
+    for (const unwanted of task.expect.absentNodes ?? [])
+      checks.push({
+        name: `node ${unwanted} is gone`,
+        pass: !nodes.some((node) => labelOf(node) === unwanted.toLowerCase()),
+      });
+    for (const { node, parent } of task.expect.parents ?? []) {
+      const parentIds = nodes
+        .filter((candidate) => labelOf(candidate) === node.toLowerCase())
+        .map((candidate) => candidate.parentId);
+      const pass = parentIds.some(
+        (id) => nodes.find((candidate) => candidate.id === id)?.label.toLowerCase() === parent.toLowerCase(),
+      );
+      checks.push({ name: `node ${node} is under ${parent}`, pass });
+    }
   }
   for (const text of task.expect.contains ?? []) checks.push({ name: `contains "${text}"`, pass: has(revised, text) });
   for (const text of task.expect.notContains ?? [])
