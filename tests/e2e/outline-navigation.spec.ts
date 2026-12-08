@@ -151,6 +151,9 @@ test("lists C4 elements and relationships in the outline, searches and selects o
   await expect(modal.getByRole("button", { name: /^Customer/ })).toBeVisible();
   await expect(modal.getByRole("button", { name: /^Web shop/ })).toBeVisible();
   await expect(modal.getByRole("button", { name: /^Uses/ })).toBeVisible();
+  // Each element is listed once, by its label: the alias occurrences ("user", "web" · Element) are not outline rows.
+  await expect(modal.getByRole("button", { name: /Element/ })).toHaveCount(0);
+  await expect(modal.getByRole("button", { name: /^(Customer|user)\b/i })).toHaveCount(1);
   await modal.getByLabel("Search diagram elements").fill("Web app");
   await expect(modal.getByRole("button", { name: /^Web app/ })).toBeVisible();
   await expect(modal.getByRole("button", { name: /^Customer/ })).toHaveCount(0);

@@ -23,6 +23,17 @@ describe("DiagramOutlineDialog", () => {
     ]);
   });
 
+  it("leaves C4 and state elements to their own outline builders so nothing is listed twice", () => {
+    const c4 = [
+      { kind: "c4-element", key: "user", value: "user", role: "declaration", range: { from: 20, to: 24 } },
+      { kind: "state", key: "idle", value: "Idle", role: "declaration", range: { from: 30, to: 34 } },
+    ] as SemanticSymbolOccurrence[];
+    expect(buildDiagramOutlineEntries("@startuml\n", c4, "c4")).toEqual([]);
+    const all = [...occurrences, ...c4];
+    const entries = buildDiagramOutlineEntries(source, all, "gantt");
+    expect(entries.map((entry) => entry.label)).toEqual(["Build", "Release"]);
+  });
+
   it("searches elements and selects their declaration", () => {
     const onSelect = vi.fn();
     const entries = buildDiagramOutlineEntries(source, occurrences, "gantt");
