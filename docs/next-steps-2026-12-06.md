@@ -1,5 +1,7 @@
 # What to do next — review of 2026-12-06
 
+> **Superseded on 2026-12-08 by [next-steps-2026-12-08.md](next-steps-2026-12-08.md).** Kept for history.
+
 Baseline: `main` at `60a34ae`, one day after [the 5 Dec review](next-steps-2026-12-05.md), which this replaces. 1.1.0 is being cut in a separate pull request and is not touched here. Status: proposal for review. Nothing here is implemented.
 
 ## How this was put together
