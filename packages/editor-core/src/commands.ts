@@ -4,6 +4,8 @@ export interface Command {
   category: string;
   shortcut?: string;
   enabled?: boolean;
+  /** Why the command is disabled, shown as its tooltip. */
+  disabledReason?: string | undefined;
   run(): void | Promise<void>;
 }
 

@@ -131,6 +131,7 @@ export function CommandPalette({ commands, onClose }: { commands: Command[]; onC
                 aria-selected={index === activeIndex}
                 aria-disabled={command.enabled === false || undefined}
                 disabled={command.enabled === false}
+                title={command.enabled === false ? command.disabledReason : undefined}
                 className={index === activeIndex ? "selected" : ""}
                 onMouseEnter={() => {
                   if (isEnabled(command)) setSelected(index);

@@ -25,6 +25,8 @@ export interface DiagramCapabilities {
   treeMarkers: boolean;
   /** "Save as personal starter" accepts this kind. */
   personalStarter: boolean;
+  /** "Format source" can normalise this kind's source (everything but Activity today). */
+  formatSource: boolean;
 }
 
 export type DiagramCapability = Exclude<keyof DiagramCapabilities, "label">;
@@ -40,6 +42,7 @@ function row(label: string, overrides: Partial<Omit<DiagramCapabilities, "label"
     classModel: false,
     treeMarkers: false,
     personalStarter: false,
+    formatSource: true,
     ...overrides,
   };
 }
@@ -54,7 +57,7 @@ export const DIAGRAM_CAPABILITIES: Readonly<Record<DiagramKind, DiagramCapabilit
   wbs: row("WBS", { aiEdit: true, workList: true, treeMarkers: true, personalStarter: true }),
   class: row("Class", { aiEdit: true, classModel: true, personalStarter: true }),
   usecase: row("Use Case", { aiEdit: true, personalStarter: true }),
-  activity: row("Activity", { aiEdit: true, personalStarter: true }),
+  activity: row("Activity", { aiEdit: true, personalStarter: true, formatSource: false }),
   component: row("Component", { aiEdit: true, classModel: true, personalStarter: true }),
 };
 
@@ -79,6 +82,12 @@ export const usesClassModel = (kind: DiagramKind): kind is "class" | "component"
   DIAGRAM_CAPABILITIES[kind].classModel;
 export const hasTreeMarkers = (kind: DiagramKind): kind is "wbs" | "mindmap" => DIAGRAM_CAPABILITIES[kind].treeMarkers;
 export const supportsPersonalStarter = (kind: DiagramKind): boolean => DIAGRAM_CAPABILITIES[kind].personalStarter;
+export const supportsFormatSource = (kind: DiagramKind): boolean => DIAGRAM_CAPABILITIES[kind].formatSource;
+/** Why "Format source" is unavailable for this kind, or undefined when it applies. */
+export const formatSourceUnavailableReason = (kind: DiagramKind): string | undefined =>
+  supportsFormatSource(kind)
+    ? undefined
+    : `Format source is not available for ${DIAGRAM_CAPABILITIES[kind].label} diagrams yet.`;
 export const supportsSymbolRename = (kind: DiagramKind): boolean => DIAGRAM_CAPABILITIES[kind].symbolRename;
 
 /** The kinds that have a capability, in display order. */
