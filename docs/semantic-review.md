@@ -80,3 +80,17 @@ Large changed regions use a bounded coarse line diff instead of allocating an un
 quadratic comparison matrix. If semantic parsing is unavailable or exceeds parser limits, the
 review falls back to an unclassified raw-source change. Rendered comparison SVG is sanitized at
 the insertion boundary, and a timed-out renderer frame is recreated before later work proceeds.
+
+## One rename policy
+
+An element renamed by changing its name in place is reported as a rename, not as a removal plus an addition, on every kind that names its elements.
+
+- **In place** means the element keeps its kind, its parent (package, boundary, parent node), its position among the matched elements and everything else the kind compares (members, relationships).
+- **Probable** when only the name changed and nothing else ties old and new. The title reads "Possible ... rename" and the group cannot be selected, as for Sequence participants and Gantt tasks.
+- **Confirmed** when a stable alias or id, or an unchanged label under a changed alias, ties old and new, or when the element keeps members or relationships that only it can have (Class and Use Case). A C4 label change under a stable alias stays "Change person `x`: label"; an alias change is never inferred as a rename.
+- Removal plus addition stays for genuine removals and additions: another kind, another parent, another position, or more than one candidate on either side (two names changed at once are not guessed).
+- Activity steps are text, not names: a changed step is "Change action", while partitions and swimlanes are renamed.
+
+Class, Use Case and Component share `pairInPlace` in `packages/review-core/src/review-hunk.ts` for the positional case. `rename-policy.test.ts` renames one element on all ten kinds and asserts a rename (or, for C4, the label change on its stable alias) is reported; a kind that drifts back to remove plus add fails there.
+
+State, Mindmap, WBS and Activity partitions report a same-place rename as "Confirmed" today although no alias backs it; moving them to "Probable" would make those renames unselectable in Apply selected, so it is a separate decision.

@@ -9,6 +9,7 @@ import {
   type ClassRelationship,
 } from "@plantuml-studio/diagram-class";
 import type { TextRange } from "@plantuml-studio/language-core";
+import { pairInPlace, summarize } from "./review-hunk";
 import type { VersionDiffLine } from "./version-diff";
 
 /**
@@ -46,6 +47,8 @@ interface ClassChange {
   rightLines: Set<number>;
   /** The change sits inside an `!if`, a procedure or a loop. */
   scoped: boolean;
+  /** A rename with no stable alias or label behind it; the group is "probable". */
+  probable?: boolean;
   leftTargets: ClassReviewTarget[];
   rightTargets: ClassReviewTarget[];
 }
@@ -522,6 +525,20 @@ export function buildClassReview(
     renameFrom.add(before.id);
     takenRight.add(after.id);
   }
+  // A bare name change in place (same kind, package, members and position) is a probable rename.
+  const probableRenames = new Set<string>();
+  for (const [before, after] of pairInPlace(
+    [...left.entities.values()],
+    [...right.entities.values()],
+    (id) => idMap.has(id),
+    (id) => takenRight.has(id),
+    (a, b) => a.kind === b.kind && a.packageId === b.packageId && membersSignature(a) === membersSignature(b),
+  )) {
+    idMap.set(before.id, after.id);
+    renameFrom.add(before.id);
+    probableRenames.add(before.id);
+    takenRight.add(after.id);
+  }
 
   // -- Package matching -------------------------------------------------------------------------------------------
   const packageMap = new Map<string, string>();
@@ -634,10 +651,13 @@ export function buildClassReview(
       changes.push({
         verb: "renamed",
         noun: kindNoun(after.kind),
-        title: `Rename ${kindNoun(after.kind)} ${code(before.label)} → ${code(after.label)}`,
+        title: `${probableRenames.has(before.id) ? "Possible rename of" : "Rename"} ${kindNoun(after.kind)} ${code(before.label)} → ${code(after.label)}`,
         detail: `${capital(kindNoun(after.kind))} ${code(before.label)} is now ${code(after.label)}${
           after.members.length ? `, with the same ${plural(after.members.length, "member")}` : ""
-        }${count ? `; ${plural(count, "line")} referring to it ${count === 1 ? "was" : "were"} updated` : ""}.`,
+        }${count ? `; ${plural(count, "line")} referring to it ${count === 1 ? "was" : "were"} updated` : ""}.${
+          probableRenames.has(before.id) ? " The position and kind match, but no alias or label confirms identity." : ""
+        }`,
+        ...(probableRenames.has(before.id) ? { probable: true } : {}),
         leftLines,
         rightLines,
         scoped: scopedAt(left, leftLines) || scopedAt(right, rightLines),
@@ -1222,35 +1242,6 @@ export function buildClassReview(
   };
 }
 
-function summarize(changes: readonly ClassChange[], itemNoun: string): string {
-  const verbWord: Record<ChangeVerb, string> = {
-    added: "add",
-    removed: "remove",
-    changed: "change",
-    renamed: "rename",
-    moved: "move",
-  };
-  const byVerb = new Map<ChangeVerb, Map<string, number>>();
-  for (const item of changes) {
-    const nouns = byVerb.get(item.verb) ?? new Map<string, number>();
-    nouns.set(item.noun, (nouns.get(item.noun) ?? 0) + 1);
-    byVerb.set(item.verb, nouns);
-  }
-  if (byVerb.size > 2) return `Change ${plural(changes.length, itemNoun)}`;
-  const sentence = [...byVerb].map(
-    ([verb, nouns]) =>
-      `${verbWord[verb]} ${
-        nouns.size > 2
-          ? plural(
-              [...nouns.values()].reduce((sum, count) => sum + count, 0),
-              itemNoun,
-            )
-          : [...nouns].map(([noun, count]) => plural(count, noun)).join(" and ")
-      }`,
-  );
-  return capital(sentence.join(", "));
-}
-
 /** The title, detail, confidence and targets for one contiguous source change. */
 export function describeClassHunk(
   model: ClassReviewModel,
@@ -1324,7 +1315,7 @@ export function describeClassHunk(
         ? `${touching[0]!.title}${part ? ` (part ${part})` : ""}`
         : summarize(touching, model.wording.itemNoun),
     detail: [touching.length === 1 ? touching[0]!.detail : `${listed.join("; ")}${extra}.`, ...notes].join(" "),
-    confidence: split || scoped ? "probable" : "confirmed",
+    confidence: split || scoped || touching.some((change) => change.probable) ? "probable" : "confirmed",
     leftTargets: touching.flatMap((change) => change.leftTargets),
     rightTargets: touching.flatMap((change) => change.rightTargets),
   };
