@@ -120,6 +120,8 @@ In total 239 first-attempt failures across the 31 runs (WebKit 87, COV 79, Chrom
 
 **First slice:** split `diagram-c4/src/operations.ts` along its existing `// --` sections (plumbing and placement, adding, changing arguments and macros, removing) before the next C4 change, and do the `App.tsx` extraction the 6 Dec item named next (the `aiRangeContext` object and the inline-rename wiring around `App.tsx:2101-2121`).
 
+**Progress (8 Dec):** the two budget splits are done, with no behaviour change and the same public exports. `diagram-c4/src/operations.ts` 1,000 -> 743 lines, with the edit context, refusals, argument text and line placement in the new `operations-plumbing.ts` (303). `diagram-bulk-operations.ts` 986 -> 628, with the C4 items, tags, delete and copy in `diagram-bulk-c4.ts` (168), the State ones in `diagram-bulk-state.ts` (174) and the shared types and range helpers in `diagram-bulk-shared.ts` (47); the old module re-exports `deleteC4Items`, `deleteStateItems` and the types. Main chunk 372.9 KiB gzip (budget 385). The `App.tsx` extraction (`aiRangeContext`, inline rename) is still open.
+
 ### 8. The changelog has nothing since 1.1.0 — value: low–medium, effort: S
 
 **What:** `CHANGELOG.md` `## [Unreleased]` is empty, but Component AI edits (#262), Component review for shorthands (#261), second examples (#264), the Version history empty state (#265) and the flaky-test summary (#259) are user-visible or developer-visible changes.

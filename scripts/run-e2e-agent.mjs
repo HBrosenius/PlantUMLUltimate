@@ -37,6 +37,8 @@ const args = [
   "--max-failures=3",
   ...process.argv.slice(2),
 ];
-console.error(`[e2e:agent] using port ${env.PW_PORT}${explicitPort ? " (PW_PORT)" : ""}, reuse existing server: ${env.PW_REUSE_SERVER !== "0"}`);
+console.error(
+  `[e2e:agent] using port ${env.PW_PORT}${explicitPort ? " (PW_PORT)" : ""}, reuse existing server: ${env.PW_REUSE_SERVER !== "0"}`,
+);
 const child = spawn(process.execPath, args, { stdio: "inherit", env });
 child.on("exit", (code, signal) => process.exit(code ?? (signal ? 1 : 0)));
