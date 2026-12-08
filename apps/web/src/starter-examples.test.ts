@@ -58,8 +58,10 @@ describe("starter examples", () => {
     },
   );
 
-  it("offers a second example for the single-example kinds, each with its own thumbnail", () => {
-    for (const kind of ["sequence", "usecase", "class", "component", "state", "gantt"] as const) {
+  it("gives every example of every kind its own thumbnail", () => {
+    const kinds = [...new Set(STARTER_EXAMPLES.map((example) => example.kind))];
+    expect(kinds.length).toBe(10);
+    for (const kind of kinds) {
       const cards = STARTER_EXAMPLES.filter((example) => example.kind === kind);
       expect(cards.length, kind).toBeGreaterThanOrEqual(2);
       const variants = cards.map((example) => example.thumbnail);
