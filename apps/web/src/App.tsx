@@ -76,9 +76,6 @@ import {
 import { useWbsActions } from "./features/wbs/use-wbs-actions";
 import { useWbsController } from "./features/wbs/use-wbs-controller";
 import { useC4Editor, useC4Selection } from "./features/c4/use-c4-editor";
-import { c4AiEditRange } from "./features/c4/c4-forms";
-import { stateAiEditRange } from "./features/state/state-forms";
-import { mindmapAiEditRange, treeAiEditRange } from "./features/mindmap/mindmap-ai";
 import { useStateEditor, useStateSelection } from "./features/state/use-state-editor";
 import { useMindmapEditor, useMindmapSelection } from "./features/mindmap/use-mindmap-editor";
 import { parseActivitySettings } from "./activity-settings";
@@ -88,9 +85,7 @@ import { useActivityController } from "./features/activity/use-activity-controll
 import type { ClassDialogKind } from "./features/class/ClassDialogs";
 import { useClassActions } from "./features/class/use-class-actions";
 import { useClassController } from "./features/class/use-class-controller";
-import { classAiEditRange, classAiSelectionRange } from "./features/class/class-ai";
-import { usecaseAiEditRange, usecaseAiSelectionRange } from "./features/usecase/usecase-ai";
-import { activityAiEditRange, activityAiSelectionRange } from "./features/activity/activity-ai";
+import { selectedAiRange, symbolAiRange, type AiRangeContext } from "./ai-ranges";
 import { parseClassSettings } from "./class-settings";
 
 import { useGanttCalendarActions } from "./features/gantt/use-gantt-calendar-actions";
@@ -2301,78 +2296,48 @@ export function App() {
   const commandReadOnly = collaborationAppliesToActiveDiagram && collaboration?.role === "viewer";
   const reviewApplyContext = useRef({ documentId: tabs.activeId, source: workspace.source, readOnly: commandReadOnly });
   reviewApplyContext.current = { documentId: tabs.activeId, source: workspace.source, readOnly: commandReadOnly };
-  /** The source range the AI assistant should focus on for the current selection. Exhaustive per kind. */
-  const selectedAiRange = (kind: DiagramKind): { from: number; to: number } | undefined => {
-    switch (kind) {
-      case "gantt":
-        return selectedTask?.sourceRange;
-      case "c4":
-        return c4AiEditRange(c4Selection.document, c4Selection.selectedKey);
-      case "state":
-        return stateAiEditRange(stateSelection.document, stateSelection.selectedKey);
-      case "mindmap":
-        return mindmapAiEditRange(mindmapSelection.document, mindmapSelection.selectedNodeId);
-      case "wbs":
-        return treeAiEditRange(wbsDocument, selectedWbsNodeId);
-      case "class":
-      case "component":
-        return classAiSelectionRange({
-          entity: selectedClassEntity,
-          relationship: selectedClassRelationship,
-          package: selectedClassPackage,
-          note: selectedClassNote,
-        });
-      case "usecase":
-        return usecaseAiSelectionRange({
-          element: selectedUseCaseElement,
-          relationship: selectedUseCaseRelationship,
-          package: selectedUseCasePackage,
-          note: selectedUseCaseNote,
-        });
-      case "activity":
-        return activityAiSelectionRange({
-          action: selectedActivityAction,
-          terminal: selectedActivityTerminal,
-          partition: selectedActivityPartition,
-          note: selectedActivityNote,
-          control: selectedActivityControl,
-          arrow: selectedActivityArrow,
-        });
-      case "sequence":
-        return (
-          sequenceDocument.messages.find((item) => item.id === selectedSequenceMessageId) ??
-          sequenceDocument.participants.find((item) => item.id === selectedSequenceParticipantId)
-        )?.sourceRange;
-    }
-  };
-  const symbolAiRange = (kind: DiagramKind, key: string): { from: number; to: number } | undefined => {
-    switch (kind) {
-      case "gantt":
-        return parseResult.document.symbols.tasks.get(key)?.sourceRange;
-      case "c4":
-        return c4AiEditRange(c4Selection.document, key);
-      case "state":
-        return stateAiEditRange(stateSelection.document, key);
-      case "mindmap":
-        return mindmapAiEditRange(mindmapSelection.document, key);
-      case "wbs":
-        return treeAiEditRange(wbsDocument, key);
-      case "class":
-      case "component":
-        return classAiEditRange(classDocument, key);
-      case "usecase":
-        return usecaseAiEditRange(useCaseDocument, key);
-      case "activity":
-        return activityAiEditRange(activityDocument, key);
-      case "sequence":
-        return sequenceDocument.participants.find((item) => item.id === key || item.alias === key)?.sourceRange;
-    }
+  const aiRangeContext: AiRangeContext = {
+    selectedTaskRange: selectedTask?.sourceRange,
+    ganttTaskRanges: parseResult.document.symbols.tasks,
+    c4: { document: c4Selection.document, selectedKey: c4Selection.selectedKey },
+    state: { document: stateSelection.document, selectedKey: stateSelection.selectedKey },
+    mindmap: { document: mindmapSelection.document, selectedNodeId: mindmapSelection.selectedNodeId },
+    wbs: { document: wbsDocument, selectedNodeId: selectedWbsNodeId },
+    classDocument,
+    classSelection: {
+      entity: selectedClassEntity,
+      relationship: selectedClassRelationship,
+      package: selectedClassPackage,
+      note: selectedClassNote,
+    },
+    useCaseDocument,
+    useCaseSelection: {
+      element: selectedUseCaseElement,
+      relationship: selectedUseCaseRelationship,
+      package: selectedUseCasePackage,
+      note: selectedUseCaseNote,
+    },
+    activityDocument,
+    activitySelection: {
+      action: selectedActivityAction,
+      terminal: selectedActivityTerminal,
+      partition: selectedActivityPartition,
+      note: selectedActivityNote,
+      control: selectedActivityControl,
+      arrow: selectedActivityArrow,
+    },
+    sequence: {
+      messages: sequenceDocument.messages,
+      participants: sequenceDocument.participants,
+      selectedMessageId: selectedSequenceMessageId,
+      selectedParticipantId: selectedSequenceParticipantId,
+    },
   };
   const { aiEdit, askAi, askAiAt, closeAiEdit } = useAiEditLauncher({
     kind: workspace.diagramKind,
     source: workspace.source,
     readOnly: commandReadOnly,
-    selectedObjectRange: selectedAiRange(workspace.diagramKind),
+    selectedObjectRange: selectedAiRange(workspace.diagramKind, aiRangeContext),
     openAiSettings: () => {
       setSettingsCategory("AI assistant");
       setSettingsOpen(true);
@@ -2380,7 +2345,7 @@ export function App() {
     notify: setInteractionMessage,
   });
   const askAiAboutSymbol = (occurrence: { key: string; range: { from: number; to: number } }) =>
-    askAiAt(symbolAiRange(workspace.diagramKind, occurrence.key) ?? occurrence.range);
+    askAiAt(symbolAiRange(workspace.diagramKind, occurrence.key, aiRangeContext) ?? occurrence.range);
   const startInlineRename = (id: string, anchor: Element) => {
     if (commandReadOnly || diagramMulti.multiple || status !== "idle" || anchor.closest("[data-class-member-id]"))
       return false;
