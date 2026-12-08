@@ -1,4 +1,11 @@
-import { openDiagramOptions, openRibbonGroup, openAddDialog, prepareEditor, setSource, source } from "./editor-helpers";
+import {
+  openDiagramOptions,
+  openRibbonGroup,
+  openAddDialog,
+  prepareEditor,
+  setSourceAndFit,
+  source,
+} from "./editor-helpers";
 import { expect, test } from "./coverage";
 
 test.beforeEach(async ({ page }) => {
@@ -43,7 +50,7 @@ test("opens creation dialogs with keyboard shortcuts", async ({ page }) => {
 });
 
 test("creates standalone tasks with a movable project-start date", async ({ page }) => {
-  await setSource(page, source("[Existing] starts 2026-09-01 and lasts 2 days"));
+  await setSourceAndFit(page, source("[Existing] starts 2026-09-01 and lasts 2 days"));
   await openAddDialog(page, "Task…");
   const dialog = page.getByRole("dialog", { name: "Add task" });
   await dialog.getByLabel("Name").fill("New task");
@@ -94,7 +101,7 @@ test("places a newly added task on the selected task row", async ({ page, browse
 });
 
 test("suggests inline task continuations after a fixed start date", async ({ page }) => {
-  await setSource(page, source("[New task] starts 2026-09-01"));
+  await setSourceAndFit(page, source("[New task] starts 2026-09-01"));
   const taskLine = page.locator(".cm-line").filter({ hasText: "[New task] starts 2026-09-01" });
   await taskLine.click();
   await page.keyboard.press("End");
@@ -107,7 +114,7 @@ test("suggests inline task continuations after a fixed start date", async ({ pag
 });
 
 test("edits the diagram title from Diagram options", async ({ page }) => {
-  await setSource(page, source("[Build] lasts 2 days"));
+  await setSourceAndFit(page, source("[Build] lasts 2 days"));
   await openRibbonGroup(page, "Plan", "Planning tools");
   await page.getByRole("button", { name: "Calendar & schedule" }).click();
   await expect(page.getByRole("group", { name: "Working days" }).locator("label")).toHaveText([
@@ -133,7 +140,7 @@ test("edits the diagram title from Diagram options", async ({ page }) => {
 });
 
 test("sets display options from Diagram options and writes only what changed", async ({ page }) => {
-  await setSource(page, source("[Build] lasts 2 days"));
+  await setSourceAndFit(page, source("[Build] lasts 2 days"));
   await openDiagramOptions(page);
   await page.getByText("Advanced display options", { exact: true }).click();
   await page.getByRole("checkbox", { name: "Hide resource names" }).check();
@@ -143,7 +150,7 @@ test("sets display options from Diagram options and writes only what changed", a
 });
 
 test("adds a colored critical date from project settings", async ({ page }) => {
-  await setSource(page, source("[Build] lasts 2 days"));
+  await setSourceAndFit(page, source("[Build] lasts 2 days"));
   await openRibbonGroup(page, "Plan", "Planning tools");
   await page.getByRole("button", { name: "Calendar & schedule" }).click();
   const highlights = page.getByRole("group", { name: "Highlighted dates" });
@@ -156,7 +163,7 @@ test("adds a colored critical date from project settings", async ({ page }) => {
 });
 
 test("starts a highlighted date by clicking the timeline header", async ({ page }) => {
-  await setSource(page, source("[Build] lasts 25 days"));
+  await setSourceAndFit(page, source("[Build] lasts 25 days"));
   const dateHeader = page.locator('[data-timeline-header="top"][data-timeline-date="2026-09-18"]');
   await dateHeader.focus();
   await dateHeader.press("Enter");
@@ -180,7 +187,7 @@ test("starts a highlighted date by clicking the timeline header", async ({ page 
 });
 
 test("opens the date action menu when a task inspector is already open", async ({ page }) => {
-  await setSource(page, source("[Build] lasts 25 days"));
+  await setSourceAndFit(page, source("[Build] lasts 25 days"));
   await page.locator('[data-task-id="build"] .bar').click();
   await expect(page.getByRole("complementary", { name: "Task inspector" })).toBeVisible();
   const dateHeader = page.locator('[data-timeline-header="top"][data-timeline-date="2026-09-18"]');
@@ -191,7 +198,7 @@ test("opens the date action menu when a task inspector is already open", async (
 });
 
 test("opens the date action menu from both timeline header rows", async ({ page }) => {
-  await setSource(page, source("[Build] lasts 25 days"));
+  await setSourceAndFit(page, source("[Build] lasts 25 days"));
   const top = page.locator('[data-timeline-header="top"][data-timeline-date="2026-09-18"]');
   const bottom = page.locator('[data-timeline-header="bottom"][data-timeline-date="2026-09-18"]');
   await expect(top).toHaveCount(1);
@@ -206,7 +213,7 @@ test("opens the date action menu from both timeline header rows", async ({ page 
 });
 
 test("marks and clears a closed day by clicking the timeline header", async ({ page }) => {
-  await setSource(page, source("[Build] lasts 25 days"));
+  await setSourceAndFit(page, source("[Build] lasts 25 days"));
   const dateHeader = page.locator('[data-timeline-header="top"][data-timeline-date="2026-09-18"]');
   await dateHeader.focus();
   await dateHeader.press("Enter");
@@ -226,7 +233,10 @@ test("marks and clears a closed day by clicking the timeline header", async ({ p
 test("closed-day hatching aligns with real timeline grid boundaries across resize, zoom, and scroll", async ({
   page,
 }) => {
-  await setSource(page, source("saturday are closed\nsunday are closed\n[Build] starts 2026-09-01 and lasts 45 days"));
+  await setSourceAndFit(
+    page,
+    source("saturday are closed\nsunday are closed\n[Build] starts 2026-09-01 and lasts 45 days"),
+  );
   const measure = async () =>
     page.locator(".diagram svg").evaluate((svg) => {
       const number = (element: Element, name: string) => Number(element.getAttribute(name));
@@ -294,7 +304,7 @@ test("closed-day hatching aligns with real timeline grid boundaries across resiz
 });
 
 test("edits pauses and links with structured inspector rows", async ({ page }) => {
-  await setSource(
+  await setSourceAndFit(
     page,
     source(
       "[Build] starts 2026-09-01 and lasts 5 days\n[Build] pauses on monday\n[Build] links to [[https://example.com Existing]]",
@@ -316,7 +326,7 @@ test("edits pauses and links with structured inspector rows", async ({ page }) =
 });
 
 test("drags a vertical separator and closes its inspector on an outside click", async ({ page }) => {
-  await setSource(page, source("[Build] starts 2026-09-01 and lasts 8 days\nSeparator just at [Build]'s end"));
+  await setSourceAndFit(page, source("[Build] starts 2026-09-01 and lasts 8 days\nSeparator just at [Build]'s end"));
   const separator = page.locator('[data-vertical-separator-index="0"]');
   const box = await separator.boundingBox();
   expect(box).not.toBeNull();
@@ -339,7 +349,7 @@ test("drags a vertical separator and closes its inspector on an outside click", 
 });
 
 test("highlights a horizontal separator in the source editor when selected", async ({ page }) => {
-  await setSource(page, source("[Planning] lasts 2 days\n-- Delivery --\n[Build] lasts 3 days"));
+  await setSourceAndFit(page, source("[Planning] lasts 2 days\n-- Delivery --\n[Build] lasts 3 days"));
   const separator = page.getByRole("button", { name: "Move divider Delivery" });
   await expect(separator).toBeVisible();
   await separator.dispatchEvent("click");
@@ -349,7 +359,10 @@ test("highlights a horizontal separator in the source editor when selected", asy
 });
 
 test("previews and uses every horizontal separator insertion boundary", async ({ page }) => {
-  await setSource(page, source("[Planning] lasts 2 days\n[Build] lasts 3 days\n[Review] lasts 1 day\n-- Delivery --"));
+  await setSourceAndFit(
+    page,
+    source("[Planning] lasts 2 days\n[Build] lasts 3 days\n[Review] lasts 1 day\n-- Delivery --"),
+  );
   const separator = page.getByRole("button", { name: "Move divider Delivery" });
   const planning = await page.locator('[data-task-id="planning"] .bar').boundingBox();
   const build = await page.locator('[data-task-id="build"] .bar').boundingBox();
@@ -405,7 +418,7 @@ test("previews and uses every horizontal separator insertion boundary", async ({
 });
 
 test("moves the Automated Web Testing separator below Unified End To End Testing", async ({ page }) => {
-  await setSource(
+  await setSourceAndFit(
     page,
     source(
       "-- Automated Web Testing --\n" +
@@ -474,7 +487,7 @@ test("moves the Automated Web Testing separator below Unified End To End Testing
 });
 
 test("View → Legend display opens Diagram options on the legend checkbox", async ({ page }) => {
-  await setSource(page, source("[Build] lasts 2 days"));
+  await setSourceAndFit(page, source("[Build] lasts 2 days"));
   await openRibbonGroup(page, "View", "Diagram settings");
   const link = page.getByRole("button", { name: "Legend display, opens Diagram options" });
   await link.focus();
@@ -490,7 +503,7 @@ test("View → Legend display opens Diagram options on the legend checkbox", asy
 });
 
 test("View → Diagram options opens Diagram options on its first section by keyboard", async ({ page }) => {
-  await setSource(page, source("[Build] lasts 2 days"));
+  await setSourceAndFit(page, source("[Build] lasts 2 days"));
   await openRibbonGroup(page, "View", "Diagram settings");
   const link = page.getByRole("button", { name: "Diagram options, opens Diagram options" });
   await link.focus();
@@ -502,7 +515,7 @@ test("View → Diagram options opens Diagram options on its first section by key
 });
 
 test("View → Diagram text opens Diagram options on the title field and writes only the title", async ({ page }) => {
-  await setSource(page, source("[Build] lasts 2 days"));
+  await setSourceAndFit(page, source("[Build] lasts 2 days"));
   await openRibbonGroup(page, "View", "Diagram settings");
   const link = page.getByRole("button", { name: "Diagram text, opens Diagram options" });
   await link.focus();
@@ -517,7 +530,7 @@ test("View → Diagram text opens Diagram options on the title field and writes 
 });
 
 test("Diagram options links to Gantt preferences by keyboard and returns focus", async ({ page }) => {
-  await setSource(page, source("[Build] lasts 2 days"));
+  await setSourceAndFit(page, source("[Build] lasts 2 days"));
   await openDiagramOptions(page);
   const before = await page.locator(".cm-content").innerText();
   const link = page.getByRole("button", { name: /^Gantt preferences: defaults for this browser/ });
@@ -534,7 +547,7 @@ test("Diagram options links to Gantt preferences by keyboard and returns focus",
 });
 
 test("Diagram options links to Document settings by keyboard and returns focus", async ({ page }) => {
-  await setSource(page, source("[Build] lasts 2 days"));
+  await setSourceAndFit(page, source("[Build] lasts 2 days"));
   await openDiagramOptions(page);
   const link = page.getByRole("button", { name: /^Document settings: .* this document/ });
   await expect(page.getByText("saved in this diagram", { exact: false })).toBeVisible();

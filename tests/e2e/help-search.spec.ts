@@ -30,16 +30,13 @@ test("searches Help by action and shortcut and exposes all diagram guidance", as
   await expect(help).toBeHidden();
 });
 
-test("prioritizes each diagram and documents the working Sequence creation shortcut", async ({ page }) => {
-  await prepareEditor(page);
-  for (const [title, label] of [
-    ["WBS", "WBS"],
-    ["Sequence", "Sequence"],
-    ["Use Case", "Use Case"],
-    ["Class", "Class"],
-    ["Component", "Component"],
-    ["Activity", "Activity"],
-  ]) {
+// One test per kind: each creates a document and opens Help, so a single looping test grew with every kind
+// and hit the 75 s timeout on a slow WebKit runner.
+for (const title of ["WBS", "Sequence", "Use Case", "Class", "Component", "Activity"]) {
+  test(`prioritizes ${title} help and ${title === "Sequence" ? "documents the working Sequence creation shortcut" : "opens on its section"}`, async ({
+    page,
+  }) => {
+    await prepareEditor(page);
     await page.keyboard.press("ControlOrMeta+n");
     await page
       .getByRole("dialog", { name: "Choose a diagram type" })
@@ -50,7 +47,7 @@ test("prioritizes each diagram and documents the working Sequence creation short
       .getByRole("button", { name: "Create diagram", exact: true })
       .click();
     const help = await openHelp(page);
-    await expect(help.locator(".help-content > section").first()).toHaveAttribute("aria-label", `${label} help`);
+    await expect(help.locator(".help-content > section").first()).toHaveAttribute("aria-label", `${title} help`);
     if (title === "Sequence") {
       await help.getByRole("searchbox").fill("Alt+M");
       await expect(help.getByText("Add message…", { exact: true })).toBeVisible();
@@ -63,5 +60,5 @@ test("prioritizes each diagram and documents the working Sequence creation short
       await page.keyboard.press("Escape");
       await expect(message).toBeHidden();
     }
-  }
-});
+  });
+}

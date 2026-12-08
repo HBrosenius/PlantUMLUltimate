@@ -19,7 +19,21 @@ function collect(data: CoverageMapData | undefined) {
   (collected ??= libCoverage.createCoverageMap({})).merge(data);
 }
 
-export const test = base.extend<{ collectCoverage: void }, { flushCoverage: void }>({
+// PW_CPU_THROTTLE=<rate> slows every Chromium page's CPU (CDP Emulation.setCPUThrottlingRate) so a test that only
+// passes on a fast machine fails locally the way it does on a loaded CI runner. Unset by default.
+const throttleRate = Number(process.env.PW_CPU_THROTTLE) || 0;
+
+export const test = base.extend<{ collectCoverage: void; throttleCpu: void }, { flushCoverage: void }>({
+  throttleCpu: [
+    async ({ page, browserName }, use) => {
+      if (browserName === "chromium") {
+        const session = await page.context().newCDPSession(page);
+        await session.send("Emulation.setCPUThrottlingRate", { rate: throttleRate });
+      }
+      await use();
+    },
+    { auto: throttleRate > 1 },
+  ],
   flushCoverage: [
     // Playwright reads fixture dependencies from this destructuring pattern, so it must stay.
     // eslint-disable-next-line no-empty-pattern

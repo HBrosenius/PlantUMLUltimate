@@ -72,6 +72,8 @@ In total 239 first-attempt failures across the 31 runs (WebKit 87, COV 79, Chrom
 
 **First slice:** use `waitForDiagramRender`/`settleDiagramZoom` before the first pointer-down in the Gantt drag specs, run `editor-gantt-creation.spec.ts:351` and `:318` 20 times with `--repeat-each` under `E2E_COVERAGE`, and split the two looping tests into one test per kind (or give them a timeout). Then record the flaky count from the job summaries in the next review.
 
+**Progress (8 Dec):** `help-search.spec.ts:33` and `command-coverage.spec.ts:15` are now one test per kind, and the three Gantt drag spec files wait for the first fit after `setSource` (`setSourceAndFit`). The Gantt first-attempt failures could **not** be reproduced locally (90 of 90 passes instrumented on Chromium, also with CPU throttle 3 and CI timeouts), so that fix rests on the same cause as #258, not on a failing-then-passing run. `PW_CPU_THROTTLE=<rate>` now slows Chromium for such repros. Record the flaky count from the next green runs before calling it done.
+
 ### 3. Review: removing a Sequence participant is "Unclassified" — value: medium–high, effort: S
 
 **What:** add a "Remove participant" group to the Sequence reviewer, the oldest one and now the least complete.

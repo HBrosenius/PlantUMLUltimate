@@ -1,4 +1,4 @@
-import { openRibbonGroup, fillSource, openAddDialog, prepareEditor, setSource, source } from "./editor-helpers";
+import { openRibbonGroup, fillSource, openAddDialog, prepareEditor, setSourceAndFit, source } from "./editor-helpers";
 import { expect, test } from "./coverage";
 import { readFileSync } from "node:fs";
 
@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("lists and reveals syntax that is preserved but not visually editable", async ({ page }) => {
-  await setSource(page, source("skinparam handwritten true\n[A] starts 2026-09-01\n[A] lasts 2 days"));
+  await setSourceAndFit(page, source("skinparam handwritten true\n[A] starts 2026-09-01\n[A] lasts 2 days"));
   const count = page.getByRole("button", { name: "1 preserved line" });
   await expect(count).toBeVisible();
   await count.click();
@@ -38,7 +38,7 @@ test("keeps source fixes available outside the lint tooltip", async ({ page }) =
 });
 
 test("repairs order-sensitive relationship statements from the editor", async ({ page }) => {
-  await setSource(
+  await setSourceAndFit(
     page,
     source(
       "[Prototype delivered] happens 2026-09-25\n[Front End] lasts 20 days\n[Front End Testing] starts at [Front End]'s end\n[Front End Testing] lasts 20 days\n[Front End] starts at [Prototype delivered]'s end",
@@ -96,7 +96,7 @@ test("replaces the preview after pasting the large weekend-aware project", async
 });
 
 test("makes a failed update explicit instead of silently showing the old preview", async ({ page }) => {
-  await setSource(page, source("[Previous diagram] lasts 2 days"));
+  await setSourceAndFit(page, source("[Previous diagram] lasts 2 days"));
   await page.locator(".cm-content").fill("@startgantt\n[Broken] starts nope\n@endgantt");
   const error = page.locator(".render-notice.error");
   // A syntax error names the failing line and offers to reveal it; retrying the same source cannot help.
@@ -109,7 +109,7 @@ test("makes a failed update explicit instead of silently showing the old preview
 
 test("explains oversized previews and recovers after reducing the diagram", async ({ page }) => {
   test.setTimeout(60_000);
-  await setSource(page, source("[Previous diagram] lasts 2 days"));
+  await setSourceAndFit(page, source("[Previous diagram] lasts 2 days"));
   const oversized = `@startgantt\nProject starts 2026-10-01\n${Array.from({ length: 300 }, (_, index) => `[Task ${index + 1}] lasts 2 days`).join("\n")}\n@endgantt`;
   await fillSource(page, oversized);
   const notice = page.getByRole("alert", { name: "Preview size limit" });
@@ -125,7 +125,10 @@ test("explains oversized previews and recovers after reducing the diagram", asyn
 });
 
 test("shows a persistent live preview while moving a task horizontally", async ({ page }) => {
-  await setSource(page, source("[A] starts 2026-09-01\n[A] lasts 3 days\n[B] starts 2026-09-05\n[B] lasts 2 days"));
+  await setSourceAndFit(
+    page,
+    source("[A] starts 2026-09-01\n[A] lasts 3 days\n[B] starts 2026-09-05\n[B] lasts 2 days"),
+  );
   const bar = page.locator("[data-task-id=a] .bar");
   const box = await bar.boundingBox();
   expect(box).not.toBeNull();
@@ -140,7 +143,10 @@ test("shows a persistent live preview while moving a task horizontally", async (
 
 test("edits, reviews, and applies a delivery scenario from the rendered preview", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", "WebKit automation does not preserve SVG pointer coordinates for task drags");
-  await setSource(page, source("[A] starts 2026-09-01\n[A] lasts 3 days\n[B] starts 2026-09-08\n[B] lasts 2 days"));
+  await setSourceAndFit(
+    page,
+    source("[A] starts 2026-09-01\n[A] lasts 3 days\n[B] starts 2026-09-08\n[B] lasts 2 days"),
+  );
 
   await openRibbonGroup(page, "Plan", "Planning tools");
   await page.getByRole("button", { name: "What-if scenario…" }).click();
@@ -195,7 +201,10 @@ test("edits, reviews, and applies a delivery scenario from the rendered preview"
 
 test("snaps a Monday task to the previous Friday using dated timeline columns", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", "WebKit automation does not preserve SVG pointer coordinates for task drags");
-  await setSource(page, source("saturday are closed\nsunday are closed\n[A] starts 2026-09-07\n[A] lasts 3 days"));
+  await setSourceAndFit(
+    page,
+    source("saturday are closed\nsunday are closed\n[A] starts 2026-09-07\n[A] lasts 3 days"),
+  );
   const { delta, startX, startY } = await page.locator("[data-task-id=a] .bar").evaluate((element) => {
     const bar = element as SVGGraphicsElement;
     const svg = bar.ownerSVGElement;
@@ -225,7 +234,7 @@ test("snaps a Monday task to the previous Friday using dated timeline columns", 
 
 test("moves a weekend-start Backend task from Monday to the preceding Friday", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", "WebKit automation does not preserve SVG pointer coordinates for task drags");
-  await setSource(
+  await setSourceAndFit(
     page,
     source(
       "saturday are closed\nsunday are closed\n[Architecture] starts 2026-09-01\n[Architecture] lasts 4 days\n[Backend] starts 2026-09-05\n[Backend] lasts 8 days",
@@ -250,7 +259,10 @@ test("moves a weekend-start Backend task from Monday to the preceding Friday", a
 
 test("keeps the last valid drag position when pointer capture is lost", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", "WebKit automation does not preserve SVG pointer coordinates for task drags");
-  await setSource(page, source("saturday are closed\nsunday are closed\n[A] starts 2026-09-07\n[A] lasts 3 days"));
+  await setSourceAndFit(
+    page,
+    source("saturday are closed\nsunday are closed\n[A] starts 2026-09-07\n[A] lasts 3 days"),
+  );
   const friday = await page.locator('[data-timeline-header="top"][data-timeline-date="2026-09-04"]').boundingBox();
   const monday = await page.locator('[data-timeline-header="top"][data-timeline-date="2026-09-07"]').boundingBox();
   const task = page.locator("[data-task-id=a]");
@@ -293,7 +305,7 @@ test("keeps the last valid drag position when pointer capture is lost", async ({
 
 test("leaves a task unchanged when its drag or resize is cancelled", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", "WebKit automation does not preserve SVG pointer coordinates for task drags");
-  await setSource(page, source("[A] starts 2026-09-07\n[A] lasts 3 days"));
+  await setSourceAndFit(page, source("[A] starts 2026-09-07\n[A] lasts 3 days"));
   const task = page.locator("[data-task-id=a]");
   const bar = await task.locator(".bar").boundingBox();
   const first = await page.locator('[data-timeline-header="top"][data-timeline-date="2026-09-07"]').boundingBox();
@@ -329,7 +341,7 @@ test("leaves a task unchanged when its drag or resize is cancelled", async ({ pa
 });
 
 test("moves, resizes, and reorders focused tasks from the keyboard", async ({ page }) => {
-  await setSource(
+  await setSourceAndFit(
     page,
     source(
       "[A] starts 2026-09-01\n[A] lasts 2 days\n[B] starts 2026-09-05\n[B] lasts 2 days\n[C] starts 2026-09-09\n[C] lasts 2 days",
