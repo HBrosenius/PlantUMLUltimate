@@ -297,7 +297,17 @@ export function MindmapDiagramPreview({
   };
   return (
     <section className="preview mindmap-preview" aria-label="Mindmap diagram preview" data-render-status={renderStatus}>
-      <PreviewToolbar zoom={zoom} onZoomChange={onZoomChange} onFit={navigation.fit} askAi />
+      <PreviewToolbar
+        zoom={zoom}
+        onZoomChange={onZoomChange}
+        onFit={navigation.fit}
+        askAi
+        status={
+          <span className="usecase-keyboard-help">
+            Drop above/below: reorder · middle: nest · beside root: change side · arrows select, Alt+arrows move
+          </span>
+        }
+      />
       <div
         className={`preview-viewport${renderStatus !== "idle" && svg ? " stale-preview" : ""}`}
         ref={navigation.viewportRef}
@@ -355,10 +365,6 @@ export function MindmapDiagramPreview({
           </div>
         </>
       )}
-      <p className="preview-hint">
-        Drop above or below a node to reorder, in the middle to nest, beside the root to change side · arrows move
-        around, Alt+arrows move the node
-      </p>
       <PreviewRenderNotice
         status={renderStatus}
         error={renderError}

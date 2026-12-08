@@ -1,5 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// PW_PORT lets a run (for example an agent in a worktree) use its own dev server instead of one on 5173.
+const port = Number(process.env.PW_PORT) || 5173;
+const origin = `http://127.0.0.1:${port}`;
+
 export default defineConfig({
   testDir: "./tests/e2e",
   testIgnore: ["collaboration-live.spec.ts", "**/deployed/**", "**/preview/**"],
@@ -19,7 +23,7 @@ export default defineConfig({
     ? [["list"], ["./tests/playwright-failure-reporter.ts"], ["json", { outputFile: "playwright-report/results.json" }]]
     : "list",
   use: {
-    baseURL: "http://127.0.0.1:5173",
+    baseURL: origin,
     // Avoid tracing successful first attempts in CI; retain local failure traces.
     trace: process.env.CI ? "on-first-retry" : "retain-on-failure",
     screenshot: "only-on-failure",
@@ -31,8 +35,9 @@ export default defineConfig({
   ],
   webServer: {
     command:
-      process.env.PLAYWRIGHT_WEB_SERVER_COMMAND ?? "npm --workspace @plantuml-studio/web run dev -- --host 127.0.0.1",
-    url: "http://127.0.0.1:5173",
+      process.env.PLAYWRIGHT_WEB_SERVER_COMMAND ??
+      `npm --workspace @plantuml-studio/web run dev -- --host 127.0.0.1 --port ${port} --strictPort`,
+    url: origin,
     reuseExistingServer: true,
     timeout: 30_000,
   },

@@ -596,7 +596,19 @@ export function WbsDiagramPreview({
   ]);
   return (
     <section className="preview wbs-preview" aria-label="WBS diagram preview" data-render-status={renderStatus}>
-      <PreviewToolbar zoom={zoom} onZoomChange={onZoomChange} onFit={navigation.fit} askAi />
+      <PreviewToolbar
+        zoom={zoom}
+        onZoomChange={onZoomChange}
+        onFit={navigation.fit}
+        askAi
+        status={
+          <span className="usecase-keyboard-help">
+            {keyboardConnectFrom
+              ? "Choose a target and press Enter · Esc cancels"
+              : "Drop above/below to reorder · in the middle to nest · left/right of the parent to change side"}
+          </span>
+        }
+      />
       <div
         className={`preview-viewport${renderStatus !== "idle" && svg ? " stale-preview" : ""}`}
         ref={navigation.viewportRef}
@@ -836,11 +848,6 @@ export function WbsDiagramPreview({
           </div>
         </>
       )}
-      <p className="preview-hint">
-        {keyboardConnectFrom
-          ? "Choose a target and press Enter · Esc cancels"
-          : "Drop above/below to reorder · drop in the middle to nest · drop left/right of the parent to change side"}
-      </p>
       <PreviewRenderNotice
         status={renderStatus}
         error={renderError}
