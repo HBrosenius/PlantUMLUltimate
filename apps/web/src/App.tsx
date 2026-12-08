@@ -67,13 +67,13 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import { useGitLabEnabled } from "./features/git/git-hosts";
 import { type SourceRepairRequest } from "./CodeEditor";
 import { taskHoverDetails } from "./DiagramPreview";
-import {
-  addMissingGanttTasksToWbs,
-  convertWbsToGantt,
-  ensureLinkedGanttProjectStart,
-  relinkWbsGanttTask,
-} from "./wbs-gantt";
+import { ensureLinkedGanttProjectStart } from "./wbs-gantt";
+import { useGanttTaskSelection } from "./features/gantt/use-gantt-task-selection";
+import { useOutlineReveal } from "./features/documents/use-outline-reveal";
+import { projectWbsLinksFor } from "./features/wbs/project-wbs-links";
+import { useWbsGanttSync } from "./features/wbs/use-wbs-gantt-sync";
 import { useWbsActions } from "./features/wbs/use-wbs-actions";
+import { useWbsGanttLinkActions } from "./features/wbs/use-wbs-gantt-link-actions";
 import { useWbsController } from "./features/wbs/use-wbs-controller";
 import { useC4Editor, useC4Selection } from "./features/c4/use-c4-editor";
 import { useStateEditor, useStateSelection } from "./features/state/use-state-editor";
@@ -133,7 +133,7 @@ import { applicationGanttAdapter, applicationWbsAdapter } from "./diagram-adapte
 import { usePwa } from "./pwa";
 
 import { type WritableFileHandle, type FileSnapshot, type OpenedFileBytes } from "./file-service";
-import { parseWbs, updateWbsNode } from "@plantuml-studio/diagram-wbs";
+import { parseWbs } from "@plantuml-studio/diagram-wbs";
 import { parseSequence } from "@plantuml-studio/diagram-sequence";
 import { parseUseCase } from "@plantuml-studio/diagram-usecase";
 import { parseClassDiagram } from "@plantuml-studio/diagram-class";
@@ -157,13 +157,6 @@ import { useResourceCapacities } from "./use-resource-capacities";
 import { type SemanticRenameRequest, type SemanticSymbolOccurrence } from "./semantic-symbol-provider";
 
 import { useDiagramMultiSelection } from "./use-diagram-multi-selection";
-import {
-  copyTasksText,
-  describeBulkResult,
-  duplicateTasks,
-  pasteTasksText,
-  type BulkTaskResult,
-} from "./gantt-bulk-operations";
 
 const EMPTY_SEQUENCE_DOCUMENT = parseSequence("");
 const EMPTY_USECASE_DOCUMENT = parseUseCase("");
@@ -726,174 +719,20 @@ export function App() {
     const linked = new Set(activeDocument.wbsGanttLinks?.map((link) => link.ganttAlias.toLowerCase()));
     return parseResult.document.tasks.filter((task) => !linked.has(task.id)).length;
   }, [activeDocument.wbsGanttLinks, linkedWbs, parseResult.document.tasks]);
-  // The full WBS-to-Gantt conversion behind these warnings runs on a debounced source, off the typing path.
-  // Only a WBS with a linked Gantt chart schedules the update, so other diagrams get no extra renders.
-  const [debouncedWbs, setDebouncedWbs] = useState<{ id: string; source: string }>();
-  const wbsWarningsActive = workspace.diagramKind === "wbs" && Boolean(linkedGantt);
-  useEffect(() => {
-    if (!wbsWarningsActive) return;
-    const id = tabs.activeId;
-    const timer = window.setTimeout(() => setDebouncedWbs({ id, source: workspace.source }), 300);
-    return () => window.clearTimeout(timer);
-  }, [tabs.activeId, wbsWarningsActive, workspace.source]);
-  const debouncedWbsSource = debouncedWbs?.id === tabs.activeId ? debouncedWbs.source : undefined;
-  const wbsDependencyWarnings = useMemo(() => {
-    const warnings = new Map<string, string>();
-    if (workspace.diagramKind !== "wbs" || !linkedGantt || debouncedWbsSource === undefined) return warnings;
-    const conversion = convertWbsToGantt(
-      debouncedWbsSource,
-      linkedGantt.source,
-      linkedGantt.wbsGanttLinks,
-      linkedGantt.wbsGanttDependencies,
-      "keep-scheduled",
-      false,
-    );
-    for (const relationship of wbsDocument.relationships) {
-      const warning = conversion.warnings.find((message) =>
-        message.startsWith(`Dependency ${relationship.from} → ${relationship.to} `),
-      );
-      if (warning) warnings.set(relationship.id, warning);
-    }
-    return warnings;
-  }, [debouncedWbsSource, linkedGantt, wbsDocument.relationships, workspace.diagramKind]);
-  useEffect(() => {
-    if (workspace.diagramKind !== "gantt" || !linkedWbs || !activeDocument.wbsGanttLinks?.length) return;
-    if (parseResult.diagnostics.some((item) => item.severity === "error")) return;
-    const timer = window.setTimeout(() => {
-      let next = linkedWbs.source;
-      for (const link of activeDocument.wbsGanttLinks ?? []) {
-        const task = parseResult.document.symbols.tasks.get(link.ganttAlias.toLowerCase());
-        const node = parseWbs(next).nodes.find((item) => item.alias === link.wbsAlias);
-        if (!task || !node) continue;
-        const label = task.label.replace(/^(?:↳\s*)+/, "").trim();
-        if (!label || label === node.label) continue;
-        next = updateWbsNode(next, node, {
-          label,
-          ...(node.color ? { color: node.color } : {}),
-          ...(node.textColor ? { textColor: node.textColor } : {}),
-          ...(node.stereotype ? { stereotype: node.stereotype } : {}),
-          ...(node.link ? { link: node.link } : {}),
-          ...(node.icon ? { icon: node.icon } : {}),
-          side: node.side === "left" ? "left" : "right",
-        });
-      }
-      updateLinkedSource(linkedWbs, next, "wbs", "Synchronize names from linked Gantt");
-    }, 400);
-    return () => window.clearTimeout(timer);
-  }, [activeDocument.wbsGanttLinks, linkedWbs, parseResult, updateLinkedSource, workspace.diagramKind]);
-  const convertCurrentWbs = () => {
-    const converted = convertWbsToGantt(
-      workspace.source,
-      linkedGantt?.source,
-      linkedGantt?.wbsGanttLinks,
-      linkedGantt?.wbsGanttDependencies,
-    );
-    updateLinkedSource(
-      { id: tabs.activeId, source: workspace.source },
-      converted.wbsSource,
-      "wbs",
-      "Add WBS aliases for Gantt",
-    );
-    if (linkedGantt) {
-      updateLinkedSource(linkedGantt, converted.ganttSource, "gantt", "Update schedule from WBS");
-      tabs.updateDocumentFormat(linkedGantt.id, {
-        wbsGanttLinks: converted.links,
-        wbsGanttDependencies: converted.dependencies,
-      });
-      tabs.activateDocument(linkedGantt.id);
-    } else {
-      tabs.addDocument({
-        diagramKind: "gantt",
-        source: converted.ganttSource,
-        fileName: `${workspace.fileName.replace(/\.[^.]+$/, "")}-schedule.pumlu`,
-        dirty: true,
-        linkedWbsDocumentId: tabs.activeId,
-        wbsGanttLinks: converted.links,
-        wbsGanttDependencies: converted.dependencies,
-      });
-    }
-    setInteractionMessage(
-      converted.warnings.length
-        ? `Created Gantt chart. ${converted.warnings.join(" ")}`
-        : `Linked ${converted.links.length} WBS nodes to Gantt entries`,
-    );
-  };
-  const importCurrentGanttToWbs = () => {
-    if (!linkedWbs) return;
-    try {
-      const imported = addMissingGanttTasksToWbs(
-        linkedWbs.source,
-        workspace.source,
-        activeDocument.wbsGanttLinks ?? [],
-        activeDocument.wbsGanttDependencies ?? [],
-      );
-      if (!imported.addedCount) {
-        setInteractionMessage("All Gantt tasks already have WBS nodes");
-        return;
-      }
-      if (
-        imported.ganttSource !== workspace.source &&
-        !commitGeneratedSource(imported.ganttSource, "Link Gantt tasks to WBS")
-      )
-        return;
-      updateLinkedSource(linkedWbs, imported.wbsSource, "wbs", "Add Gantt tasks to WBS");
-      tabs.updateDocumentFormat(tabs.activeId, {
-        wbsGanttLinks: imported.links,
-        wbsGanttDependencies: imported.dependencies,
-      });
-      setInteractionMessage(
-        `Added ${imported.addedCount} Gantt ${imported.addedCount === 1 ? "task" : "tasks"} to WBS${imported.warnings.length ? `. ${imported.warnings.join(" ")}` : ""}`,
-      );
-    } catch (error) {
-      setInteractionMessage(error instanceof Error ? error.message : "Could not add Gantt tasks to WBS");
-    }
-  };
-  useEffect(() => {
-    if (
-      workspace.diagramKind !== "wbs" ||
-      !linkedGantt?.wbsGanttLinks?.some((link) => link.ganttAlias === `wbs_${link.wbsAlias}`) ||
-      wbsDocument.diagnostics.some((item) => item.severity === "error")
-    )
-      return;
-    const timer = window.setTimeout(() => {
-      const converted = convertWbsToGantt(
-        workspace.source,
-        linkedGantt.source,
-        linkedGantt.wbsGanttLinks,
-        linkedGantt.wbsGanttDependencies,
-        "keep-scheduled",
-        false,
-      );
-      const tabControls = tabsRef.current;
-      if (converted.wbsSource !== workspace.source) {
-        // Fold generated aliases into the edit that needed them. After an undo, leave the source alone so
-        // the undo and redo history stays valid; the next edit synchronizes again.
-        if (!activeHistory.amendLast(workspace.source, converted.wbsSource) && activeHistory.canUndo) return;
-        tabControls.updateDocumentSource(tabControls.activeId, converted.wbsSource, "wbs");
-        refreshHistoryControls();
-      }
-      updateLinkedSource(linkedGantt, converted.ganttSource, "gantt", "Synchronize schedule from linked WBS");
-      if (
-        JSON.stringify(converted.links) !== JSON.stringify(linkedGantt.wbsGanttLinks) ||
-        JSON.stringify(converted.dependencies) !== JSON.stringify(linkedGantt.wbsGanttDependencies)
-      )
-        tabControls.updateDocumentFormat(linkedGantt.id, {
-          wbsGanttLinks: converted.links,
-          wbsGanttDependencies: converted.dependencies,
-        });
-      if (converted.warnings.length) setInteractionMessage(converted.warnings.join(" "));
-    }, 400);
-    return () => window.clearTimeout(timer);
-  }, [
-    activeHistory,
-    setInteractionMessage,
+  const { wbsDependencyWarnings } = useWbsGanttSync({
+    activeId: tabs.activeId,
+    tabsRef,
+    activeDocument,
+    workspace,
+    wbsDocument,
+    parseResult,
     linkedGantt,
+    linkedWbs,
+    activeHistory,
     refreshHistoryControls,
     updateLinkedSource,
-    wbsDocument.diagnostics,
-    workspace.diagramKind,
-    workspace.source,
-  ]);
+    setInteractionMessage,
+  });
   const {
     symbolProvider,
     symbolOccurrences,
@@ -1516,73 +1355,31 @@ export function App() {
     stateSelection.settingsOpen,
   ]);
 
-  const selectTask = (taskId: string) => {
-    const task = parseResult.document.symbols.tasks.get(taskId);
-    if (!task) return;
-    setExtraSelectedTaskIds([]);
-    setResourcePanelOpen(false);
-    setProjectInspectorOpen(false);
-    setSelectedTaskId(task.id);
-    setSelectedDividerIndex(undefined);
-    setFocusNoteTaskId(undefined);
-    rememberSelectedTask(task.id);
-    const declaration = task.declarations[0];
-    setSelectionRequest(declaration ? { ...declaration.range } : { ...task.sourceRange });
-  };
-
-  /** Shift or Ctrl/⌘-click: adds a task to, or removes it from, the multi-task selection. */
-  const toggleTaskSelection = (taskId: string) => {
-    if (!parseResult.document.symbols.tasks.has(taskId)) return;
-    if (!selectedTaskId) {
-      selectTask(taskId);
-      return;
-    }
-    if (taskId === selectedTaskId) {
-      const [next, ...rest] = selectedTaskIds.slice(1);
-      if (!next) return;
-      selectTask(next);
-      setExtraSelectedTaskIds(rest);
-      return;
-    }
-    setExtraSelectedTaskIds((current) =>
-      current.includes(taskId) ? current.filter((id) => id !== taskId) : [...current, taskId],
-    );
-  };
-  const applyBulkTaskChange = (verb: string, result: BulkTaskResult, keepSelection = true) => {
-    if (result.applied.length && !commitGeneratedSource(result.source, `${verb} ${result.applied.length} tasks`))
-      return;
-    if (!keepSelection) setSelectedTaskId(undefined);
-    setInteractionMessage(describeBulkResult(verb, result));
-  };
-  const copySelectedTasks = () => {
-    const text = copyTasksText(workspace.source, selectedTaskIds);
-    if (!text) return;
-    taskClipboard.current = text;
-    void navigator.clipboard?.writeText(text).catch(() => undefined);
-    setInteractionMessage(
-      `Copied ${selectedTaskIds.length} task${selectedTaskIds.length === 1 ? "" : "s"} · paste with Ctrl/⌘+V in a Gantt chart`,
-    );
-  };
-  const pasteCopiedTasks = () => {
-    const text = taskClipboard.current;
-    if (!text || workspace.diagramKind !== "gantt") return;
-    const pasted = pasteTasksText(workspace.source, text);
-    if (!pasted.taskIds.length || !commitGeneratedSource(pasted.source, `Paste ${pasted.taskIds.length} tasks`)) return;
-    setSelectedTaskId(pasted.taskIds[0]);
-    setExtraSelectedTaskIds(pasted.taskIds.slice(1));
-    setInteractionMessage(`Pasted ${pasted.taskIds.length} task${pasted.taskIds.length === 1 ? "" : "s"}`);
-  };
-  const duplicateSelectedTasks = () => {
-    const result = duplicateTasks(workspace.source, selectedTaskIds);
-    if (!result.copies.length) {
-      setInteractionMessage(describeBulkResult("Duplicated", result));
-      return;
-    }
-    if (!commitGeneratedSource(result.source, `Duplicate ${result.copies.length} tasks`)) return;
-    setSelectedTaskId(result.copies[0]);
-    setExtraSelectedTaskIds(result.copies.slice(1));
-    setInteractionMessage(describeBulkResult("Duplicated", result));
-  };
+  const {
+    selectTask,
+    toggleTaskSelection,
+    applyBulkTaskChange,
+    copySelectedTasks,
+    pasteCopiedTasks,
+    duplicateSelectedTasks,
+  } = useGanttTaskSelection({
+    source: workspace.source,
+    diagramKind: workspace.diagramKind,
+    parseResult,
+    selectedTaskId,
+    selectedTaskIds,
+    taskClipboard,
+    setSelectedTaskId,
+    setExtraSelectedTaskIds,
+    setResourcePanelOpen,
+    setProjectInspectorOpen,
+    setSelectedDividerIndex,
+    setFocusNoteTaskId,
+    setSelectionRequest,
+    rememberSelectedTask,
+    commitGeneratedSource: (source, description) => commitGeneratedSource(source, description),
+    setInteractionMessage,
+  });
 
   // Read by the window shortcut handler, which is not re-subscribed on every render.
   const taskShortcuts = useRef({ selectedTaskIds, copySelectedTasks, pasteCopiedTasks, duplicateSelectedTasks });
@@ -1602,89 +1399,30 @@ export function App() {
     workspace,
   });
 
-  const revealOutlineOccurrence = (occurrence: SemanticSymbolOccurrence, showSource = true) => {
-    if (showSource && viewMode === "diagram") update("viewMode", "split");
-    setSourceSymbol({ kind: occurrence.kind, key: occurrence.key });
-    setSourceSymbolPosition(occurrence.range.from);
-    setSelectionRequest({ ...occurrence.range });
-    switch (occurrence.kind) {
-      case "task":
-        selectTask(occurrence.key);
-        break;
-      case "participant":
-        selectSequenceParticipant(occurrence.key);
-        break;
-      case "actor":
-      case "usecase":
-      case "usecase-package":
-        selectUseCaseObject(occurrence.key);
-        break;
-      case "class-entity":
-      case "class-package":
-        selectClassObject(occurrence.key);
-        break;
-      case "activity-action":
-      case "activity-partition":
-        selectActivityObject(occurrence.key);
-        break;
-      case "wbs-node":
-        selectWbsNode(occurrence.key);
-        break;
-    }
-  };
-
-  const revealOutlineEntry = (entry: DiagramOutlineEntry, showSource = true) => {
-    setOutlineReveal({ entry });
-    if (showSource && viewMode === "diagram") update("viewMode", "split");
-    setSelectionRequest({ ...entry.range });
-    switch (entry.target.type) {
-      case "semantic":
-        revealOutlineOccurrence(entry.target.occurrence, showSource);
-        break;
-      case "gantt-dependency":
-        setSelectedTaskId(undefined);
-        setSelectedDividerIndex(undefined);
-        setSelectedVerticalSeparatorIndex(undefined);
-        setSelectedDependencyIndex(entry.target.index);
-        break;
-      case "gantt-divider":
-        setSelectedTaskId(undefined);
-        setSelectedDependencyIndex(undefined);
-        setSelectedVerticalSeparatorIndex(undefined);
-        setSelectedDividerIndex(entry.target.index);
-        break;
-      case "gantt-separator":
-        setSelectedTaskId(undefined);
-        setSelectedDependencyIndex(undefined);
-        setSelectedDividerIndex(undefined);
-        setSelectedVerticalSeparatorIndex(entry.target.index);
-        break;
-      case "sequence-message":
-        selectSequenceMessage(entry.target.id);
-        break;
-      case "sequence-structure":
-        selectSequenceStructure(entry.target.id);
-        break;
-      case "usecase-object":
-        selectUseCaseObject(entry.target.id);
-        break;
-      case "class-object":
-        selectClassObject(entry.target.id);
-        break;
-      case "activity-object":
-        selectActivityObject(entry.target.id);
-        break;
-      case "wbs-relationship":
-        selectWbsRelationship(entry.target.id);
-        break;
-      case "c4-element":
-        c4.selectFromOutline(entry.target.id);
-        break;
-      case "state-object":
-        state.selectFromOutline(entry.target.id);
-        break;
-    }
-  };
+  const { revealOutlineEntry } = useOutlineReveal({
+    showSourceView: () => {
+      if (viewMode === "diagram") update("viewMode", "split");
+    },
+    setOutlineReveal,
+    setSourceSymbol,
+    setSourceSymbolPosition,
+    setSelectionRequest,
+    setSelectedTaskId,
+    setSelectedDividerIndex,
+    setSelectedVerticalSeparatorIndex,
+    setSelectedDependencyIndex,
+    selectTask,
+    selectSequenceParticipant,
+    selectSequenceMessage,
+    selectSequenceStructure,
+    selectUseCaseObject,
+    selectClassObject,
+    selectActivityObject,
+    selectWbsNode,
+    selectWbsRelationship,
+    selectC4FromOutline: (id) => c4.selectFromOutline(id),
+    selectStateFromOutline: (id) => state.selectFromOutline(id),
+  });
 
   const openProjectInspector = useCallback(() => setProjectInspectorOpen(true), [setProjectInspectorOpen]);
 
@@ -1759,6 +1497,20 @@ export function App() {
       tabs.updateDocumentFormat(tabs.activeId, { progressForecast: { ...current, remainingDays }, dirty: true });
     },
   });
+  const { convertCurrentWbs, importCurrentGanttToWbs, openLinkedGanttTask, openLinkedWbsNode, applyWbsRelink } =
+    useWbsGanttLinkActions({
+      tabs,
+      activeDocument,
+      workspace,
+      wbsDocument,
+      linkedGantt,
+      linkedWbs,
+      updateLinkedSource,
+      commitGeneratedSource,
+      setInteractionMessage,
+      setSelectedTaskId,
+      setPendingProjectWbsSelection,
+    });
   const commitLinkedGanttSchedule = useCallback(
     (nextSource: string, description: string) =>
       commitGeneratedSource(linkedWbs ? ensureLinkedGanttProjectStart(nextSource) : nextSource, description),
@@ -2572,35 +2324,9 @@ export function App() {
   const menuLinkedWbs = menuGanttTask
     ? activeDocument.wbsGanttLinks?.find((link) => link.ganttAlias.toLowerCase() === menuGanttTask.id)
     : undefined;
-  const menuProjectWbsLinks = (() => {
-    if (!project || !menuWbsNode) return [];
-    const historyPrefix = `project-history-${project.manifest.projectId}-`;
-    const memberId = activeDocument.historyId.startsWith(historyPrefix)
-      ? activeDocument.historyId.slice(historyPrefix.length)
-      : project.members.find((member) => member.path === workspace.fileName)?.documentId;
-    const element = project.manifest.elements.find((item) => {
-      const resolution = project.resolutions.get(item.id);
-      return (
-        item.documentId === memberId &&
-        item.kind === "wbs-node" &&
-        resolution?.state === "resolved" &&
-        resolution.declaration.from === menuWbsNode.sourceRange.from
-      );
-    });
-    if (!element) return [];
-    return project.manifest.links.flatMap((link) => {
-      if (link.kind !== "relates" || (link.from !== element.id && link.to !== element.id)) return [];
-      const target = project.manifest.elements.find(
-        (item) => item.id === (link.from === element.id ? link.to : link.from),
-      );
-      const member = project.members.find((item) => item.documentId === target?.documentId);
-      const resolution = target && project.resolutions.get(target.id);
-      if (!target || !member || resolution?.state !== "resolved") return [];
-      return [
-        { linkId: link.id, documentId: member.documentId, path: member.path, declaration: resolution.declaration },
-      ];
-    });
-  })();
+  const menuProjectWbsLinks = menuWbsNode
+    ? projectWbsLinksFor(project, activeDocument.historyId, workspace.fileName, menuWbsNode.sourceRange.from)
+    : [];
   const openProjectWbsNode = async (link: (typeof menuProjectWbsLinks)[number]) => {
     const member = project?.members.find((item) => item.documentId === link.documentId);
     const node =
@@ -2613,56 +2339,6 @@ export function App() {
       await openLegacyMember(link.documentId);
       window.setTimeout(() => selectWbsNode(node.id), 100);
     }
-  };
-  const openLinkedGanttTask = (alias: string) => {
-    const link = linkedGantt?.wbsGanttLinks?.find((item) => item.wbsAlias === alias);
-    if (!link || !linkedGantt) return;
-    tabs.activateDocument(linkedGantt.id);
-    window.setTimeout(() => setSelectedTaskId(link.ganttAlias.toLowerCase()), 0);
-  };
-  const openLinkedWbsNode = (taskId: string) => {
-    if (!linkedWbs) return;
-    const link = activeDocument.wbsGanttLinks?.find((item) => item.ganttAlias.toLowerCase() === taskId);
-    if (!link) return;
-    const node = parseWbs(linkedWbs.source).nodes.find((item) => item.alias === link.wbsAlias);
-    tabs.activateDocument(linkedWbs.id);
-    if (node) setPendingProjectWbsSelection({ tabId: linkedWbs.id, nodeId: node.id });
-  };
-  const applyWbsRelink = (nodeId: string, documentId: string, targetTaskId: string, policy: "keep" | "delete") => {
-    const node = wbsDocument.nodes.find((item) => item.id === nodeId);
-    const document = tabs.documents.find((item) => item.id === documentId && item.diagramKind === "gantt");
-    if (!node || !document) return;
-    const aliasedWbs = convertWbsToGantt(workspace.source).wbsSource;
-    const alias = parseWbs(aliasedWbs).nodes[wbsDocument.nodes.indexOf(node)]?.alias;
-    if (!alias) return;
-    const result = relinkWbsGanttTask(document.source, document.wbsGanttLinks ?? [], alias, targetTaskId, policy);
-    if (result.error) return setInteractionMessage(result.error);
-    const synchronized =
-      linkedGantt?.id === document.id
-        ? convertWbsToGantt(
-            aliasedWbs,
-            result.ganttSource,
-            result.links,
-            document.wbsGanttDependencies,
-            "keep-scheduled",
-            false,
-          )
-        : undefined;
-    const nextGanttSource = synchronized?.ganttSource ?? result.ganttSource;
-    const nextLinks = synchronized?.links ?? result.links;
-    updateLinkedSource({ id: tabs.activeId, source: workspace.source }, aliasedWbs, "wbs", "Link WBS to Gantt");
-    updateLinkedSource(document, nextGanttSource, "gantt", "Link Gantt to WBS");
-    tabs.updateDocumentFormat(document.id, {
-      linkedWbsDocumentId: tabs.activeId,
-      wbsGanttLinks: nextLinks,
-      ...(synchronized ? { wbsGanttDependencies: synchronized.dependencies } : {}),
-    });
-    const target = parseGantt(nextGanttSource).document.symbols.tasks.get(
-      nextLinks.find((link) => link.wbsAlias === alias)!.ganttAlias.toLowerCase(),
-    );
-    setInteractionMessage(
-      `Linked ${node.label} to ${target?.label ?? "Gantt task"}${policy === "delete" ? "; removed the former task" : ""}`,
-    );
   };
   const diagramMulti = useDiagramMultiSelection({
     kind: workspace.diagramKind,
