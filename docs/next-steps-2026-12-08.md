@@ -48,6 +48,8 @@ Value is for a daily single user. Effort: **S** hours, **M** a day or two, **L**
 
 **First slice:** pass only `activeDiagnostics` as covered (or keep the preserved entry but mark it "PlantUML rejects this line" and count it as an error), and add one e2e that loops over the ten kinds with the garbage line and expects "1 issue" and the line in Issues. Check the existing preserved-syntax specs still pass.
 
+**Progress:** done. `App.tsx` passes only `activeDiagnostics` as covered, so a line the renderer rejects is one issue even when the editor preserves it; a line with its own diagnostic is not counted twice. The "N preserved lines" indicator is unchanged. `render-error-issues.spec.ts` now loops over all ten kinds (garbage line, expects "1 issue" and the line in Issues).
+
 ### 2. Stabilise the Gantt drag tests and the two WebKit timeouts — value: high, effort: S–M
 
 **What:** the retry hides a steady set of first-attempt failures; fix the repeat offenders so a real regression is visible.
@@ -78,6 +80,8 @@ In total 239 first-attempt failures across the 31 runs (WebKit 87, COV 79, Chrom
 
 **First slice:** a branch for `!added.length && removed.every(participant)` (confirmed when no remaining message references it, probable otherwise), plus a line in `review-groups-corpus.test.ts` and in `version-history-all-kinds.spec.ts` (delete as well as add).
 
+**Progress:** done. `sequence-review.ts` has a "Remove participant" branch, always confirmed (as for add), without the probable case for a participant that messages still reference. Unit test in `semantic-review.test.ts`.
+
 ### 4. File → Save as starter fails on C4 and State — value: medium, effort: S
 
 **What:** the File menu offers "Save as starter…" for every kind, but C4 and State cannot be saved and the error does not say why.
@@ -86,6 +90,8 @@ In total 239 first-attempt failures across the 31 runs (WebKit 87, COV 79, Chrom
 
 **First slice:** decide per kind. If there is no reason to exclude them (C4 starters carry includes, which may be the reason; I did not check), set `personalStarter: true` and test a C4 and a State starter round trip. Otherwise hide the menu item with `supportsPersonalStarter(kind)` and keep the dialog's error for imports only.
 
+**Progress:** done. There was no reason: the old `kinds` list in `personal-starters.ts` predates C4 and State, and neither the validator nor the save/create flow is kind-specific (a C4 starter with its `!include` passes validation). `personalStarter` is now true for all ten kinds. Unit round trip for C4 and State in `personal-starters.test.ts`, e2e in `personal-starters.spec.ts`.
+
 ### 5. The C4 outline lists every element twice — value: medium, effort: S
 
 **What:** the C4 outline shows each element once from `c4-outline.ts` ("Customer · Person · Line 6") and again from the symbol provider ("customer · Element · Line 6", the alias).
@@ -93,6 +99,8 @@ In total 239 first-attempt failures across the 31 runs (WebKit 87, COV 79, Chrom
 **Evidence:** observed in the C4 starter's outline: the first twelve rows are six elements, each listed twice ("Customer Person · Line 6", then "customer Element · Line 6"). `diagram-outline.ts:57-58` already skips `state` occurrences because `state-outline.ts` provides them ("A state diagram's outline is `state-outline.ts`…"); C4 has the same setup (`use-diagram-outline-entries.ts:276-278` adds `c4OutlineEntries`) but no skip. Likely a one-line fix, left out of this docs-only pull request.
 
 **First slice:** skip `c4-element` occurrences in `buildDiagramOutlineEntries` as is done for `state`, check that outline search and "reveal in diagram" still find C4 aliases, and add a unit test that no outline has two entries with the same range and target.
+
+**Progress:** done. `buildDiagramOutlineEntries` now skips `c4-element` occurrences like `state`, so each element is listed once (by label, from `c4-outline.ts`). Unit test in `DiagramOutlineDialog.test.tsx`; the C4 outline e2e in `outline-navigation.spec.ts` asserts no "Element" alias rows. Outline search by alias no longer matches a duplicate row; label, type and boundary are still searchable.
 
 ### 6. Phone: the inspector hides the diagram it is editing — value: medium (guess), effort: M
 

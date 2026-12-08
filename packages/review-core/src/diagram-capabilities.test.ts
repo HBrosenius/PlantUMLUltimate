@@ -48,16 +48,7 @@ describe("the capability table", () => {
     expect(kindsWith("workList")).toEqual(["gantt", "wbs"]);
     expect(kindsWith("classModel")).toEqual(["class", "component"]);
     expect(kindsWith("treeMarkers")).toEqual(["mindmap", "wbs"]);
-    expect(kindsWith("personalStarter")).toEqual([
-      "sequence",
-      "gantt",
-      "mindmap",
-      "wbs",
-      "class",
-      "usecase",
-      "activity",
-      "component",
-    ]);
+    expect(kindsWith("personalStarter")).toEqual(DIAGRAM_KIND_ORDER);
     for (const kind of DIAGRAM_KIND_ORDER) {
       const caps = DIAGRAM_CAPABILITIES[kind];
       expect(hasWorkList(kind), kind).toBe(caps.workList);

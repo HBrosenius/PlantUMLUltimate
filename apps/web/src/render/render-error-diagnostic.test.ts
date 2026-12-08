@@ -15,6 +15,11 @@ describe("renderErrorDiagnostic", () => {
     expect(renderErrorDiagnostic(error, source, [{ from: 20, to: 22 }])).toBeUndefined();
   });
 
+  it("reports a line the editor merely preserves, since nothing covers it but its own range", () => {
+    // Preserved ranges are no longer passed as covered; only a real diagnostic on the line suppresses the report.
+    expect(renderErrorDiagnostic(error, source, [{ from: 0, to: 5 }])).toMatchObject({ from: 17, to: 29 });
+  });
+
   it("ignores other errors, included files and out-of-range lines", () => {
     expect(renderErrorDiagnostic(undefined, source, [])).toBeUndefined();
     expect(renderErrorDiagnostic("Render failed", source, [])).toBeUndefined();

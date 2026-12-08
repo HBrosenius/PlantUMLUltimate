@@ -9291,9 +9291,9 @@ exports[`buildReviewGroups over every starter and example > gives the same group
       "moveDown": [
         {
           "changeKind": "removed",
-          "confidence": "unclassified",
+          "confidence": "confirmed",
           "deleteCount": 1,
-          "detail": "Review the source lines directly. This change is not eligible for partial semantic acceptance.",
+          "detail": "All changed lines are recognized participant declarations.",
           "id": "change-1",
           "leftTargets": [
             {
@@ -9307,7 +9307,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           "rightTargets": [],
           "startLeft": 2,
           "startRight": 2,
-          "title": "Unclassified source change",
+          "title": "Remove participant Web app",
         },
         {
           "changeKind": "added",
@@ -9357,9 +9357,9 @@ exports[`buildReviewGroups over every starter and example > gives the same group
         },
         {
           "changeKind": "removed",
-          "confidence": "unclassified",
+          "confidence": "confirmed",
           "deleteCount": 1,
-          "detail": "Review the source lines directly. This change is not eligible for partial semantic acceptance.",
+          "detail": "All changed lines are recognized participant declarations.",
           "id": "change-2",
           "leftTargets": [
             {
@@ -9373,7 +9373,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           "rightTargets": [],
           "startLeft": 6,
           "startRight": 7,
-          "title": "Unclassified source change",
+          "title": "Remove participant Web app",
         },
       ],
       "removeFirst": [
@@ -9990,9 +9990,9 @@ exports[`buildReviewGroups over every starter and example > gives the same group
       "moveDown": [
         {
           "changeKind": "removed",
-          "confidence": "unclassified",
+          "confidence": "confirmed",
           "deleteCount": 1,
-          "detail": "Review the source lines directly. This change is not eligible for partial semantic acceptance.",
+          "detail": "All changed lines are recognized participant declarations.",
           "id": "change-1",
           "leftTargets": [
             {
@@ -10005,7 +10005,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           "rightTargets": [],
           "startLeft": 2,
           "startRight": 2,
-          "title": "Unclassified source change",
+          "title": "Remove participant Checkout",
         },
         {
           "changeKind": "added",
@@ -10053,9 +10053,9 @@ exports[`buildReviewGroups over every starter and example > gives the same group
         },
         {
           "changeKind": "removed",
-          "confidence": "unclassified",
+          "confidence": "confirmed",
           "deleteCount": 1,
-          "detail": "Review the source lines directly. This change is not eligible for partial semantic acceptance.",
+          "detail": "All changed lines are recognized participant declarations.",
           "id": "change-2",
           "leftTargets": [
             {
@@ -10068,7 +10068,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           "rightTargets": [],
           "startLeft": 6,
           "startRight": 7,
-          "title": "Unclassified source change",
+          "title": "Remove participant Checkout",
         },
       ],
       "removeFirst": [

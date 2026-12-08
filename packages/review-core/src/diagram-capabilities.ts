@@ -48,8 +48,8 @@ function row(label: string, overrides: Partial<Omit<DiagramCapabilities, "label"
 export const DIAGRAM_CAPABILITIES: Readonly<Record<DiagramKind, DiagramCapabilities>> = {
   sequence: row("Sequence", { aiEdit: true, personalStarter: true }),
   gantt: row("Gantt", { aiEdit: true, workList: true, personalStarter: true }),
-  c4: row("C4", { aiEdit: true }),
-  state: row("State", { aiEdit: true }),
+  c4: row("C4", { aiEdit: true, personalStarter: true }),
+  state: row("State", { aiEdit: true, personalStarter: true }),
   mindmap: row("Mindmap", { aiEdit: true, treeMarkers: true, personalStarter: true }),
   wbs: row("WBS", { aiEdit: true, workList: true, treeMarkers: true, personalStarter: true }),
   class: row("Class", { aiEdit: true, classModel: true, personalStarter: true }),

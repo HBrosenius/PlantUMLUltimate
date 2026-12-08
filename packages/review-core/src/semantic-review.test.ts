@@ -62,6 +62,19 @@ describe("semantic review", () => {
     ).toMatchObject([{ changeKind: "modified" }]);
   });
 
+  it("names a removed participant instead of calling it unclassified", () => {
+    expect(
+      buildReviewGroups(
+        "@startuml\nparticipant A\nparticipant Zed\n@enduml",
+        "@startuml\nparticipant A\n@enduml",
+        "sequence",
+      ),
+    ).toMatchObject([{ title: "Remove participant Zed", changeKind: "removed", confidence: "confirmed" }]);
+    expect(
+      buildReviewGroups("@startuml\nparticipant A\nparticipant B\n@enduml", "@startuml\n@enduml", "sequence"),
+    ).toMatchObject([{ title: "Remove participants (2)", confidence: "confirmed" }]);
+  });
+
   it("groups adjacent participant and message edits when every identity remains stable", () => {
     const before = '@startuml\nparticipant "Payment API" as Pay\nPay -> Store: Authorize\n@enduml';
     const after = '@startuml\nparticipant "Billing API" as Pay\nPay -> Store: Capture\n@enduml';

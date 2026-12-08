@@ -960,13 +960,8 @@ export function App() {
       // Like the status bar, show the latest error while a newer render is pending; a failed render keeps the
       // source it was asked for only in `latest`, so match on the document rather than `result.source`.
       result?.documentId === tabs.activeId
-        ? renderErrorDiagnostic(result.error, workspace.source, [
-            ...activeDiagnostics,
-            ...preservedSyntax.map((item) => item.range),
-          ])
+        ? renderErrorDiagnostic(result.error, workspace.source, activeDiagnostics)
         : undefined,
-    // preservedSyntax is rebuilt every render; it follows from workspace.source, which is a dependency.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [result?.documentId, result?.error, tabs.activeId, workspace.source, activeDiagnostics],
   );
   const problemDiagnostics = useMemo(

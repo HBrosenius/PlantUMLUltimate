@@ -56,6 +56,8 @@ export function buildDiagramOutlineEntries(
   for (const occurrence of occurrences) {
     // A state diagram's outline is `state-outline.ts`: it keys entries by the canvas shapes and adds transitions.
     if (occurrence.kind === "state") continue;
+    // Likewise `c4-outline.ts` lists C4 elements, with their label, type and boundary, so skip the alias occurrences.
+    if (occurrence.kind === "c4-element") continue;
     const id = `${occurrence.kind}:${occurrence.key}`;
     const items = groups.get(id);
     if (items) items.push(occurrence);
