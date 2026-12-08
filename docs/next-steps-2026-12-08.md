@@ -126,6 +126,8 @@ In total 239 first-attempt failures across the 31 runs (WebKit 87, COV 79, Chrom
 
 **First slice:** one docs pull request that fills `[Unreleased]` from #254–#272, so a 1.1.1 or 1.2.0 can be cut whenever you decide (see Needs your decision 1).
 
+**Progress:** done. `[Unreleased]` now covers #254-#275 (Added, Changed, Fixed, Developer), without a version heading; cutting a release stays your action.
+
 ### 9. One rename policy in review — value: low–medium, effort: M
 
 **What:** the same edit (rename one element by changing its name in place, no alias) gets four different answers.
