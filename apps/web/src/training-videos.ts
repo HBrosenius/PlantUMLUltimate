@@ -1,4 +1,4 @@
-import course from "../public/training/videos.json";
+import course from "./training-videos.json";
 import type { DiagramKind } from "./model";
 
 type HelpGroup = "General" | "Editing" | DiagramKind;

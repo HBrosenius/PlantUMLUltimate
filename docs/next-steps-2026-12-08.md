@@ -144,6 +144,8 @@ In total 239 first-attempt failures across the 31 runs (WebKit 87, COV 79, Chrom
 - `training-videos.ts:1` imports `../public/training/videos.json`, which makes Vite print "Assets in public directory cannot be imported from JavaScript" in CI logs.
 - Close-button labels mix case ("Close mindmap node inspector", "Close participant inspector" beside "Close WBS node inspector").
 
+**Progress (8 Dec):** partly done. Format source names Gantt task separator spacing only on Gantt (the Activity refusal is unchanged). Sequence and Gantt have a toolbar hint (`hint` prop on `PreviewToolbar`; on Sequence it gives way to the selection label). The Vite warning is gone: the manifest moved to `apps/web/src/training-videos.json` (nothing fetched the public copy). Close labels: `Close Mindmap ...` and `Close State ...` now capitalise the kind like Activity, C4, WBS and Use Case. **F2 left as is:** it is a product decision (item above), not a polish fix: Sequence, Gantt, WBS and C4 have no inline label editor to open, so making it uniform means building those editors or showing a message.
+
 ### 11. Remote branch hygiene — value: low, effort: S
 
 **What:** 15 stale heads (14 merged, one closed). After "Automatically delete head branches" is on (Needs your decision 2), delete them; leave `codex/plantuml-film` alone.

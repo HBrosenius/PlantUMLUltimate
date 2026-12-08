@@ -107,7 +107,7 @@ export function MindmapNodeInspector({
     <InspectorPanel className="task-inspector mindmap-node-inspector" aria-label="Mindmap node inspector">
       <header>
         <h2>Mindmap node</h2>
-        <button onClick={onClose} aria-label="Close mindmap node inspector">
+        <button onClick={onClose} aria-label="Close Mindmap node inspector">
           ×
         </button>
       </header>
@@ -283,7 +283,7 @@ export function MindmapSettingsInspector({
     <InspectorPanel className="task-inspector mindmap-settings-inspector" aria-label="Mindmap settings">
       <header>
         <h2>Mindmap settings</h2>
-        <button onClick={onClose} aria-label="Close mindmap settings">
+        <button onClick={onClose} aria-label="Close Mindmap settings">
           ×
         </button>
       </header>

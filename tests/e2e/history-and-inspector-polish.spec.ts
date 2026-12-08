@@ -55,3 +55,17 @@ test("the Class inspector title is capitalised and the Split view hint stays rea
   expect(hintBox.x + hintBox.width).toBeLessThanOrEqual(inspectorBox.x + 1);
   await page.screenshot({ path: test.info().outputPath("split-inspector-hint.png") });
 });
+
+test("Gantt and Sequence show a toolbar hint that is not clipped", async ({ page }) => {
+  await waitForDiagramRender(page);
+  const hint = page.locator(".preview .usecase-keyboard-help").first();
+  await expect(hint).toContainText("Alt+←/→ shifts a day");
+  await page.getByRole("button", { name: "New diagram tab" }).click();
+  const chooser = page.getByRole("dialog", { name: "Choose a diagram type" });
+  await chooser.getByRole("button", { name: /Sequence diagram/ }).click();
+  await chooser.getByRole("button", { name: "Create diagram", exact: true }).click();
+  await waitForDiagramRender(page);
+  await expect(hint).toContainText("drag an arrow end to reconnect");
+  const status = page.locator(".preview .preview-tools-status").first();
+  expect(await status.evaluate((el) => el.scrollWidth > el.clientWidth + 1)).toBe(false);
+});

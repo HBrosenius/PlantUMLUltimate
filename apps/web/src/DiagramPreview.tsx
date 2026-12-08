@@ -295,8 +295,7 @@ export function DiagramPreview({
     },
     [],
   );
-  // A linked task has a Jira link overlay (an anchor) over its bar; hovering it should open the same
-  // task card as hovering the bar, so resolve the anchor back to its task group.
+  // A linked task has a Jira link overlay (an anchor) over its bar; hovering it opens the bar's task card.
   const taskGroupFor = (target: Element): SVGGElement | null => {
     const group = target.closest<SVGGElement>("[data-task-id]");
     if (group) return group;
@@ -1356,6 +1355,7 @@ export function DiagramPreview({
               }
         }
         noteIndicator={!gestureHintDismissed}
+        hint="Drag a bar to move · Alt+←/→ shifts a day · Alt+↑/↓ reorders"
         leading={
           <span
             className="gantt-plan-navigation"

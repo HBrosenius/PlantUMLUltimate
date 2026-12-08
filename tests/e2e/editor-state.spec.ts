@@ -282,7 +282,7 @@ test("the keyboard selects a shape, and the cursor in the source highlights it",
     page.getByRole("complementary", { name: "State inspector" }).getByLabel("Name", { exact: true }),
   ).toHaveValue("Busy");
 
-  await page.getByRole("button", { name: "Close state inspector" }).click();
+  await page.getByRole("button", { name: "Close State inspector" }).click();
   await expect(page.getByRole("complementary", { name: "State inspector" })).toBeHidden();
   // Put the cursor on the `Idle --> Busy` line: the transition is outlined without opening a panel.
   const line = SAMPLE.split("\n").findIndex((text) => text.startsWith("Idle --> Busy"));

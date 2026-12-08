@@ -27,6 +27,7 @@ export function PreviewToolbar({
   leading,
   trailing,
   status,
+  hint,
   items = [],
   askAi = false,
   note,
@@ -43,6 +44,8 @@ export function PreviewToolbar({
   trailing?: ReactNode;
   /** A live status line (keyboard-connect help). Truncates instead of wrapping. */
   status?: ReactNode;
+  /** A short interaction hint shown in the status slot when there is no live status. */
+  hint?: string;
   /** Commands for the More menu, in order. */
   items?: readonly PreviewMenuItem[];
   /** Adds "Ask AI…" to the menu, only while the assistant is turned on in Settings. */
@@ -113,7 +116,11 @@ export function PreviewToolbar({
           </button>
         </div>
         {trailing}
-        {status && <span className="preview-tools-status">{status}</span>}
+        {(status || hint) && (
+          <span className="preview-tools-status">
+            {status || <span className="usecase-keyboard-help">{hint}</span>}
+          </span>
+        )}
         {hasMenu && <PreviewMoreMenu items={all} note={note} indicator={noteIndicator} />}
       </div>
       {children}
