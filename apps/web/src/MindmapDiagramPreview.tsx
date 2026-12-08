@@ -302,11 +302,7 @@ export function MindmapDiagramPreview({
         onZoomChange={onZoomChange}
         onFit={navigation.fit}
         askAi
-        status={
-          <span className="usecase-keyboard-help">
-            Drop above/below: reorder · middle: nest · beside root: change side · arrows select, Alt+arrows move
-          </span>
-        }
+        status={<span className="usecase-keyboard-help">Drag to reorder, nest or change side · Alt+arrows move</span>}
       />
       <div
         className={`preview-viewport${renderStatus !== "idle" && svg ? " stale-preview" : ""}`}
