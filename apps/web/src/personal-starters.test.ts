@@ -27,7 +27,17 @@ beforeEach(() => {
 
 describe("personal starter library", () => {
   it("saves every supported diagram family and round-trips portable source without application identities", () => {
-    for (const kind of ["gantt", "wbs", "sequence", "class", "component", "activity", "usecase"] as const) {
+    for (const kind of [
+      "gantt",
+      "wbs",
+      "sequence",
+      "class",
+      "component",
+      "activity",
+      "usecase",
+      "c4",
+      "state",
+    ] as const) {
       const example = STARTER_EXAMPLES.find((item) => item.kind === kind)!;
       savePersonalStarter({ title: example.title, description: example.description, kind, source: example.source });
     }
@@ -35,12 +45,14 @@ describe("personal starter library", () => {
     const text = exportPersonalStarters(saved);
     expect(JSON.parse(text).starters[0].id).toBeUndefined();
     const imported = importPersonalStarters(text);
-    expect(imported).toHaveLength(14);
-    expect(imported[7]!.id).not.toBe(saved[0]!.id);
-    expect(imported[7]!.source).toBe(saved[0]!.source);
+    expect(imported).toHaveLength(18);
+    expect(imported.slice(9).map((entry) => entry.kind)).toContain("c4");
+    expect(imported.slice(9).map((entry) => entry.kind)).toContain("state");
+    expect(imported[9]!.id).not.toBe(saved[0]!.id);
+    expect(imported[9]!.source).toBe(saved[0]!.source);
     expect(loadPersonalStarters()[0]!.id).toBe(saved[0]!.id);
     removePersonalStarter(saved[0]!.id);
-    expect(loadPersonalStarters()).toHaveLength(13);
+    expect(loadPersonalStarters()).toHaveLength(17);
   });
 
   it("reviews project start, assignments and links without moving fixed dates or changing styles", () => {

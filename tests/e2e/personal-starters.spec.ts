@@ -173,3 +173,25 @@ test("adds a personal starter to a document and preserves its authored theme ove
   expect(await readEditorSource(page)).not.toContain("!theme minty");
   await expect(page.locator(".document-name")).toContainText("Starter document");
 });
+
+// C4 and State were missing from the starter library's kind list for no reason; every kind can be saved now.
+for (const [label, chooserName] of [
+  ["C4", /C4 diagram/],
+  ["State", /State diagram/],
+] as const) {
+  test(`saves a ${label} diagram as a personal starter from the File menu`, async ({ page }) => {
+    await prepareEditor(page);
+    await page.getByRole("button", { name: "New diagram tab", exact: true }).click();
+    const picker = page.getByRole("dialog", { name: "Choose a diagram type", exact: true });
+    await picker.getByRole("button", { name: chooserName }).click();
+    await picker.getByRole("button", { name: "Create diagram", exact: true }).click();
+    await expect(picker).toBeHidden();
+    await waitForDiagramRender(page);
+    const starterSource = await readEditorSource(page);
+    await saveStarter(page);
+    const saved = await page.evaluate((storageKey) => JSON.parse(localStorage.getItem(storageKey)!), key);
+    expect(saved.starters).toHaveLength(1);
+    expect(saved.starters[0].kind).toBe(label.toLowerCase());
+    expect(saved.starters[0].source).toBe(starterSource);
+  });
+}
