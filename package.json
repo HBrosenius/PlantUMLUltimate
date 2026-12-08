@@ -29,11 +29,12 @@
     "bench:render": "node benchmarks/rendering.mjs",
     "build:collaboration": "npm --workspace @plantuml-studio/collaboration-worker run build",
     "build:integration": "npm --workspace @plantuml-studio/integration-worker run build",
+    "check:file-size": "node scripts/check-file-size.mjs",
     "check:bundle-size": "node scripts/check-bundle-size.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "node scripts/check-format.mjs",
-    "validate": "npm run lint && npm run format:check && npm test && npm run typecheck && npm run build && npm run check:bundle-size && npm run build:collaboration && npm run build:integration"
+    "validate": "npm run lint && npm run format:check && npm test && npm run typecheck && npm run check:file-size && npm run build && npm run check:bundle-size && npm run build:collaboration && npm run build:integration"
   },
   "workspaces": [
     "apps/*",
