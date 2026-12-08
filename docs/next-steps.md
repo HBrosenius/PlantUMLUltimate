@@ -1,6 +1,6 @@
 # PlantUML Ultimate: next steps
 
-Current review and ranked roadmap, 2026-12-06: see [next-steps-2026-12-06.md](next-steps-2026-12-06.md).
+Current review and ranked roadmap, 2026-12-08: see [next-steps-2026-12-08.md](next-steps-2026-12-08.md).
 
 Current follow-up, 2026-10-11: see [large-document next steps](archive/large-document-next-steps-2026-10-11.md) for the measured Gantt performance, oversized-preview and document-navigation work. The September plan below remains historical context.
 
