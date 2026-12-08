@@ -145,10 +145,9 @@ test("reorders diagram tabs through the keyboard context menu", async ({ page })
 
 test("keeps controls and properties reachable at doubled UI scale", async ({ page }) => {
   await prepareEditor(page);
-  await page.setViewportSize({ width: 1280, height: 1000 });
-  await page.locator(".app").evaluate((app) => {
-    app.style.zoom = "2";
-  });
+  // A doubled UI scale is a viewport half as wide in CSS pixels. Scaling the page with CSS zoom instead made Firefox
+  // lose its compositor framebuffer on loaded runners, so the inspector field stopped taking input.
+  await page.setViewportSize({ width: 640, height: 500 });
   await openRibbonGroup(page, "Plan", "Planning tools");
   await page.getByRole("button", { name: "Calendar & schedule", exact: true }).click();
   const panel = page.getByRole("complementary", { name: "Project and calendar inspector" });
@@ -158,7 +157,7 @@ test("keeps controls and properties reachable at doubled UI scale", async ({ pag
   await panel.getByRole("button", { name: "Close project inspector" }).click();
   await expect(panel).toBeHidden();
   const save = await page.getByRole("button", { name: "Save", exact: true }).boundingBox();
-  expect(save!.x + save!.width).toBeLessThanOrEqual(1280);
+  expect(save!.x + save!.width).toBeLessThanOrEqual(640);
 });
 
 test("gives Calendar, Workload, Issues, and task properties one side-panel owner", async ({ page }, testInfo) => {

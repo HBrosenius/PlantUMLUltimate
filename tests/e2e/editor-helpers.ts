@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 export const source = (body: string) => `@startgantt\nProject starts 2026-09-01\n${body}\n@endgantt`;
 
@@ -50,6 +50,16 @@ export async function fillSource(page: Page, value: string, _visibleText?: strin
     }
   }
   await expect.poll(() => readEditorSource(page)).toBe(value.replace(/\r\n/g, "\n"));
+}
+
+/**
+ * Opens the source fix suggestions with Ctrl/Cmd+. once they exist for the current source. The editor refreshes its
+ * quick fixes in a transition after a keystroke and renders the picker only when it has fixes for the exact source,
+ * so a shortcut sent straight after typing is ignored (and a following Enter would then type a newline instead).
+ */
+export async function openSourceFixes(page: Page, editor: Locator) {
+  await expect(page.locator("details.source-fixes")).toBeAttached({ timeout: 45_000 });
+  await editor.press("ControlOrMeta+.");
 }
 
 export async function setSource(page: Page, value: string) {
