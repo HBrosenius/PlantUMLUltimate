@@ -12,19 +12,20 @@ async function run(page: Page, label: string) {
   await dialog.getByRole("option").filter({ hasText: label }).click();
 }
 
-test("palette creation commands match every diagram family", async ({ page }) => {
-  await prepareEditor(page);
-  for (const [kind, action] of [
-    ["Gantt", "Add task…"],
-    ["WBS", "Add WBS node…"],
-    ["Sequence", "Add participant…"],
-    ["Use Case", "Add actor…"],
-    ["Class", "Add entity…"],
-    ["Component", "Add entity…"],
-    ["C4", "Add person…"],
-    ["State", "Add state…"],
-    ["Activity", "Add action…"],
-  ]) {
+// One test per kind: a single loop over nine kinds grew with every kind and timed out on slow runners.
+for (const [kind, action] of [
+  ["Gantt", "Add task…"],
+  ["WBS", "Add WBS node…"],
+  ["Sequence", "Add participant…"],
+  ["Use Case", "Add actor…"],
+  ["Class", "Add entity…"],
+  ["Component", "Add entity…"],
+  ["C4", "Add person…"],
+  ["State", "Add state…"],
+  ["Activity", "Add action…"],
+] as const) {
+  test(`palette creation command matches the ${kind} diagram family`, async ({ page }) => {
+    await prepareEditor(page);
     if (kind !== "Gantt") {
       await page.getByRole("button", { name: "New diagram tab" }).click();
       await page
@@ -37,18 +38,18 @@ test("palette creation commands match every diagram family", async ({ page }) =>
         .click();
     }
     const dialog = await palette(page);
-    await expect(dialog.getByRole("option").filter({ hasText: action! })).toBeEnabled();
+    await expect(dialog.getByRole("option").filter({ hasText: action })).toBeEnabled();
     if (kind !== "Sequence")
       await expect(dialog.getByRole("option").filter({ hasText: "Add participant…" })).toHaveCount(0);
     await expect(dialog.getByRole("option").filter({ hasText: "Reports…" })).toHaveCount(kind === "Gantt" ? 1 : 0);
     await expect(dialog.getByRole("option").filter({ hasText: "Jira…" })).toHaveCount(kind === "Gantt" ? 1 : 0);
-    await dialog.getByRole("combobox").fill(action!);
+    await dialog.getByRole("combobox").fill(action);
     await dialog.getByRole("combobox").press("Enter");
     await expect(dialog).toBeHidden();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Escape");
-  }
-});
+  });
+}
 
 test("palette navigation uses existing handlers and recent commands stay applicable", async ({ page }, testInfo) => {
   await prepareEditor(page);

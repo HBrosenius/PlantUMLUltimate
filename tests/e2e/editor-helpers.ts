@@ -61,6 +61,16 @@ export async function setSource(page: Page, value: string) {
   await expect(page.locator(".diagram svg")).not.toContainText("Syntax Error");
 }
 
+/**
+ * setSource for specs that measure the diagram and then drag in it. The default template's first automatic fit can
+ * still land after the new source has rendered (slow on a loaded CI runner and under coverage instrumentation), and
+ * then the bars move and rescale under a pointer that was aimed at the old geometry.
+ */
+export async function setSourceAndFit(page: Page, value: string) {
+  await setSource(page, value);
+  await waitForInitialFit(page);
+}
+
 export async function waitForDiagramRender(page: Page) {
   // Idle can still describe the retained SVG during the next render debounce.
   await expect(page.locator(".statusbar")).toContainText("Preview current", { timeout: 45_000 });

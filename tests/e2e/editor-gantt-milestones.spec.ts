@@ -3,7 +3,7 @@ import {
   fitDiagram,
   openAddDialog,
   prepareEditor,
-  setSource,
+  setSourceAndFit,
   source,
   waitForDiagramRender,
 } from "./editor-helpers";
@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("adds fixed and relative milestones", async ({ page }) => {
-  await setSource(page, source("[Build] starts 2026-09-01\n[Build] lasts 3 days"));
+  await setSourceAndFit(page, source("[Build] starts 2026-09-01\n[Build] lasts 3 days"));
 
   await openAddDialog(page, "Milestone…");
   let dialog = page.getByRole("dialog", { name: "Add milestone" });
@@ -35,7 +35,7 @@ test("adds fixed and relative milestones", async ({ page }) => {
 });
 
 test("inspects and drags milestones according to their date mode", async ({ page }) => {
-  await setSource(
+  await setSourceAndFit(
     page,
     source(
       "[Build] starts 2026-09-01\n[Build] lasts 3 days\n[Release] happens 2026-09-08\n[Follow up] happens at [Build]'s end",
@@ -81,7 +81,7 @@ test("drags a fixed milestone directly by its enlarged diamond hit area", async 
     browserName === "firefox",
     "Firefox Playwright maps this offscreen SVG hit-area fixture differently; milestone dragging is covered above",
   );
-  await setSource(
+  await setSourceAndFit(
     page,
     source(
       "[Range] starts 2026-09-01 and ends 2026-09-20\n[Release] happens 2026-09-08\n[Follow up] happens at [Range]'s end",
@@ -107,7 +107,7 @@ test("keeps dense charts selectable through the semantic overlay", async ({ page
     { length: 80 },
     (_, index) => `[Dense ${index}] starts 2026-09-${String((index % 27) + 1).padStart(2, "0")} and lasts 2 days`,
   );
-  await setSource(
+  await setSourceAndFit(
     page,
     source(
       [...tasks.slice(0, 40), "-- Midpoint --", ...tasks.slice(40), "[Dense release] happens 2026-09-28"].join("\n"),
@@ -139,7 +139,7 @@ test("keeps the warm renderer in code-only view and reuses it for preview", asyn
 });
 
 test("grows during resize and undo restores the duration", async ({ page }) => {
-  await setSource(page, source("[A] starts 2026-09-01\n[A] lasts 3 days"));
+  await setSourceAndFit(page, source("[A] starts 2026-09-01\n[A] lasts 3 days"));
   await page.locator("[data-task-id=a] .bar").click();
   const inspector = page.getByRole("complementary", { name: "Task inspector" });
   await expect(inspector).toBeVisible();
@@ -162,7 +162,10 @@ test("grows during resize and undo restores the duration", async ({ page }) => {
 
 test("shortens a weekend-starting task through every working endpoint", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", "WebKit automation does not preserve SVG pointer coordinates for task drags");
-  await setSource(page, source("saturday are closed\nsunday are closed\n[A] starts 2026-09-05\n[A] lasts 6 days"));
+  await setSourceAndFit(
+    page,
+    source("saturday are closed\nsunday are closed\n[A] starts 2026-09-05\n[A] lasts 6 days"),
+  );
   await openDiagramOptions(page);
   await page.getByRole("button", { name: /^Move policy:/ }).click();
   await page.getByLabel("When moving tasks").selectOption("single");
@@ -189,7 +192,7 @@ test("shortens a weekend-starting task through every working endpoint", async ({
 });
 
 test("shows a live vertical preview and reorders task source", async ({ page }) => {
-  await setSource(
+  await setSourceAndFit(
     page,
     source(
       "[A] starts 2026-09-01\n[A] lasts 2 days\n[B] starts 2026-09-04\n[B] lasts 2 days\n[C] starts 2026-09-07\n[C] lasts 2 days",
@@ -214,7 +217,7 @@ test("shows a live vertical preview and reorders task source", async ({ page }) 
 });
 
 test("creates a dependency visually and undo removes it", async ({ page }) => {
-  await setSource(
+  await setSourceAndFit(
     page,
     source(
       "[A] starts 2026-09-01\n[A] lasts 2 days\n[B] on {Kalle:100%} starts 2026-09-05\n[B] lasts 4 days and is colored in LightBlue",
@@ -281,7 +284,7 @@ test("reviews a visual Backend to Frontend connection as one dependency change",
 });
 
 test("connects task end anchors to create an end-to-end dependency", async ({ page }) => {
-  await setSource(page, source("[A] lasts 2 days\n[B] lasts 4 days"));
+  await setSourceAndFit(page, source("[A] lasts 2 days\n[B] lasts 4 days"));
   await page.locator('[data-task-id="a"] .bar').click();
   await expect(page.locator('[data-task-id="a"] [data-dependency-handle]')).toHaveCount(2);
   const sourceHandle = await page.locator('[data-task-id="a"] [data-dependency-handle="end"]').boundingBox();
@@ -303,7 +306,7 @@ test("connects task end anchors to create an end-to-end dependency", async ({ pa
 });
 
 test("connects task anchors after switching to diagram-only view", async ({ page }) => {
-  await setSource(page, source("[A] lasts 2 days\n[B] lasts 4 days"));
+  await setSourceAndFit(page, source("[A] lasts 2 days\n[B] lasts 4 days"));
   // Put the editor cursor inside task [A] first, so sourceHighlightedTaskId locks onto "a"
   // while the editor is still visible, then switch to diagram-only view: the editor (and its
   // onCursorChange handler) unmounts, so that highlight must not survive and shadow a task
