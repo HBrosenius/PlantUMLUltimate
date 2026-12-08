@@ -1,0 +1,28 @@
+/* Phone widths: every `.task-inspector` (one shared class for all diagram kinds) is a bottom sheet about half the
+   viewport tall instead of covering the whole workspace, so the shape being edited stays visible above it.
+   `.inspector-actions` (Ask AI to change this…, Delete, Apply, Close) is already sticky at the sheet's foot.
+   Tablet and desktop layouts are untouched. InspectorPanel scrolls the selected element into the free upper half. */
+@media (max-width: 600px) {
+  .task-inspector:not(.project-inspector) {
+    top: auto;
+    bottom: var(--footer-height, 38px);
+    height: calc(50dvh - var(--footer-height, 38px));
+    border-radius: 10px 10px 0 0;
+    box-shadow: 0 -6px 24px rgb(0 0 0 / 25%);
+  }
+  /* The ribbon's command panel and the preview's wrapped tool rows would use up the free half. While the sheet is
+     open the panel is hidden and the tools scroll inside one short row; closing the sheet restores both. */
+  .app.has-side-inspector .command-ribbon .ribbon-panel {
+    display: none;
+  }
+  .app.has-side-inspector .preview-tools {
+    max-height: 48px;
+    overflow: auto;
+  }
+  /* Room to scroll the bottom of a tall diagram above the sheet. */
+  .app.has-side-inspector .workspace .diagram::after {
+    content: "";
+    display: block;
+    height: 50dvh;
+  }
+}
