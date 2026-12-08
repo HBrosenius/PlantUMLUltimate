@@ -26,8 +26,10 @@
 - Iterate on one spec, one browser:
   `npm run test:e2e:agent -- <spec> --project=chromium` (add `--grep "<title>"`
   for a single test). Output is dot-style, stops after 3 failures. It works on
-  Windows (cmd.exe) too, and starts its own dev server on port 5199 (override
-  with `PW_PORT`), so it never reuses a server on 5173 such as the owner's.
+  Windows (cmd.exe) too, and starts its own dev server on a free
+  port it picks (printed as `[e2e:agent] using port N`; set `PW_PORT` to force
+  one) and never reuses an existing server (`PW_REUSE_SERVER=0`), so concurrent
+  agents and the owner's 5173 server never test each other's worktree.
 - Run all 3 browsers (chromium, firefox, webkit) for the touched specs only,
   right before pushing. Never run the full e2e suite while iterating.
 - Local e2e runs use 4 parallel workers. Set `PW_WORKERS` to change that

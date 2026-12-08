@@ -38,7 +38,8 @@ export default defineConfig({
       process.env.PLAYWRIGHT_WEB_SERVER_COMMAND ??
       `npm --workspace @plantuml-studio/web run dev -- --host 127.0.0.1 --port ${port} --strictPort`,
     url: origin,
-    reuseExistingServer: true,
+    // The agent wrapper sets PW_REUSE_SERVER=0 so a run never attaches to another run's dev server.
+    reuseExistingServer: process.env.PW_REUSE_SERVER !== "0",
     timeout: 30_000,
   },
 });
