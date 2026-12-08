@@ -11,7 +11,7 @@ TARGET = REPO / 'apps/web/public/training'
 UPLOAD = REPO / 'output/youtube-upload'
 TARGET.mkdir(parents=True, exist_ok=True)
 UPLOAD.mkdir(parents=True, exist_ok=True)
-manifest_path = TARGET / 'videos.json'
+manifest_path = REPO / 'apps/web/src/training-videos.json'  # bundled by the Help dialog; not served from public/
 old = json.loads(manifest_path.read_text()) if manifest_path.exists() else {'lessons': []}
 ids = {row['id']: row.get('youtubeId') for row in old['lessons']}
 rows = []

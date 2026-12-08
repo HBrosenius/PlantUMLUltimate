@@ -4,6 +4,34 @@ All notable changes to PlantUML Ultimate are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **AI-assisted edits for Component diagrams** (#262). All ten diagram kinds now support them.
+- **Version history opens on semantic review groups for every diagram kind**, both in the document and in project review (#254). A fresh document shows an empty state instead of a blank list (#265).
+- **A second example** for Sequence, Use Case, Class, Component and State, and own thumbnails for the C4, WBS, Activity and Mindmap examples (#264, #270).
+- **Toolbar hints** for Activity, Mindmap and WBS, and a readable hint beside an open inspector (#265, #270, #271).
+- **File > Save as starter** works on C4 and State diagrams (#274).
+
+### Changed
+
+- Component review is more accurate for the shorthands people type (#261).
+- A removed Sequence participant is named in Version history review instead of being "Unclassified" (#274).
+- The C4 outline lists each element once (#274).
+- Wheel zoom eases by time, so it feels the same on slow and fast machines (#263).
+- The new-document chooser and the snapshot template load on demand, which trims the startup bundle (#255).
+- Internal: one capability table per diagram kind drives per-kind branches, `buildReviewGroups` is split into one reviewer per kind, `App.tsx` shrinks through several extractions, and source files have line budgets (#260, #266, #267, #269, #272).
+
+### Fixed
+
+- A line PlantUML rejects now counts as an issue even when the editor preserves it (#274).
+- Class inspector title capitalisation (#265).
+
+### Developer
+
+- AI edit eval tasks for Mindmap, WBS, State, C4, Class, Use Case and Activity (#257).
+- The CI job summary lists failed and flaky Playwright tests (#259). Several flaky end-to-end tests now wait for the first diagram fit (#258, #275), and `npm run test:e2e:agent` works on Windows with its own port (#271).
+- Documentation and plan updates (#252, #256, #273).
+
 ## [1.1.0] - 2026-12-06
 
 ### Added

@@ -35,9 +35,9 @@ export function FormatSourceDialog({
       >
         <h2>Format source</h2>
         <p>
-          Review two-space block indentation, leading statement whitespace and Gantt task separator spacing. Comments,
-          multiline text, arrow spelling, labels, blank lines and line endings stay authored. Unsupported syntax leaves
-          the whole source unchanged.
+          Review two-space block indentation, leading statement whitespace
+          {kind === "gantt" && " and Gantt task separator spacing"}. Comments, multiline text, arrow spelling, labels,
+          blank lines and line endings stay authored. Unsupported syntax leaves the whole source unchanged.
         </p>
         <p>Apply creates one change that you can Undo. Dots show leading spaces; arrows show tabs in this diff.</p>
         {!current && <p role="alert">Source or active diagram changed. Close and reopen this preview.</p>}
