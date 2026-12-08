@@ -140,6 +140,12 @@ export function describeSequenceChange(
       detail: "All changed lines are recognized participant declarations.",
       confidence: "confirmed",
     };
+  if (!added.length && removed.length && removed.every((item) => item.kind === "participant"))
+    return {
+      title: `Remove participant${removed.length === 1 ? ` ${removed[0]!.value.label}` : `s (${removed.length})`}`,
+      detail: "All changed lines are recognized participant declarations.",
+      confidence: "confirmed",
+    };
   if (!removed.length && added.length && added.every((item) => item.kind === "message"))
     return {
       title: `Add message${added.length === 1 ? ` ${added[0]!.value.from} → ${added[0]!.value.to}` : `s (${added.length})`}`,
