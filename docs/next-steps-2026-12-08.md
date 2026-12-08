@@ -126,6 +126,8 @@ In total 239 first-attempt failures across the 31 runs (WebKit 87, COV 79, Chrom
 
 **First slice:** one docs pull request that fills `[Unreleased]` from #254–#272, so a 1.1.1 or 1.2.0 can be cut whenever you decide (see Needs your decision 1).
 
+**Progress:** done. `[Unreleased]` now covers #254-#275 (Added, Changed, Fixed, Developer), without a version heading; cutting a release stays your action.
+
 ### 9. One rename policy in review — value: low–medium, effort: M
 
 **What:** the same edit (rename one element by changing its name in place, no alias) gets four different answers.
@@ -141,6 +143,8 @@ In total 239 first-attempt failures across the 31 runs (WebKit 87, COV 79, Chrom
 - F2 on a shape opens the inline label editor for Mindmap, Class, Activity and Component, gave the "cannot be identified uniquely" message on Use Case, and did nothing on Sequence, Gantt, WBS, C4 and State (only the first focusable shape was tried; `inline-label-rename.ts:10-21` has no Sequence, Gantt or WBS case). Decide whether F2 should mean the same on every canvas.
 - `training-videos.ts:1` imports `../public/training/videos.json`, which makes Vite print "Assets in public directory cannot be imported from JavaScript" in CI logs.
 - Close-button labels mix case ("Close mindmap node inspector", "Close participant inspector" beside "Close WBS node inspector").
+
+**Progress (8 Dec):** partly done. Format source names Gantt task separator spacing only on Gantt (the Activity refusal is unchanged). Sequence and Gantt have a toolbar hint (`hint` prop on `PreviewToolbar`; on Sequence it gives way to the selection label). The Vite warning is gone: the manifest moved to `apps/web/src/training-videos.json` (nothing fetched the public copy). Close labels: `Close Mindmap ...` and `Close State ...` now capitalise the kind like Activity, C4, WBS and Use Case. **F2 left as is:** it is a product decision (item above), not a polish fix: Sequence, Gantt, WBS and C4 have no inline label editor to open, so making it uniform means building those editors or showing a message.
 
 ### 11. Remote branch hygiene — value: low, effort: S
 

@@ -706,6 +706,7 @@ export function SequenceDiagramPreview({
         onFit={navigation.fit}
         askAi
         items={moreItems}
+        hint="Drag a participant or message to reorder · drag an arrow end to reconnect"
         status={
           selectedParticipant || selectedMessage || selectedStructure ? (
             <span className="sequence-selection-label">
@@ -780,8 +781,7 @@ export function SequenceDiagramPreview({
         )}
       </div>
       {aiMenu &&
-        // Portalled: the preview is its own stacking context, so a fixed menu inside it opens under the side
-        // inspector when the click lands near it.
+        // Portalled: the preview is its own stacking context, so a fixed menu would open under the side inspector.
         createPortal(
           <div
             role="menu"

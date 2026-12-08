@@ -170,7 +170,7 @@ export function StateNodeInspector({
       <InspectorHeader
         title={`${capitalise(noun)} inspector`}
         subtitle={state.synthetic ? "Selected on the diagram" : `Edit ${state.id} without typing the source`}
-        closeLabel="Close state inspector"
+        closeLabel="Close State inspector"
         onClose={onClose}
       />
       <form onSubmit={(event) => event.preventDefault()}>
@@ -309,7 +309,7 @@ export function StateTransitionInspector({
       <InspectorHeader
         title="Transition inspector"
         subtitle={`${stateDisplayName(byId.get(transition.from), transition.from)} to ${stateDisplayName(byId.get(transition.to), transition.to)}`}
-        closeLabel="Close state transition inspector"
+        closeLabel="Close State transition inspector"
         onClose={onClose}
       />
       <form onSubmit={(event) => event.preventDefault()}>
@@ -409,7 +409,7 @@ export function StateNoteInspector({
       <InspectorHeader
         title="Note inspector"
         subtitle={`Attached to ${stateDisplayName(target, note.targetId)}`}
-        closeLabel="Close state note inspector"
+        closeLabel="Close State note inspector"
         onClose={onClose}
       />
       <form onSubmit={(event) => event.preventDefault()}>
@@ -471,7 +471,7 @@ export function StateUnmanagedInspector({
       <InspectorHeader
         title={capitalise(item.label)}
         subtitle="Selected on the diagram"
-        closeLabel="Close state shape inspector"
+        closeLabel="Close State shape inspector"
         onClose={onClose}
       />
       <form onSubmit={(event) => event.preventDefault()}>
@@ -498,7 +498,7 @@ export function StateSettingsInspector({
       <InspectorHeader
         title="Diagram settings"
         subtitle="Direction, empty descriptions and title"
-        closeLabel="Close state diagram settings"
+        closeLabel="Close State diagram settings"
         onClose={onClose}
       />
       <form onSubmit={(event) => event.preventDefault()}>
