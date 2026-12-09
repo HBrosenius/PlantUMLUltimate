@@ -9,6 +9,7 @@ import {
   joinWithAnd,
   kindsWith,
   supportsAiEdit,
+  supportsFormatSource,
   supportsPersonalStarter,
   supportsSymbolRename,
   usesClassModel,
@@ -49,7 +50,9 @@ describe("the capability table", () => {
     expect(kindsWith("classModel")).toEqual(["class", "component"]);
     expect(kindsWith("treeMarkers")).toEqual(["mindmap", "wbs"]);
     expect(kindsWith("personalStarter")).toEqual(DIAGRAM_KIND_ORDER);
+    expect(kindsWith("formatSource")).toEqual(DIAGRAM_KIND_ORDER.filter((kind) => kind !== "activity"));
     for (const kind of DIAGRAM_KIND_ORDER) {
+      expect(supportsFormatSource(kind), kind).toBe(kind !== "activity");
       const caps = DIAGRAM_CAPABILITIES[kind];
       expect(hasWorkList(kind), kind).toBe(caps.workList);
       expect(usesClassModel(kind), kind).toBe(caps.classModel);
