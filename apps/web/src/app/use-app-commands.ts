@@ -1,4 +1,4 @@
-import { usesClassModel } from "@plantuml-studio/review-core";
+import { formatSourceUnavailableReason, supportsFormatSource, usesClassModel } from "@plantuml-studio/review-core";
 import type { DiagramKind } from "../model";
 import { useMemo, type Dispatch, type SetStateAction } from "react";
 import { diagramAcceptsIcons } from "../icon-picker";
@@ -443,7 +443,8 @@ export function useAppCommands({
         id: "edit.format-source",
         label: "Format source…",
         category: "Edit",
-        enabled: !commandReadOnly,
+        enabled: !commandReadOnly && supportsFormatSource(workspace.diagramKind),
+        disabledReason: formatSourceUnavailableReason(workspace.diagramKind),
         run: openFormatSource,
       },
       {

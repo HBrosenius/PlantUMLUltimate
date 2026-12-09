@@ -39,6 +39,7 @@ import { includeEditorDiagnostics, includeAtLine } from "./render/include-editor
 import { includeActions, useActiveIncludes } from "./render/include-state";
 import { codeEditorSetup } from "./code-editor-setup";
 import type { DiagramKind } from "./model";
+import { FormatSourceButton } from "./FormatSourceButton";
 import {
   analyzeDiagram,
   createDiagramAnalyzer,
@@ -1434,11 +1435,7 @@ export function CodeEditor({
           </button>
         )}
         {quickFixes.length > 0 && !readOnly && renderRepair(fixPickerContent)}
-        {onFormatSource && (
-          <button type="button" disabled={readOnly} onClick={onFormatSource}>
-            Format source…
-          </button>
-        )}
+        {onFormatSource && <FormatSourceButton kind={diagramKind} readOnly={!!readOnly} onClick={onFormatSource} />}
         <button type="button" onClick={() => void copySource()}>
           {copyState === "copied" ? "Copied!" : copyState === "failed" ? "Copy failed" : "Copy code"}
         </button>
