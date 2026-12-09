@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { GanttReviewDetails } from "./GanttReviewDetails";
 import type { DiagramKind } from "./model";
-import type { ReviewGroup } from "@plantuml-studio/review-core";
+import { isSelectableGroup, type ReviewGroup } from "@plantuml-studio/review-core";
 
 /**
  * The semantic review list: change groups with checkboxes, details and "show" actions. It is controlled and
@@ -56,7 +56,7 @@ export function ReviewPanel({
       <div className="semantic-review-groups">
         {groups.length ? (
           groups.map((group) => {
-            const confirmed = group.confidence === "confirmed";
+            const confirmed = isSelectableGroup(group);
             const visibleInDiagram = visibleGroupIds.has(group.id);
             const diagramAction = visibleInDiagram
               ? visibleGroupIds.size > 1

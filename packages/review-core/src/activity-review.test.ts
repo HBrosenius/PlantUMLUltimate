@@ -96,13 +96,13 @@ describe("activity review", () => {
     expect(titles(added).join("|")).toContain("partition");
     const withPartition = BASE.replace("  :Pack item;", "partition Warehouse {\n  :Pack item;\n}");
     const renamed = run(withPartition, withPartition.replace("Warehouse", "Depot"));
-    expect(titles(renamed)).toEqual(["Rename partition `Warehouse` → `Depot`"]);
+    expect(titles(renamed)).toEqual(["Possible rename of partition `Warehouse` → `Depot`"]);
     const lanes = "|Sales|\nstart\n:Quote;\n|Ops|\n:Ship;\nstop";
     const addedLane = run(lanes, lanes.replace(":Ship;", ":Ship;\n|Billing|\n:Invoice;"));
     expect(addedLane.every((group) => group.confidence !== "unclassified")).toBe(true);
     expect(titles(addedLane)).toEqual(["Add 1 swimlane and 1 action"]);
     const renamedLane = run(lanes, lanes.replace("|Ops|", "|Operations|"));
-    expect(titles(renamedLane)).toEqual(["Rename swimlane `Ops` → `Operations`"]);
+    expect(titles(renamedLane)).toEqual(["Possible rename of swimlane `Ops` → `Operations`"]);
   });
 
   it("describes notes and arrows", () => {

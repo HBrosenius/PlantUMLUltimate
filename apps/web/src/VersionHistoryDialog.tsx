@@ -14,6 +14,7 @@ import {
   diffVersionSources,
   createUnifiedPatch,
   hasSemanticReview,
+  isSelectableGroup,
   type ReviewTarget,
 } from "@plantuml-studio/review-core";
 import { findRelationshipShapes } from "./review-relationship-highlight";
@@ -194,14 +195,7 @@ export function VersionHistoryDialog({
   };
   const visibleReviewGroups = reviewGroups.filter((group) => visibleGroupIds.has(group.id));
   const showAllReviewGroupsInDiagram = () => {
-    const next = new Set(
-      reviewGroups
-        .filter(
-          (group) =>
-            group.confidence === "confirmed" && (group.leftTargets.length > 0 || group.rightTargets.length > 0),
-        )
-        .map((group) => group.id),
-    );
+    const next = new Set(reviewGroups.filter(isSelectableGroup).map((group) => group.id));
     hiddenGroupIds.current = next;
     setVisibleGroupIds(next);
     setComparisonView("rendered");
@@ -548,13 +542,7 @@ export function VersionHistoryDialog({
                 <div className="semantic-review-actions">
                   <button
                     type="button"
-                    disabled={
-                      !reviewGroups.some(
-                        (group) =>
-                          group.confidence === "confirmed" &&
-                          (group.leftTargets.length > 0 || group.rightTargets.length > 0),
-                      )
-                    }
+                    disabled={!reviewGroups.some(isSelectableGroup)}
                     onClick={showAllReviewGroupsInDiagram}
                   >
                     Show all in diagram

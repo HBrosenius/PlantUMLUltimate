@@ -55,7 +55,7 @@ Compared \`base\` with the working tree.
 **\`docs/mindmap.puml\`** (Mindmap) · modified · no problems
 
 - **Add "Survey"** — A node "Survey" is added under "Research"\\. _(confirmed)_
-- **Rename "Backend" to "API"** — The node "Backend" is renamed to "API"; its place and styling stay the same\\. _(confirmed)_
+- **Possible rename: "Backend" → "API"** — The node "Backend" is renamed to "API"; its place and styling stay the same\\. _(probable)_
 
 **\`docs/my diagram.puml\`** (Sequence) · added · no problems
 
@@ -117,7 +117,7 @@ R docs/old-name.puml -> docs/guides/new-name.puml (Sequence)
 
 M docs/mindmap.puml (Mindmap)
   - [confirmed] Add "Survey" - A node "Survey" is added under "Research".
-  - [confirmed] Rename "Backend" to "API" - The node "Backend" is renamed to "API"; its place and styling stay the same.
+  - [probable] Possible rename: "Backend" → "API" - The node "Backend" is renamed to "API"; its place and styling stay the same.
 
 A docs/my diagram.puml (Sequence)
 

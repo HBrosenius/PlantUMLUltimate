@@ -7887,7 +7887,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
       "addAndRename": [
         {
           "changeKind": "modified",
-          "confidence": "confirmed",
+          "confidence": "probable",
           "deleteCount": 1,
           "detail": "The node "What do they use today?" is renamed to "What do theyRenamed use today?"; its place and styling stay the same.",
           "id": "change-1",
@@ -7898,6 +7898,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
               "label": "What do they use today?",
             },
           ],
+          "rename": true,
           "replacement": [
             "*** What do theyRenamed use today?",
           ],
@@ -7910,7 +7911,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           ],
           "startLeft": 4,
           "startRight": 4,
-          "title": "Rename "What do they use today?" to "What do theyRenamed use today?"",
+          "title": "Possible rename: "What do they use today?" → "What do theyRenamed use today?"",
         },
         {
           "changeKind": "added",
@@ -7937,7 +7938,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
       "addAndRename (reversed)": [
         {
           "changeKind": "modified",
-          "confidence": "confirmed",
+          "confidence": "probable",
           "deleteCount": 1,
           "detail": "The node "What do theyRenamed use today?" is renamed to "What do they use today?"; its place and styling stay the same.",
           "id": "change-1",
@@ -7948,6 +7949,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
               "label": "What do theyRenamed use today?",
             },
           ],
+          "rename": true,
           "replacement": [
             "*** What do they use today?",
           ],
@@ -7960,7 +7962,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           ],
           "startLeft": 4,
           "startRight": 4,
-          "title": "Rename "What do theyRenamed use today?" to "What do they use today?"",
+          "title": "Possible rename: "What do theyRenamed use today?" → "What do they use today?"",
         },
         {
           "changeKind": "removed",
@@ -8163,7 +8165,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
       "rename": [
         {
           "changeKind": "modified",
-          "confidence": "confirmed",
+          "confidence": "probable",
           "deleteCount": 1,
           "detail": "The node "What do they use today?" is renamed to "What do theyRenamed use today?"; its place and styling stay the same.",
           "id": "change-1",
@@ -8174,6 +8176,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
               "label": "What do they use today?",
             },
           ],
+          "rename": true,
           "replacement": [
             "*** What do theyRenamed use today?",
           ],
@@ -8186,13 +8189,13 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           ],
           "startLeft": 4,
           "startRight": 4,
-          "title": "Rename "What do they use today?" to "What do theyRenamed use today?"",
+          "title": "Possible rename: "What do they use today?" → "What do theyRenamed use today?"",
         },
       ],
       "rename (reversed)": [
         {
           "changeKind": "modified",
-          "confidence": "confirmed",
+          "confidence": "probable",
           "deleteCount": 1,
           "detail": "The node "What do theyRenamed use today?" is renamed to "What do they use today?"; its place and styling stay the same.",
           "id": "change-1",
@@ -8203,6 +8206,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
               "label": "What do theyRenamed use today?",
             },
           ],
+          "rename": true,
           "replacement": [
             "*** What do they use today?",
           ],
@@ -8215,7 +8219,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           ],
           "startLeft": 4,
           "startRight": 4,
-          "title": "Rename "What do theyRenamed use today?" to "What do they use today?"",
+          "title": "Possible rename: "What do theyRenamed use today?" → "What do they use today?"",
         },
       ],
       "reorder": [
@@ -8563,7 +8567,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
       "addAndRename": [
         {
           "changeKind": "modified",
-          "confidence": "confirmed",
+          "confidence": "probable",
           "deleteCount": 1,
           "detail": "The node "Schedule" is renamed to "ScheduleRenamed"; its place and styling stay the same.",
           "id": "change-1",
@@ -8574,6 +8578,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
               "label": "Schedule",
             },
           ],
+          "rename": true,
           "replacement": [
             "++ ScheduleRenamed",
           ],
@@ -8586,7 +8591,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           ],
           "startLeft": 5,
           "startRight": 5,
-          "title": "Rename "Schedule" to "ScheduleRenamed"",
+          "title": "Possible rename: "Schedule" → "ScheduleRenamed"",
         },
         {
           "changeKind": "added",
@@ -8613,7 +8618,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
       "addAndRename (reversed)": [
         {
           "changeKind": "modified",
-          "confidence": "confirmed",
+          "confidence": "probable",
           "deleteCount": 1,
           "detail": "The node "ScheduleRenamed" is renamed to "Schedule"; its place and styling stay the same.",
           "id": "change-1",
@@ -8624,6 +8629,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
               "label": "ScheduleRenamed",
             },
           ],
+          "rename": true,
           "replacement": [
             "++ Schedule",
           ],
@@ -8636,7 +8642,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           ],
           "startLeft": 5,
           "startRight": 5,
-          "title": "Rename "ScheduleRenamed" to "Schedule"",
+          "title": "Possible rename: "ScheduleRenamed" → "Schedule"",
         },
         {
           "changeKind": "removed",
@@ -8839,7 +8845,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
       "rename": [
         {
           "changeKind": "modified",
-          "confidence": "confirmed",
+          "confidence": "probable",
           "deleteCount": 1,
           "detail": "The node "Schedule" is renamed to "ScheduleRenamed"; its place and styling stay the same.",
           "id": "change-1",
@@ -8850,6 +8856,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
               "label": "Schedule",
             },
           ],
+          "rename": true,
           "replacement": [
             "++ ScheduleRenamed",
           ],
@@ -8862,13 +8869,13 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           ],
           "startLeft": 5,
           "startRight": 5,
-          "title": "Rename "Schedule" to "ScheduleRenamed"",
+          "title": "Possible rename: "Schedule" → "ScheduleRenamed"",
         },
       ],
       "rename (reversed)": [
         {
           "changeKind": "modified",
-          "confidence": "confirmed",
+          "confidence": "probable",
           "deleteCount": 1,
           "detail": "The node "ScheduleRenamed" is renamed to "Schedule"; its place and styling stay the same.",
           "id": "change-1",
@@ -8879,6 +8886,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
               "label": "ScheduleRenamed",
             },
           ],
+          "rename": true,
           "replacement": [
             "++ Schedule",
           ],
@@ -8891,7 +8899,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           ],
           "startLeft": 5,
           "startRight": 5,
-          "title": "Rename "ScheduleRenamed" to "Schedule"",
+          "title": "Possible rename: "ScheduleRenamed" → "Schedule"",
         },
       ],
       "reorder": [
@@ -13121,7 +13129,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
       "addAndRename": [
         {
           "changeKind": "modified",
-          "confidence": "confirmed",
+          "confidence": "probable",
           "deleteCount": 1,
           "detail": "The node "Information architecture" is renamed to "Information architectureRenamed"; its place and styling stay the same.",
           "id": "change-1",
@@ -13132,6 +13140,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
               "label": "Information architecture",
             },
           ],
+          "rename": true,
           "replacement": [
             "*** Information architectureRenamed",
           ],
@@ -13144,7 +13153,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           ],
           "startLeft": 7,
           "startRight": 7,
-          "title": "Rename "Information architecture" to "Information architectureRenamed"",
+          "title": "Possible rename: "Information architecture" → "Information architectureRenamed"",
         },
         {
           "changeKind": "added",
@@ -13171,7 +13180,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
       "addAndRename (reversed)": [
         {
           "changeKind": "modified",
-          "confidence": "confirmed",
+          "confidence": "probable",
           "deleteCount": 1,
           "detail": "The node "Information architectureRenamed" is renamed to "Information architecture"; its place and styling stay the same.",
           "id": "change-1",
@@ -13182,6 +13191,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
               "label": "Information architectureRenamed",
             },
           ],
+          "rename": true,
           "replacement": [
             "*** Information architecture",
           ],
@@ -13194,7 +13204,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           ],
           "startLeft": 7,
           "startRight": 7,
-          "title": "Rename "Information architectureRenamed" to "Information architecture"",
+          "title": "Possible rename: "Information architectureRenamed" → "Information architecture"",
         },
         {
           "changeKind": "removed",
@@ -13373,7 +13383,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
       "rename": [
         {
           "changeKind": "modified",
-          "confidence": "confirmed",
+          "confidence": "probable",
           "deleteCount": 1,
           "detail": "The node "Design" is renamed to "DesignRenamed"; its place and styling stay the same.",
           "id": "change-1",
@@ -13384,6 +13394,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
               "label": "Design",
             },
           ],
+          "rename": true,
           "replacement": [
             "** DesignRenamed",
           ],
@@ -13396,13 +13407,13 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           ],
           "startLeft": 6,
           "startRight": 6,
-          "title": "Rename "Design" to "DesignRenamed"",
+          "title": "Possible rename: "Design" → "DesignRenamed"",
         },
       ],
       "rename (reversed)": [
         {
           "changeKind": "modified",
-          "confidence": "confirmed",
+          "confidence": "probable",
           "deleteCount": 1,
           "detail": "The node "DesignRenamed" is renamed to "Design"; its place and styling stay the same.",
           "id": "change-1",
@@ -13413,6 +13424,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
               "label": "DesignRenamed",
             },
           ],
+          "rename": true,
           "replacement": [
             "** Design",
           ],
@@ -13425,7 +13437,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           ],
           "startLeft": 6,
           "startRight": 6,
-          "title": "Rename "DesignRenamed" to "Design"",
+          "title": "Possible rename: "DesignRenamed" → "Design"",
         },
       ],
       "reorder": [
@@ -13742,7 +13754,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
       "addAndRename": [
         {
           "changeKind": "modified",
-          "confidence": "confirmed",
+          "confidence": "probable",
           "deleteCount": 1,
           "detail": "The node "iOS client" is renamed to "iOS clientRenamed"; its place and styling stay the same.",
           "id": "change-1",
@@ -13753,6 +13765,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
               "label": "iOS client",
             },
           ],
+          "rename": true,
           "replacement": [
             "*** iOS clientRenamed",
           ],
@@ -13765,7 +13778,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           ],
           "startLeft": 6,
           "startRight": 6,
-          "title": "Rename "iOS client" to "iOS clientRenamed"",
+          "title": "Possible rename: "iOS client" → "iOS clientRenamed"",
         },
         {
           "changeKind": "added",
@@ -13792,7 +13805,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
       "addAndRename (reversed)": [
         {
           "changeKind": "modified",
-          "confidence": "confirmed",
+          "confidence": "probable",
           "deleteCount": 1,
           "detail": "The node "iOS clientRenamed" is renamed to "iOS client"; its place and styling stay the same.",
           "id": "change-1",
@@ -13803,6 +13816,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
               "label": "iOS clientRenamed",
             },
           ],
+          "rename": true,
           "replacement": [
             "*** iOS client",
           ],
@@ -13815,7 +13829,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           ],
           "startLeft": 6,
           "startRight": 6,
-          "title": "Rename "iOS clientRenamed" to "iOS client"",
+          "title": "Possible rename: "iOS clientRenamed" → "iOS client"",
         },
         {
           "changeKind": "removed",
@@ -14018,7 +14032,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
       "rename": [
         {
           "changeKind": "modified",
-          "confidence": "confirmed",
+          "confidence": "probable",
           "deleteCount": 1,
           "detail": "The node "Engineering" is renamed to "EngineeringRenamed"; its place and styling stay the same.",
           "id": "change-1",
@@ -14029,6 +14043,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
               "label": "Engineering",
             },
           ],
+          "rename": true,
           "replacement": [
             "** EngineeringRenamed",
           ],
@@ -14041,13 +14056,13 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           ],
           "startLeft": 5,
           "startRight": 5,
-          "title": "Rename "Engineering" to "EngineeringRenamed"",
+          "title": "Possible rename: "Engineering" → "EngineeringRenamed"",
         },
       ],
       "rename (reversed)": [
         {
           "changeKind": "modified",
-          "confidence": "confirmed",
+          "confidence": "probable",
           "deleteCount": 1,
           "detail": "The node "EngineeringRenamed" is renamed to "Engineering"; its place and styling stay the same.",
           "id": "change-1",
@@ -14058,6 +14073,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
               "label": "EngineeringRenamed",
             },
           ],
+          "rename": true,
           "replacement": [
             "** Engineering",
           ],
@@ -14070,7 +14086,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           ],
           "startLeft": 5,
           "startRight": 5,
-          "title": "Rename "EngineeringRenamed" to "Engineering"",
+          "title": "Possible rename: "EngineeringRenamed" → "Engineering"",
         },
       ],
       "reorder": [

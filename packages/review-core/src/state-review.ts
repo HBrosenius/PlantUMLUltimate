@@ -25,6 +25,7 @@ export interface StateHunkDescription {
   title: string;
   detail: string;
   confidence: "confirmed" | "probable" | "unclassified";
+  rename?: true;
   leftTargets: StateReviewTarget[];
   rightTargets: StateReviewTarget[];
 }
@@ -39,6 +40,8 @@ interface StateChange {
   rightLines: Set<number>;
   /** The change sits inside an `!if`, a procedure or a loop. */
   scoped: boolean;
+  /** A rename with no stable alias or id behind it; the group is "probable". */
+  probable?: boolean;
   leftTargets: StateReviewTarget[];
   rightTargets: StateReviewTarget[];
 }
@@ -334,7 +337,7 @@ export function buildStateReview(leftSource: string, rightSource: string): State
     changes.push({
       verb: "changed",
       noun: "rename",
-      title: `Rename ${code(from)} → ${code(to)}`,
+      title: `Possible rename of ${describeState(after).toLowerCase()} ${code(from)} → ${code(to)}`,
       detail: `${describeState(after)} ${quote(after.label ?? after.name)}: name ${from} → ${to}${
         followers > 0
           ? `; ${plural(followers, "line")} referring to it ${followers === 1 ? "was" : "were"} updated`
@@ -343,6 +346,7 @@ export function buildStateReview(leftSource: string, rightSource: string): State
       leftLines,
       rightLines,
       scoped: stateScoped(left, before) || stateScoped(right, after),
+      probable: true,
       leftTargets: [stateTarget(before)],
       rightTargets: [stateTarget(after)],
     });
@@ -792,7 +796,8 @@ export function describeStateHunk(
   return {
     title: touching.length === 1 ? `${touching[0]!.title}${part ? ` (part ${part})` : ""}` : summarize(touching),
     detail: [touching.length === 1 ? touching[0]!.detail : `${listed.join("; ")}${extra}.`, ...notes].join(" "),
-    confidence: split || scoped ? "probable" : "confirmed",
+    confidence: split || scoped || touching.some((change) => change.probable) ? "probable" : "confirmed",
+    ...(touching.length === 1 && !split && !scoped && touching[0]!.probable ? { rename: true as const } : {}),
     leftTargets: touching.flatMap((change) => change.leftTargets),
     rightTargets: touching.flatMap((change) => change.rightTargets),
   };
