@@ -9,7 +9,7 @@ export interface ReviewHunk {
   replacement: string[];
 }
 
-export type HunkDescription = Pick<ReviewGroup, "title" | "detail" | "confidence">;
+export type HunkDescription = Pick<ReviewGroup, "title" | "detail" | "confidence" | "rename">;
 
 /** What one kind says about one hunk. `describe` is lazy: a theme-only hunk never asks for it. */
 export interface HunkReview {

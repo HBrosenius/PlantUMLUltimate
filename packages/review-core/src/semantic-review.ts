@@ -26,6 +26,8 @@ export interface ReviewGroup {
   detail: string;
   changeKind: "added" | "removed" | "modified";
   confidence: "confirmed" | "probable" | "unclassified";
+  /** A probable group that is exactly one in-place rename with nothing else in it (see `isSelectableGroup`). */
+  rename?: true;
   startLeft: number;
   startRight: number;
   deleteCount: number;
@@ -72,6 +74,23 @@ function reviewerFor(kind: DiagramKind, context: KindReviewContext): KindReviewe
     case "activity":
       return activityReviewer(context);
   }
+}
+
+/**
+ * Whether a group can be ticked and applied on its own: a confirmed group that names what it changes, or a probable
+ * one that is a single in-place rename with the old and the new element identified (the rename policy in
+ * docs/semantic-review.md). Other probable groups (split, scoped, ambiguous) and unclassified ones are not.
+ */
+export function isSelectableGroup(
+  group: Pick<ReviewGroup, "confidence" | "rename" | "leftTargets" | "rightTargets">,
+): boolean {
+  if (group.confidence === "confirmed") return group.leftTargets.length > 0 || group.rightTargets.length > 0;
+  return (
+    group.confidence === "probable" &&
+    group.rename === true &&
+    group.leftTargets.length > 0 &&
+    group.rightTargets.length > 0
+  );
 }
 
 export function buildReviewGroups(leftSource: string, rightSource: string, kind: DiagramKind): ReviewGroup[] {

@@ -43,6 +43,7 @@ export interface HunkDescription<Target> {
   title: string;
   detail: string;
   confidence: "confirmed" | "probable" | "unclassified";
+  rename?: true;
   leftTargets: Target[];
   rightTargets: Target[];
 }
@@ -338,6 +339,7 @@ export function describeLineHunk<Target>(
         : summarize(touching, wording.itemNoun),
     detail: [touching.length === 1 ? touching[0]!.detail : `${listed.join("; ")}${extra}.`, ...notes].join(" "),
     confidence: split || scoped || touching.some((change) => change.probable) ? "probable" : "confirmed",
+    ...(touching.length === 1 && !split && !scoped && touching[0]!.probable ? { rename: true as const } : {}),
     leftTargets: touching.flatMap((change) => change.leftTargets),
     rightTargets: touching.flatMap((change) => change.rightTargets),
   };

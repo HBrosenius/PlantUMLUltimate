@@ -44,26 +44,29 @@ describe.each(["mindmap", "wbs"] as const)("tree review (%s)", (kind) => {
 
   it("reports a rename of a node whose subtree is unchanged", () => {
     const groups = run(BASE, BASE.replace("** Backend", "** Server"));
-    expect(titles(groups)).toEqual(['Rename "Backend" to "Server"']);
+    expect(titles(groups)).toEqual(['Possible rename: "Backend" → "Server"']);
     expect(groups[0]!.changeKind).toBe("modified");
     expect(groups[0]!.deleteCount).toBe(1);
     expect(groups[0]!.replacement).toEqual(["** Server"]);
   });
 
   it("reports a rename of a leaf", () => {
-    expect(titles(run(BASE, BASE.replace("*** Web", "*** Browser")))).toEqual(['Rename "Web" to "Browser"']);
+    expect(titles(run(BASE, BASE.replace("*** Web", "*** Browser")))).toEqual(['Possible rename: "Web" → "Browser"']);
   });
 
   it("reports a rename of one node and an edit below it as separate changes", () => {
     const after = BASE.replace("** Backend", "** Server").replace("*** API", "*** REST");
     expect(titles(run(BASE, after))).toEqual(["Rename 2 nodes"]);
     const apart = BASE.replace("** Backend", "** Server").replace("*** Web", "*** Browser");
-    expect(titles(run(BASE, apart))).toEqual(['Rename "Backend" to "Server"', 'Rename "Web" to "Browser"']);
+    expect(titles(run(BASE, apart))).toEqual([
+      'Possible rename: "Backend" → "Server"',
+      'Possible rename: "Web" → "Browser"',
+    ]);
   });
 
   it("reports a node removed under a renamed parent", () => {
     const after = BASE.replace("** Backend", "** Server").replace("*** Database\n", "");
-    expect(titles(run(BASE, after))).toEqual(['Rename "Backend" to "Server"', 'Remove "Database"']);
+    expect(titles(run(BASE, after))).toEqual(['Possible rename: "Backend" → "Server"', 'Remove "Database"']);
   });
 
   it("reports a restyled node", () => {
@@ -151,13 +154,13 @@ describe.each(["mindmap", "wbs"] as const)("tree review (%s)", (kind) => {
       `skinparam backgroundColor white\n${BASE}`,
       `skinparam backgroundColor yellow\n${BASE.replace("*** Web", "*** Browser")}`,
     );
-    expect(titles(groups)).toEqual(["Unclassified source change", 'Rename "Web" to "Browser"']);
+    expect(titles(groups)).toEqual(["Unclassified source change", 'Possible rename: "Web" → "Browser"']);
   });
 
   it("gives one group per node so each can be applied alone", () => {
     const after = BASE.replace("** Backend", "** Server").replace("*** Web", "*** Web\n*** Mobile");
     const groups = run(BASE, after);
-    expect(titles(groups)).toEqual(['Rename "Backend" to "Server"', 'Add "Mobile"']);
+    expect(titles(groups)).toEqual(['Possible rename: "Backend" → "Server"', 'Add "Mobile"']);
     expect(applyReviewGroups(wrap(kind, BASE), groups, new Set([groups[1]!.id]))).toBe(
       wrap(kind, BASE.replace("*** Web", "*** Web\n*** Mobile")),
     );
@@ -167,7 +170,7 @@ describe.each(["mindmap", "wbs"] as const)("tree review (%s)", (kind) => {
     const after = BASE.replace("** Backend\n*** API\n*** Database", "** Server\n*** API\n*** Cache");
     const groups = run(BASE, after);
     expect(groups).toHaveLength(2);
-    expect(titles(groups)).toEqual(['Rename "Backend" to "Server"', 'Rename "Database" to "Cache"']);
+    expect(titles(groups)).toEqual(['Possible rename: "Backend" → "Server"', 'Possible rename: "Database" → "Cache"']);
     const adjacent = run("* R\n** A\n** B", "* R\n** C\n** D");
     expect(adjacent).toHaveLength(1);
     expect(adjacent[0]!.title).toBe("Rename 2 nodes");
@@ -187,7 +190,7 @@ describe.each(["mindmap", "wbs"] as const)("tree review (%s)", (kind) => {
     const before = `${BASE}\n!if (1 == 1)\n** Extra\n!endif\n${BASE.split("\n").slice(0, 2).join("\n")}\n${BASE}\n${BASE}`;
     const after = before.replace("** Extra", "** More");
     const groups = review(kind, before, after);
-    expect(groups.find((group) => group.title.startsWith("Rename"))?.confidence).toBe("probable");
+    expect(groups.find((group) => group.title.startsWith("Possible rename"))?.confidence).toBe("probable");
   });
 });
 
@@ -216,13 +219,13 @@ describe("mindmap specific forms", () => {
   it("reads the Markdown header form", () => {
     const before = "# Root\n## Alpha\n### One\n## Beta";
     expect(titles(run(before, before.replace("### One", "### One\n### Two")))).toEqual(['Add "Two"']);
-    expect(titles(run(before, before.replace("## Alpha", "## Gamma")))).toEqual(['Rename "Alpha" to "Gamma"']);
+    expect(titles(run(before, before.replace("## Alpha", "## Gamma")))).toEqual(['Possible rename: "Alpha" → "Gamma"']);
   });
 
   it("reads the Markdown list form", () => {
     const before = "* Root\n  * Alpha\n    * One\n  * Beta";
     expect(titles(run(before, before.replace("    * One", "    * One\n    * Two")))).toEqual(['Add "Two"']);
-    expect(titles(run(before, before.replace("  * Beta", "  * Gamma")))).toEqual(['Rename "Beta" to "Gamma"']);
+    expect(titles(run(before, before.replace("  * Beta", "  * Gamma")))).toEqual(['Possible rename: "Beta" → "Gamma"']);
   });
 
   it("reports a switch from the marker form to the Markdown header form", () => {
@@ -311,7 +314,7 @@ ${BASE}`,
       `title B
 ${BASE.replace("*** Web", "*** Browser")}`,
     );
-    expect(titles(groups)).toEqual(['Change title "A" → "B"', 'Rename "Web" to "Browser"']);
+    expect(titles(groups)).toEqual(['Change title "A" → "B"', 'Possible rename: "Web" → "Browser"']);
   });
 });
 

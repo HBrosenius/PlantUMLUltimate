@@ -21,6 +21,7 @@ export interface TreeHunkDescription {
   title: string;
   detail: string;
   confidence: "confirmed" | "probable" | "unclassified";
+  rename?: true;
   leftTargets: TreeReviewTarget[];
   rightTargets: TreeReviewTarget[];
 }
@@ -37,6 +38,8 @@ interface TreeChange {
   rightLines: Set<number>;
   /** The change sits inside an `!if`, a procedure or a loop. */
   scoped: boolean;
+  /** A rename with no stable alias or id behind it; the group is "probable". */
+  probable?: boolean;
   leftTargets: TreeReviewTarget[];
   rightTargets: TreeReviewTarget[];
 }
@@ -519,9 +522,11 @@ export function buildTreeReview(
                 ? "restyled"
                 : "changed";
     const only = kinds.size === 1 ? [...kinds][0] : undefined;
+    // A bare label change is a probable rename; a stable alias confirms it.
+    const probable = only === "rename" && !(a.alias && a.alias === b.alias);
     const title =
       only === "rename"
-        ? `Rename ${quote(a.label)} to ${quote(b.label)}`
+        ? `${probable ? "Possible rename:" : "Rename"} ${quote(a.label)} ${probable ? "→" : "to"} ${quote(b.label)}`
         : only === "text"
           ? `Edit the text of ${quote(b.label)}`
           : only === "style"
@@ -549,6 +554,7 @@ export function buildTreeReview(
       leftLines,
       rightLines,
       scoped: scopedAt(left, leftLines) || scopedAt(right, rightLines),
+      ...(probable ? { probable: true } : {}),
       leftTargets: [target(a)],
       rightTargets: [target(b)],
     });
@@ -779,7 +785,8 @@ export function describeTreeHunk(
   return {
     title: touching.length === 1 ? `${touching[0]!.title}${part ? ` (part ${part})` : ""}` : summarize(touching),
     detail: [touching.length === 1 ? touching[0]!.detail : `${listed.join("; ")}${extra}.`, ...notes].join(" "),
-    confidence: split || scoped ? "probable" : "confirmed",
+    confidence: split || scoped || touching.some((change) => change.probable) ? "probable" : "confirmed",
+    ...(touching.length === 1 && !split && !scoped && touching[0]!.probable ? { rename: true as const } : {}),
     leftTargets: touching.flatMap((change) => change.leftTargets),
     rightTargets: touching.flatMap((change) => change.rightTargets),
   };

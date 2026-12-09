@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DiagramKind } from "./diagram-kind";
-import { buildReviewGroups } from "./semantic-review";
+import { applyReviewGroups, buildReviewGroups, isSelectableGroup } from "./semantic-review";
 
 /**
  * The rename policy (docs/semantic-review.md, "One rename policy"): the same in-place name change reads as a rename
@@ -68,7 +68,11 @@ describe("rename policy", () => {
       expect(titles.length, titles.join(" | ")).toBe(1);
       expect(titles[0], titles.join(" | ")).toMatch(title ?? /rename/i);
       expect(titles[0]).not.toMatch(/^(Remove|Add)\b/);
-      expect(groups[0]!.confidence).not.toBe("unclassified");
+      // No alias or label ties old and new, so the rename is probable; C4 keeps its stable alias and stays confirmed.
+      expect(groups[0]!.confidence).toBe(kind === "c4" ? "confirmed" : "probable");
+      // Either way it can be ticked, and applying it alone gives the new source.
+      expect(isSelectableGroup(groups[0]!)).toBe(true);
+      expect(applyReviewGroups(before, groups, new Set([groups[0]!.id]))).toBe(after);
     });
   }
 });

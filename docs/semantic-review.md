@@ -49,7 +49,7 @@ In **Rendered** view, use the mouse wheel over either diagram to zoom around the
 keeps an independent zoom level; select its percentage button to reset it to 100%. Middle-button
 dragging pans a zoomed diagram.
 
-Possible renames without a stable identity are labelled **Probable** and cannot be selected.
+Possible renames without a stable identity are labelled **Probable**; a single whole rename can still be selected (see "One rename policy"), other Probable groups cannot.
 Ambiguous edits, unsupported syntax, and changes to other diagram types are labelled
 **Unclassified source change**. They remain visible in the source comparison and are not
 eligible for partial semantic acceptance. The UI never infers that an alias change is a rename.
@@ -86,11 +86,11 @@ the insertion boundary, and a timed-out renderer frame is recreated before later
 An element renamed by changing its name in place is reported as a rename, not as a removal plus an addition, on every kind that names its elements.
 
 - **In place** means the element keeps its kind, its parent (package, boundary, parent node), its position among the matched elements and everything else the kind compares (members, relationships).
-- **Probable** when only the name changed and nothing else ties old and new. The title reads "Possible ... rename" and the group cannot be selected, as for Sequence participants and Gantt tasks.
-- **Confirmed** when a stable alias or id, or an unchanged label under a changed alias, ties old and new, or when the element keeps members or relationships that only it can have (Class and Use Case). A C4 label change under a stable alias stays "Change person `x`: label"; an alias change is never inferred as a rename.
+- **Probable** when only the name changed and nothing else ties old and new. The title reads "Possible ... rename" (State, Class, Use Case, Component and Activity partitions: "Possible rename of state `A` → `B`"; Mindmap and WBS: `Possible rename: "A" → "B"`).
+- **Confirmed** when a stable alias or id, or an unchanged label under a changed alias, ties old and new, or when the element keeps members or relationships only it can have (Class and Use Case, which keep "Rename ..." and Confirmed). A C4 label change under a stable alias stays "Change person `x`: label"; an alias change is never inferred as a rename.
 - Removal plus addition stays for genuine removals and additions: another kind, another parent, another position, or more than one candidate on either side (two names changed at once are not guessed).
 - Activity steps are text, not names: a changed step is "Change action", while partitions and swimlanes are renamed.
 
-Class, Use Case and Component share `pairInPlace` in `packages/review-core/src/review-hunk.ts` for the positional case. `rename-policy.test.ts` renames one element on all ten kinds and asserts a rename (or, for C4, the label change on its stable alias) is reported; a kind that drifts back to remove plus add fails there.
+**Selecting.** A Probable rename can be ticked and applied like a Confirmed group, because old and new element are both identified. `isSelectableGroup(group)` in `packages/review-core/src/semantic-review.ts` is the one answer (Version history, the review panel and "Show all in diagram" use it): a Confirmed group with a target, or a Probable group whose `rename` flag is set and that has targets on both sides. The flag is set only when the group is exactly one whole, unscoped rename. A rename split over several source regions ("part 1", "part 2"), one inside `!if` or a procedure, an ambiguous "Possible task rename or replacement", and unclassified changes stay unselectable.
 
-State, Mindmap, WBS and Activity partitions report a same-place rename as "Confirmed" today although no alias backs it; moving them to "Probable" would make those renames unselectable in Apply selected, so it is a separate decision.
+Class, Use Case and Component share `pairInPlace` in `packages/review-core/src/review-hunk.ts` for the positional case. `rename-policy.test.ts` renames one element on all ten kinds and asserts a rename (or, for C4, the label change on its stable alias) is reported, with the expected confidence, selectable, and that applying it alone gives the new source; a kind that drifts back to remove plus add fails there.

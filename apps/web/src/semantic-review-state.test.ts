@@ -64,12 +64,15 @@ const CASES: [string, () => [string, string], string[]][] = [
   [
     "a renamed state with every reference",
     () => [BASE, BASE.replace(/\bRunning\b/g, "Active")],
-    ["Rename `Running` → `Active` (part 1) [probable]", "Rename `Running` → `Active` (part 2) [probable]"],
+    [
+      "Possible rename of state `Running` → `Active` (part 1) [probable]",
+      "Possible rename of state `Running` → `Active` (part 2) [probable]",
+    ],
   ],
   [
     "a renamed state whose label changed too",
     () => [NESTED, replace(NESTED, "state Other\nOther --> Job", 'state "Spare" as Alt\nAlt --> Job')],
-    ["Rename `Other` → `Alt` [confirmed]"],
+    ["Possible rename of state `Other` → `Alt` [probable]"],
   ],
   [
     "a changed label",

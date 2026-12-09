@@ -42,7 +42,7 @@ function hasCompleteMatching<T>(before: readonly T[], after: readonly T[], compa
 function describeCompoundSequenceChange(
   removed: SequenceItem[],
   added: SequenceItem[],
-): Pick<ReviewGroup, "title" | "detail" | "confidence"> | undefined {
+): Pick<ReviewGroup, "title" | "detail" | "confidence" | "rename"> | undefined {
   if (removed.length < 2 || removed.length !== added.length) return undefined;
   const removedParticipants = removed.filter(
     (item): item is Extract<SequenceItem, { kind: "participant" }> => item.kind === "participant",
@@ -98,7 +98,7 @@ function sequenceTargets(items: readonly SequenceItem[]): ReviewTarget[] {
 export function describeSequenceChange(
   removed: SequenceItem[],
   added: SequenceItem[],
-): Pick<ReviewGroup, "title" | "detail" | "confidence"> {
+): Pick<ReviewGroup, "title" | "detail" | "confidence" | "rename"> {
   const compound = describeCompoundSequenceChange(removed, added);
   if (compound) return compound;
   if (removed.length === 1 && added.length === 1 && removed[0]!.kind === added[0]!.kind) {
@@ -122,6 +122,7 @@ export function describeSequenceChange(
           title: `Possible participant rename: ${before.value.label} → ${after.value.label}`,
           detail: "The declaration position and kind match, but no stable alias or label confirms identity.",
           confidence: "probable",
+          rename: true,
         };
     }
     if (before.kind === "message" && after.kind === "message") {

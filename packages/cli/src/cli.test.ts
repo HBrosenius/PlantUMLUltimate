@@ -75,7 +75,7 @@ describe("review", () => {
       "Add field `+email: String` to `User`",
       "Change composition `User → Order`: type",
     ]);
-    expect(titles("docs/mindmap.puml")).toEqual(['Add "Survey"', 'Rename "Backend" to "API"']);
+    expect(titles("docs/mindmap.puml")).toEqual(['Add "Survey"', 'Possible rename: "Backend" → "API"']);
     expect(titles("docs/work.puml")).toEqual(['Add "Mockups"']);
     expect(titles("docs/guides/new-name.puml")).toEqual(["Add message Bob → Carol"]);
     expect(titles("docs/usecase.puml")).toEqual(["Add use case `Log out`", "Add relationship `User → Log out`"]);

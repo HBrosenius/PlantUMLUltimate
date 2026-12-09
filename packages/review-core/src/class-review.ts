@@ -654,9 +654,7 @@ export function buildClassReview(
         title: `${probableRenames.has(before.id) ? "Possible rename of" : "Rename"} ${kindNoun(after.kind)} ${code(before.label)} → ${code(after.label)}`,
         detail: `${capital(kindNoun(after.kind))} ${code(before.label)} is now ${code(after.label)}${
           after.members.length ? `, with the same ${plural(after.members.length, "member")}` : ""
-        }${count ? `; ${plural(count, "line")} referring to it ${count === 1 ? "was" : "were"} updated` : ""}.${
-          probableRenames.has(before.id) ? " The position and kind match, but no alias or label confirms identity." : ""
-        }`,
+        }${count ? `; ${plural(count, "line")} referring to it ${count === 1 ? "was" : "were"} updated` : ""}.`,
         ...(probableRenames.has(before.id) ? { probable: true } : {}),
         leftLines,
         rightLines,
@@ -1316,6 +1314,7 @@ export function describeClassHunk(
         : summarize(touching, model.wording.itemNoun),
     detail: [touching.length === 1 ? touching[0]!.detail : `${listed.join("; ")}${extra}.`, ...notes].join(" "),
     confidence: split || scoped || touching.some((change) => change.probable) ? "probable" : "confirmed",
+    ...(touching.length === 1 && !split && !scoped && touching[0]!.probable ? { rename: true as const } : {}),
     leftTargets: touching.flatMap((change) => change.leftTargets),
     rightTargets: touching.flatMap((change) => change.rightTargets),
   };
