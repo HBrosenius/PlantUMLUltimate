@@ -176,3 +176,28 @@ test("formats a complete Gantt project with resources, milestones and compound c
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   expect(await readEditorSource(page)).toBe(source);
 });
+
+for (const [name, enabled] of [
+  ["Activity diagram", false],
+  ["Class diagram", true],
+] as const) {
+  test(`${enabled ? "offers" : "disables"} Format source in the editor and palette on a ${name}`, async ({ page }) => {
+    await prepareEditor(page);
+    await newKind(page, name);
+    const button = page.getByRole("button", { name: "Format source…", exact: true });
+    await page.getByRole("button", { name: "Commands", exact: true }).click();
+    const palette = page.getByRole("dialog", { name: "Command palette", exact: true });
+    await palette.getByRole("combobox").fill("Format source");
+    const option = palette.getByRole("option", { name: /Format source/ });
+    if (enabled) {
+      await expect(button).toBeEnabled();
+      await expect(option).toBeEnabled();
+    } else {
+      await expect(option).toBeDisabled();
+      await expect(option).toHaveAttribute("title", /not available for Activity/);
+      await page.keyboard.press("Escape");
+      await expect(button).toBeDisabled();
+      await expect(button).toHaveAttribute("title", /not available for Activity/);
+    }
+  });
+}

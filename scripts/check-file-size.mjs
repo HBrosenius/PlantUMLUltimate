@@ -14,7 +14,7 @@ export const DEFAULT_MAX_LINES = 1000;
 export const FILE_BUDGETS = {
   "apps/web/src/App.tsx": 3478,
   "apps/web/src/DiagramPreview.tsx": 2618,
-  "apps/web/src/CodeEditor.tsx": 1534,
+  "apps/web/src/CodeEditor.tsx": 1531,
   "apps/web/src/SequenceDiagramPreview.tsx": 1456,
   "apps/web/src/ClassEditors.tsx": 1414,
   "apps/web/src/workspace-storage.ts": 1380,

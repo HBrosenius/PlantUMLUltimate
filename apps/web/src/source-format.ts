@@ -1,3 +1,4 @@
+import { supportsFormatSource } from "@plantuml-studio/review-core";
 import { diagramTagSuffix, isTreeKind } from "./diagram-tags";
 import type { DiagramKind } from "./model";
 import { diagnosticsForDiagram } from "./diagram-diagnostics";
@@ -29,7 +30,7 @@ export function formatSource(kind: DiagramKind, source: string): FormatResult {
   const unchanged = (reason: string): FormatResult => ({ source, changes: [], reason });
   if (source.length > 500_000) return unchanged("Source is too large for this formatter. Nothing was changed.");
   if (/\r(?!\n)/.test(source)) return unchanged("Standalone CR line endings are not supported. Nothing was changed.");
-  if (kind === "activity") return unchanged("Activity formatting is not supported yet. Nothing was changed.");
+  if (!supportsFormatSource(kind)) return unchanged("Activity formatting is not supported yet. Nothing was changed.");
   const parts = source.split(/(\r\n|\r|\n)/);
   if (parts.length > 10_001) return unchanged("Formatting is limited to 5,000 lines. Nothing was changed.");
   const stack: Array<{ type: string; members?: boolean }> = [];
