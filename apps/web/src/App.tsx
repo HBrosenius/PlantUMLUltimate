@@ -4,7 +4,8 @@ import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
 import { parseState } from "@plantuml-studio/diagram-state";
 import { AppShellSkeleton } from "./AppShellSkeleton";
 import { zoomMetadataPatch } from "./diagram-zoom";
-import { useAiEditLauncher } from "./features/ai-edits/use-ai-edit-launcher";
+import { useAiRangeActions } from "./features/ai-edits/use-ai-range-actions";
+import { cursorOffset, useInlineRename } from "./features/rename/use-inline-rename";
 import { buildPresentationData } from "./app/build-presentation-data";
 import { buildApplySemanticRename } from "./app/build-apply-semantic-rename";
 import { useOutlineModeEffects } from "./app/use-outline-mode-effects";
@@ -38,7 +39,6 @@ import { InspectorWorkspace } from "./InspectorWorkspace";
 
 import type { ComponentProps } from "react";
 
-import { inlineLabelRenameRequest } from "./inline-label-rename";
 import type { LinkedWorkPreview } from "./projects/LinkedWorkPreviewDialog";
 
 import { type TaskRowDraft } from "./gantt-task-table";
@@ -85,7 +85,6 @@ import { useActivityController } from "./features/activity/use-activity-controll
 import type { ClassDialogKind } from "./features/class/ClassDialogs";
 import { useClassActions } from "./features/class/use-class-actions";
 import { useClassController } from "./features/class/use-class-controller";
-import { selectedAiRange, symbolAiRange, type AiRangeContext } from "./ai-ranges";
 import { parseClassSettings } from "./class-settings";
 
 import { useGanttCalendarActions } from "./features/gantt/use-gantt-calendar-actions";
@@ -412,12 +411,6 @@ export function App() {
   const lastDiagramFocus = useRef<HTMLElement | SVGElement | undefined>(undefined);
   const lastDiagramFocusSelector = useRef<string | undefined>(undefined);
   const renameReturnFocus = useRef<HTMLElement | SVGElement | undefined>(undefined);
-  const [inlineRename, setInlineRename] = useState<{
-    request: SemanticRenameRequest;
-    source: string;
-    documentId: string;
-    anchor: { left: number; bottom: number };
-  }>();
   const pendingDiagramFocusSelector = useRef<string | undefined>(undefined);
   const startupSplashShown = useRef(false);
   const { activeHistory, refreshHistoryControls, removeHistory, retainHistories, recordSourceChange } =
@@ -2043,85 +2036,54 @@ export function App() {
   const commandReadOnly = collaborationAppliesToActiveDiagram && collaboration?.role === "viewer";
   const reviewApplyContext = useRef({ documentId: tabs.activeId, source: workspace.source, readOnly: commandReadOnly });
   reviewApplyContext.current = { documentId: tabs.activeId, source: workspace.source, readOnly: commandReadOnly };
-  const aiRangeContext: AiRangeContext = {
-    selectedTaskRange: selectedTask?.sourceRange,
-    ganttTaskRanges: parseResult.document.symbols.tasks,
-    c4: { document: c4Selection.document, selectedKey: c4Selection.selectedKey },
-    state: { document: stateSelection.document, selectedKey: stateSelection.selectedKey },
-    mindmap: { document: mindmapSelection.document, selectedNodeId: mindmapSelection.selectedNodeId },
-    wbs: { document: wbsDocument, selectedNodeId: selectedWbsNodeId },
-    classDocument,
-    classSelection: {
-      entity: selectedClassEntity,
-      relationship: selectedClassRelationship,
-      package: selectedClassPackage,
-      note: selectedClassNote,
-    },
-    useCaseDocument,
-    useCaseSelection: {
-      element: selectedUseCaseElement,
-      relationship: selectedUseCaseRelationship,
-      package: selectedUseCasePackage,
-      note: selectedUseCaseNote,
-    },
-    activityDocument,
-    activitySelection: {
-      action: selectedActivityAction,
-      terminal: selectedActivityTerminal,
-      partition: selectedActivityPartition,
-      note: selectedActivityNote,
-      control: selectedActivityControl,
-      arrow: selectedActivityArrow,
-    },
-    sequence: {
-      messages: sequenceDocument.messages,
-      participants: sequenceDocument.participants,
-      selectedMessageId: selectedSequenceMessageId,
-      selectedParticipantId: selectedSequenceParticipantId,
-    },
-  };
-  const { aiEdit, askAi, askAiAt, closeAiEdit } = useAiEditLauncher({
+  const { aiEdit, askAi, askAiAboutSymbol, closeAiEdit } = useAiRangeActions({
     kind: workspace.diagramKind,
     source: workspace.source,
     readOnly: commandReadOnly,
-    selectedObjectRange: selectedAiRange(workspace.diagramKind, aiRangeContext),
+    ranges: {
+      selectedTask,
+      ganttTaskRanges: parseResult.document.symbols.tasks,
+      c4: { document: c4Selection.document, selectedKey: c4Selection.selectedKey },
+      state: { document: stateSelection.document, selectedKey: stateSelection.selectedKey },
+      mindmap: { document: mindmapSelection.document, selectedNodeId: mindmapSelection.selectedNodeId },
+      wbs: { document: wbsDocument, selectedNodeId: selectedWbsNodeId },
+      classDocument,
+      classSelection: {
+        entity: selectedClassEntity,
+        relationship: selectedClassRelationship,
+        package: selectedClassPackage,
+        note: selectedClassNote,
+      },
+      useCaseDocument,
+      useCaseSelection: {
+        element: selectedUseCaseElement,
+        relationship: selectedUseCaseRelationship,
+        package: selectedUseCasePackage,
+        note: selectedUseCaseNote,
+      },
+      activityDocument,
+      activitySelection: {
+        action: selectedActivityAction,
+        terminal: selectedActivityTerminal,
+        partition: selectedActivityPartition,
+        note: selectedActivityNote,
+        control: selectedActivityControl,
+        arrow: selectedActivityArrow,
+      },
+      sequence: {
+        messages: sequenceDocument.messages,
+        participants: sequenceDocument.participants,
+        selectedMessageId: selectedSequenceMessageId,
+        selectedParticipantId: selectedSequenceParticipantId,
+      },
+    },
     openAiSettings: () => {
       setSettingsCategory("AI assistant");
       setSettingsOpen(true);
     },
     notify: setInteractionMessage,
   });
-  const askAiAboutSymbol = (occurrence: { key: string; range: { from: number; to: number } }) =>
-    askAiAt(symbolAiRange(workspace.diagramKind, occurrence.key, aiRangeContext) ?? occurrence.range);
-  const startInlineRename = (id: string, anchor: Element) => {
-    if (commandReadOnly || diagramMulti.multiple || status !== "idle" || anchor.closest("[data-class-member-id]"))
-      return false;
-    if (workspace.diagramKind === "c4") return c4.startInlineRename(id, anchor);
-    const request = inlineLabelRenameRequest(symbolProvider, workspace.diagramKind, id);
-    if (!request) {
-      setInteractionMessage(
-        "This label cannot be identified uniquely for inline editing. Rename its declaration in the source editor.",
-      );
-      return false;
-    }
-    const focusTarget = anchor.closest<HTMLElement | SVGElement>("[tabindex], button");
-    if (focusTarget) renameReturnFocus.current = focusTarget;
-    const bounds = anchor.getBoundingClientRect();
-    setInlineRename({
-      request,
-      source: workspace.source,
-      documentId: tabs.activeId,
-      anchor: { left: bounds.left, bottom: bounds.bottom },
-    });
-    return true;
-  };
-  const renameCommandPosition =
-    workspace.source
-      .split("\n")
-      .slice(0, workspace.cursor.line - 1)
-      .reduce((offset, line) => offset + line.length + 1, 0) +
-    workspace.cursor.column -
-    1;
+  const renameCommandPosition = cursorOffset(workspace.source, workspace.cursor);
   const renameCommandOccurrence = symbolAt(renameCommandPosition);
   const canRenameCommand =
     !commandReadOnly && !!renameCommandOccurrence && !!symbolProvider.renameRequest(renameCommandOccurrence);
@@ -2356,6 +2318,16 @@ export function App() {
       else if (item.attribute === "data-state-object-id") state.selectFromOutline(item.id);
       else selectWbsRelationship(item.id);
     },
+  });
+  const { inlineRename, setInlineRename, startInlineRename } = useInlineRename({
+    kind: workspace.diagramKind,
+    source: workspace.source,
+    documentId: tabs.activeId,
+    blocked: commandReadOnly || diagramMulti.multiple || status !== "idle",
+    symbolProvider,
+    renameReturnFocus,
+    startC4InlineRename: c4.startInlineRename,
+    notify: setInteractionMessage,
   });
   // Stage mode: selection model for the lens and dock, and the theme-native preview SVG.
   const stageActive = viewMode === "stage";
