@@ -1,6 +1,6 @@
 import { auditScreenshot } from "./audit-screenshot";
 import { expect, test } from "./coverage";
-import { fillSource, prepareEditor, readEditorSource } from "./editor-helpers";
+import { fillSource, prepareEditor, readEditorSource, waitForInitialFit } from "./editor-helpers";
 test.use({ hasTouch: true });
 const source =
   "@startgantt\n' Preserve this comment\nProject starts 2026-10-02\n[Build] as [b] on {Morgan:50%} lasts 2 days\n[Build] is 20% completed\n[Test] lasts 1 day\n[Test] starts at [b]'s end\n@endgantt";
@@ -147,4 +147,82 @@ test("keeps sheet actions inside a zoomed visual viewport", async ({ page, conte
     )
     .toBe(true);
   await cdp.send("Emulation.setPageScaleFactor", { pageScaleFactor: 1 });
+});
+
+/** One phone-width inspector check per kind: the inspector is a bottom sheet and the selected shape stays visible. */
+const SHEET_KINDS: { kind: string; chooser: RegExp; shape?: string }[] = [
+  { kind: "sequence", chooser: /Sequence diagram/ },
+  { kind: "c4", chooser: /C4 diagram/, shape: ".c4-semantic-hit" },
+  { kind: "state", chooser: /State diagram/, shape: ".state-semantic-hit" },
+  { kind: "mindmap", chooser: /Mindmap/, shape: "text[data-mindmap-node-id] >> nth=1" },
+  { kind: "wbs", chooser: /WBS diagram/, shape: "text[data-wbs-node-id] >> nth=1" },
+  { kind: "class", chooser: /Class diagram/, shape: '[data-class-object-type="entity"]' },
+  { kind: "usecase", chooser: /Use Case diagram/ },
+  { kind: "activity", chooser: /Activity diagram/ },
+  { kind: "component", chooser: /Component diagram/, shape: "g.entity" },
+];
+async function openKind(page: import("@playwright/test").Page, chooser: RegExp) {
+  await prepareEditor(page);
+  await page.getByRole("button", { name: "New diagram tab" }).click();
+  const picker = page.getByRole("dialog", { name: "Choose a diagram type" });
+  await picker.getByRole("button", { name: chooser }).click();
+  await picker.getByRole("button", { name: "Create diagram", exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+}
+for (const { kind, chooser, shape: selector = '.diagram [tabindex="0"]' } of SHEET_KINDS) {
+  test(`shows the ${kind} inspector as a half-height bottom sheet below the selected shape`, async ({ page }) => {
+    await openKind(page, chooser);
+    await page
+      .getByRole("navigation", { name: "View mode" })
+      .getByRole("button", { name: "Diagram", exact: true })
+      .tap();
+    await waitForInitialFit(page);
+    const shape = page.locator(selector).first();
+    await expect(shape).toBeVisible();
+    // WebKit reports SVG boxes in scaled diagrams wrongly through boundingBox(), so read the DOM rect.
+    const rect = () =>
+      shape.evaluate((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return { x, y, width, height };
+      });
+    const at = await rect();
+    const [x, y] = [at.x + at.width / 2, at.y + at.height / 2];
+    await page.mouse.click(x, y);
+    const inspector = page.locator(".task-inspector:visible").first();
+    await expect(inspector).toBeVisible();
+    // The footer actions (Ask AI to change this…, Delete, Apply) stay reachable in the sheet.
+    const askAi = inspector.getByRole("button").last();
+    await askAi.scrollIntoViewIfNeeded();
+    await expect(askAi).toBeInViewport({ ratio: 1 });
+    const box = (await inspector.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(844 * 0.5 - 2);
+    expect(box.y + box.height).toBeLessThanOrEqual(844);
+    const previewTop = (await page.locator(".preview-viewport").boundingBox())!.y;
+    // The preview scrolls the selected shape into the free upper half; it settles a frame after the sheet opens.
+    await expect
+      .poll(async () => {
+        const target = await rect();
+        return target.y >= previewTop && target.y + target.height <= box.y + 1;
+      })
+      .toBe(true);
+  });
+}
+
+test("keeps the desktop and tablet inspector layout unchanged", async ({ page }) => {
+  await openKind(page, /Sequence diagram/);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.locator('.diagram [tabindex="0"]').first().click();
+  const inspector = page.locator(".task-inspector:visible").first();
+  await expect(inspector).toBeVisible();
+  let box = (await inspector.boundingBox())!;
+  // A right-hand side panel that starts under the toolbar, not a bottom sheet.
+  expect(box.x + box.width).toBeGreaterThan(1250);
+  expect(box.width).toBeLessThan(620);
+  expect(box.y).toBeLessThan(800 * 0.4);
+  expect(box.height).toBeGreaterThan(800 * 0.5);
+  await page.setViewportSize({ width: 768, height: 1024 });
+  box = (await inspector.boundingBox())!;
+  expect(box.width).toBeGreaterThan(760); // full width at <= 850px, as before
+  expect(box.y).toBeLessThan(1024 * 0.4);
+  expect(box.height).toBeGreaterThan(1024 * 0.5);
 });
