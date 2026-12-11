@@ -1,4 +1,11 @@
-import { openRibbonGroup, pointInText, prepareEditor, setSource, waitForDiagramRender } from "./editor-helpers";
+import {
+  openRibbonGroup,
+  pointInText,
+  prepareEditor,
+  setSource,
+  setSourceAndFit,
+  waitForDiagramRender,
+} from "./editor-helpers";
 import { expect, test } from "./coverage";
 
 test.beforeEach(async ({ page }) => {
@@ -131,7 +138,7 @@ test("reorders actions with a preview and creates a structured transition by dra
     .getByRole("dialog", { name: "Choose a diagram type" })
     .getByRole("button", { name: "Create diagram", exact: true })
     .click();
-  await setSource(page, "@startuml\n:First;\n:Second;\n:Third;\n@enduml");
+  await setSourceAndFit(page, "@startuml\n:First;\n:Second;\n:Third;\n@enduml");
   const third = page.getByLabel("Drag to reorder Third");
   const first = page.getByRole("button", { name: "Select action First" });
   const thirdBox = await third.boundingBox();

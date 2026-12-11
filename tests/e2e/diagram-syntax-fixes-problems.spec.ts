@@ -1,5 +1,5 @@
 import { expect, test } from "./coverage";
-import { fillSource, prepareEditor } from "./editor-helpers";
+import { fillSource, openSourceFixes, prepareEditor } from "./editor-helpers";
 
 test("Problems routes errors and suggestions through explanations and previews", async ({ page }) => {
   await prepareEditor(page);
@@ -50,7 +50,7 @@ test("fix previews predict resolved and newly introduced errors without editing"
   const source = "@startgantt\n[Build] lasts 2 days\n[Build] is 50 completed\n@endgant";
   await fillSource(page, source);
   const editor = page.locator(".cm-content");
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   const picker = page.getByRole("list", { name: "Source fix suggestions", exact: true });
   const completion = picker.getByRole("button", { name: /Add missing %/ });
   await expect(completion.locator("..")).toContainText("Expected result: Resolves 1 error. 1 error remains.");
@@ -64,7 +64,7 @@ test("fix previews predict resolved and newly introduced errors without editing"
   const cycle =
     "@startgantt\nProject starts 2026-09-21\n[Backend] lasts 2 days\n[Frontend] lasts 2 days\n[Backend] starts at [Frontend]'s end\n[Frontend] starts at [Backned]'s end\n@endgantt";
   await fillSource(page, cycle);
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   const repair = picker.getByRole("button", { name: /Use task Backend/ });
   await expect(repair.locator("..")).toContainText("Introduces");
   await expect(repair.locator("..")).toContainText("review before applying");
