@@ -1,5 +1,5 @@
 import { expect, test } from "./coverage";
-import { fillSource, prepareEditor } from "./editor-helpers";
+import { fillSource, openSourceFixes, prepareEditor } from "./editor-helpers";
 
 test("explains an ambiguous quote error and reveals it for manual editing", async ({ page }) => {
   await prepareEditor(page);
@@ -293,7 +293,7 @@ test("explained-error picker keeps alternatives together and can show all fixes"
   await expect(picker.locator("button[data-fix-key]").first()).toBeFocused();
   await expect(picker.getByRole("button", { name: /Show all fixes/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   await expect(picker.getByRole("button", { name: /Add missing %/ })).toBeVisible();
   await expect(editor.locator(".cm-line")).toHaveText(lines);
 });
@@ -309,7 +309,7 @@ test("applied fixes report remaining errors and clear feedback on undo", async (
   ];
   await fillSource(page, lines.join("\n"));
   const editor = page.locator(".cm-content");
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   const picker = page.getByRole("list", { name: "Source fix suggestions", exact: true });
   await picker.getByRole("button", { name: /Add missing %/ }).click();
   const feedback = page.locator(".source-fix-feedback");
@@ -318,9 +318,9 @@ test("applied fixes report remaining errors and clear feedback on undo", async (
   await editor.press("ControlOrMeta+z");
   await expect(feedback).toHaveCount(0);
   await expect(editor.locator(".cm-line")).toHaveText(lines);
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   await picker.getByRole("button", { name: /Add missing %/ }).click();
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   await picker.getByRole("button", { name: /@endgantt/ }).click();
   await expect(feedback).toContainText("No errors remain. Undo: Ctrl/⌘ + Z.");
   await expect(editor).toBeFocused();

@@ -546,8 +546,9 @@ export function buildActivityReview(
         push({
           verb: "renamed",
           noun: noun(after),
-          title: `Rename ${noun(after)} ${code(before.text)} → ${code(after.text)}`,
-          detail: `${capital(noun(after))} ${code(before.text)} is now called ${code(after.text)}.`,
+          title: `Possible rename of ${noun(after)} ${code(before.text)} → ${code(after.text)}`,
+          detail: `${capital(noun(after))} ${code(before.text)} is now called ${code(after.text)}. The position and kind match, but no alias or label confirms identity.`,
+          probable: true,
           ...base,
         });
         break;

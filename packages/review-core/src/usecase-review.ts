@@ -14,6 +14,7 @@ import {
   describeValue,
   finishModel,
   isScoped,
+  pairInPlace,
   plural,
   quote,
   rangeLineSet,
@@ -210,6 +211,23 @@ export function buildUseCaseReview(
     renamed.add(before.id);
     takenRight.add(after.id);
   }
+  // A bare name change in place (same kind, package and position, same relationships) is a probable rename.
+  const probableRenames = new Set<string>();
+  for (const [before, after] of pairInPlace(
+    [...left.elements.values()],
+    [...right.elements.values()],
+    (id) => idMap.has(id),
+    (id) => takenRight.has(id),
+    (a, b) =>
+      a.kind === b.kind &&
+      a.packageId === b.packageId &&
+      relationSignature(left, a.id, mapLeft) === relationSignature(right, b.id, (value) => value),
+  )) {
+    idMap.set(before.id, after.id);
+    renamed.add(before.id);
+    probableRenames.add(before.id);
+    takenRight.add(after.id);
+  }
 
   // -- Package matching -------------------------------------------------------------------------------------------
   const packageMap = new Map<string, string>();
@@ -311,8 +329,11 @@ export function buildUseCaseReview(
       push({
         verb: "renamed",
         noun: elementNoun(after),
-        title: `Rename ${elementNoun(after)} ${code(before.label)} → ${code(after.label)}`,
-        detail: `${capital(elementNoun(after))} ${code(before.label)} is now called ${code(after.label)}; its relationships are unchanged.`,
+        title: `${probableRenames.has(leftId) ? "Possible rename of" : "Rename"} ${elementNoun(after)} ${code(before.label)} → ${code(after.label)}`,
+        detail: `${capital(elementNoun(after))} ${code(before.label)} is now called ${code(after.label)}; its relationships are unchanged.${
+          probableRenames.has(leftId) ? " The position and kind match, but no alias or label confirms identity." : ""
+        }`,
+        ...(probableRenames.has(leftId) ? { probable: true } : {}),
         leftLines,
         rightLines,
         leftTargets: [elementTarget(before)],

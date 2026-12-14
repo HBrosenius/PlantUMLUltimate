@@ -61,7 +61,7 @@ function describeGanttChange(
   leftItems: GanttItem[] = [],
   rightItems: GanttItem[] = [],
   rightDependencies: GanttDependencyItem[] = [],
-): Pick<ReviewGroup, "title" | "detail" | "confidence"> {
+): Pick<ReviewGroup, "title" | "detail" | "confidence" | "rename"> {
   if (!removedDependencies.length && addedDependencies.length === 1) {
     const dependency = addedDependencies[0]!.value;
     return {
@@ -212,6 +212,7 @@ function describeGanttChange(
         title: `Possible task rename: ${before.label} → ${after.label}`,
         detail: "The declaration stays in place with the same kind, but there is no stable alias to prove identity.",
         confidence: "probable",
+        rename: true,
       };
   }
   if (!removed.length && added.length && added.every((item) => item.declarationKind === "milestone"))
@@ -393,6 +394,7 @@ export const ganttReviewer: KindReviewerFactory = ({ leftSource, rightSource, cr
               group.detail =
                 "No stable identity confirms whether this is a rename or replacement. Review both source regions together; partial semantic acceptance is disabled.";
               group.confidence = "probable";
+              delete group.rename;
             }
           }
         }

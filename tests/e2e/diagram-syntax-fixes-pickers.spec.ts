@@ -1,5 +1,5 @@
 import { expect, test } from "./coverage";
-import { fillSource, prepareEditor } from "./editor-helpers";
+import { fillSource, openSourceFixes, prepareEditor } from "./editor-helpers";
 
 test("compares alternative task repairs and applies only the chosen reference", async ({ page }) => {
   await prepareEditor(page);
@@ -88,7 +88,7 @@ test("keyboard fix picker navigates, advances after Apply, and restores focus on
   await fillSource(page, lines.join("\n"));
   const editor = page.locator(".cm-content");
   await editor.press("ControlOrMeta+Home");
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   const choices = page.getByRole("list", { name: "Source fix suggestions", exact: true });
   const buttons = choices.getByRole("button");
   await expect(choices).toBeVisible();
@@ -103,7 +103,7 @@ test("keyboard fix picker navigates, advances after Apply, and restores focus on
   await expect(choices).not.toBeVisible();
   await expect(editor).toBeFocused();
   await expect(editor.locator(".cm-line")).toHaveText(lines);
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   await page.keyboard.press("Enter");
   await expect(choices.getByRole("button", { name: /Apply fix.*Use @endgantt/ })).toBeFocused();
   await expect(editor.locator(".cm-line")).toHaveText(["@startgantt", lines[1]!, lines[2]!]);
@@ -117,7 +117,7 @@ test("keyboard expands a full fix preview without applying it", async ({ page })
   const lines = ["@endgantt", ...Array.from({ length: 30 }, (_, i) => `[Task${i}] lasts 1 day`), "@startgantt"];
   await fillSource(page, lines.join("\n"));
   const editor = page.locator(".cm-content");
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   await page.keyboard.press("Tab");
   const summary = page.locator(".source-fix-full-preview summary");
   await expect(summary).toBeFocused();
@@ -135,7 +135,7 @@ test("fix picker prioritizes the cursor line and previews ranges without changin
   await fillSource(page, lines.join("\n"));
   const editor = page.locator(".cm-content");
   await editor.press("ControlOrMeta+End");
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   const choices = page.getByRole("list", { name: "Source fix suggestions", exact: true });
   const buttons = choices.getByRole("button");
   await expect(buttons.first()).toContainText("Use @endgantt");
@@ -148,7 +148,7 @@ test("fix picker prioritizes the cursor line and previews ranges without changin
   await expect(page.locator(".cm-fix-target")).toHaveCount(0);
   await expect(editor).toBeFocused();
   // Closing the picker preserves the original cursor at the final line.
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   await expect(buttons.first()).toContainText("Use @endgantt");
   await page.keyboard.press("Enter");
   await expect(editor.locator(".cm-line")).toHaveText([lines[0]!, lines[1]!, "@endgantt"]);
@@ -159,7 +159,7 @@ test("fix insertion preview marks its target line and clears when editing resume
   await prepareEditor(page);
   await fillSource(page, "@startgantt\n[Build] lasts 2 days");
   const editor = page.locator(".cm-content");
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   await expect(page.locator(".cm-fix-insertion-target")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator(".cm-fix-insertion-target")).toHaveCount(0);
@@ -183,11 +183,11 @@ test("source error navigation wraps and refreshes after repair and undo", async 
   await expect(announcement).toContainText("Error 1 of 2, line 1");
   await expect(editor).toBeFocused();
   await expect(editor.locator(".cm-line")).toHaveText(lines);
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   await page.keyboard.press("Enter");
   await editor.press("F8");
   await expect(announcement).toContainText("Error 1 of 1, line 3");
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Next error", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Previous error", exact: true })).toHaveCount(0);
@@ -205,7 +205,7 @@ test("open fixes close and refresh after typing and undo/redo", async ({ page })
   const original = ["@startgant", "[Build] lasts 2 days", "@endgantt"];
   await fillSource(page, original.join("\n"));
   const editor = page.locator(".cm-content");
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   const suggestions = page.getByRole("list", { name: "Source fix suggestions", exact: true });
   await expect(page.locator(".cm-fix-target")).toHaveText("@startgant");
   await editor.focus();
@@ -213,17 +213,17 @@ test("open fixes close and refresh after typing and undo/redo", async ({ page })
   await page.keyboard.insertText("' comment\n");
   await expect(suggestions).not.toBeVisible();
   await expect(page.locator(".cm-fix-target")).toHaveCount(0);
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   await expect(suggestions.getByRole("button").first()).toContainText("Line 2:");
   await page.keyboard.press("ControlOrMeta+z");
   await expect(suggestions).not.toBeVisible();
   await expect(editor.locator(".cm-line")).toHaveText(original);
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   await expect(suggestions.getByRole("button").first()).toContainText("Line 1:");
   await page.keyboard.press("ControlOrMeta+Shift+z");
   await expect(suggestions).not.toBeVisible();
   await expect(editor.locator(".cm-line")).toHaveText(["' comment", ...original]);
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   await page.keyboard.press("Enter");
   await expect(editor.locator(".cm-line")).toHaveText(["' comment", "@startgantt", original[1]!, original[2]!]);
 });
@@ -243,7 +243,7 @@ test("switching identical-source tabs dismisses focused fixes without editing ei
     .click();
   await fillSource(page, lines.join("\n"));
   const editor = page.locator(".cm-content");
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   await expect(page.locator(".cm-fix-target")).toHaveText("@startgant");
   const tabs = page.getByRole("navigation", { name: "Open documents" }).locator("button[draggable]");
   await tabs.nth(0).click();
@@ -252,7 +252,7 @@ test("switching identical-source tabs dismisses focused fixes without editing ei
   await expect(editor.locator(".cm-line")).toHaveText(lines);
   await tabs.nth(1).click();
   await expect(editor.locator(".cm-line")).toHaveText(lines);
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   await page.keyboard.press("Enter");
   await expect(editor.locator(".cm-line")).toHaveText(["@startgantt", lines[1]!, lines[2]!]);
   await tabs.nth(0).click();
@@ -267,24 +267,24 @@ test("rapid edit, reopen, apply, and history bursts preserve exact source", asyn
   const suggestions = page.getByRole("list", { name: "Source fix suggestions", exact: true });
   // Deliberately avoid assertions or delays between events in each burst.
   for (const text of ["' first\n", "' second\n", "' third\n"]) {
-    await editor.press("ControlOrMeta+.");
+    await openSourceFixes(page, editor);
     await editor.focus();
     await editor.press("ControlOrMeta+Home");
     await page.keyboard.insertText(text);
-    await editor.press("ControlOrMeta+.");
+    await openSourceFixes(page, editor);
     await page.keyboard.press("Escape");
   }
   const prefix = ["' third", "' second", "' first"];
   await expect(editor.locator(".cm-line")).toHaveText([...prefix, ...lines]);
   await expect(suggestions).not.toBeVisible();
   await expect(page.locator(".cm-fix-target")).toHaveCount(0);
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   await expect(suggestions.getByRole("button").first()).toContainText("Line 4:");
   await expect(page.locator(".cm-fix-target")).toHaveText("@startgant");
   await page.keyboard.press("Enter");
   for (let cycle = 0; cycle < 3; cycle++) {
     await editor.press("ControlOrMeta+z");
-    await editor.press("ControlOrMeta+.");
+    await openSourceFixes(page, editor);
     await page.keyboard.press("ControlOrMeta+Shift+z");
   }
   await expect(editor.locator(".cm-line")).toHaveText([...prefix, "@startgantt", lines[1]!, lines[2]!]);
@@ -313,20 +313,20 @@ test("rapid tab switches and fixes keep separate documents and previews isolated
   const tabs = page.getByRole("navigation", { name: "Open documents" }).locator("button[draggable]");
   const suggestions = page.getByRole("list", { name: "Source fix suggestions", exact: true });
   for (let cycle = 0; cycle < 3; cycle++) {
-    await editor.press("ControlOrMeta+.");
+    await openSourceFixes(page, editor);
     await tabs.nth(0).click();
-    await editor.press("ControlOrMeta+.");
+    await openSourceFixes(page, editor);
     await tabs.nth(1).click();
   }
   await expect(editor.locator(".cm-line")).toHaveText(second);
   await expect(suggestions).not.toBeVisible();
   await expect(page.locator(".cm-fix-target")).toHaveCount(0);
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   await expect(suggestions.getByRole("button").first()).toContainText("Use @endgantt");
   await page.keyboard.press("Enter");
   await editor.press("ControlOrMeta+z");
   await tabs.nth(0).click();
-  await editor.press("ControlOrMeta+.");
+  await openSourceFixes(page, editor);
   await expect(suggestions.getByRole("button").first()).toContainText("Use @startgantt");
   await page.keyboard.press("Enter");
   await tabs.nth(1).click();

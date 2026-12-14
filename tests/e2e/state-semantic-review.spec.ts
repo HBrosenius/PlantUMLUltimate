@@ -57,7 +57,7 @@ test("version history reviews state edits as states, transitions and notes, not 
   await fillSource(page, SOURCE.replace(/\bBusy\b/g, "Working").replace("note right of Idle", "note left of Idle"));
   history = await openHistory(page);
   await history.getByRole("button", { name: "Select version Baseline" }).click();
-  await expect(history.getByText("Rename `Busy` → `Working`", { exact: true })).toBeVisible();
+  await expect(history.getByText("Possible rename of state `Busy` → `Working`", { exact: true })).toBeVisible();
   await expect(history.getByText("Change note on `Idle`", { exact: true })).toBeVisible();
   expect(await readEditorSource(page)).toContain("Working");
 });
