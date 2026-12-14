@@ -29,7 +29,12 @@ jobs:
   # Browser, PWA and collaboration suites run as parallel jobs, matching CI.
   browser:
     needs: validate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # Same Playwright container as CI, so fonts and layout match the runs that
+    # gate pull requests (the host runner's fonts make the phone header taller).
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e
+      options: --ipc=host
     name: ${{ matrix.browser }} · shard ${{ matrix.shard }}/4
     strategy:
       fail-fast: false
@@ -43,13 +48,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Disable unrelated Chrome APT source
-        run: |
-          if [ -f /etc/apt/sources.list.d/google-chrome.list ]; then
-            sudo mv /etc/apt/sources.list.d/google-chrome.list /tmp/google-chrome.list.disabled
-          fi
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npx playwright test --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/4
+        env:
+          # Firefox requires a home directory owned by the container's root user.
+          HOME: /root
       - name: Upload Playwright failure artifacts
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
