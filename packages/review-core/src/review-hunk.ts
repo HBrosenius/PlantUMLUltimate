@@ -20,6 +20,8 @@ export interface LineChange<Target> {
   rightLines: Set<number>;
   /** The change sits inside an `!if`, a procedure or a loop. */
   scoped: boolean;
+  /** A rename with no stable alias or label behind it (see `pairInPlace`); the group is "probable". */
+  probable?: boolean;
   leftTargets: Target[];
   rightTargets: Target[];
 }
@@ -41,6 +43,7 @@ export interface HunkDescription<Target> {
   title: string;
   detail: string;
   confidence: "confirmed" | "probable" | "unclassified";
+  rename?: true;
   leftTargets: Target[];
   rightTargets: Target[];
 }
@@ -51,6 +54,43 @@ const MAX_LISTED = 8;
 /** More than this share of a source inside `!if` or procedures is left to the line review. */
 const MAX_PROTECTED_SHARE = 0.5;
 const PROTECTED_OPENERS = ["!if", "!while", "!foreach", "!procedure", "!function", "!unquoted"];
+
+/**
+ * The rename policy for a bare name change (docs/semantic-review.md): an item on one side with no match and an item on
+ * the other that is the same in every other respect (`samePlace`: kind, parent and whatever else the caller compares),
+ * with the same number of matched items before it, is the same item renamed in place. Both sides must be the only
+ * candidate for the other. The caller reports it as a "probable" rename, since no alias or label confirms it.
+ */
+export function pairInPlace<T extends { id: string }>(
+  leftAll: readonly T[],
+  rightAll: readonly T[],
+  isMatchedLeft: (id: string) => boolean,
+  isMatchedRight: (id: string) => boolean,
+  samePlace: (before: T, after: T) => boolean,
+): Array<[T, T]> {
+  const freeLeft = leftAll.filter((item) => !isMatchedLeft(item.id));
+  const freeRight = rightAll.filter((item) => !isMatchedRight(item.id));
+  const matchedBefore = (all: readonly T[], item: T, isMatched: (id: string) => boolean) => {
+    let count = 0;
+    for (const other of all) {
+      if (other === item) break;
+      if (isMatched(other.id)) count += 1;
+    }
+    return count;
+  };
+  const fits = (before: T, after: T) =>
+    samePlace(before, after) &&
+    matchedBefore(leftAll, before, isMatchedLeft) === matchedBefore(rightAll, after, isMatchedRight);
+  const pairs: Array<[T, T]> = [];
+  for (const before of freeLeft) {
+    const candidates = freeRight.filter((after) => fits(before, after));
+    if (candidates.length !== 1) continue;
+    const after = candidates[0]!;
+    if (freeLeft.filter((other) => fits(other, after)).length !== 1) continue;
+    pairs.push([before, after]);
+  }
+  return pairs;
+}
 
 export const code = (value: string) => `\`${value}\``;
 export const quote = (value: string) => `"${value}"`;
@@ -183,7 +223,7 @@ export function finishModel<Target>(
   };
 }
 
-function summarize(changes: readonly LineChange<unknown>[], itemNoun: string): string {
+export function summarize(changes: readonly LineChange<unknown>[], itemNoun: string): string {
   const verbWord: Record<ChangeVerb, string> = {
     added: "add",
     removed: "remove",
@@ -298,7 +338,8 @@ export function describeLineHunk<Target>(
         ? `${touching[0]!.title}${part ? ` (part ${part})` : ""}`
         : summarize(touching, wording.itemNoun),
     detail: [touching.length === 1 ? touching[0]!.detail : `${listed.join("; ")}${extra}.`, ...notes].join(" "),
-    confidence: split || scoped ? "probable" : "confirmed",
+    confidence: split || scoped || touching.some((change) => change.probable) ? "probable" : "confirmed",
+    ...(touching.length === 1 && !split && !scoped && touching[0]!.probable ? { rename: true as const } : {}),
     leftTargets: touching.flatMap((change) => change.leftTargets),
     rightTargets: touching.flatMap((change) => change.rightTargets),
   };
