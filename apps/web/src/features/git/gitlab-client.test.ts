@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createOrigin } from "./git-origin";
 import { createNewFileMarkdown, addFirstFile, proposeNewFile } from "./git-new-file";
 import { GitProviderError, refPathCandidates } from "./git-provider";
@@ -1154,5 +1154,19 @@ describe("the shared flows against GitLab", () => {
     await proposeChange(fake.client, await opened(fake), input);
     expect(JSON.stringify(fake.calls)).not.toContain(TOKEN);
     for (const [url] of fake.fetchMock.mock.calls) expect(String(url)).not.toContain(TOKEN);
+  });
+});
+
+describe("a server the build's page policy does not allow", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is explained before any request is made", async () => {
+    vi.stubGlobal("__CONNECT_SRC__", ["https://gitlab.com"]);
+    const fetchSpy = vi.fn();
+    const client = createGitLabClient({ server: SERVER, token: TOKEN, fetch: fetchSpy });
+    await expect(client.getUser()).rejects.toThrow(
+      /can't connect to gitlab\.example\.com.*PLANTUML_ULTIMATE_EXTRA_CONNECT_SRC/,
+    );
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

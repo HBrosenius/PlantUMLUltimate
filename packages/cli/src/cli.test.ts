@@ -131,6 +131,24 @@ describe("review", () => {
     expect((await cli(repo.root, "review", "--base", "base", "--format", "markdown")).stdout).toMatchSnapshot();
   });
 
+  it("neutralises mentions in diagram labels so a comment cannot notify a person or team", async () => {
+    repo.write(
+      "docs/sequence.puml",
+      '@startuml\nparticipant "@org/security-team" as T\nAlice -> Backend: login(user, pass)\nBackend --> Alice: token\n@enduml\n',
+    );
+    try {
+      const markdown = (await cli(repo.root, "review", "--base", "HEAD", "--format", "markdown")).stdout;
+      const groups = markdown
+        .split("\n")
+        .filter((line) => line.startsWith("- **"))
+        .join("\n");
+      expect(groups).toContain("@\u2060org/security");
+      expect(groups).not.toMatch(/@org/u);
+    } finally {
+      repo.git("checkout", "--", "docs/sequence.puml");
+    }
+  });
+
   it("includes uncommitted changes and new files when the head is the working tree", async () => {
     repo.write(
       "docs/plan.puml",
