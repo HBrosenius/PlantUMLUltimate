@@ -1,4 +1,4 @@
-import { describeKindsWith, escapeMarkdown } from "@plantuml-studio/review-core";
+import { describeKindsWith, escapeMarkdown, sanitizeDisplayText } from "@plantuml-studio/review-core";
 import type { OpenInApp } from "./args";
 import { OPEN_LINK_LABEL, openLinkFor } from "./open-link";
 import {
@@ -32,15 +32,8 @@ function json(value: unknown): string {
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-/** Text from a diagram or a path must not carry terminal escape sequences or line breaks into the output. */
-function clean(text: string): string {
-  let out = "";
-  for (const character of text) {
-    const code = character.codePointAt(0)!;
-    out += code < 32 || code === 127 ? "�" : character;
-  }
-  return out;
-}
+/** Text from a diagram or a path must not carry terminal escape sequences, line breaks or bidi controls into the output. */
+const clean = (text: string): string => sanitizeDisplayText(text);
 
 function location(finding: Finding): string {
   if (finding.line === undefined) return finding.file;

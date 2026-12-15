@@ -1,3 +1,4 @@
+import { sanitizeDisplayText } from "./display-text";
 import { createUnifiedPatch, type ReviewGroup } from "./semantic-review";
 
 /** GitHub refuses pull request bodies over 65,536 characters (GitLab allows more); stay well below. */
@@ -14,8 +15,7 @@ const CONFIDENCE: Record<ReviewGroup["confidence"], string> = {
  * characters become entities and Markdown punctuation is backslash-escaped. Line breaks become spaces.
  */
 export function escapeMarkdown(value: string): string {
-  return value
-    .replace(/[\r\n]+/g, " ")
+  return sanitizeDisplayText(value.replace(/[\r\n]+/g, " "))
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -45,7 +45,14 @@ export function createReviewMarkdown(
         return `- **${escapeMarkdown(group.title)}**${detail} _(${CONFIDENCE[group.confidence]})_`;
       })
     : ["- No changes found."];
-  const head = ["## Diagram changes", "", `${count} in \`${path.replace(/`/g, "'")}\`.`, "", ...items, ""].join("\n");
+  const head = [
+    "## Diagram changes",
+    "",
+    `${count} in \`${sanitizeDisplayText(path).replace(/`/g, "'")}\`.`,
+    "",
+    ...items,
+    "",
+  ].join("\n");
   const footer = "\n---\n_Proposed with PlantUML Ultimate._\n";
 
   let patch = createUnifiedPatch(path, leftSource, rightSource);

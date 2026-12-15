@@ -40,6 +40,24 @@ function input(files: ReportFileInput[], more: Partial<ReportInput> = {}): Repor
 const build = (data: ReportInput) => buildReportHtml(data, { sanitize: (svg) => svg });
 
 describe("report page", () => {
+  it("shows bidi overrides and C1 controls in paths and labels as visible markers", async () => {
+    const html = await build(
+      input([
+        file({
+          path: "docs/\u202Egnp.puml",
+          review: {
+            status: "reviewed",
+            groups: [{ title: "Add \u009Bmessage", detail: "ok שלום", changeKind: "added", confidence: "confirmed" }],
+          },
+        }),
+      ]),
+    );
+    expect(html).not.toMatch(/[\u202E\u009B]/);
+    expect(html).toContain("docs/&lt;U+202E&gt;gnp.puml");
+    expect(html).toContain("Add \uFFFDmessage");
+    expect(html).toContain("ok שלום");
+  });
+
   it("is a self-contained page with the strict policy and no script", async () => {
     const html = await build(input([file()]));
     expect(html).toContain(`<meta http-equiv="Content-Security-Policy" content="${escapeHtml(REPORT_CSP)}">`);
