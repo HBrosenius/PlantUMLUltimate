@@ -523,10 +523,9 @@ describe("collaboration room incremental persistence", () => {
         const text = (
           client.getMap("document-diagrams").get("00000000-0000-4000-8000-000000000004") as Y.Map<unknown>
         ).get("source") as Y.Text;
-        let before = Y.encodeStateVector(client);
         instance.webSocketMessage(server, buffer(Y.encodeStateAsUpdate(client)));
         for (let index = 0; index < 5; index++) {
-          before = Y.encodeStateVector(client);
+          const before = Y.encodeStateVector(client);
           text.insert(text.length, `ok${index};`);
           instance.webSocketMessage(server, buffer(Y.encodeStateAsUpdate(client, before)));
         }
