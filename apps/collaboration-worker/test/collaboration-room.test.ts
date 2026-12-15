@@ -2,6 +2,7 @@ import { runInDurableObject } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
+import { CollaborationRoom } from "../src/index";
 
 let testIp = 0;
 const room = "a".repeat(43);
@@ -398,4 +399,232 @@ it("expires room contents and rejects old credentials", async () => {
   });
   expect((await closed).code).toBe(4001);
   expect((await roomResponse(roomId, "e".repeat(43))).status).toBe(410);
+});
+
+function buffer(bytes: Uint8Array): ArrayBuffer {
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+}
+
+const creds = { owner: "o".repeat(43), editor: "e".repeat(43), viewer: "v".repeat(43) };
+
+/** Builds a project-valid shared document (one diagram) so the schema validator exercises real fields. */
+function validProject(source: string): Y.Doc {
+  const doc = new Y.Doc();
+  doc.getMap("document-metadata").set("id", "00000000-0000-4000-8000-000000000003");
+  doc.getMap("document-metadata").set("name", "Project");
+  const fields = new Y.Map<unknown>();
+  fields.set("source", new Y.Text(source));
+  fields.set("name", "Diagram");
+  fields.set("documentId", "00000000-0000-4000-8000-000000000002");
+  fields.set("kind", "sequence");
+  fields.set("position", 0);
+  fields.set("settings", { resourceCapacities: {} });
+  fields.set("historyPolicy", { maxVersions: 100, maxLogicalBytes: 16 * 1024 * 1024 });
+  doc.getMap("document-diagrams").set("00000000-0000-4000-8000-000000000004", fields);
+  return doc;
+}
+
+function rowCounts(state: DurableObjectState): { snapshots: number; updates: number } {
+  return {
+    snapshots: state.storage.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM room_state").one().n,
+    updates: state.storage.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM room_updates").one().n,
+  };
+}
+
+/** A new Durable Object instance over the same storage, as after eviction or a restart. */
+async function reloaded(state: DurableObjectState): Promise<Y.Doc> {
+  const fresh = new CollaborationRoom(state, env);
+  await state.blockConcurrencyWhile(async () => undefined);
+  return (fresh as unknown as { document: Y.Doc }).document;
+}
+
+describe("collaboration room incremental persistence", () => {
+  it("appends many small updates, survives a reload, and compaction keeps the same state", async () => {
+    const roomId = "i".repeat(43);
+    const socket = await connect(roomId, creds);
+    await nextBinary(socket);
+    const client = validProject("@startuml\n@enduml");
+    await runInDurableObject(env.COLLABORATION_ROOM.getByName(roomId), async (instance, state) => {
+      const server = state.getWebSockets()[0]!;
+      const send = (mutate: () => void) => {
+        const before = Y.encodeStateVector(client);
+        mutate();
+        instance.webSocketMessage(server, buffer(Y.encodeStateAsUpdate(client, before)));
+      };
+      instance.webSocketMessage(server, buffer(Y.encodeStateAsUpdate(client)));
+      const text = (
+        client.getMap("document-diagrams").get("00000000-0000-4000-8000-000000000004") as Y.Map<unknown>
+      ).get("source") as Y.Text;
+      for (let index = 0; index < 30; index++) send(() => text.insert(text.length, `x${index};`));
+      expect(server.readyState).toBe(WebSocket.OPEN);
+      expect(rowCounts(state)).toEqual({ snapshots: 1, updates: 31 });
+      const expected = text.toString();
+      const live = (instance as unknown as { document: Y.Doc }).document;
+      const liveSource = (
+        live.getMap("document-diagrams").get("00000000-0000-4000-8000-000000000004") as Y.Map<unknown>
+      ).get("source") as Y.Text;
+      expect(liveSource.toString()).toBe(expected);
+
+      // Restart: snapshot plus appended rows reproduce every accepted edit.
+      const restored = await reloaded(state);
+      const restoredSource = (
+        restored.getMap("document-diagrams").get("00000000-0000-4000-8000-000000000004") as Y.Map<unknown>
+      ).get("source") as Y.Text;
+      expect(restoredSource.toString()).toBe(expected);
+
+      // Compaction folds the rows into one snapshot with identical content.
+      (instance as unknown as { compact(): void }).compact();
+      expect(rowCounts(state)).toEqual({ snapshots: 1, updates: 0 });
+      const compacted = await reloaded(state);
+      const compactedSource = (
+        compacted.getMap("document-diagrams").get("00000000-0000-4000-8000-000000000004") as Y.Map<unknown>
+      ).get("source") as Y.Text;
+      expect(compactedSource.toString()).toBe(expected);
+    });
+    socket.close(1000);
+  });
+
+  it("compacts automatically once enough updates have been appended", async () => {
+    const roomId = "j".repeat(43);
+    const socket = await connect(roomId, creds);
+    await nextBinary(socket);
+    const client = new Y.Doc();
+    await runInDurableObject(env.COLLABORATION_ROOM.getByName(roomId), async (instance, state) => {
+      const server = state.getWebSockets()[0]!;
+      const now = vi.spyOn(Date, "now").mockReturnValue(Date.now());
+      try {
+        for (let index = 0; index < 250; index++) {
+          const before = Y.encodeStateVector(client);
+          client.getText("source").insert(0, "a");
+          instance.webSocketMessage(server, buffer(Y.encodeStateAsUpdate(client, before)));
+          // Stay inside one budget window per 500 messages, then move on so the socket is not throttled.
+          if (index % 100 === 99) now.mockReturnValue(Date.now() + (index + 1) * 100);
+        }
+      } finally {
+        now.mockRestore();
+      }
+      expect(server.readyState).toBe(WebSocket.OPEN);
+      expect(rowCounts(state).updates).toBeLessThan(100);
+      const restored = await reloaded(state);
+      expect(restored.getText("source").toString()).toBe("a".repeat(250));
+    });
+    socket.close(1000);
+  });
+
+  it("leaves the document and storage at the pre-update state after malformed or schema-invalid updates", async () => {
+    for (const kind of ["malformed", "schema-invalid"] as const) {
+      const roomId = (kind === "malformed" ? "k" : "m").repeat(43);
+      const socket = await connect(roomId, creds);
+      await nextBinary(socket);
+      const client = validProject("@startuml\n@enduml");
+      const closed = new Promise<CloseEvent>((resolve) => socket.addEventListener("close", resolve, { once: true }));
+      await runInDurableObject(env.COLLABORATION_ROOM.getByName(roomId), async (instance, state) => {
+        const server = state.getWebSockets()[0]!;
+        const text = (
+          client.getMap("document-diagrams").get("00000000-0000-4000-8000-000000000004") as Y.Map<unknown>
+        ).get("source") as Y.Text;
+        let before = Y.encodeStateVector(client);
+        instance.webSocketMessage(server, buffer(Y.encodeStateAsUpdate(client)));
+        for (let index = 0; index < 5; index++) {
+          before = Y.encodeStateVector(client);
+          text.insert(text.length, `ok${index};`);
+          instance.webSocketMessage(server, buffer(Y.encodeStateAsUpdate(client, before)));
+        }
+        const accepted = text.toString();
+        const rowsBefore = rowCounts(state);
+        const bad = new Y.Doc();
+        const badBefore = Y.encodeStateVector(client);
+        if (kind === "malformed") {
+          const doc = new Y.Doc();
+          doc.getText("partial").insert(0, "partially applied");
+          instance.webSocketMessage(server, buffer(Y.encodeStateAsUpdate(doc).slice(0, -1)));
+        } else {
+          Y.applyUpdate(bad, Y.encodeStateAsUpdate(client));
+          bad.getMap("document-diagrams").set("bad", "not-a-map");
+          instance.webSocketMessage(server, buffer(Y.encodeStateAsUpdate(bad, badBefore)));
+        }
+        const live = (instance as unknown as { document: Y.Doc }).document;
+        expect(live.getText("partial").toString()).toBe("");
+        expect(live.getMap("document-diagrams").has("bad")).toBe(false);
+        const liveSource = (
+          live.getMap("document-diagrams").get("00000000-0000-4000-8000-000000000004") as Y.Map<unknown>
+        ).get("source") as Y.Text;
+        expect(liveSource.toString()).toBe(accepted);
+        expect(rowCounts(state)).toEqual(rowsBefore);
+        const restored = await reloaded(state);
+        expect(restored.getMap("document-diagrams").has("bad")).toBe(false);
+        expect(restored.getText("partial").toString()).toBe("");
+        const restoredSource = (
+          restored.getMap("document-diagrams").get("00000000-0000-4000-8000-000000000004") as Y.Map<unknown>
+        ).get("source") as Y.Text;
+        expect(restoredSource.toString()).toBe(accepted);
+      });
+      expect((await closed).code).toBe(1007);
+    }
+  });
+
+  it("still loads a room stored in the old single-row format", async () => {
+    const roomId = "n".repeat(43);
+    const socket = await connect(roomId, creds);
+    await nextBinary(socket);
+    socket.close(1000);
+    const legacy = validProject("legacy source");
+    await runInDurableObject(env.COLLABORATION_ROOM.getByName(roomId), async (_instance, state) => {
+      state.storage.sql.exec("DROP TABLE room_updates");
+      state.storage.sql.exec(
+        "UPDATE room_state SET state = ? WHERE singleton = 1",
+        Y.encodeStateAsUpdate(legacy).buffer.slice(0),
+      );
+      const restored = await reloaded(state);
+      const source = (
+        restored.getMap("document-diagrams").get("00000000-0000-4000-8000-000000000004") as Y.Map<unknown>
+      ).get("source") as Y.Text;
+      expect(source.toString()).toBe("legacy source");
+      expect(rowCounts(state)).toEqual({ snapshots: 1, updates: 0 });
+    });
+  });
+
+  it("does not let per-update work scale with room size", async () => {
+    const roomId = "p".repeat(43);
+    const socket = await connect(roomId, creds);
+    await nextBinary(socket);
+    const client = validProject("界".repeat(400_000));
+    const updates = 90;
+    await runInDurableObject(env.COLLABORATION_ROOM.getByName(roomId), async (instance, state) => {
+      const server = state.getWebSockets()[0]!;
+      const full = Y.encodeStateAsUpdate(client);
+      expect(full.byteLength).toBeGreaterThan(1_000_000);
+      instance.webSocketMessage(server, buffer(full));
+      const text = (
+        client.getMap("document-diagrams").get("00000000-0000-4000-8000-000000000004") as Y.Map<unknown>
+      ).get("source") as Y.Text;
+      let writtenBytes = 0;
+      const sql = state.storage.sql;
+      const exec = sql.exec.bind(sql);
+      const spy = vi.spyOn(sql, "exec").mockImplementation(((query: string, ...bindings: unknown[]) => {
+        for (const binding of bindings) if (binding instanceof ArrayBuffer) writtenBytes += binding.byteLength;
+        return exec(query, ...bindings);
+      }) as typeof sql.exec);
+      const started = performance.now();
+      try {
+        for (let index = 0; index < updates; index++) {
+          const before = Y.encodeStateVector(client);
+          text.insert(text.length - 8, `edit ${index}`);
+          instance.webSocketMessage(server, buffer(Y.encodeStateAsUpdate(client, before)));
+        }
+      } finally {
+        spy.mockRestore();
+      }
+      const elapsed = performance.now() - started;
+      expect(server.readyState).toBe(WebSocket.OPEN);
+      console.log(
+        `[bench] ${updates} small updates on a ${(full.byteLength / 1e6).toFixed(2)} MB room: ` +
+          `${(elapsed / updates).toFixed(2)} ms/update, ${(writtenBytes / 1e6).toFixed(2)} MB written to storage ` +
+          `(old design: ${((updates * full.byteLength) / 1e6).toFixed(0)} MB)`,
+      );
+      // Old behaviour wrote the whole ~1.2 MB state on every update; now it is the update plus rare compactions.
+      expect(writtenBytes).toBeLessThan(updates * full.byteLength * 0.1);
+    });
+    socket.close(1000);
+  });
 });
