@@ -18,25 +18,25 @@ an editor can force on a collaboration room.
 
 ## Summary
 
-| ID  | Severity | Area             | Finding                                                                 | Evidence                  |
-| --- | -------- | ---------------- | ----------------------------------------------------------------------- | ------------------------- |
-| S1  | Medium   | GitLab template  | Anyone who can push a branch can read the note-posting token            | Config/code reading       |
-| S2  | Medium   | Web rendering    | `!include` regex is quadratic: one line can hang the tab on every reload | Measured                  |
-| S3  | Medium   | Collaboration    | One editor can make every update rebuild and rewrite the whole room     | Code reading, no load test |
-| S4  | Medium   | CI/CD            | Cloudflare deploy token is visible to `npm ci` and test steps           | Config reading            |
-| S5  | Low      | Web / AI keys    | `connect-src https:` lets any injected script send remembered keys anywhere | Config reading         |
-| S6  | Low      | Review comments  | Diagram labels can `@mention` users and teams in the bot comment        | Code reading              |
-| S7  | Low      | CLI output       | Bidi overrides and C1 controls are not cleaned from paths and labels    | Code reading              |
-| S8  | Low      | Web rendering    | Dark-stage recolour rewrites sanitised SVG with regexes and skips re-sanitising | Code reading, not exploited |
-| S9  | Low      | CI/CD            | Pages build job holds `pages: write` and `id-token: write`              | Config reading            |
-| S10 | Low      | Dependencies     | `css-what` 8.0.0 (moderate advisories) ships in the render worker       | `npm audit`               |
-| S11 | Low      | AI edits         | Diagram text can close the prompt's code fence (prompt injection)       | Code reading              |
-| S12 | Low      | Collaboration    | Traffic-budget overrun is reported as "access denied" and never retried | Code reading              |
-| S13 | Low      | Collaboration    | Handshake failures (revoked, forbidden, full) still look like an outage | Code reading (Oct item 3) |
-| S14 | Low      | Jira Worker      | `/oauth/start` writes a D1 row per unauthenticated GET, no rate limit   | Code reading              |
-| S15 | Low      | Jira Worker      | OAuth reconnect leaves the previous session's tokens in D1              | Code reading              |
-| S16 | Low      | Jira Worker      | Concurrent token refreshes may end the session                          | Unverified                |
-| S17 | Info     | Various          | Hardening notes (see end)                                               |                           |
+| ID  | Severity | Area            | Finding                                                                         | Evidence                    |
+| --- | -------- | --------------- | ------------------------------------------------------------------------------- | --------------------------- |
+| S1  | Medium   | GitLab template | Anyone who can push a branch can read the note-posting token                    | Config/code reading         |
+| S2  | Medium   | Web rendering   | `!include` regex is quadratic: one line can hang the tab on every reload        | Measured                    |
+| S3  | Medium   | Collaboration   | One editor can make every update rebuild and rewrite the whole room             | Code reading, no load test  |
+| S4  | Medium   | CI/CD           | Cloudflare deploy token is visible to `npm ci` and test steps                   | Config reading              |
+| S5  | Low      | Web / AI keys   | `connect-src https:` lets any injected script send remembered keys anywhere     | Config reading              |
+| S6  | Low      | Review comments | Diagram labels can `@mention` users and teams in the bot comment                | Code reading                |
+| S7  | Low      | CLI output      | Bidi overrides and C1 controls are not cleaned from paths and labels            | Code reading                |
+| S8  | Low      | Web rendering   | Dark-stage recolour rewrites sanitised SVG with regexes and skips re-sanitising | Code reading, not exploited |
+| S9  | Low      | CI/CD           | Pages build job holds `pages: write` and `id-token: write`                      | Config reading              |
+| S10 | Low      | Dependencies    | `css-what` 8.0.0 (moderate advisories) ships in the render worker               | `npm audit`                 |
+| S11 | Low      | AI edits        | Diagram text can close the prompt's code fence (prompt injection)               | Code reading                |
+| S12 | Low      | Collaboration   | Traffic-budget overrun is reported as "access denied" and never retried         | Code reading                |
+| S13 | Low      | Collaboration   | Handshake failures (revoked, forbidden, full) still look like an outage         | Code reading (Oct item 3)   |
+| S14 | Low      | Jira Worker     | `/oauth/start` writes a D1 row per unauthenticated GET, no rate limit           | Code reading                |
+| S15 | Low      | Jira Worker     | OAuth reconnect leaves the previous session's tokens in D1                      | Code reading                |
+| S16 | Low      | Jira Worker     | Concurrent token refreshes may end the session                                  | Unverified                  |
+| S17 | Info     | Various         | Hardening notes (see end)                                                       |                             |
 
 ## Medium
 
@@ -74,11 +74,11 @@ every line in `expandIncludes` on the main thread whenever the source may contai
 includes (`render/plantuml-source.ts:40`, from `use-renderer.ts`). Measured in Node with
 `"!include x" + " ".repeat(n) + "y"`:
 
-| n      | time    |
-| ------ | ------- |
-| 20,000 | 153 ms  |
-| 40,000 | 585 ms  |
-| 80,000 | 2.2 s   |
+| n      | time   |
+| ------ | ------ |
+| 20,000 | 153 ms |
+| 40,000 | 585 ms |
+| 80,000 | 2.2 s  |
 
 At the editor's size limit this projects to over a minute. A document carrying such a
 line (from an open link, a collaboration room, an import or a shared repository) hangs the
@@ -180,7 +180,7 @@ lockfile pins 3.5.0; CI installs from the lockfile, so this affects only that ch
 
 ### S11 — Prompt fence can be closed by diagram text
 
-`features/ai-edits/prompt.ts:198-209` wraps the source in a ```` ```plantuml ```` fence. A
+`features/ai-edits/prompt.ts:198-209` wraps the source in a ` ```plantuml ` fence. A
 line with three backticks ends it early, making injected text (from a collaborator or a
 pulled file) look like instructions. The worst case is a proposal with unwanted edits or
 `[[https://…]]` links, which the user still has to review and apply; `!include` changes
@@ -255,14 +255,14 @@ gets `invalid_grant` and deletes the session, showing as a random forced reconne
 
 ## Status of the 26 October findings
 
-| October finding                                   | Status                                                                                       |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| 1. Owner token lost on refresh                    | Fixed for the tab: sessionStorage (`collaboration-owner.ts`), never in share links            |
-| 2. Large-room reconnect loop                      | Fixed: equal 1.9 MB limits and state-vector diffs (`collaboration-session.ts:183-211`)        |
-| 3. Permanent failures shown as offline            | Partly fixed; handshake failures remain (S13)                                                 |
-| 4. Jira partial publishing                        | Fixed: per-issue results with uncertain / not-attempted states                                |
-| 5. No abuse budget or expiry                      | Fixed with caveats: creation and request rate limits, 32 sockets, per-socket budgets, 24 h expiry; see S3 |
-| 6. Dependency advisories                          | Fixed (DOMPurify 3.5.0); one new moderate advisory (S10)                                      |
+| October finding                        | Status                                                                                                    |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| 1. Owner token lost on refresh         | Fixed for the tab: sessionStorage (`collaboration-owner.ts`), never in share links                        |
+| 2. Large-room reconnect loop           | Fixed: equal 1.9 MB limits and state-vector diffs (`collaboration-session.ts:183-211`)                    |
+| 3. Permanent failures shown as offline | Partly fixed; handshake failures remain (S13)                                                             |
+| 4. Jira partial publishing             | Fixed: per-issue results with uncertain / not-attempted states                                            |
+| 5. No abuse budget or expiry           | Fixed with caveats: creation and request rate limits, 32 sockets, per-socket budgets, 24 h expiry; see S3 |
+| 6. Dependency advisories               | Fixed (DOMPurify 3.5.0); one new moderate advisory (S10)                                                  |
 
 ## Verified as sound
 
