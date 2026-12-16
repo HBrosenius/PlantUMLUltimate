@@ -20,11 +20,14 @@
 #        PLANTUML_ULTIMATE_REF           REQUIRED. A full commit SHA of the PlantUML Ultimate repository to build the CLI
 #                                        from. Pin it to a commit you have reviewed: the job runs that code with your
 #                                        merge request's files. The CLI is not published yet, so the job builds it.
-#        PLANTUML_ULTIMATE_GITLAB_TOKEN  A project access token (role Developer, scope api), type Variable, flag
-#                                        "Mask variable". Do NOT tick "Protect variable" (merge requests from unprotected
-#                                        branches would not see it). Without it the job falls back to CI_JOB_TOKEN, which
-#                                        GitLab does not generally allow to write merge request notes: expect a warning
-#                                        "the merge request note was not posted" and use a project token instead.
+#        PLANTUML_ULTIMATE_GITLAB_TOKEN  A project access token with the LOWEST role that can comment on merge requests
+#                                        (Reporter; not Developer or higher), scope api, and a short expiry (for example
+#                                        30 days, renewed). Type Variable, flag "Mask variable". Do NOT tick "Protect
+#                                        variable" (merge requests from unprotected branches would not see it). Read the
+#                                        SECURITY section below first: anyone who can push a branch can read this token.
+#                                        Without it the job falls back to CI_JOB_TOKEN, which GitLab does not generally
+#                                        allow to write merge request notes: expect a warning "the merge request note was
+#                                        not posted" and use a project token instead.
 #   3. Optional variables (all can go in this file's `variables:` block or in the CI/CD settings):
 #        PLANTUML_ULTIMATE_APP_URL       The app's address for the links. Default https://plantuml.brosenius.se/.
 #                                        Set it to an empty string to leave the links out.
@@ -40,7 +43,13 @@
 #     Do not give fork pipelines access to the token; the review is still in the job log and the artifacts.
 #   - The CLI makes no network calls. `!include` lines are never fetched. Rendering (optional) runs in a Chromium that
 #     can reach only local files.
-#   - The job runs your merge request's files through the pinned CLI. It does not run any code from the merge request.
+#   - The job runs your merge request's files through the pinned CLI, not the merge request's own code. But GitLab
+#     takes a merge request pipeline's CI configuration from the source branch, so anyone who can push a branch can
+#     replace this job with one that reads PLANTUML_ULTIMATE_GITLAB_TOKEN and sends it elsewhere. "Mask variable" only
+#     hides the value in logs, and the fork check above runs inside the job that would be replaced. Treat the token as
+#     readable by every project member who can push: give it the Reporter role (it then cannot push, merge or change
+#     settings), a short expiry, and revoke it when someone leaves the project. If that is not acceptable, leave the
+#     token out (set PLANTUML_ULTIMATE_POST_NOTE to "false") and read the review from the job log and artifacts.
 #
 # EXIT STATUS: 0 clean; 1 the review found errors (a warning in the pipeline, because of allow_failure below; delete
 # the allow_failure block to make errors block the merge request); 2 usage or Git error (fails the job).
