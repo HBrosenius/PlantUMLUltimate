@@ -384,8 +384,11 @@ comment. Each changed diagram gets an **Open in PlantUML Ultimate** link to the 
 `--open-host $CI_SERVER_URL`). Reports over about 60,000 characters are cut at a line (the same code as the GitHub
 comment). With no changed PlantUML file and no earlier note nothing is posted.
 
-- **Token.** Add a project access token (role Developer, scope `api`) as the masked CI/CD variable
-  `PLANTUML_ULTIMATE_GITLAB_TOKEN` (do not tick "Protect variable"). It is sent in a `PRIVATE-TOKEN` header, only to
+- **Token.** Add a project access token (role Reporter, the lowest that can comment on merge requests; scope `api`;
+  a short expiry) as the masked CI/CD variable `PLANTUML_ULTIMATE_GITLAB_TOKEN` (do not tick "Protect variable").
+  Because a merge request pipeline takes its CI configuration from the source branch, anyone who can push a branch can
+  replace the job and read this token; masking only hides it in logs. Treat it as readable by every member who can
+  push, and leave it out (`PLANTUML_ULTIMATE_POST_NOTE: "false"`) if that is not acceptable. It is sent in a `PRIVATE-TOKEN` header, only to
   `CI_API_V4_URL` and only over https, never written to a file, the log or an error message, and removed from the
   environment the CLI is started with. With the token the script also asks `GET /user` for its id, so it only ever edits
   its own note. Without it the script falls back to `CI_JOB_TOKEN` (`JOB-TOKEN` header). GitLab limits what a job token

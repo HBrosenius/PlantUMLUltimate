@@ -329,6 +329,14 @@ describe("limits and cycles", () => {
     expect(result.text.split("xxxxxxxxxx").length).toBeLessThan(4 * 90_000);
   });
 
+  it("reads an include line with a long run of spaces in linear time", async () => {
+    const line = `!include x${" ".repeat(200_000)}y`;
+    const started = performance.now();
+    const result = await expand(wrap(line), docs({}));
+    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(result.includes[0]?.target).toBe(`x${" ".repeat(200_000)}y`);
+  });
+
   it("stops inside one included file that runs past 2 MB", async () => {
     const huge = Array.from({ length: 300_000 }, (_, index) => `skinparam line${index} 1`).join("\n");
     const result = await expand(wrap("!include Huge"), docs({ Huge: huge }));
