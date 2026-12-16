@@ -16,27 +16,33 @@ exfiltration or SSRF was demonstrated. The most important findings are a token e
 the GitLab CI template, a quadratic regex that can hang the editor, and a CPU/storage cost
 an editor can force on a collaboration room.
 
+**Fix status (16 December 2026):** every finding has a fix in a pull request. S1 and S2 are
+fixed in this report's own PR (#285); the rest are in PRs #286–#293, which are open and not
+yet on `main`. The Fix column in the summary and the **Status** line under each finding name
+the PR, and [Fix status and merge order](#fix-status-and-merge-order) at the end gives the
+order to merge them and what to check before deploying.
+
 ## Summary
 
-| ID  | Severity | Area            | Finding                                                                         | Evidence                    |
-| --- | -------- | --------------- | ------------------------------------------------------------------------------- | --------------------------- |
-| S1  | Medium   | GitLab template | Anyone who can push a branch can read the note-posting token                    | Config/code reading         |
-| S2  | Medium   | Web rendering   | `!include` regex is quadratic: one line can hang the tab on every reload        | Measured                    |
-| S3  | Medium   | Collaboration   | One editor can make every update rebuild and rewrite the whole room             | Code reading, no load test  |
-| S4  | Medium   | CI/CD           | Cloudflare deploy token is visible to `npm ci` and test steps                   | Config reading              |
-| S5  | Low      | Web / AI keys   | `connect-src https:` lets any injected script send remembered keys anywhere     | Config reading              |
-| S6  | Low      | Review comments | Diagram labels can `@mention` users and teams in the bot comment                | Code reading                |
-| S7  | Low      | CLI output      | Bidi overrides and C1 controls are not cleaned from paths and labels            | Code reading                |
-| S8  | Low      | Web rendering   | Dark-stage recolour rewrites sanitised SVG with regexes and skips re-sanitising | Code reading, not exploited |
-| S9  | Low      | CI/CD           | Pages build job holds `pages: write` and `id-token: write`                      | Config reading              |
-| S10 | Low      | Dependencies    | `css-what` 8.0.0 (moderate advisories) ships in the render worker               | `npm audit`                 |
-| S11 | Low      | AI edits        | Diagram text can close the prompt's code fence (prompt injection)               | Code reading                |
-| S12 | Low      | Collaboration   | Traffic-budget overrun is reported as "access denied" and never retried         | Code reading                |
-| S13 | Low      | Collaboration   | Handshake failures (revoked, forbidden, full) still look like an outage         | Code reading (Oct item 3)   |
-| S14 | Low      | Jira Worker     | `/oauth/start` writes a D1 row per unauthenticated GET, no rate limit           | Code reading                |
-| S15 | Low      | Jira Worker     | OAuth reconnect leaves the previous session's tokens in D1                      | Code reading                |
-| S16 | Low      | Jira Worker     | Concurrent token refreshes may end the session                                  | Unverified                  |
-| S17 | Info     | Various         | Hardening notes (see end)                                                       |                             |
+| ID  | Severity | Area            | Finding                                                                         | Evidence                    | Fix                        |
+| --- | -------- | --------------- | ------------------------------------------------------------------------------- | --------------------------- | -------------------------- |
+| S1  | Medium   | GitLab template | Anyone who can push a branch can read the note-posting token                    | Config/code reading         | Fixed in this PR (#285)    |
+| S2  | Medium   | Web rendering   | `!include` regex is quadratic: one line can hang the tab on every reload        | Measured                    | Fixed in this PR (#285)    |
+| S3  | Medium   | Collaboration   | One editor can make every update rebuild and rewrite the whole room             | Code reading, no load test  | PR #286                    |
+| S4  | Medium   | CI/CD           | Cloudflare deploy token is visible to `npm ci` and test steps                   | Config reading              | PR #286                    |
+| S5  | Low      | Web / AI keys   | `connect-src https:` lets any injected script send remembered keys anywhere     | Config reading              | PR #287                    |
+| S6  | Low      | Review comments | Diagram labels can `@mention` users and teams in the bot comment                | Code reading                | PR #287                    |
+| S7  | Low      | CLI output      | Bidi overrides and C1 controls are not cleaned from paths and labels            | Code reading                | PR #288                    |
+| S8  | Low      | Web rendering   | Dark-stage recolour rewrites sanitised SVG with regexes and skips re-sanitising | Code reading, not exploited | PR #288                    |
+| S9  | Low      | CI/CD           | Pages build job holds `pages: write` and `id-token: write`                      | Config reading              | PR #289                    |
+| S10 | Low      | Dependencies    | `css-what` 8.0.0 (moderate advisories) ships in the render worker               | `npm audit`                 | PR #289                    |
+| S11 | Low      | AI edits        | Diagram text can close the prompt's code fence (prompt injection)               | Code reading                | PR #290                    |
+| S12 | Low      | Collaboration   | Traffic-budget overrun is reported as "access denied" and never retried         | Code reading                | PR #290                    |
+| S13 | Low      | Collaboration   | Handshake failures (revoked, forbidden, full) still look like an outage         | Code reading (Oct item 3)   | PR #291                    |
+| S14 | Low      | Jira Worker     | `/oauth/start` writes a D1 row per unauthenticated GET, no rate limit           | Code reading                | PR #291                    |
+| S15 | Low      | Jira Worker     | OAuth reconnect leaves the previous session's tokens in D1                      | Code reading                | PR #292                    |
+| S16 | Low      | Jira Worker     | Concurrent token refreshes may end the session                                  | Unverified                  | PR #292                    |
+| S17 | Info     | Various         | Hardening notes (see end)                                                       |                             | PR #293 (one item in #289) |
 
 ## Medium
 
@@ -91,6 +97,8 @@ length before matching. Add a timing regression test, like the Gantt arrow-chain
 
 ### S3 — One editor can monopolise a collaboration room
 
+**Status:** fix in PR #286 (open). Accepted updates are applied to the live document and validated there, appended to a `room_updates` table, and compacted into the snapshot every 100 updates or 256 KB, near the size limit, and when the last socket closes. Measured on a 1.2 MB room: 5.0 → 2.2 ms per update, 108 MB → only the update bytes written for 90 updates. Rolling the Worker back after deploy would lose edits made since the last compaction.
+
 `apps/collaboration-worker/src/index.ts:375-385`: every binary update creates a new
 `Y.Doc`, re-applies the full room state, applies the update, validates the whole document,
 encodes it, and `persist()`s up to 1.9 MB to SQLite. The per-socket budget allows 600
@@ -103,6 +111,8 @@ instead of rebuilding a copy every time; debounce `persist()` (for example 1–2
 close/alarm); make the byte budget scale with room size.
 
 ### S4 — Cloudflare deploy token is visible to install and test steps
+
+**Status:** fix in PR #286 (open). The Cloudflare secrets are only in the `env:` of the `wrangler` steps; a separate step reports whether they are set.
 
 `.github/workflows/deploy-collaboration.yml:22-24` and `deploy-integration.yml:23-25` set
 `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in job-level `env:`. The same job then
@@ -119,6 +129,8 @@ splitting test and deploy into separate jobs.
 
 ### S5 — Broad `connect-src` turns any script injection into key theft
 
+**Status:** fix in PR #287 (open). Built pages allow only the known hosts in `connect-src`; deployers add others with `PLANTUML_ULTIMATE_EXTRA_CONNECT_SRC` (strictly validated). The app explains a blocked host instead of a network error.
+
 `apps/web/index.html:9` sets `connect-src 'self' https: wss:`. Remembered AI keys are
 stored in plain text in IndexedDB (`features/ai-edits/ai-settings.ts:170`), as are
 remembered GitHub/GitLab tokens. Any future script injection could read them and send them
@@ -131,6 +143,8 @@ example an explicit user-added allowlist), so verify before tightening.
 
 ### S6 — Diagram labels can `@mention` people in review comments
 
+**Status:** fix in PR #287 (open). `escapeMarkdown` puts U+2060 after `@` (not in email addresses), GitLab `%` and `$` references.
+
 `packages/review-core/src/review-markdown.ts:16-23` (`escapeMarkdown`) escapes HTML and
 Markdown punctuation but not `@` (nor GitLab's `%`/`$` reference sigils). Group titles
 embed diagram labels verbatim (for example `tree-review.ts:596-625`, `usecase-review.ts`)
@@ -142,6 +156,8 @@ same-project MRs.
 
 ### S7 — Bidi and C1 control characters reach CLI output
 
+**Status:** fix in PR #288 (open). One `sanitizeDisplayText` rule for terminal, report and comment Markdown: controls become U+FFFD, bidi/invisible characters a visible `<U+XXXX>`.
+
 `packages/cli/src/format.ts:36-43` and `packages/cli/src/report/build.ts:74-81` replace
 only code points below 32 and 127. U+202A–U+202E and U+2066–U+2069 can make a path look
 like a different file in the PR comment, report or terminal (Trojan Source). U+0080–U+009F
@@ -150,6 +166,8 @@ includes the 8-bit CSI, which some terminals interpret in `--format text`.
 **Fix:** also replace U+0080–U+009F, U+200E/U+200F, U+202A–U+202E and U+2066–U+2069.
 
 ### S8 — Dark-stage recolour edits sanitised SVG with regexes
+
+**Status:** fix in PR #288 (open). Recolouring only edits tags and `<style>` blocks, and the result is sanitised again (about 90 ms on a 610 KB SVG in Chromium).
 
 `App.tsx:2409-2415` passes sanitised SVG through `recolorSvgForStage`
 (`render/stage-recolor.ts:27-28, 200-209`), which rewrites markup with a regex whose
@@ -163,6 +181,8 @@ re-sanitises. No exploit was found (deletion cannot add `<`), but the invariant
 
 ### S9 — Pages build job has deploy and OIDC permissions
 
+**Status:** fix in PR #289 (open). Only the `deploy` job has `pages: write` and `id-token: write`; checkouts use `persist-credentials: false`.
+
 `.github/workflows/deploy-pages.yml:7-10` grants `pages: write` and `id-token: write`
 workflow-wide; the `build` job (which runs `npm ci` and `npm run build`) inherits them.
 
@@ -170,6 +190,8 @@ workflow-wide; the `build` job (which runs `npm ci` and `npm run build`) inherit
 `deploy`.
 
 ### S10 — `css-what` 8.0.0 advisories
+
+**Status:** fix in PR #289 (open). `npm audit fix` moved css-what to 8.1.0; `npm audit` reports 0 vulnerabilities.
 
 `npm audit`: 1 moderate, nothing higher. `css-what@8.0.0`
 (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942) comes in through `linkedom` → `css-select`, and
@@ -180,6 +202,8 @@ lockfile pins 3.5.0; CI installs from the lockfile, so this affects only that ch
 
 ### S11 — Prompt fence can be closed by diagram text
 
+**Status:** fix in PR #290 (open). The document is fenced with more backticks than any run inside it, previous problems get their own fenced block, and the review warns about links a proposal adds.
+
 `features/ai-edits/prompt.ts:198-209` wraps the source in a ` ```plantuml ` fence. A
 line with three backticks ends it early, making injected text (from a collaborator or a
 pulled file) look like instructions. The worst case is a proposal with unwanted edits or
@@ -189,12 +213,16 @@ the source, or XML-style tags; highlight new URLs in the review panel.
 
 ### S12 — Rate limiting looks like a revoked link
 
+**Status:** fix in PR #290 (open). The budget overrun closes with 4008; the client keeps edits and reconnects with backoff.
+
 The Worker closes with 1008 both for an exhausted traffic budget (`index.ts:350`) and for a
 viewer sending an update (`:371`). The client maps 1008 to a permanent `access-denied` and
 stops retrying. A fast legitimate editor (a large paste) is told their link is invalid.
 **Fix:** a dedicated 4xxx "rate limited" code with backoff.
 
 ### S13 — Handshake failures still look like an outage (October item 3, partly fixed)
+
+**Status:** fix in PR #291 (open, stacked on #290). Refused upgrades close with 4001 (revoked/expired), 4003 (bad credential) or 4029 (room full) instead of an HTTP error.
 
 Post-connect close codes 4001/1008/1009/1007 now stop retries. Failures during the
 WebSocket handshake (410 revoked/expired, 403 bad credential, 429 room full) reach the
@@ -204,12 +232,16 @@ HTTP status probe before connecting.
 
 ### S14 — `/oauth/start` can be spammed
 
+**Status:** fix in PR #291 (open). `OAUTH_START_LIMITER` allows 10 starts per IP per minute, and each start deletes expired states first.
+
 `apps/integration-worker/src/index.ts:151-162` inserts an `oauth_states` row for every
 unauthenticated GET with no rate limit or Origin check; cleanup is opportunistic.
 **Fix:** a rate-limit binding like the existing limiters, or keep the state in a signed
 cookie.
 
 ### S15 — OAuth reconnect leaves the old session in D1
+
+**Status:** fix in PR #292 (open). The callback deletes the browser's previous session; idle sessions expire after 30 days. Atlassian documents no 3LO token revocation endpoint, so Disconnect only deletes the row.
 
 The OAuth callback (`index.ts:240-258`) stores a new session and sets a new cookie but
 does not delete the session the browser previously had (the API-token path does, around
@@ -219,12 +251,19 @@ callback; consider a shorter idle expiry.
 
 ### S16 — Concurrent token refresh (unverified)
 
+**Status:** fix in PR #292 (open). Refreshed tokens are stored with a compare-and-swap, and a failed refresh re-reads the row before deleting it.
+
 `sessionFor` / `refreshTokens` (`index.ts:271-333`) are not serialised. If Atlassian
 rotates refresh tokens without a reuse window, the second of two simultaneous refreshes
 gets `invalid_grant` and deletes the session, showing as a random forced reconnect.
 **Fix:** re-read the row after a failed refresh before deleting it.
 
 ## S17 — Info and hardening notes
+
+**Status:** fixes in PR #293 (open, stacked on #292): frame guard, trust checkbox for other
+collaboration services, comment script from the base commit, decoded report SVG check,
+narrower service-worker cache, versioned token encryption bound to the session, Worker
+request logs off, and a 200-file review cap. `persist-credentials: false` is in PR #289.
 
 - **Clickjacking:** mitigated in production by the Cloudflare response-header rule that
   sends `frame-ancestors 'self'` (`docs/release-and-recovery.md:58-62`). It depends on the
@@ -259,10 +298,10 @@ gets `invalid_grant` and deletes the session, showing as a random forced reconne
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | 1. Owner token lost on refresh         | Fixed for the tab: sessionStorage (`collaboration-owner.ts`), never in share links                        |
 | 2. Large-room reconnect loop           | Fixed: equal 1.9 MB limits and state-vector diffs (`collaboration-session.ts:183-211`)                    |
-| 3. Permanent failures shown as offline | Partly fixed; handshake failures remain (S13)                                                             |
+| 3. Permanent failures shown as offline | Partly fixed; handshake failures remain (S13, fix in PR #291)                                             |
 | 4. Jira partial publishing             | Fixed: per-issue results with uncertain / not-attempted states                                            |
 | 5. No abuse budget or expiry           | Fixed with caveats: creation and request rate limits, 32 sockets, per-socket budgets, 24 h expiry; see S3 |
-| 6. Dependency advisories               | Fixed (DOMPurify 3.5.0); one new moderate advisory (S10)                                                  |
+| 6. Dependency advisories               | Fixed (DOMPurify 3.5.0); one new moderate advisory (S10, fix in PR #289)                                  |
 
 ## Verified as sound
 
@@ -318,10 +357,31 @@ gets `invalid_grant` and deletes the session, showing as a random forced reconne
 - Every localStorage/IndexedDB restore path (no stored SVG/HTML reaching a sink was found).
 - Review-core cost on very large diagrams in CI.
 
-## Suggested order of work
+## Fix status and merge order
 
-1. S2 (one-line regex fix with a timing test) and S1 (template text and token guidance).
-2. S4 and S9 (workflow permission moves, no code change).
-3. S3 (collaboration update path and persistence debounce), with S12 and S13 together.
-4. S6, S7, S8, S10, S11 as one small hardening pass.
-5. S5, S14, S15, S16 and the Info items as capacity allows.
+| PR   | Findings             | Base          |
+| ---- | -------------------- | ------------- |
+| #285 | Report, S1, S2       | `main`        |
+| #286 | S3, S4               | `main`        |
+| #287 | S5, S6               | `main`        |
+| #288 | S7, S8               | `main`        |
+| #289 | S9, S10, part of S17 | `main`        |
+| #290 | S11, S12             | `main`        |
+| #291 | S13, S14             | #290's branch |
+| #292 | S15, S16             | `main`        |
+| #293 | S17                  | #292's branch |
+
+- Merge #290 before #291 and #292 before #293; GitHub then retargets the stacked PR to
+  `main`.
+- #287 and #288 both change `escapeMarkdown` in `packages/review-core/src/review-markdown.ts`.
+  Whichever merges second needs a conflict resolved that keeps both the mention escaping and
+  `sanitizeDisplayText`.
+- #286, #290 and #291 change the collaboration Worker, and #291, #292 and #293 the Jira
+  Worker, in different places; those should merge without conflicts.
+- Before deploying #291, check that rate-limit `namespace_id` 1004 is unique in the
+  Cloudflare account.
+- After #293, Cloudflare no longer records automatic per-request logs for the Jira Worker.
+- After #286, rolling the collaboration Worker back to an older version loses edits made
+  since the last compaction.
+- Not verified for any of these PRs: Firefox and WebKit e2e runs, a real deploy, and
+  real Atlassian or GitLab servers.
