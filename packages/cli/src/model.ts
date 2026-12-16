@@ -128,6 +128,12 @@ export const PROJECT_MANIFEST_NAME = "project.pumlproject";
 /** Files larger than this are skipped, not parsed (plan section 6: a size limit per file). */
 export const MAX_FILE_BYTES = 1024 * 1024;
 
+/**
+ * A review reads and compares each changed diagram (about 10 ms each, measured: 1000 files took 11 s). Files beyond
+ * this many, in path order, are listed as not reviewed instead of letting one huge change run for minutes.
+ */
+export const MAX_REVIEWED_FILES = 200;
+
 export function isPlantUmlPath(path: string): boolean {
   const lower = path.toLowerCase();
   return PLANTUML_EXTENSIONS.some((extension) => lower.endsWith(extension));

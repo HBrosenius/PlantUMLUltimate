@@ -86,6 +86,9 @@ test("opens viewer collaboration links in enforced read-only mode", async ({ pag
   }
   await expect(join.getByText("This viewer link follows live changes without permission to edit.")).toBeVisible();
   await join.getByLabel("Your name").fill("Read-only reviewer");
+  // The link names a service other than the app's default, so joining needs an explicit trust decision.
+  await expect(join.getByRole("button", { name: "Join as viewer" })).toBeDisabled();
+  await join.getByRole("checkbox", { name: "I trust this collaboration service: 127.0.0.1:5173" }).check();
   await join.getByRole("button", { name: "Join as viewer" }).click();
   await expect(join).toContainText("Viewing only");
   await expect(page.locator(".cm-content")).toContainText("Shared plan");

@@ -50,6 +50,11 @@ export function CollaborationDialog({
   const [copyFailed, setCopyFailed] = useState<CollaborationRole | undefined>();
   const [confirmRotation, setConfirmRotation] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [trustedEndpoint, setTrustedEndpoint] = useState<string | undefined>();
+  // Joining through a link that names a different service needs an explicit trust decision for that service.
+  const trimmedEndpoint = endpoint.trim();
+  const needsTrust = Boolean(pendingRoom) && trimmedEndpoint !== defaultEndpoint;
+  const trusted = !needsTrust || trustedEndpoint === trimmedEndpoint;
   const closeDialog = confirmRotation ? () => setConfirmRotation(false) : onClose;
   useDialogFocus(dialog, closeDialog);
   useEffect(() => setEndpoint(pendingEndpoint ?? defaultEndpoint), [defaultEndpoint, pendingEndpoint]);
@@ -233,8 +238,7 @@ export function CollaborationDialog({
             onSubmit={(event) => {
               event.preventDefault();
               const trimmedName = name.trim();
-              const trimmedEndpoint = endpoint.trim();
-              if (!trimmedName || !trimmedEndpoint) return;
+              if (!trimmedName || !trimmedEndpoint || !trusted) return;
               savePreference("plantuml-studio.collaboration-name", trimmedName);
               if (!pendingRoom) savePreference("plantuml-studio.collaboration-server", trimmedEndpoint);
               onStart(trimmedName, trimmedEndpoint, pendingRoom, pendingAccessToken, pendingRole);
@@ -270,11 +274,21 @@ export function CollaborationDialog({
                 This link uses a different collaboration service: {pendingEndpoint}
               </p>
             )}
+            {needsTrust && (
+              <label className="collaboration-trust">
+                <input
+                  type="checkbox"
+                  checked={trusted}
+                  onChange={(event) => setTrustedEndpoint(event.target.checked ? trimmedEndpoint : undefined)}
+                />{" "}
+                I trust this collaboration service: {endpointHost(trimmedEndpoint)}
+              </label>
+            )}
             <div className="dialog-actions">
               <button type="button" onClick={onClose}>
                 Cancel
               </button>
-              <button type="submit" className="primary">
+              <button type="submit" className="primary" disabled={!trusted}>
                 {pendingRoom ? (pendingRole === "viewer" ? "Join as viewer" : "Join as editor") : "Create private room"}
               </button>
             </div>
@@ -283,6 +297,14 @@ export function CollaborationDialog({
       </div>
     </div>
   );
+}
+
+function endpointHost(endpoint: string): string {
+  try {
+    return new URL(endpoint).host || endpoint;
+  } catch {
+    return endpoint;
+  }
 }
 
 function CollaborationLink({

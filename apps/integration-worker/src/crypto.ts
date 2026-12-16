@@ -29,21 +29,43 @@ async function encryptionKey(encoded: string): Promise<CryptoKey> {
   return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 
-export async function encryptJson(value: unknown, encodedKey: string): Promise<string> {
+const CURRENT_VERSION = "v1";
+
+/** Rows written before versioning are `<iv>.<ciphertext>` with no associated data. */
+export function isLegacyCiphertext(value: string): boolean {
+  return !value.startsWith(`${CURRENT_VERSION}.`);
+}
+
+/**
+ * Encrypts as `v1.<iv>.<ciphertext>`. `rowId` (the session hash) is bound as AES-GCM additional data, so a
+ * ciphertext copied to another row no longer decrypts. The version prefix lets the format or key rotate.
+ */
+export async function encryptJson(value: unknown, encodedKey: string, rowId: string): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ciphertext = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv },
+    { name: "AES-GCM", iv, additionalData: encoder.encode(rowId) },
     await encryptionKey(encodedKey),
     encoder.encode(JSON.stringify(value)),
   );
-  return `${base64Url(iv)}.${base64Url(new Uint8Array(ciphertext))}`;
+  return `${CURRENT_VERSION}.${base64Url(iv)}.${base64Url(new Uint8Array(ciphertext))}`;
 }
 
-export async function decryptJson<T>(value: string, encodedKey: string): Promise<T> {
-  const [encodedIv, encodedCiphertext] = value.split(".");
-  if (!encodedIv || !encodedCiphertext) throw new Error("Invalid encrypted payload");
+export async function decryptJson<T>(value: string, encodedKey: string, rowId: string): Promise<T> {
+  const parts = value.split(".");
+  let algorithm: AesGcmParams;
+  let encodedCiphertext: string | undefined;
+  if (parts[0] === CURRENT_VERSION && parts.length === 3) {
+    if (!parts[1]) throw new Error("Invalid encrypted payload");
+    algorithm = { name: "AES-GCM", iv: fromBase64Url(parts[1]), additionalData: encoder.encode(rowId) };
+    encodedCiphertext = parts[2];
+  } else if (parts.length === 2 && parts[0]) {
+    // Legacy rows: no version prefix, no additional data. Re-encrypted in the current format on their next write.
+    algorithm = { name: "AES-GCM", iv: fromBase64Url(parts[0]) };
+    encodedCiphertext = parts[1];
+  } else throw new Error("Invalid encrypted payload");
+  if (!encodedCiphertext) throw new Error("Invalid encrypted payload");
   const plaintext = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: fromBase64Url(encodedIv) },
+    algorithm,
     await encryptionKey(encodedKey),
     fromBase64Url(encodedCiphertext),
   );

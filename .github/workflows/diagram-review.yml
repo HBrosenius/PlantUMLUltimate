@@ -171,10 +171,13 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      # Only the comment script is checked out. No npm, no build, no CLI: nothing from the pull request's
-      # dependencies or diagrams runs here.
+      # Only the comment script is checked out, and from the pull request's base commit, not its merge commit,
+      # so a pull request cannot change the code that runs here with `pull-requests: write`. No npm, no build,
+      # no CLI. The review artifact is data only: the script reads review.md and review.json and validates
+      # the report link. (A pull request that first adds this script gets no comment until it is on the base.)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.base.sha }}
           sparse-checkout: scripts/diagram-review-comment.mjs
           sparse-checkout-cone-mode: false
           persist-credentials: false

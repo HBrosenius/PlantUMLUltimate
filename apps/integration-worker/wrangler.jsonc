@@ -29,7 +29,10 @@
   },
   "observability": {
     "enabled": true,
-    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    // The OAuth callback URL carries ?code=...&state=...: keep our console.* logs, drop the automatic
+    // per-request invocation logs and strip query strings from logged/traced request URLs.
+    "redact_query_string": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1, "invocation_logs": false },
     "traces": { "enabled": true, "head_sampling_rate": 0.01 },
   },
 }

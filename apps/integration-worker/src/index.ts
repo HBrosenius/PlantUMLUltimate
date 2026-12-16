@@ -1,4 +1,4 @@
-import { decryptJson, encryptJson, randomToken, tokenHash } from "./crypto";
+import { decryptJson, encryptJson, isLegacyCiphertext, randomToken, tokenHash } from "./crypto";
 
 const OAUTH_STATE_SECONDS = 10 * 60;
 const OAUTH_STATE_SWEEP_LIMIT = 100;
@@ -264,6 +264,7 @@ async function oauthCallback(request: Request, env: Env): Promise<Response> {
   try {
     const payload = await exchangeCode(code, `${requestUrl.origin}/oauth/callback`, env);
     const timestamp = nowSeconds();
+    const sessionHash = await tokenHash(browserSession);
     await env.JIRA_DB.prepare(
       `INSERT INTO jira_sessions (session_hash, encrypted_payload, expires_at, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?)
@@ -271,8 +272,8 @@ async function oauthCallback(request: Request, env: Env): Promise<Response> {
          expires_at = excluded.expires_at, updated_at = excluded.updated_at`,
     )
       .bind(
-        await tokenHash(browserSession),
-        await encryptJson(payload, env.TOKEN_ENCRYPTION_KEY),
+        sessionHash,
+        await encryptJson(payload, env.TOKEN_ENCRYPTION_KEY, sessionHash),
         timestamp + SESSION_SECONDS,
         timestamp,
         timestamp,
@@ -364,9 +365,9 @@ async function readStoredSession(hash: string, env: Env): Promise<StoredSession 
     .first<StoredSession>();
 }
 
-async function decryptStored(stored: StoredSession, env: Env): Promise<SessionPayload> {
+async function decryptStored(stored: StoredSession, hash: string, env: Env): Promise<SessionPayload> {
   try {
-    return await decryptJson<SessionPayload>(stored.encrypted_payload, env.TOKEN_ENCRYPTION_KEY);
+    return await decryptJson<SessionPayload>(stored.encrypted_payload, env.TOKEN_ENCRYPTION_KEY, hash);
   } catch {
     throw new InvalidSessionError("Jira session can no longer be decrypted");
   }
@@ -391,7 +392,7 @@ async function sessionFor(request: Request, env: Env): Promise<{ hash: string; p
       .run();
     return undefined;
   }
-  const payload = await decryptStored(stored, env);
+  const payload = await decryptStored(stored, hash, env);
   let refreshed: SessionPayload;
   try {
     refreshed = await refreshTokens(payload, env);
@@ -401,7 +402,7 @@ async function sessionFor(request: Request, env: Env): Promise<{ hash: string; p
     if (winner) return { hash, payload: winner };
     throw error;
   }
-  if (refreshed === payload) {
+  if (refreshed === payload && !isLegacyCiphertext(stored.encrypted_payload)) {
     if (stored.updated_at < nowSeconds() - SESSION_TOUCH_SECONDS)
       await env.JIRA_DB.prepare("UPDATE jira_sessions SET updated_at = ? WHERE session_hash = ?")
         .bind(nowSeconds(), hash)
@@ -409,11 +410,11 @@ async function sessionFor(request: Request, env: Env): Promise<{ hash: string; p
     return { hash, payload };
   }
   // Compare-and-swap on the ciphertext (fresh IV on every write): only the request that still sees the
-  // row it read may store its tokens.
+  // row it read may store its tokens. Legacy-format rows take this path too, to upgrade their encryption.
   const swapped = await env.JIRA_DB.prepare(
     "UPDATE jira_sessions SET encrypted_payload = ?, updated_at = ? WHERE session_hash = ? AND encrypted_payload = ?",
   )
-    .bind(await encryptJson(refreshed, env.TOKEN_ENCRYPTION_KEY), nowSeconds(), hash, stored.encrypted_payload)
+    .bind(await encryptJson(refreshed, env.TOKEN_ENCRYPTION_KEY, hash), nowSeconds(), hash, stored.encrypted_payload)
     .run();
   if (swapped.meta.changes === 0) {
     const winner = await concurrentWinner(hash, stored, env);
@@ -427,7 +428,7 @@ async function sessionFor(request: Request, env: Env): Promise<{ hash: string; p
 async function concurrentWinner(hash: string, stale: StoredSession, env: Env): Promise<SessionPayload | undefined> {
   const current = await readStoredSession(hash, env);
   if (!current || current.encrypted_payload === stale.encrypted_payload) return undefined;
-  const payload = await decryptStored(current, env);
+  const payload = await decryptStored(current, hash, env);
   return payload.accessExpiresAt > nowSeconds() ? payload : undefined;
 }
 
@@ -528,12 +529,13 @@ async function connectApiToken(request: Request, env: Env): Promise<Response> {
     );
   const session = randomToken();
   const timestamp = nowSeconds();
+  const sessionHash = await tokenHash(session);
   await env.JIRA_DB.prepare(
     "INSERT INTO jira_sessions (session_hash, encrypted_payload, expires_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
   )
     .bind(
-      await tokenHash(session),
-      await encryptJson(payload, env.TOKEN_ENCRYPTION_KEY),
+      sessionHash,
+      await encryptJson(payload, env.TOKEN_ENCRYPTION_KEY, sessionHash),
       timestamp + SESSION_SECONDS,
       timestamp,
       timestamp,
