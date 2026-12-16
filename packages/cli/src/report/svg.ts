@@ -193,9 +193,65 @@ export function svgProblem(svg: string): string | undefined {
   return undefined;
 }
 
-/** True when a `url(...)` in the value points anywhere other than `#id`. */
+const isHexDigit = (character: string | undefined) => character !== undefined && /^[0-9a-f]$/i.test(character);
+
+function fromCodePoint(code: number): string {
+  return code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff) ? "\ufffd" : String.fromCodePoint(code);
+}
+
+/** Decodes numeric character references (`&#114;`, `&#x72;`, semicolon optional as in HTML) in one linear pass. */
+function decodeNumericReferences(value: string): string {
+  let out = "";
+  let index = 0;
+  while (index < value.length) {
+    if (value[index] === "&" && value[index + 1] === "#") {
+      let cursor = index + 2;
+      const hex = value[cursor] === "x" || value[cursor] === "X";
+      if (hex) cursor += 1;
+      const digitsStart = cursor;
+      while (cursor - digitsStart < 8 && (hex ? isHexDigit(value[cursor]) : /^[0-9]$/.test(value[cursor] ?? "")))
+        cursor += 1;
+      if (cursor > digitsStart) {
+        out += fromCodePoint(Number.parseInt(value.slice(digitsStart, cursor), hex ? 16 : 10));
+        index = value[cursor] === ";" ? cursor + 1 : cursor;
+        continue;
+      }
+    }
+    out += value[index];
+    index += 1;
+  }
+  return out;
+}
+
+/** Resolves CSS escapes (`\72`, `\000072 `, `\r`) in one linear pass. */
+function decodeCssEscapes(value: string): string {
+  let out = "";
+  let index = 0;
+  while (index < value.length) {
+    if (value[index] !== "\\" || index + 1 >= value.length) {
+      out += value[index];
+      index += 1;
+      continue;
+    }
+    let cursor = index + 1;
+    if (isHexDigit(value[cursor])) {
+      const start = cursor;
+      while (cursor - start < 6 && isHexDigit(value[cursor])) cursor += 1;
+      out += fromCodePoint(Number.parseInt(value.slice(start, cursor), 16));
+      if (value[cursor] === "\r" && value[cursor + 1] === "\n") cursor += 2;
+      else if (isSpace(value[cursor])) cursor += 1;
+    } else {
+      if (value[cursor] !== "\n") out += value[cursor];
+      cursor += 1;
+    }
+    index = cursor;
+  }
+  return out;
+}
+
+/** True when a `url(...)` in the value points anywhere other than `#id`, however its characters are spelled. */
 function hasExternalUrl(value: string): boolean {
-  const lower = value.toLowerCase();
+  const lower = decodeCssEscapes(decodeNumericReferences(value)).toLowerCase();
   let index = lower.indexOf("url(");
   while (index !== -1) {
     let cursor = index + 4;
