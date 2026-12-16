@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import * as Y from "yjs";
+import { CLOSE_ACCESS_DENIED, CLOSE_RATE_LIMITED } from "../../../packages/shared/src/collaboration-close-codes";
 import { validateCollaborationState } from "../../../packages/shared/src/collaboration-schema";
 
 const ROOM_PATTERN = /^[A-Za-z0-9_-]{43}$/;
@@ -347,7 +348,7 @@ export class CollaborationRoom extends DurableObject<Env> {
       return sum + (b?.window === window ? b.messages : 0);
     }, 0);
     if (budget.messages > 600 || budget.bytes > 10_000_000 || roomMessages > 3_000)
-      return socket.close(1008, "Collaboration traffic budget exceeded");
+      return socket.close(CLOSE_RATE_LIMITED, "Collaboration traffic budget exceeded");
     if (typeof message === "string") {
       if (message.length > 4_096) return socket.close(1009, "Presence message too large");
       try {
@@ -368,7 +369,7 @@ export class CollaborationRoom extends DurableObject<Env> {
       return;
     }
     const connection = connectionFrom(socket.deserializeAttachment(), crypto.randomUUID());
-    if (connection.role === "viewer") return socket.close(1008, "Read-only collaboration");
+    if (connection.role === "viewer") return socket.close(CLOSE_ACCESS_DENIED, "Read-only collaboration");
     const update = messageBytes(message);
     if (update.byteLength > MAX_UPDATE_BYTES) return socket.close(1009, "Document update too large");
     // Apply to a copy first: Y.applyUpdate can merge part of a malformed update before throwing.
