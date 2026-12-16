@@ -178,6 +178,16 @@ describe("idle expiry", () => {
     expect(await rowFor(session)).toBeNull();
   });
 
+  it("keeps a session from before idle expiry whose last activity was never recorded, and records it", async () => {
+    const session = await connect();
+    const created = Math.floor(Date.UTC(2026, 9, 1) / 1000);
+    await env.JIRA_DB.prepare("UPDATE jira_sessions SET created_at = ?, updated_at = ? WHERE session_hash = ?")
+      .bind(created, created, await tokenHash(session))
+      .run();
+    expect((await connection(session)).status).toBe(200);
+    expect((await rowFor(session))!.updated_at).toBeGreaterThan(Math.floor(Date.now() / 1000) - 60);
+  });
+
   it("refreshes the last-activity time of an older active session, at most daily", async () => {
     const session = await connect();
     await setUpdatedAt(session, 2 * DAY);

@@ -6,6 +6,12 @@ const SESSION_SECONDS = 90 * 24 * 60 * 60;
 const SESSION_IDLE_SECONDS = 30 * 24 * 60 * 60;
 /** `updated_at` doubles as last activity; it is touched at most this often so reads stay cheap. */
 const SESSION_TOUCH_SECONDS = 24 * 60 * 60;
+/**
+ * When idle expiry was introduced (2026-12-16 UTC). Before then `updated_at` only moved on a token refresh, so an
+ * API-token session (which never refreshes) still carries its creation time. Such a session is touched on its first
+ * read instead of being dropped as idle, so active users aren't signed out by the deploy.
+ */
+const IDLE_EXPIRY_SINCE = 1_797_379_200;
 const MAX_JSON_BYTES = 2_000_000;
 const TEMP_COOKIE = "jira_oauth_session";
 const SESSION_COOKIE = "jira_session";
@@ -37,6 +43,7 @@ interface SessionPayload {
 interface StoredSession {
   encrypted_payload: string;
   expires_at: number;
+  created_at: number;
   updated_at: number;
 }
 
@@ -338,7 +345,7 @@ async function deletePreviousSession(request: Request, newHash: string, env: Env
 
 async function readStoredSession(hash: string, env: Env): Promise<StoredSession | null> {
   return env.JIRA_DB.prepare(
-    "SELECT encrypted_payload, expires_at, updated_at FROM jira_sessions WHERE session_hash = ? AND expires_at >= ?",
+    "SELECT encrypted_payload, expires_at, created_at, updated_at FROM jira_sessions WHERE session_hash = ? AND expires_at >= ?",
   )
     .bind(hash, nowSeconds())
     .first<StoredSession>();
@@ -363,7 +370,9 @@ async function sessionFor(request: Request, env: Env): Promise<{ hash: string; p
   const hash = await tokenHash(raw);
   const stored = await readStoredSession(hash, env);
   if (!stored) return undefined;
-  if (stored.updated_at < nowSeconds() - SESSION_IDLE_SECONDS) {
+  const untouchedSinceBeforeIdleExpiry =
+    stored.updated_at === stored.created_at && stored.created_at < IDLE_EXPIRY_SINCE;
+  if (stored.updated_at < nowSeconds() - SESSION_IDLE_SECONDS && !untouchedSinceBeforeIdleExpiry) {
     await env.JIRA_DB.prepare("DELETE FROM jira_sessions WHERE session_hash = ? AND updated_at = ?")
       .bind(hash, stored.updated_at)
       .run();
