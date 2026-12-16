@@ -1,4 +1,4 @@
-import { exports } from "cloudflare:workers";
+import { env, exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const APP_ORIGIN = "http://localhost:5173";
@@ -10,10 +10,13 @@ function cookieValue(response: Response, name: string): string {
   return match[1];
 }
 
+let testIp = 0;
+
 async function startOAuth(): Promise<{ state: string; temporaryCookie: string }> {
   const response = await exports.default.fetch(
     new Request(`${WORKER_ORIGIN}/oauth/start?return_url=${encodeURIComponent(`${APP_ORIGIN}/editor?document=1`)}`, {
       redirect: "manual",
+      headers: { "CF-Connecting-IP": `192.0.2.${++testIp}` },
     }),
   );
   expect(response.status).toBe(302);
@@ -60,6 +63,48 @@ async function connect(expiresIn = 3600): Promise<{ sessionCookie: string; state
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Jira integration Worker", () => {
+  it("rate-limits /oauth/start per client IP and sends the user back with a rate-limited result", async () => {
+    const start = (ip: string) =>
+      exports.default.fetch(
+        new Request(
+          `${WORKER_ORIGIN}/oauth/start?return_url=${encodeURIComponent(`${APP_ORIGIN}/editor?document=1`)}`,
+          {
+            redirect: "manual",
+            headers: { "CF-Connecting-IP": ip },
+          },
+        ),
+      );
+    const count = async () =>
+      (await env.JIRA_DB.prepare("SELECT COUNT(*) AS n FROM oauth_states").first<{ n: number }>())!.n;
+    for (let attempt = 0; attempt < 10; attempt++)
+      expect((await start("198.51.100.9")).headers.get("Set-Cookie")).toBeTruthy();
+    const before = await count();
+    const limited = await start("198.51.100.9");
+    expect(limited.status).toBe(302);
+    const target = new URL(limited.headers.get("Location")!);
+    expect(target.origin).toBe(APP_ORIGIN);
+    expect(target.searchParams.get("jira")).toBe("rate-limited");
+    expect(limited.headers.get("Set-Cookie")).toBeNull();
+    expect(await count()).toBe(before);
+    // Another client is unaffected.
+    expect((await start("198.51.100.10")).headers.get("Location")).toContain("auth.atlassian.com");
+  });
+
+  it("deletes expired oauth_states rows when a new start is recorded", async () => {
+    const stale = Math.floor(Date.now() / 1000) - 60;
+    for (let index = 0; index < 3; index++)
+      await env.JIRA_DB.prepare(
+        "INSERT INTO oauth_states (state_hash, session_hash, return_url, expires_at) VALUES (?, 's', ?, ?)",
+      )
+        .bind(`stale-${index}`, `${APP_ORIGIN}/`, stale)
+        .run();
+    await startOAuth();
+    const stalePresent = await env.JIRA_DB.prepare("SELECT COUNT(*) AS n FROM oauth_states WHERE expires_at < ?")
+      .bind(Math.floor(Date.now() / 1000))
+      .first<{ n: number }>();
+    expect(stalePresent!.n).toBe(0);
+  });
+
   it("reports health and rejects untrusted return URLs", async () => {
     const health = await exports.default.fetch(new Request(`${WORKER_ORIGIN}/health`));
     await expect(health.json()).resolves.toEqual({ status: "ok" });

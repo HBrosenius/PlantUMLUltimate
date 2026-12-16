@@ -1,15 +1,49 @@
 import { DurableObject } from "cloudflare:workers";
 import * as Y from "yjs";
+import {
+  CLOSE_ACCESS_DENIED,
+  CLOSE_BAD_CREDENTIAL,
+  CLOSE_RATE_LIMITED,
+  CLOSE_ROOM_FULL,
+  CLOSE_ROOM_REVOKED,
+} from "../../../packages/shared/src/collaboration-close-codes";
 import { validateCollaborationState } from "../../../packages/shared/src/collaboration-schema";
 
 const ROOM_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const MAX_UPDATE_BYTES = 1_900_000; // Accept any valid complete room snapshot, including offline merges.
-// Durable Object SQLite rows are limited to 2 MB, and the state is persisted as a single row.
+// Durable Object SQLite rows are limited to 2 MB. The compacted snapshot is a single row, so the whole
+// document must stay below this. Appended update rows are each at most MAX_UPDATE_BYTES.
 const MAX_DOCUMENT_BYTES = 1_900_000;
+// Accepted updates are appended as small rows and folded into the snapshot once this many (or this many
+// bytes) have accumulated, so a burst of tiny edits does not rewrite the whole room per message.
+const COMPACT_AFTER_UPDATES = 100;
+const COMPACT_AFTER_BYTES = 256_000;
 const MAX_NAME_LENGTH = 60;
 const COLLABORATION_PROTOCOL = "plantuml-collaboration";
 // A revocation body is just the 43-character owner token; anything much larger is refused unread.
 const MAX_REVOCATION_BODY_BYTES = 4_096;
+
+/**
+ * Refuses a well-formed WebSocket upgrade (allowed Origin, valid room id, offering our subprotocol) by accepting it
+ * and closing straight away with an application code, so the browser can read why instead of seeing a bare 1006.
+ * The socket is never registered with the Durable Object (no acceptWebSocket, no attachment, no state, no presence),
+ * so it cannot hibernate, join the participant list or count toward budgets. Room ids are 256-bit random, so telling
+ * "revoked" from "bad credential" does not meaningfully reveal whether a room exists. Only the subprotocol name is
+ * echoed, never a credential. Anything else (not an upgrade, no subprotocol) keeps the plain HTTP refusal.
+ */
+function refuseUpgrade(request: Request, code: number, reason: string, httpStatus: number, error: string): Response {
+  const offered = (request.headers.get("Sec-WebSocket-Protocol") ?? "").split(",").map((value) => value.trim());
+  if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket" || !offered.includes(COLLABORATION_PROTOCOL))
+    return Response.json({ error }, { status: httpStatus });
+  const pair = new WebSocketPair();
+  pair[1].accept();
+  pair[1].close(code, reason);
+  return new Response(null, {
+    status: 101,
+    webSocket: pair[0],
+    headers: { "Sec-WebSocket-Protocol": COLLABORATION_PROTOCOL },
+  });
+}
 
 class BodyTooLargeError extends Error {}
 
@@ -130,6 +164,10 @@ export class CollaborationRoom extends DurableObject<Env> {
   private revoked = false;
   private expiresAt = 0;
   private presenceTimer: ReturnType<typeof setTimeout> | undefined;
+  // Durable-state bookkeeping: the exact encoded size at the last snapshot plus the appended update rows.
+  private snapshotBytes = 0;
+  private appendedUpdates = 0;
+  private appendedBytes = 0;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -140,6 +178,13 @@ export class CollaborationRoom extends DurableObject<Env> {
           state BLOB NOT NULL,
           revision INTEGER NOT NULL,
           updated_at INTEGER NOT NULL
+        )
+      `);
+      // Rooms stored before this table existed only have the room_state row and load unchanged.
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS room_updates (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          update_data BLOB NOT NULL
         )
       `);
       this.ctx.storage.sql.exec(`
@@ -177,24 +222,65 @@ export class CollaborationRoom extends DurableObject<Env> {
       this.revoked = access?.revoked === 1;
       if (!this.revoked && this.expiresAt && (await this.ctx.storage.getAlarm()) === null)
         await this.ctx.storage.setAlarm(this.expiresAt);
-      const stored = this.ctx.storage.sql
-        .exec<{ state: ArrayBuffer }>("SELECT state FROM room_state WHERE singleton = 1")
-        .toArray()[0];
-      if (stored) Y.applyUpdate(this.document, new Uint8Array(stored.state));
+      this.document = this.loadDurableDocument();
     });
   }
 
+  /** Rebuilds a document from the last snapshot plus every appended update, i.e. exactly the accepted state. */
+  private loadDurableDocument(): Y.Doc {
+    const document = new Y.Doc();
+    const sql = this.ctx.storage.sql;
+    const stored = sql.exec<{ state: ArrayBuffer }>("SELECT state FROM room_state WHERE singleton = 1").toArray()[0];
+    this.snapshotBytes = 0;
+    this.appendedUpdates = 0;
+    this.appendedBytes = 0;
+    if (stored) {
+      this.snapshotBytes = stored.state.byteLength;
+      Y.applyUpdate(document, new Uint8Array(stored.state));
+    }
+    for (const row of sql.exec<{ update_data: ArrayBuffer }>("SELECT update_data FROM room_updates ORDER BY id")) {
+      Y.applyUpdate(document, new Uint8Array(row.update_data));
+      this.appendedUpdates++;
+      this.appendedBytes += row.update_data.byteLength;
+    }
+    return document;
+  }
+
+  /** Writes the full state as the snapshot row and drops the appended update rows, atomically. */
   private persist(state = Y.encodeStateAsUpdate(this.document)): void {
+    this.ctx.storage.transactionSync(() => {
+      this.ctx.storage.sql.exec(
+        `INSERT INTO room_state (singleton, state, revision, updated_at)
+         VALUES (1, ?, 1, ?)
+         ON CONFLICT(singleton) DO UPDATE SET
+           state = excluded.state,
+           revision = room_state.revision + 1,
+           updated_at = excluded.updated_at`,
+        state.buffer.slice(state.byteOffset, state.byteOffset + state.byteLength),
+        Date.now(),
+      );
+      this.ctx.storage.sql.exec("DELETE FROM room_updates");
+    });
+    this.snapshotBytes = state.byteLength;
+    this.appendedUpdates = 0;
+    this.appendedBytes = 0;
+  }
+
+  private appendUpdate(update: Uint8Array): void {
     this.ctx.storage.sql.exec(
-      `INSERT INTO room_state (singleton, state, revision, updated_at)
-       VALUES (1, ?, 1, ?)
-       ON CONFLICT(singleton) DO UPDATE SET
-         state = excluded.state,
-         revision = room_state.revision + 1,
-         updated_at = excluded.updated_at`,
-      state.buffer.slice(state.byteOffset, state.byteOffset + state.byteLength),
-      Date.now(),
+      "INSERT INTO room_updates (update_data) VALUES (?)",
+      update.buffer.slice(update.byteOffset, update.byteOffset + update.byteLength),
     );
+    this.appendedUpdates++;
+    this.appendedBytes += update.byteLength;
+  }
+
+  /** Folds the appended updates into the snapshot; the live document is already the accepted state. */
+  private compact(): void {
+    if (this.revoked || !this.appendedUpdates) return;
+    const state = Y.encodeStateAsUpdate(this.document);
+    // The bound check at accept time makes this unreachable; keep the appended rows rather than exceed the row limit.
+    if (state.byteLength <= MAX_DOCUMENT_BYTES) this.persist(state);
   }
 
   private participants(): Participant[] {
@@ -218,6 +304,10 @@ export class CollaborationRoom extends DurableObject<Env> {
       return;
     }
     this.ctx.storage.sql.exec("DELETE FROM room_state");
+    this.ctx.storage.sql.exec("DELETE FROM room_updates");
+    this.appendedUpdates = 0;
+    this.appendedBytes = 0;
+    this.snapshotBytes = 0;
     // Keep a small tombstone so old room IDs cannot be recreated with stale links.
     this.ctx.storage.sql.exec(
       "UPDATE room_access SET revoked = 1, owner_token = '', editor_token = NULL, viewer_token = NULL",
@@ -242,7 +332,7 @@ export class CollaborationRoom extends DurableObject<Env> {
 
   async fetch(request: Request): Promise<Response> {
     if (this.expiresAt && Date.now() >= this.expiresAt) await this.alarm();
-    if (this.revoked) return Response.json({ error: "Room revoked" }, { status: 410 });
+    if (this.revoked) return refuseUpgrade(request, CLOSE_ROOM_REVOKED, "Room revoked", 410, "Room revoked");
     if (request.method === "POST") {
       let requestedOwnerToken: string;
       try {
@@ -257,6 +347,7 @@ export class CollaborationRoom extends DurableObject<Env> {
       this.revoked = true;
       this.ctx.storage.sql.exec("UPDATE room_access SET revoked = 1 WHERE singleton = 1");
       this.ctx.storage.sql.exec("DELETE FROM room_state WHERE singleton = 1");
+      this.ctx.storage.sql.exec("DELETE FROM room_updates");
       for (const peer of this.ctx.getWebSockets()) {
         try {
           peer.send(JSON.stringify({ type: "room-revoked" }));
@@ -271,7 +362,7 @@ export class CollaborationRoom extends DurableObject<Env> {
       return Response.json({ error: "WebSocket upgrade required" }, { status: 426 });
     }
     if (this.ctx.getWebSockets().length >= 32)
-      return Response.json({ error: "Room connection limit reached" }, { status: 429 });
+      return refuseUpgrade(request, CLOSE_ROOM_FULL, "Room is full", 429, "Room connection limit reached");
     const pair = new WebSocketPair();
     const client = pair[0];
     const server = pair[1];
@@ -313,7 +404,8 @@ export class CollaborationRoom extends DurableObject<Env> {
         : sameCredential(accessToken, this.viewerToken)
           ? "viewer"
           : undefined;
-    if (!role) return Response.json({ error: "Invalid room credential" }, { status: 403 });
+    if (!role)
+      return refuseUpgrade(request, CLOSE_BAD_CREDENTIAL, "Invalid room credential", 403, "Invalid room credential");
     const participant = participantFrom(
       {
         id: crypto.randomUUID(),
@@ -347,7 +439,7 @@ export class CollaborationRoom extends DurableObject<Env> {
       return sum + (b?.window === window ? b.messages : 0);
     }, 0);
     if (budget.messages > 600 || budget.bytes > 10_000_000 || roomMessages > 3_000)
-      return socket.close(1008, "Collaboration traffic budget exceeded");
+      return socket.close(CLOSE_RATE_LIMITED, "Collaboration traffic budget exceeded");
     if (typeof message === "string") {
       if (message.length > 4_096) return socket.close(1009, "Presence message too large");
       try {
@@ -368,23 +460,32 @@ export class CollaborationRoom extends DurableObject<Env> {
       return;
     }
     const connection = connectionFrom(socket.deserializeAttachment(), crypto.randomUUID());
-    if (connection.role === "viewer") return socket.close(1008, "Read-only collaboration");
+    if (connection.role === "viewer") return socket.close(CLOSE_ACCESS_DENIED, "Read-only collaboration");
     const update = messageBytes(message);
     if (update.byteLength > MAX_UPDATE_BYTES) return socket.close(1009, "Document update too large");
-    // Apply to a copy first: Y.applyUpdate can merge part of a malformed update before throwing.
-    const candidate = new Y.Doc();
+    // Apply straight to the live document so the cost is proportional to the update, not the room. Y.applyUpdate
+    // can merge part of a malformed update before throwing, so any failure rebuilds the live document from the
+    // durable (accepted) state before anything is broadcast or persisted.
     try {
-      Y.applyUpdate(candidate, Y.encodeStateAsUpdate(this.document));
-      Y.applyUpdate(candidate, update);
-      validateCollaborationState(candidate);
-      const state = Y.encodeStateAsUpdate(candidate);
-      if (state.byteLength > MAX_DOCUMENT_BYTES) {
-        candidate.destroy();
-        return socket.close(1009, "Document is too large");
+      this.document.transact(() => Y.applyUpdate(this.document, update), "client-update");
+      validateCollaborationState(this.document);
+      // An exact full encode is only needed when the bound (last exact size + appended bytes + this update)
+      // could reach the limit, or when it is time to compact anyway.
+      const bound = this.snapshotBytes + this.appendedBytes + update.byteLength;
+      const compactNow =
+        bound > MAX_DOCUMENT_BYTES ||
+        this.appendedUpdates + 1 >= COMPACT_AFTER_UPDATES ||
+        this.appendedBytes + update.byteLength >= COMPACT_AFTER_BYTES;
+      if (compactNow) {
+        const state = Y.encodeStateAsUpdate(this.document);
+        if (state.byteLength > MAX_DOCUMENT_BYTES) {
+          this.rollbackLiveDocument();
+          return socket.close(1009, "Document is too large");
+        }
+        this.persist(state);
+      } else {
+        this.appendUpdate(update);
       }
-      this.persist(state);
-      this.document.destroy();
-      this.document = candidate;
       const author = connection.participant;
       const authorMessage = JSON.stringify({ type: "update-author", participant: author });
       for (const peer of this.ctx.getWebSockets()) {
@@ -397,12 +498,20 @@ export class CollaborationRoom extends DurableObject<Env> {
         }
       }
     } catch {
-      if (candidate !== this.document) candidate.destroy();
+      this.rollbackLiveDocument();
       socket.close(1007, "Invalid document update");
     }
   }
 
-  webSocketClose(): void {
+  private rollbackLiveDocument(): void {
+    const previous = this.document;
+    this.document = this.loadDurableDocument();
+    previous.destroy();
+  }
+
+  webSocketClose(socket?: WebSocket): void {
+    // Last editor leaving: fold the appended updates into one snapshot so the next load is a single row.
+    if (!this.ctx.getWebSockets().some((peer) => peer !== socket)) this.compact();
     this.broadcastPresence();
   }
 

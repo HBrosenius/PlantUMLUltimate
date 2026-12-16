@@ -126,6 +126,9 @@ export function CollaborationDialog({
                   ? "Connecting…"
                   : {
                       offline: "Offline · trying to reconnect; keep a local copy of your edits",
+                      "rate-limited": "Sending too fast — reconnecting in a moment. Your edits are kept",
+                      "room-full": "The room is full — retrying in a moment.",
+                      "invalid-credential": "This link isn't valid for this room. · automatic reconnect stopped",
                       revoked: "Room revoked or expired · automatic reconnect stopped",
                       "access-denied": "Access denied · automatic reconnect stopped",
                       oversized: "Document too large · automatic reconnect stopped",
@@ -138,7 +141,7 @@ export function CollaborationDialog({
               {active.owner &&
                 " Owner access survives refresh in this tab. Closing the tab clears owner recovery; revoke the link first if access should end."}
             </p>
-            {!["connected", "connecting", "offline"].includes(active.connection) && (
+            {!["connected", "connecting", "offline", "rate-limited", "room-full"].includes(active.connection) && (
               <p role="alert">
                 Your local edits are preserved. Close this panel and use File → Save as to save a local copy, or leave
                 this room and start or join a new room.
@@ -194,7 +197,7 @@ export function CollaborationDialog({
               ))}
             </section>
             <div className="dialog-actions">
-              {!["connected", "connecting", "offline"].includes(active.connection) && (
+              {!["connected", "connecting", "offline", "rate-limited", "room-full"].includes(active.connection) && (
                 <>
                   {onSaveLocal && (
                     <button type="button" onClick={onSaveLocal}>

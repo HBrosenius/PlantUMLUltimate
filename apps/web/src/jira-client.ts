@@ -1,5 +1,6 @@
 import type { JiraIssueSnapshot } from "@plantuml-studio/jira-integration";
 import { jiraNetworkError } from "./app-identity";
+import { connectBlockedMessage } from "./connect-sources";
 
 export interface JiraSite {
   id: string;
@@ -13,6 +14,13 @@ export interface JiraField {
   name: string;
   custom: boolean;
   type?: string;
+}
+
+/** What to tell the user when the OAuth popup or redirect returned something other than "connected". */
+export function jiraOAuthFailureMessage(result: unknown): string {
+  return result === "rate-limited"
+    ? "Too many sign-in attempts, try again in a minute."
+    : "Jira authorization was not completed";
 }
 
 export function preferredJiraStartField(fields: readonly JiraField[]): string | undefined {
@@ -72,6 +80,8 @@ function jiraApiBase(endpoint: string): string {
 async function apiJson<T>(endpoint: string, path: string, init?: RequestInit): Promise<T> {
   const base = endpoint.replace(/\/$/, "");
   const apiBase = jiraApiBase(endpoint);
+  const blocked = connectBlockedMessage(base);
+  if (blocked) throw new Error(blocked);
   let response: Response;
   try {
     response = await fetch(`${apiBase}${path}`, {

@@ -19,6 +19,7 @@ export function ReviewPanel({
   onShowInDiagram,
   onShowInSource,
   outsideGroupIds,
+  groupWarnings,
   heading = "Proposed change groups",
   description = "Select confirmed groups, then review their combined result. Unclassified changes require Source review.",
   emptyText = "No changes between these versions.",
@@ -37,6 +38,8 @@ export function ReviewPanel({
   onShowInSource?: ((groupId: string) => void) | undefined;
   /** Groups that touch lines outside the user's selection. They are labelled; callers leave them unchecked. */
   outsideGroupIds?: ReadonlySet<string> | undefined;
+  /** A warning to show on a group (the AI dialog flags links the proposal adds). */
+  groupWarnings?: ReadonlyMap<string, string> | undefined;
   heading?: string;
   description?: string;
   emptyText?: string;
@@ -92,6 +95,11 @@ export function ReviewPanel({
                     <small className="semantic-review-outside">Outside your selection</small>
                   )}
                   <span>{group.detail}</span>
+                  {groupWarnings?.has(group.id) && (
+                    <small className="semantic-review-outside" role="note">
+                      {groupWarnings.get(group.id)}
+                    </small>
+                  )}
                   {diagramKind === "gantt" && <GanttReviewDetails group={group} before={before} />}
                 </span>
                 {(onShowInDiagram || onShowInSource) && (
