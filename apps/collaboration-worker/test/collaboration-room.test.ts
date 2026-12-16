@@ -326,7 +326,7 @@ it("closes a socket that exceeds its message budget", async () => {
       now.mockRestore();
     }
   });
-  expect((await closed).code).toBe(1008);
+  expect((await closed).code).toBe(4008);
 });
 
 it("resets a socket's message budget in the next window", async () => {

@@ -1,5 +1,6 @@
 import * as Y from "yjs";
 import { SharedDocumentModel, type SharedDocument, type SharedDiagram } from "./collaboration-document";
+import { CLOSE_RATE_LIMITED } from "../../../packages/shared/src/collaboration-close-codes";
 import {
   changedRange,
   type CollaborationParticipant,
@@ -61,6 +62,14 @@ function safeParticipant(value: unknown): CollaborationParticipant | undefined {
   };
 }
 
+/**
+ * Delay before reconnecting after the worker closed the socket for sending too fast: 5 s, growing by half each time
+ * up to 30 s, plus up to 2.5 s of jitter so several clients do not return together.
+ */
+export function rateLimitDelay(attempt: number, random: number = Math.random()): number {
+  return Math.min(30_000, 5_000 * 1.5 ** Math.max(0, attempt - 1)) + random * 2_500;
+}
+
 export class CollaborationSession {
   private readonly document = new Y.Doc();
   private readonly sharedDocument = new SharedDocumentModel(this.document);
@@ -69,6 +78,8 @@ export class CollaborationSession {
   private socket?: WebSocket;
   private reconnectTimer?: number;
   private reconnectAttempt = 0;
+  private rateLimitAttempt = 0;
+  private connectedAt = 0;
   private stopped = false;
   private failed = false;
   private synchronized = false;
@@ -212,11 +223,17 @@ export class CollaborationSession {
         }
         this.synchronized = true;
         this.reconnectAttempt = 0;
+        this.connectedAt = Date.now();
         this.onConnection("connected");
         this.sendPresence();
       }
     };
     socket.onclose = (event) => {
+      if (event.code === CLOSE_RATE_LIMITED) {
+        // Temporary, not an access problem: keep local edits, wait, and reconnect (the state is re-sent on sync).
+        this.scheduleRateLimitedReconnect(initialSource);
+        return;
+      }
       const permanent: Record<number, CollaborationConnection> = {
         4001: "revoked",
         1008: "access-denied",
@@ -240,6 +257,17 @@ export class CollaborationSession {
     this.reconnectAttempt += 1;
     const delay = Math.min(30_000, 500 * 2 ** Math.min(6, this.reconnectAttempt));
     this.reconnectTimer = window.setTimeout(() => this.connect(initialSource), delay);
+  }
+
+  private scheduleRateLimitedReconnect(initialSource: string): void {
+    if (this.stopped || this.failed) return;
+    this.synchronized = false;
+    // A connection that stayed up for a while starts the backoff over; a burst that is limited again keeps growing.
+    if (this.connectedAt && Date.now() - this.connectedAt > 60_000) this.rateLimitAttempt = 0;
+    this.connectedAt = 0;
+    this.rateLimitAttempt += 1;
+    this.onConnection("rate-limited");
+    this.reconnectTimer = window.setTimeout(() => this.connect(initialSource), rateLimitDelay(this.rateLimitAttempt));
   }
 
   private fail(state: CollaborationConnection): void {
