@@ -1,6 +1,7 @@
 import { decryptJson, encryptJson, randomToken, tokenHash } from "./crypto";
 
 const OAUTH_STATE_SECONDS = 10 * 60;
+const OAUTH_STATE_SWEEP_LIMIT = 100;
 const SESSION_SECONDS = 90 * 24 * 60 * 60;
 const MAX_JSON_BYTES = 2_000_000;
 const TEMP_COOKIE = "jira_oauth_session";
@@ -152,9 +153,21 @@ async function oauthStart(request: Request, env: Env): Promise<Response> {
   const requestUrl = new URL(request.url);
   const returnUrl = allowedReturnUrl(requestUrl.searchParams.get("return_url"), env);
   if (!returnUrl) return Response.json({ error: "Invalid return URL" }, { status: 400 });
+  // Each start writes a D1 row. This is a top-level navigation, so Origin may be absent and is not required;
+  // the per-IP limit bounds the writes instead.
+  const client = request.headers.get("CF-Connecting-IP") ?? "unknown";
+  if (!(await env.OAUTH_START_LIMITER.limit({ key: client })).success)
+    return redirectResult(returnUrl.toString(), "rate-limited");
   const state = randomToken();
   const browserSession = randomToken();
-  const expiresAt = nowSeconds() + OAUTH_STATE_SECONDS;
+  const now = nowSeconds();
+  const expiresAt = now + OAUTH_STATE_SECONDS;
+  // Sweep expired rows in the request that adds a new one (bounded), rather than only opportunistically afterwards.
+  await env.JIRA_DB.prepare(
+    "DELETE FROM oauth_states WHERE state_hash IN (SELECT state_hash FROM oauth_states WHERE expires_at < ? LIMIT ?)",
+  )
+    .bind(now, OAUTH_STATE_SWEEP_LIMIT)
+    .run();
   await env.JIRA_DB.prepare(
     "INSERT INTO oauth_states (state_hash, session_hash, return_url, expires_at) VALUES (?, ?, ?, ?)",
   )
@@ -213,7 +226,7 @@ async function exchangeCode(code: string, callbackUrl: string, env: Env): Promis
   };
 }
 
-function redirectResult(returnUrl: string, result: "connected" | "error"): Response {
+function redirectResult(returnUrl: string, result: "connected" | "error" | "rate-limited"): Response {
   const target = new URL(returnUrl);
   target.searchParams.set("jira", result);
   return new Response(null, { status: 302, headers: { Location: target.toString(), "Cache-Control": "no-store" } });

@@ -4,6 +4,10 @@
  */
 /** The room expired or its link was revoked. Permanent. */
 export const CLOSE_ROOM_REVOKED = 4001;
+/** The room credential is missing or wrong. Permanent. */
+export const CLOSE_BAD_CREDENTIAL = 4003;
+/** The room already has its maximum number of connections. Temporary: back off and reconnect. */
+export const CLOSE_ROOM_FULL = 4029;
 /** The connection sent more than its traffic budget allows. Temporary: back off and reconnect. */
 export const CLOSE_RATE_LIMITED = 4008;
 /** A viewer tried to write, or another access policy violation. Permanent. */

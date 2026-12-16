@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { parseGantt } from "@plantuml-studio/diagram-gantt";
 import { storageGet } from "./safe-storage";
-import { jiraConnection, jiraFields, jiraSearch, preferredJiraStartField } from "./jira-client";
+import {
+  jiraConnection,
+  jiraFields,
+  jiraOAuthFailureMessage,
+  jiraSearch,
+  preferredJiraStartField,
+} from "./jira-client";
 import type { JiraLinkedIssueDetail, JiraUnavailableReason } from "./jira-linked-context";
 import {
   findJiraLocalChangeFields,
@@ -247,7 +253,7 @@ export function useJiraIntegration({
       return;
     }
     if (oauth.result === "connected") setJiraDialogOpen(true);
-    else setInteractionMessage("Jira authorization was not completed");
+    else setInteractionMessage(jiraOAuthFailureMessage(oauth.result));
   }, [setInteractionMessage]);
 
   return {

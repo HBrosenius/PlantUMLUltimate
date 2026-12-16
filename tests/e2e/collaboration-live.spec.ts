@@ -188,7 +188,9 @@ test("enforces collaboration capabilities through the real Durable Object", asyn
 
   const invalidSocket = new URL(viewerSocket);
   await expect(attemptSocket(viewer.page, invalidSocket.toString(), "x".repeat(43))).resolves.toEqual({
-    opened: false,
+    opened: true,
+    code: 4003,
+    reason: "Invalid room credential",
   });
 
   await editor.context.close();
@@ -214,7 +216,9 @@ test("enforces collaboration capabilities through the real Durable Object", asyn
 
   const revokedSocket = new URL(viewerSocket);
   await expect(attemptSocket(viewer.page, revokedSocket.toString(), editorCredentials.access)).resolves.toEqual({
-    opened: false,
+    opened: true,
+    code: 4001,
+    reason: "Room revoked",
   });
   await expect(reconnectedEditor.page.locator(".collaboration-status")).toHaveText("Collaboration stopped");
   await expect(viewer.page.locator(".collaboration-status")).toHaveText("Collaboration stopped");
