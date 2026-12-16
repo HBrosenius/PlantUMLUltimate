@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import istanbul from "vite-plugin-istanbul";
+import { buildConnectSources, connectSrcDirective, EXTRA_CONNECT_SRC_ENV } from "./src/connect-sources";
 import { rendererFrameBootstrap } from "./src/render/renderer-frame";
 
 const appVersion = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version as string;
@@ -57,6 +58,30 @@ export function openIconicAsset(): Plugin {
   };
 }
 
+/**
+ * The hosts a built page may connect to: the app's known services, the origins of endpoints configured through
+ * VITE_COLLABORATION_URL and VITE_JIRA_INTEGRATION_URL, and the sources in PLANTUML_ULTIMATE_EXTRA_CONNECT_SRC.
+ * Throws on an invalid entry, so a bad setting fails the build.
+ */
+export function connectSourcesFromEnv(env: Record<string, string | undefined> = process.env): string[] {
+  return buildConnectSources({
+    extra: env[EXTRA_CONNECT_SRC_ENV],
+    endpoints: [env.VITE_COLLABORATION_URL, env.VITE_JIRA_INTEGRATION_URL],
+  });
+}
+
+// index.html carries `connect-src 'self'` only; builds add the allowed hosts here. The dev server's
+// devContentSecurityPolicy keeps https: and wss: open so local mocks and self-hosted servers work.
+export function connectSrcPolicy(sources: readonly string[]): Plugin {
+  return {
+    name: "plantuml-ultimate-connect-src",
+    apply: "build",
+    transformIndexHtml(html) {
+      return html.replace("connect-src 'self'", `connect-src ${connectSrcDirective(sources)}`);
+    },
+  };
+}
+
 // The dev server needs Vite's inline React refresh preamble and its HMR socket; the built page
 // keeps the strict policy from index.html.
 export function devContentSecurityPolicy(): Plugin {
@@ -66,7 +91,7 @@ export function devContentSecurityPolicy(): Plugin {
     transformIndexHtml(html) {
       return html
         .replace("script-src 'self'", "script-src 'self' 'unsafe-inline'")
-        .replace("connect-src 'self'", "connect-src 'self' ws: http://localhost:* http://127.0.0.1:*");
+        .replace("connect-src 'self'", "connect-src 'self' https: wss: ws: http://localhost:* http://127.0.0.1:*");
     },
   };
 }
@@ -330,70 +355,78 @@ const coveragePlugins: Plugin[] = process.env.E2E_COVERAGE
     ]
   : [];
 
-export default defineConfig({
-  base: "/",
-  define: { __APP_VERSION__: JSON.stringify(appVersion) },
-  plugins: [
-    react(),
-    localAppManifest(),
-    {
-      name: "public-directory-index",
-      configureServer(server) {
-        // Vite's public middleware needs an explicit file; otherwise the SPA
-        // fallback serves the editor at a static page's production directory URL.
-        server.middlewares.use((request, _response, next) => {
-          const directory = request.url?.split("?")[0];
-          if (directory === "/guide/" || directory === "/training/") {
-            request.url = request.url!.replace(directory, `${directory}index.html`);
-          }
-          next();
-        });
-      },
+export default defineConfig(({ command }) => {
+  // Only builds restrict connections (and validate the setting); the dev server and tests are unrestricted.
+  const connectSources = command === "build" ? connectSourcesFromEnv() : undefined;
+  return {
+    base: "/",
+    define: {
+      __APP_VERSION__: JSON.stringify(appVersion),
+      ...(connectSources ? { __CONNECT_SRC__: JSON.stringify(connectSources) } : {}),
     },
-    devContentSecurityPolicy(),
-    rendererBootstrapHash(),
-    openIconicAsset(),
-    isolatedRendererAssets(),
-    rendererAssetPreload(),
-    pwaServiceWorker(),
-    ...coveragePlugins,
-  ],
-  server: {
-    proxy: {
-      "/__jira/api/": {
-        target: "https://jira.plantuml.brosenius.se",
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/__jira/, ""),
-        configure(proxy) {
-          proxy.on("proxyReq", (upstream, request) => {
-            const origin = jiraDevelopmentOrigin(request.headers.origin, request.headers.host, request.method);
-            if (origin) upstream.setHeader("Origin", origin);
-            const cookie = request.headers.cookie;
-            if (cookie) upstream.setHeader("Cookie", jiraDevelopmentCookieToWorker(cookie));
-          });
-          proxy.on("proxyRes", (response) => {
-            const cookies = response.headers["set-cookie"];
-            if (cookies) response.headers["set-cookie"] = cookies.map(jiraDevelopmentCookieToBrowser);
+    plugins: [
+      react(),
+      localAppManifest(),
+      {
+        name: "public-directory-index",
+        configureServer(server) {
+          // Vite's public middleware needs an explicit file; otherwise the SPA
+          // fallback serves the editor at a static page's production directory URL.
+          server.middlewares.use((request, _response, next) => {
+            const directory = request.url?.split("?")[0];
+            if (directory === "/guide/" || directory === "/training/") {
+              request.url = request.url!.replace(directory, `${directory}index.html`);
+            }
+            next();
           });
         },
       },
-    },
-  },
-  worker: { format: "es" },
-  build: {
-    // PlantUML and Graphviz are intentionally emitted as large standalone assets and
-    // loaded by the renderer iframe only when preview rendering is enabled.
-    chunkSizeWarningLimit: 7_500,
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (!id.includes("node_modules") && !id.includes("/packages/")) return undefined;
-          if (/node_modules\/(?:react|react-dom|scheduler)\//.test(id)) return "react-vendor";
-          if (/node_modules\/(?:@codemirror|codemirror|@lezer)\//.test(id)) return "editor-vendor";
-          if (id.includes("/packages/diagram-") || id.includes("/packages/language-")) return "diagram-engines";
-          return undefined;
+      devContentSecurityPolicy(),
+      connectSrcPolicy(connectSources ?? []),
+      rendererBootstrapHash(),
+      openIconicAsset(),
+      isolatedRendererAssets(),
+      rendererAssetPreload(),
+      pwaServiceWorker(),
+      ...coveragePlugins,
+    ],
+    server: {
+      proxy: {
+        "/__jira/api/": {
+          target: "https://jira.plantuml.brosenius.se",
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/__jira/, ""),
+          configure(proxy) {
+            proxy.on("proxyReq", (upstream, request) => {
+              const origin = jiraDevelopmentOrigin(request.headers.origin, request.headers.host, request.method);
+              if (origin) upstream.setHeader("Origin", origin);
+              const cookie = request.headers.cookie;
+              if (cookie) upstream.setHeader("Cookie", jiraDevelopmentCookieToWorker(cookie));
+            });
+            proxy.on("proxyRes", (response) => {
+              const cookies = response.headers["set-cookie"];
+              if (cookies) response.headers["set-cookie"] = cookies.map(jiraDevelopmentCookieToBrowser);
+            });
+          },
         },
       },
     },
-  },
+    worker: { format: "es" },
+    build: {
+      // PlantUML and Graphviz are intentionally emitted as large standalone assets and
+      // loaded by the renderer iframe only when preview rendering is enabled.
+      chunkSizeWarningLimit: 7_500,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes("node_modules") && !id.includes("/packages/")) return undefined;
+            if (/node_modules\/(?:react|react-dom|scheduler)\//.test(id)) return "react-vendor";
+            if (/node_modules\/(?:@codemirror|codemirror|@lezer)\//.test(id)) return "editor-vendor";
+            if (id.includes("/packages/diagram-") || id.includes("/packages/language-")) return "diagram-engines";
+            return undefined;
+          },
+        },
+      },
+    },
+  };
 });
