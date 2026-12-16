@@ -25,11 +25,15 @@ function stubAtlassian(tokenBody: () => Response | Promise<Response>) {
   return outbound;
 }
 
+/** Each OAuth start comes from its own address so the per-IP /oauth/start limit never trips across tests. */
+let testIp = 0;
+
 /** Runs the OAuth flow; `existing` is a session cookie the browser already holds. */
 async function connect(options: { expiresIn?: number; existing?: string; refreshToken?: string } = {}) {
   const start = await exports.default.fetch(
     new Request(`${WORKER_ORIGIN}/oauth/start?return_url=${encodeURIComponent(`${APP_ORIGIN}/editor`)}`, {
       redirect: "manual",
+      headers: { "CF-Connecting-IP": `198.51.100.${++testIp}` },
     }),
   );
   const state = new URL(start.headers.get("Location")!).searchParams.get("state")!;
