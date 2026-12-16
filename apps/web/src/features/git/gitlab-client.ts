@@ -1,3 +1,4 @@
+import { connectBlockedMessage } from "../../connect-sources";
 import { createOrigin, normalizeServer } from "./git-origin";
 import {
   decodeBase64Utf8,
@@ -126,6 +127,9 @@ export function createGitLabClient(options: GitLabClientOptions): GitProvider {
     // The token goes to this server's API and nowhere else, whatever the path contained.
     if (!url.startsWith(`${apiBase}/`) || new URL(url).origin !== server)
       throw new GitProviderError("unsupported", `${what} is not on ${server}.`);
+    // A build that does not list this server in its page policy would only show a generic network error.
+    const blocked = connectBlockedMessage(server);
+    if (blocked) throw new GitProviderError("unsupported", blocked);
     let response: Response;
     try {
       response = await doFetch(url, {

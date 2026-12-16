@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { connectBlockedMessage } from "../../connect-sources";
 import { normalizeServer } from "./git-origin";
 import { GitProviderError } from "./git-provider";
 import { createGitLabClient } from "./gitlab-client";
@@ -109,6 +110,7 @@ export function GitLabSettings({ fetchImpl }: { fetchImpl?: typeof fetch }) {
           }}
         />
       </label>
+      {server && connectBlockedMessage(server) && <p role="alert">{connectBlockedMessage(server)}</p>}
       {!server && (
         <p role="alert">
           Enter the server's https address, for example https://gitlab.com or https://gitlab.example.com, without a

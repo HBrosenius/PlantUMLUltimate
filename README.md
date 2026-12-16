@@ -103,7 +103,7 @@ npx wrangler dev --config apps/collaboration-worker/wrangler.jsonc --var ALLOWED
 
 Production allows only `https://plantuml.brosenius.se`, so local runs pass the dev server's origin with `--var`.
 
-Set `VITE_COLLABORATION_URL` when the web app should use an endpoint other than `https://collaboration.plantuml.brosenius.se`. The production Worker deploy workflow requires the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. Its allowed browser origins are configured through `ALLOWED_ORIGINS` in `apps/collaboration-worker/wrangler.jsonc`.
+Set `VITE_COLLABORATION_URL` when the web app should use an endpoint other than `https://collaboration.plantuml.brosenius.se`. The built page's Content Security Policy only lets it connect to a fixed list of hosts; that origin is added automatically, and a self-hosted GitLab or other servers are added with `PLANTUML_ULTIMATE_EXTRA_CONNECT_SRC` at build time (see [Release and recovery](docs/release-and-recovery.md#hosts-the-page-may-connect-to-connect-src)). The production Worker deploy workflow requires the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. Its allowed browser origins are configured through `ALLOWED_ORIGINS` in `apps/collaboration-worker/wrangler.jsonc`.
 
 ## Getting started
 
@@ -169,7 +169,7 @@ A proposal is parsed, checked and rendered first, then shown in the semantic rev
 
 ## GitHub and GitLab
 
-Open a PlantUML file from a GitHub or GitLab repository, edit it, and propose the change as a pull request or merge request, or propose a new file. Upstream changes are merged before proposing. GitLab works with gitlab.com and self-managed servers. Create a personal access token on the provider, limited to the repositories you need, and paste it in Settings; you can keep it for the session only or remember it on this device. The token is not written to documents, backups, snapshots, or collaboration state. See [GitHub integration](docs/git-integration-plan.md) and [GitLab integration](docs/gitlab-integration-plan.md). The GitLab client has been tested against mocked HTTP only.
+Open a PlantUML file from a GitHub or GitLab repository, edit it, and propose the change as a pull request or merge request, or propose a new file. Upstream changes are merged before proposing. GitLab works with gitlab.com and self-managed servers. A self-managed server works only in a build that lists its host in `PLANTUML_ULTIMATE_EXTRA_CONNECT_SRC`. Create a personal access token on the provider, limited to the repositories you need, and paste it in Settings; you can keep it for the session only or remember it on this device. The token is not written to documents, backups, snapshots, or collaboration state. See [GitHub integration](docs/git-integration-plan.md) and [GitLab integration](docs/gitlab-integration-plan.md). The GitLab client has been tested against mocked HTTP only.
 
 ## Snapshots
 

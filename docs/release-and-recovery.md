@@ -66,6 +66,36 @@ policies, so a header that is stricter than the meta policy breaks rendering. A 
 smoke check makes the deployment workflow fail, but does not automatically roll back an
 already published Pages deployment.
 
+### Hosts the page may connect to (`connect-src`)
+
+Remembered AI keys and Git tokens are readable by any script that runs in the page, so
+the built page may connect only to a fixed list of hosts, not to every `https:` or
+`wss:` address. `apps/web/index.html` carries `connect-src 'self'`, and the build
+(`connectSrcPolicy` in `apps/web/vite.config.ts`) adds the list. Every build allows:
+`api.anthropic.com`, `api.openai.com`, `api.x.ai`, `api.github.com`, `gitlab.com`,
+`jira.plantuml.brosenius.se` and `collaboration.plantuml.brosenius.se` (https and wss),
+plus the origins of `VITE_COLLABORATION_URL` and `VITE_JIRA_INTEGRATION_URL` when set.
+
+To let a deployment reach other hosts, such as a self-hosted GitLab or a custom
+collaboration server, set `PLANTUML_ULTIMATE_EXTRA_CONNECT_SRC` in the build
+environment to space-separated sources:
+
+```sh
+PLANTUML_ULTIMATE_EXTRA_CONNECT_SRC="https://gitlab.example.com https://*.corp.example:8443" npm run build
+```
+
+Each entry must be exactly `https://host[:port]` or `wss://host[:port]`, in lower case,
+with an optional leading `*.` wildcard of at least two labels (`https://*.example.com`,
+not `https://*.com`). Each entry allows both `https` and `wss` on that host and port.
+Anything else (a path, `http:`, `ws:`, a bare scheme such as `https:`, a keyword such as
+`'self'`, a `;` or `,`) fails the build with an error that names the entry. Without the
+setting, a user who enters a host outside the list sees "This build of PlantUML Ultimate
+can't connect to <host>. Ask whoever deploys it to add the host to
+PLANTUML_ULTIMATE_EXTRA_CONNECT_SRC." in Settings, the collaboration dialog or the
+Jira dialog. The dev server stays open to `https:` and `wss:`, so local mocks and
+servers keep working. Don't add a `connect-src` to the Cloudflare header: the browser
+enforces both policies, so a stricter header would block the hosts the build lists.
+
 ### Domain, proxy and certificate
 
 `plantuml.brosenius.se` is a CNAME to GitHub Pages, proxied by Cloudflare (orange
