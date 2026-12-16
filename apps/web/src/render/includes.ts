@@ -142,7 +142,9 @@ export const RESOURCE_DIRECTIVE = /^\s*!\s*(?:include\w*|import\w*)\b|^\s*!\s*th
  */
 export const RESOURCE_BUILTIN = /%\s*(?:load_json|getenv|get_env|dirpath|filename\w*|file_exists|dir_exists)\b/i;
 
-const INCLUDE_DIRECTIVE = /^(\s*)!\s*(include(?:_once|_many|url|sub|def)?)\b\s*(.*?)\s*$/i;
+// The target is captured greedily and trimmed in code: a lazy `(.*?)` followed by `\s*$` backtracks over every run
+// of spaces and made one long line take seconds (security audit 2026-12-15, S2).
+const INCLUDE_DIRECTIVE = /^(\s*)!\s*(include(?:_once|_many|url|sub|def)?)\b(.*)$/i;
 const THEME_DIRECTIVE = /^\s*!theme\s+([a-z0-9_-]+)\s*$/i;
 /** Official PlantUML themes left out on purpose: `sunlust` is GPL 3+, and the app is MIT. */
 const UNBUNDLED_THEMES: ReadonlySet<string> = new Set(["sunlust"]);
@@ -603,7 +605,17 @@ export function expandIncludes(source: string, context: IncludeContext | undefin
       }
       const include = text.match(INCLUDE_DIRECTIVE);
       if (include) {
-        handleInclude(include[2]!.toLowerCase(), include[3] ?? "", text, file, line, scope, depth, stack, mainLine);
+        handleInclude(
+          include[2]!.toLowerCase(),
+          (include[3] ?? "").trim(),
+          text,
+          file,
+          line,
+          scope,
+          depth,
+          stack,
+          mainLine,
+        );
         continue;
       }
       const theme = text.match(THEME_DIRECTIVE);

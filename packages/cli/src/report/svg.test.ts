@@ -24,6 +24,24 @@ describe("svgProblem", () => {
     ["an external use", wrap('<use xlink:href="https://evil.example/s.svg#a"/>'), "leaves the picture"],
     ["a javascript link", wrap('<a href="javascript:alert(1)"><text>x</text></a>'), "leaves the picture"],
     ["an external url()", wrap('<rect fill="url(https://evil.example/f)"/>'), "url()"],
+    ["a url() spelled with CSS escapes", wrap('<rect style="fill:u\\72l(https://evil.example/f)"/>'), "url()"],
+    ["a url() spelled with a hex CSS escape", wrap('<rect style="fill:\\75rl(https://evil.example/f)"/>'), "url()"],
+    [
+      "a url() spelled with a padded CSS escape",
+      wrap('<rect style="fill:\\000075 rl(https://evil.example/f)"/>'),
+      "url()",
+    ],
+    [
+      "a url() spelled with a decimal reference",
+      wrap('<rect style="fill:u&#114;l(https://evil.example/f)"/>'),
+      "url()",
+    ],
+    ["a url() spelled with a hex reference", wrap('<rect style="fill:&#x75;rl(https://evil.example/f)"/>'), "url()"],
+    [
+      "a url() with an escaped backslash from a reference",
+      wrap('<rect style="fill:u&#92;72 l(https://evil.example/f)"/>'),
+      "url()",
+    ],
     ["a url() with a quoted external target", wrap("<rect style=\"fill:url( 'http://evil.example/f')\"/>"), "url()"],
     ["not an svg", "<div>hi</div>", "not an SVG"],
     ["nothing", "", "empty"],
@@ -35,6 +53,18 @@ describe("svgProblem", () => {
     expect(svgProblem(wrap("<SCRIPT >x</SCRIPT>"))).toContain("script");
     expect(svgProblem(wrap('<rect  ONCLICK = "x()" />'))).toContain("event handler");
     expect(svgProblem(wrap("<rect onclick=x()/>"))).toContain("event handler");
+  });
+
+  it("accepts escaped or encoded local references and ordinary escapes", () => {
+    expect(svgProblem(wrap('<rect style="fill:u\\72l(#g)" data-x="a&#38;b \\41 "/>'))).toBeUndefined();
+  });
+
+  it("takes linear time on escape and reference floods", () => {
+    for (const unit of ["\\", "&#", "&#x", "\\0000"]) {
+      const started = performance.now();
+      svgProblem(wrap(`<g a="${unit.repeat(100_000)}"/>`));
+      expect(performance.now() - started).toBeLessThan(2000);
+    }
   });
 
   it("takes linear time on pathological input", () => {

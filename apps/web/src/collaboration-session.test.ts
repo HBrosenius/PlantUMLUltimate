@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
 import * as Y from "yjs";
-import { CollaborationSession } from "./collaboration-session";
+import { CollaborationSession, rateLimitDelay } from "./collaboration-session";
 import { validateCollaborationState } from "../../../packages/shared/src/collaboration-schema";
 
 class Socket {
@@ -29,7 +29,7 @@ afterEach(() => {
   Socket.instances = [];
 });
 
-it.each([4001, 1009, 1007])("stops automatic retries after permanent close %s", (code) => {
+it.each([4001, 4003, 1009, 1007])("stops automatic retries after permanent close %s", (code) => {
   vi.useFakeTimers();
   vi.stubGlobal("WebSocket", Socket);
   const states: string[] = [];
@@ -50,7 +50,9 @@ it.each([4001, 1009, 1007])("stops automatic retries after permanent close %s", 
   socket.onmessage?.({ data: Y.encodeStateAsUpdate(document).buffer as ArrayBuffer });
   expect(states.at(-1)).toBe("connected");
   socket.close(code);
-  expect(states.at(-1)).toBe({ 4001: "revoked", 1009: "oversized", 1007: "invalid-state" }[code]);
+  expect(states.at(-1)).toBe(
+    { 4001: "revoked", 4003: "invalid-credential", 1009: "oversized", 1007: "invalid-state" }[code],
+  );
   vi.advanceTimersByTime(1000);
   expect(Socket.instances).toHaveLength(1);
   session.stop();
@@ -158,3 +160,98 @@ it.each([[{ accessToken: "a".repeat(43) }], [{}]])(
     session.stop();
   },
 );
+
+function openSession(states: string[]) {
+  vi.useFakeTimers();
+  vi.stubGlobal("WebSocket", Socket);
+  const session = new CollaborationSession(
+    "https://example.test",
+    "r".repeat(43),
+    "",
+    { id: "audit", name: "Audit", color: "#123456" },
+    () => {},
+    (state) => states.push(state),
+    () => {},
+    () => {},
+    "editor",
+    { accessToken: "a".repeat(43) },
+  );
+  const document = new Y.Doc();
+  Socket.instances[0]!.onmessage?.({ data: Y.encodeStateAsUpdate(document).buffer as ArrayBuffer });
+  return { session, document };
+}
+
+it("treats 4008 as temporary: shows rate-limited, waits, and reconnects", () => {
+  const states: string[] = [];
+  const { session, document } = openSession(states);
+  expect(states.at(-1)).toBe("connected");
+  Socket.instances[0]!.close(4008);
+  expect(states.at(-1)).toBe("rate-limited");
+  vi.advanceTimersByTime(4_900);
+  expect(Socket.instances).toHaveLength(1);
+  vi.advanceTimersByTime(3_000);
+  expect(Socket.instances).toHaveLength(2);
+  session.stop();
+  document.destroy();
+});
+
+it("treats 4029 (room full) as temporary: shows room-full, waits, and reconnects", () => {
+  const states: string[] = [];
+  const { session, document } = openSession(states);
+  Socket.instances[0]!.close(4029);
+  expect(states.at(-1)).toBe("room-full");
+  vi.advanceTimersByTime(4_900);
+  expect(Socket.instances).toHaveLength(1);
+  vi.advanceTimersByTime(3_000);
+  expect(Socket.instances).toHaveLength(2);
+  Socket.instances[1]!.close(4029);
+  vi.advanceTimersByTime(40_000);
+  expect(Socket.instances).toHaveLength(3);
+  expect(states).not.toContain("unavailable");
+  session.stop();
+  document.destroy();
+});
+
+it("keeps the generic retry for a plain 1006 network failure", () => {
+  const states: string[] = [];
+  const { session, document } = openSession(states);
+  Socket.instances[0]!.close(1006);
+  expect(states.at(-1)).toBe("offline");
+  vi.advanceTimersByTime(2_000);
+  expect(Socket.instances).toHaveLength(2);
+  session.stop();
+  document.destroy();
+});
+
+it("keeps backing off and never gives up while the worker keeps rate limiting", () => {
+  const states: string[] = [];
+  const { session, document } = openSession(states);
+  for (let attempt = 0; attempt < 10; attempt++) {
+    Socket.instances.at(-1)!.close(4008);
+    vi.advanceTimersByTime(40_000);
+  }
+  expect(Socket.instances).toHaveLength(11);
+  expect(states).not.toContain("unavailable");
+  expect(states).not.toContain("access-denied");
+  session.stop();
+  document.destroy();
+});
+
+it("keeps 1008 as a permanent access problem", () => {
+  const states: string[] = [];
+  const { session, document } = openSession(states);
+  Socket.instances[0]!.close(1008);
+  expect(states.at(-1)).toBe("access-denied");
+  vi.advanceTimersByTime(60_000);
+  expect(Socket.instances).toHaveLength(1);
+  session.stop();
+  document.destroy();
+});
+
+it("grows the rate-limit delay from 5 s with jitter and caps it", () => {
+  expect(rateLimitDelay(1, 0)).toBe(5_000);
+  expect(rateLimitDelay(1, 1)).toBe(7_500);
+  expect(rateLimitDelay(2, 0)).toBe(7_500);
+  expect(rateLimitDelay(3, 0)).toBeGreaterThan(rateLimitDelay(2, 0));
+  expect(rateLimitDelay(50, 1)).toBe(32_500);
+});

@@ -10,6 +10,7 @@ import {
   isPlantUmlPath,
   JSON_VERSION,
   kindLabel,
+  MAX_REVIEWED_FILES,
   REVIEWED_KINDS,
   summarize,
   type ChangeStatus,
@@ -136,12 +137,18 @@ export async function runReview(options: ReviewOptions): Promise<ReviewResult> {
   const diagrams = everyChange
     .filter((change) => isPlantUmlPath(change.path))
     .sort((a, b) => compareStrings(a.path, b.path));
-  for (const change of diagrams) {
+  for (const [index, change] of diagrams.entries()) {
     const entry = {
       path: change.path,
       ...(change.oldPath === undefined ? {} : { oldPath: change.oldPath }),
       status: change.status,
     };
+    if (index >= MAX_REVIEWED_FILES) {
+      const reason = `more than ${MAX_REVIEWED_FILES} diagram files changed; this one was not reviewed`;
+      findings.push({ file: change.path, severity: "warning", code: "file-skipped", message: `Skipped: ${reason}` });
+      files.push({ ...entry, kind: null, review: { status: "not-reviewed", reason: "skipped", message: reason } });
+      continue;
+    }
     if (change.status === "deleted") {
       const before = await baseSource.read(change.path);
       const kind = before.state === "ok" ? detectDiagramKind(before.text) : undefined;

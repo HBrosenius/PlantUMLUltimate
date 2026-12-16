@@ -58,7 +58,12 @@ npx playwright test --config=playwright.deployed.config.ts
 The Cloudflare response-header rule **PlantUML Ultimate security headers** sends the
 HTTP CSP for this hostname: `frame-ancestors 'self'`, so other sites can't frame the
 app. A `<meta>` policy can't set `frame-ancestors`, and GitHub Pages can't send custom
-headers, so this header exists only while the DNS record is proxied. The page's own
+headers, so this header exists only while the DNS record is proxied. As a fallback
+for when the proxy is off, `apps/web/src/frame-guard.ts` runs before the app mounts: if
+any ancestor frame is not same-origin, the app does not start and shows a link that
+opens it in its own tab. It is a script module, not an inline script, so the CSP is
+unaffected; the renderer's `srcdoc` iframes never load the app, so they are unaffected
+too. It is a best-effort fallback, not a replacement for the header. The page's own
 meta policy governs scripts: `script-src` and `worker-src` allow `blob:` (the renderer
 runs its engine from blob URLs) and never `data:` or `'unsafe-inline'`. Don't add
 `script-src` or `worker-src` to the Cloudflare header: the browser enforces both

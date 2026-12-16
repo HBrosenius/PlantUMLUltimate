@@ -50,6 +50,11 @@ export function CollaborationDialog({
   const [copyFailed, setCopyFailed] = useState<CollaborationRole | undefined>();
   const [confirmRotation, setConfirmRotation] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [trustedEndpoint, setTrustedEndpoint] = useState<string | undefined>();
+  // Joining through a link that names a different service needs an explicit trust decision for that service.
+  const trimmedEndpoint = endpoint.trim();
+  const needsTrust = Boolean(pendingRoom) && trimmedEndpoint !== defaultEndpoint;
+  const trusted = !needsTrust || trustedEndpoint === trimmedEndpoint;
   const closeDialog = confirmRotation ? () => setConfirmRotation(false) : onClose;
   useDialogFocus(dialog, closeDialog);
   useEffect(() => setEndpoint(pendingEndpoint ?? defaultEndpoint), [defaultEndpoint, pendingEndpoint]);
@@ -126,6 +131,9 @@ export function CollaborationDialog({
                   ? "Connecting…"
                   : {
                       offline: "Offline · trying to reconnect; keep a local copy of your edits",
+                      "rate-limited": "Sending too fast — reconnecting in a moment. Your edits are kept",
+                      "room-full": "The room is full — retrying in a moment.",
+                      "invalid-credential": "This link isn't valid for this room. · automatic reconnect stopped",
                       revoked: "Room revoked or expired · automatic reconnect stopped",
                       "access-denied": "Access denied · automatic reconnect stopped",
                       oversized: "Document too large · automatic reconnect stopped",
@@ -138,7 +146,7 @@ export function CollaborationDialog({
               {active.owner &&
                 " Owner access survives refresh in this tab. Closing the tab clears owner recovery; revoke the link first if access should end."}
             </p>
-            {!["connected", "connecting", "offline"].includes(active.connection) && (
+            {!["connected", "connecting", "offline", "rate-limited", "room-full"].includes(active.connection) && (
               <p role="alert">
                 Your local edits are preserved. Close this panel and use File → Save as to save a local copy, or leave
                 this room and start or join a new room.
@@ -194,7 +202,7 @@ export function CollaborationDialog({
               ))}
             </section>
             <div className="dialog-actions">
-              {!["connected", "connecting", "offline"].includes(active.connection) && (
+              {!["connected", "connecting", "offline", "rate-limited", "room-full"].includes(active.connection) && (
                 <>
                   {onSaveLocal && (
                     <button type="button" onClick={onSaveLocal}>
@@ -230,8 +238,7 @@ export function CollaborationDialog({
             onSubmit={(event) => {
               event.preventDefault();
               const trimmedName = name.trim();
-              const trimmedEndpoint = endpoint.trim();
-              if (!trimmedName || !trimmedEndpoint) return;
+              if (!trimmedName || !trimmedEndpoint || !trusted) return;
               savePreference("plantuml-studio.collaboration-name", trimmedName);
               if (!pendingRoom) savePreference("plantuml-studio.collaboration-server", trimmedEndpoint);
               onStart(trimmedName, trimmedEndpoint, pendingRoom, pendingAccessToken, pendingRole);
@@ -267,11 +274,21 @@ export function CollaborationDialog({
                 This link uses a different collaboration service: {pendingEndpoint}
               </p>
             )}
+            {needsTrust && (
+              <label className="collaboration-trust">
+                <input
+                  type="checkbox"
+                  checked={trusted}
+                  onChange={(event) => setTrustedEndpoint(event.target.checked ? trimmedEndpoint : undefined)}
+                />{" "}
+                I trust this collaboration service: {endpointHost(trimmedEndpoint)}
+              </label>
+            )}
             <div className="dialog-actions">
               <button type="button" onClick={onClose}>
                 Cancel
               </button>
-              <button type="submit" className="primary">
+              <button type="submit" className="primary" disabled={!trusted}>
                 {pendingRoom ? (pendingRole === "viewer" ? "Join as viewer" : "Join as editor") : "Create private room"}
               </button>
             </div>
@@ -280,6 +297,14 @@ export function CollaborationDialog({
       </div>
     </div>
   );
+}
+
+function endpointHost(endpoint: string): string {
+  try {
+    return new URL(endpoint).host || endpoint;
+  } catch {
+    return endpoint;
+  }
 }
 
 function CollaborationLink({

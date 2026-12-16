@@ -10,6 +10,7 @@ import { estimateCostUsd, findAiModel, hasPrice, type AiUsage } from "./models";
 import { AI_PROVIDERS } from "./providers";
 import { selectionFromOffsets, type AiEditRequest, type AiSelection } from "./prompt";
 import { requestAiEdit } from "./provider";
+import { linkWarningsByGroup } from "./added-links";
 import { reviewProposal } from "./proposal-checks";
 import { useProposalRenderCheck } from "./use-proposal-render-check";
 import { WhatWillBeSent } from "./WhatWillBeSent";
@@ -384,6 +385,10 @@ function ProposalReview({
     [current, review.groups, selectedGroups],
   );
   const validation = useMemo(() => validateGeneratedSource(kind, current, reviewed), [kind, current, reviewed]);
+  const linkWarnings = useMemo(
+    () => linkWarningsByGroup(current, review.groups, outcome.source),
+    [current, review.groups, outcome.source],
+  );
   const hasOutside = review.outsideGroupIds.size > 0 || Boolean(outcome.rewrite);
   const selectsOutside = Boolean(outcome.rewrite) || [...selectedGroups].some((id) => review.outsideGroupIds.has(id));
   const ready = !applying && !readOnly && after.state === "ok";
@@ -394,6 +399,7 @@ function ProposalReview({
         <p role="status">The document changed while the assistant worked; the proposal was moved onto your edits.</p>
       )}
       {outcome.retried && <p role="status">Passed the checks on the second attempt.</p>}
+      {linkWarnings.get("*") && <p role="alert">{linkWarnings.get("*")}</p>}
       {outcome.warnings.length > 0 && (
         <p role="status">
           Adds {outcome.warnings.length} warning{outcome.warnings.length === 1 ? "" : "s"}: {outcome.warnings[0]}
@@ -426,6 +432,7 @@ function ProposalReview({
         activeGroupId={undefined}
         visibleGroupIds={new Set()}
         outsideGroupIds={review.outsideGroupIds}
+        groupWarnings={linkWarnings}
         heading="Proposed changes"
         description="Apply all changes, or select groups. Groups outside your selection start unchecked; unclassified changes can only be applied together with Apply all changes."
         emptyText="The proposal has no changes."

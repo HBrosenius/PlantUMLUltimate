@@ -196,6 +196,9 @@ export function serviceWorkerSource(files: readonly string[]): string {
   return `const CACHE = "plantuml-ultimate-${version}";
 const SHELL = ${JSON.stringify(shell)};
 const HASHED = ${JSON.stringify(hashed)};
+// The only same-origin GETs the fetch handler answers from or stores in the cache: built files and the
+// known static paths. Everything else (other pages' assets, APIs, query-string URLs) goes to the network untouched.
+const CACHEABLE = new Set([...SHELL, ...HASHED, "/openiconic.js"]);
 // Only a plain 200 from this origin is stored. A redirected response cannot answer a navigation, a partial
 // (206) one cannot be put in the cache, and an error page must not stand in for the file.
 const storable = (response) => response.status === 200 && !response.redirected && response.type === "basic";
@@ -261,7 +264,9 @@ self.addEventListener("fetch", (event) => {
     })));
     return;
   }
-  // Everything outside the shell is stored the first time it is used, then served from the cache.
+  // Built assets are stored the first time they are used, then served from the cache. Anything else, or a URL
+  // with a query string (the cache is keyed by path only), is left to the network.
+  if (url.search || !CACHEABLE.has(url.pathname)) return;
   event.respondWith(caches.match(url.pathname).then((cached) => cached || fetch(request).then((response) => {
     if (storable(response)) { const copy = response.clone(); event.waitUntil(caches.open(CACHE).then((cache) => cache.put(url.pathname, copy)).catch(() => undefined)); }
     return response;

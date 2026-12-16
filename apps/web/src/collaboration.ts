@@ -11,7 +11,17 @@ export interface CollaborationParticipant {
 }
 
 export type CollaborationConnection =
-  "connecting" | "connected" | "offline" | "revoked" | "access-denied" | "oversized" | "invalid-state" | "unavailable";
+  | "connecting"
+  | "connected"
+  | "offline"
+  | "rate-limited"
+  | "room-full"
+  | "revoked"
+  | "invalid-credential"
+  | "access-denied"
+  | "oversized"
+  | "invalid-state"
+  | "unavailable";
 export type CollaborationRole = "editor" | "viewer";
 
 export interface CollaborationCredentials {

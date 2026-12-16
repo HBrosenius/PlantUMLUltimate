@@ -1,5 +1,12 @@
 import { DurableObject } from "cloudflare:workers";
 import * as Y from "yjs";
+import {
+  CLOSE_ACCESS_DENIED,
+  CLOSE_BAD_CREDENTIAL,
+  CLOSE_RATE_LIMITED,
+  CLOSE_ROOM_FULL,
+  CLOSE_ROOM_REVOKED,
+} from "../../../packages/shared/src/collaboration-close-codes";
 import { validateCollaborationState } from "../../../packages/shared/src/collaboration-schema";
 
 const ROOM_PATTERN = /^[A-Za-z0-9_-]{43}$/;
@@ -15,6 +22,28 @@ const MAX_NAME_LENGTH = 60;
 const COLLABORATION_PROTOCOL = "plantuml-collaboration";
 // A revocation body is just the 43-character owner token; anything much larger is refused unread.
 const MAX_REVOCATION_BODY_BYTES = 4_096;
+
+/**
+ * Refuses a well-formed WebSocket upgrade (allowed Origin, valid room id, offering our subprotocol) by accepting it
+ * and closing straight away with an application code, so the browser can read why instead of seeing a bare 1006.
+ * The socket is never registered with the Durable Object (no acceptWebSocket, no attachment, no state, no presence),
+ * so it cannot hibernate, join the participant list or count toward budgets. Room ids are 256-bit random, so telling
+ * "revoked" from "bad credential" does not meaningfully reveal whether a room exists. Only the subprotocol name is
+ * echoed, never a credential. Anything else (not an upgrade, no subprotocol) keeps the plain HTTP refusal.
+ */
+function refuseUpgrade(request: Request, code: number, reason: string, httpStatus: number, error: string): Response {
+  const offered = (request.headers.get("Sec-WebSocket-Protocol") ?? "").split(",").map((value) => value.trim());
+  if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket" || !offered.includes(COLLABORATION_PROTOCOL))
+    return Response.json({ error }, { status: httpStatus });
+  const pair = new WebSocketPair();
+  pair[1].accept();
+  pair[1].close(code, reason);
+  return new Response(null, {
+    status: 101,
+    webSocket: pair[0],
+    headers: { "Sec-WebSocket-Protocol": COLLABORATION_PROTOCOL },
+  });
+}
 
 class BodyTooLargeError extends Error {}
 
@@ -303,7 +332,7 @@ export class CollaborationRoom extends DurableObject<Env> {
 
   async fetch(request: Request): Promise<Response> {
     if (this.expiresAt && Date.now() >= this.expiresAt) await this.alarm();
-    if (this.revoked) return Response.json({ error: "Room revoked" }, { status: 410 });
+    if (this.revoked) return refuseUpgrade(request, CLOSE_ROOM_REVOKED, "Room revoked", 410, "Room revoked");
     if (request.method === "POST") {
       let requestedOwnerToken: string;
       try {
@@ -333,7 +362,7 @@ export class CollaborationRoom extends DurableObject<Env> {
       return Response.json({ error: "WebSocket upgrade required" }, { status: 426 });
     }
     if (this.ctx.getWebSockets().length >= 32)
-      return Response.json({ error: "Room connection limit reached" }, { status: 429 });
+      return refuseUpgrade(request, CLOSE_ROOM_FULL, "Room is full", 429, "Room connection limit reached");
     const pair = new WebSocketPair();
     const client = pair[0];
     const server = pair[1];
@@ -375,7 +404,8 @@ export class CollaborationRoom extends DurableObject<Env> {
         : sameCredential(accessToken, this.viewerToken)
           ? "viewer"
           : undefined;
-    if (!role) return Response.json({ error: "Invalid room credential" }, { status: 403 });
+    if (!role)
+      return refuseUpgrade(request, CLOSE_BAD_CREDENTIAL, "Invalid room credential", 403, "Invalid room credential");
     const participant = participantFrom(
       {
         id: crypto.randomUUID(),
@@ -409,7 +439,7 @@ export class CollaborationRoom extends DurableObject<Env> {
       return sum + (b?.window === window ? b.messages : 0);
     }, 0);
     if (budget.messages > 600 || budget.bytes > 10_000_000 || roomMessages > 3_000)
-      return socket.close(1008, "Collaboration traffic budget exceeded");
+      return socket.close(CLOSE_RATE_LIMITED, "Collaboration traffic budget exceeded");
     if (typeof message === "string") {
       if (message.length > 4_096) return socket.close(1009, "Presence message too large");
       try {
@@ -430,7 +460,7 @@ export class CollaborationRoom extends DurableObject<Env> {
       return;
     }
     const connection = connectionFrom(socket.deserializeAttachment(), crypto.randomUUID());
-    if (connection.role === "viewer") return socket.close(1008, "Read-only collaboration");
+    if (connection.role === "viewer") return socket.close(CLOSE_ACCESS_DENIED, "Read-only collaboration");
     const update = messageBytes(message);
     if (update.byteLength > MAX_UPDATE_BYTES) return socket.close(1009, "Document update too large");
     // Apply straight to the live document so the cost is proportional to the update, not the room. Y.applyUpdate
