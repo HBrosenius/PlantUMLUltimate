@@ -57,11 +57,51 @@ it("ships a page policy without inline scripts or dev-only connections, relaxed 
   expect(directive("script-src", policy)).not.toContain("data:");
   expect(directive("worker-src", policy)).not.toContain("data:");
   expect(directive("connect-src", policy)).not.toMatch(/ws:(?!s)|localhost|127\.0\.0\.1/);
+  // The source page names no hosts; builds add the allowed list, and never a bare scheme.
+  expect(directive("connect-src", policy).trim()).toBe("connect-src 'self'");
   expect(html).not.toMatch(/<script>(?!<\/script>)/);
   const transform = devContentSecurityPolicy().transformIndexHtml as (value: string) => string;
   const dev = transform(html).match(/http-equiv="Content-Security-Policy"\s+content="([^"]+)"/)![1]!;
   expect(directive("script-src", dev)).toContain("'unsafe-inline'");
   expect(directive("connect-src", dev)).toContain("ws:");
+  expect(directive("connect-src", dev)).toContain("https:");
+});
+
+it("puts the known hosts and the deployer's extra sources into the built connect-src, and nothing else", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { connectSourcesFromEnv, connectSrcPolicy } = await import("./vite.config");
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const sources = connectSourcesFromEnv({
+    PLANTUML_ULTIMATE_EXTRA_CONNECT_SRC: "https://gitlab.example.com",
+    VITE_COLLABORATION_URL: "https://collab.example.workers.dev",
+  });
+  const built = (connectSrcPolicy(sources).transformIndexHtml as (value: string) => string)(html);
+  const policy = built.match(/http-equiv="Content-Security-Policy"\s+content="([^"]+)"/)![1]!;
+  const connect = policy
+    .split(";")
+    .find((item) => item.trim().startsWith("connect-src"))!
+    .trim()
+    .split(/\s+/);
+  expect(connect.slice(0, 2)).toEqual(["connect-src", "'self'"]);
+  expect(connect).toEqual(
+    expect.arrayContaining([
+      "https://api.anthropic.com",
+      "https://api.openai.com",
+      "https://api.x.ai",
+      "https://api.github.com",
+      "https://gitlab.com",
+      "https://gitlab.example.com",
+      "wss://collab.example.workers.dev",
+    ]),
+  );
+  expect(connect).not.toContain("https:");
+  expect(connect).not.toContain("wss:");
+  expect(
+    connect.every(
+      (item) => item === "connect-src" || item === "'self'" || /^(https|wss):\/\/[a-z0-9.*:-]+$/.test(item),
+    ),
+  ).toBe(true);
+  expect(() => connectSourcesFromEnv({ PLANTUML_ULTIMATE_EXTRA_CONNECT_SRC: "https:" })).toThrow(/EXTRA_CONNECT_SRC/);
 });
 
 it("allows exactly the renderer frame's bootstrap by hash in built pages", async () => {

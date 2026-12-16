@@ -1,5 +1,6 @@
 import type { JiraIssueSnapshot } from "@plantuml-studio/jira-integration";
 import { jiraNetworkError } from "./app-identity";
+import { connectBlockedMessage } from "./connect-sources";
 
 export interface JiraSite {
   id: string;
@@ -72,6 +73,8 @@ function jiraApiBase(endpoint: string): string {
 async function apiJson<T>(endpoint: string, path: string, init?: RequestInit): Promise<T> {
   const base = endpoint.replace(/\/$/, "");
   const apiBase = jiraApiBase(endpoint);
+  const blocked = connectBlockedMessage(base);
+  if (blocked) throw new Error(blocked);
   let response: Response;
   try {
     response = await fetch(`${apiBase}${path}`, {
