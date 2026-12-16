@@ -1,6 +1,7 @@
 import { env, exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { tokenHash } from "../src/crypto";
+import { decryptJson, tokenHash } from "../src/crypto";
+import { legacyEncrypt } from "./legacy-encrypt";
 
 const APP_ORIGIN = "http://localhost:5173";
 const WORKER_ORIGIN = "https://integrations.example";
@@ -200,5 +201,34 @@ describe("idle expiry", () => {
     expect(touched).toBeGreaterThan(Math.floor(Date.now() / 1000) - 60);
     expect((await connection(session)).status).toBe(200);
     expect((await rowFor(session))!.updated_at).toBe(touched);
+  });
+});
+
+describe("encryption format upgrade", () => {
+  const KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+
+  async function makeLegacy(session: string) {
+    const hash = await tokenHash(session);
+    const payload = await decryptJson<Record<string, unknown>>((await rowFor(session))!.encrypted_payload, KEY, hash);
+    const legacy = await legacyEncrypt(payload);
+    await env.JIRA_DB.prepare("UPDATE jira_sessions SET encrypted_payload = ? WHERE session_hash = ?")
+      .bind(legacy, hash)
+      .run();
+    return legacy;
+  }
+
+  it("new sessions are stored in the versioned format", async () => {
+    const session = await connect();
+    expect((await rowFor(session))!.encrypted_payload.startsWith("v1.")).toBe(true);
+  });
+
+  it("keeps a legacy session working and re-encrypts it in the new format on the next write", async () => {
+    const session = await connect();
+    const legacy = await makeLegacy(session);
+    expect((await connection(session)).status).toBe(200);
+    const upgraded = (await rowFor(session))!.encrypted_payload;
+    expect(upgraded).not.toBe(legacy);
+    expect(upgraded.startsWith("v1.")).toBe(true);
+    expect((await connection(session)).status).toBe(200);
   });
 });
