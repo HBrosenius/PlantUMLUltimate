@@ -35,6 +35,7 @@ import {
   type JiraIssueUpdate,
   type JiraIssueUpdateResult,
   type JiraSite,
+  jiraOAuthFailureMessage,
 } from "./jira-client";
 import { JiraLinkIssue } from "./JiraLinkIssue";
 import { useDialogFocus } from "./use-dialog-focus";
@@ -198,7 +199,7 @@ export function JiraDialog({
       const message = event.data as { type?: unknown; result?: unknown };
       if (message.type !== "plantuml-studio:jira-oauth") return;
       if (message.result === "connected") void loadConnection();
-      else setError("Jira authorization was not completed");
+      else setError(jiraOAuthFailureMessage(message.result));
     };
     window.addEventListener("message", receiveAuthorization);
     return () => window.removeEventListener("message", receiveAuthorization);

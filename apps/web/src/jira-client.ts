@@ -16,6 +16,13 @@ export interface JiraField {
   type?: string;
 }
 
+/** What to tell the user when the OAuth popup or redirect returned something other than "connected". */
+export function jiraOAuthFailureMessage(result: unknown): string {
+  return result === "rate-limited"
+    ? "Too many sign-in attempts, try again in a minute."
+    : "Jira authorization was not completed";
+}
+
 export function preferredJiraStartField(fields: readonly JiraField[]): string | undefined {
   const matches = fields.filter(
     (field) => field.type === "date" && field.name.trim().toLocaleLowerCase() === "start date",

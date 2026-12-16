@@ -29,7 +29,7 @@ afterEach(() => {
   Socket.instances = [];
 });
 
-it.each([4001, 1009, 1007])("stops automatic retries after permanent close %s", (code) => {
+it.each([4001, 4003, 1009, 1007])("stops automatic retries after permanent close %s", (code) => {
   vi.useFakeTimers();
   vi.stubGlobal("WebSocket", Socket);
   const states: string[] = [];
@@ -50,7 +50,9 @@ it.each([4001, 1009, 1007])("stops automatic retries after permanent close %s", 
   socket.onmessage?.({ data: Y.encodeStateAsUpdate(document).buffer as ArrayBuffer });
   expect(states.at(-1)).toBe("connected");
   socket.close(code);
-  expect(states.at(-1)).toBe({ 4001: "revoked", 1009: "oversized", 1007: "invalid-state" }[code]);
+  expect(states.at(-1)).toBe(
+    { 4001: "revoked", 4003: "invalid-credential", 1009: "oversized", 1007: "invalid-state" }[code],
+  );
   vi.advanceTimersByTime(1000);
   expect(Socket.instances).toHaveLength(1);
   session.stop();
@@ -188,6 +190,34 @@ it("treats 4008 as temporary: shows rate-limited, waits, and reconnects", () => 
   vi.advanceTimersByTime(4_900);
   expect(Socket.instances).toHaveLength(1);
   vi.advanceTimersByTime(3_000);
+  expect(Socket.instances).toHaveLength(2);
+  session.stop();
+  document.destroy();
+});
+
+it("treats 4029 (room full) as temporary: shows room-full, waits, and reconnects", () => {
+  const states: string[] = [];
+  const { session, document } = openSession(states);
+  Socket.instances[0]!.close(4029);
+  expect(states.at(-1)).toBe("room-full");
+  vi.advanceTimersByTime(4_900);
+  expect(Socket.instances).toHaveLength(1);
+  vi.advanceTimersByTime(3_000);
+  expect(Socket.instances).toHaveLength(2);
+  Socket.instances[1]!.close(4029);
+  vi.advanceTimersByTime(40_000);
+  expect(Socket.instances).toHaveLength(3);
+  expect(states).not.toContain("unavailable");
+  session.stop();
+  document.destroy();
+});
+
+it("keeps the generic retry for a plain 1006 network failure", () => {
+  const states: string[] = [];
+  const { session, document } = openSession(states);
+  Socket.instances[0]!.close(1006);
+  expect(states.at(-1)).toBe("offline");
+  vi.advanceTimersByTime(2_000);
   expect(Socket.instances).toHaveLength(2);
   session.stop();
   document.destroy();

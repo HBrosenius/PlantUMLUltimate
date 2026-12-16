@@ -74,6 +74,19 @@ function nextJsonMessage<T>(socket: WebSocket, type: string): Promise<T> {
   });
 }
 
+/** Reads what a refused-but-accepted handshake delivers: every message that arrives, then the close event. */
+async function refusal(response: Response): Promise<{ messages: unknown[]; code: number; reason: string }> {
+  expect(response.status).toBe(101);
+  expect(response.headers.get("Sec-WebSocket-Protocol")).toBe("plantuml-collaboration");
+  const socket = response.webSocket!;
+  const messages: unknown[] = [];
+  const closed = new Promise<CloseEvent>((resolve) => socket.addEventListener("close", resolve, { once: true }));
+  socket.addEventListener("message", (event) => messages.push(event.data));
+  socket.accept();
+  const event = await closed;
+  return { messages, code: event.code, reason: event.reason };
+}
+
 describe("collaboration Worker", () => {
   it("rejects valid binary updates with invalid document values without persisting them", async () => {
     const roomId = "z".repeat(43);
@@ -198,12 +211,13 @@ describe("collaboration Worker", () => {
     );
     expect(revocation.status).toBe(204);
     await expect(closed).resolves.toMatchObject({ code: 4001 });
-    expect((await roomResponse(roomId)).status).toBe(410);
+    const refused = await refusal(await roomResponse(roomId));
+    expect(refused).toMatchObject({ code: 4001, messages: [] });
   });
 
   it("requires credentials for first connection and never accepts credentials in the URL", async () => {
     const roomId = "f".repeat(43);
-    expect((await roomResponse(roomId)).status).toBe(403);
+    expect(await refusal(await roomResponse(roomId))).toMatchObject({ code: 4003, messages: [] });
     const url = new URL(`https://collaboration.example/rooms/${roomId}`);
     url.searchParams.set("owner", "o".repeat(43));
     url.searchParams.set("editor", "e".repeat(43));
@@ -218,7 +232,56 @@ describe("collaboration Worker", () => {
         },
       }),
     );
-    expect(response.status).toBe(403);
+    expect(await refusal(response)).toMatchObject({ code: 4003, messages: [] });
+  });
+
+  it("closes a wrong credential with 4003 and nothing else, without joining the room", async () => {
+    const roomId = "g".repeat(43);
+    const owner = await connect(roomId, { owner: "o".repeat(43), editor: "e".repeat(43), viewer: "v".repeat(43) });
+    await nextBinary(owner);
+    const refused = await refusal(await roomResponse(roomId, "x".repeat(43)));
+    expect(refused).toEqual({ messages: [], code: 4003, reason: "Invalid room credential" });
+    const stub = env.COLLABORATION_ROOM.getByName(roomId);
+    await runInDurableObject(stub, (_instance, state) => {
+      expect(state.getWebSockets()).toHaveLength(1);
+    });
+  });
+
+  it("closes with 4029 and nothing else when the room already has 32 connections", async () => {
+    const roomId = "h".repeat(43);
+    const credentials = { owner: "o".repeat(43), editor: "e".repeat(43), viewer: "v".repeat(43) };
+    const first = await connect(roomId, credentials);
+    await nextBinary(first);
+    for (let index = 1; index < 32; index += 1) await connect(roomId, { access: credentials.editor });
+    const refused = await refusal(await roomResponse(roomId, credentials.editor));
+    expect(refused).toMatchObject({ messages: [], code: 4029 });
+    const stub = env.COLLABORATION_ROOM.getByName(roomId);
+    await runInDurableObject(stub, (_instance, state) => {
+      expect(state.getWebSockets()).toHaveLength(32);
+    });
+  });
+
+  it("keeps HTTP refusals for requests that are not well-formed upgrades", async () => {
+    const roomId = "i".repeat(43);
+    const base = { "CF-Connecting-IP": "203.0.113.77", Origin: "http://localhost:5173" };
+    const notUpgrade = await exports.default.fetch(
+      new Request(`https://collaboration.example/rooms/${roomId}`, { headers: base }),
+    );
+    expect(notUpgrade.status).toBe(426);
+    const noProtocol = await exports.default.fetch(
+      new Request(`https://collaboration.example/rooms/${roomId}`, { headers: { ...base, Upgrade: "websocket" } }),
+    );
+    expect(noProtocol.status).toBe(400);
+    const badOrigin = await exports.default.fetch(
+      new Request(`https://collaboration.example/rooms/${roomId}`, {
+        headers: { ...base, Origin: "https://evil.example", Upgrade: "websocket" },
+      }),
+    );
+    expect(badOrigin.status).toBe(403);
+    const badRoom = await exports.default.fetch(
+      new Request("https://collaboration.example/rooms/short", { headers: { ...base, Upgrade: "websocket" } }),
+    );
+    expect(badRoom.status).toBe(404);
   });
 
   it("leaves the room unchanged when an update is malformed", async () => {
@@ -252,7 +315,7 @@ describe("collaboration Worker", () => {
     await nextBinary(owner);
     const viewer = await connect(roomId, { access: viewerToken });
     await nextBinary(viewer);
-    expect((await roomResponse(roomId, "x".repeat(43))).status).toBe(403);
+    expect(await refusal(await roomResponse(roomId, "x".repeat(43)))).toMatchObject({ code: 4003, messages: [] });
 
     const closed = new Promise<CloseEvent>((resolve) => viewer.addEventListener("close", resolve, { once: true }));
     const malicious = new Y.Doc();
@@ -398,7 +461,7 @@ it("expires room contents and rejects old credentials", async () => {
     expect(state.storage.sql.exec("SELECT * FROM room_state").toArray()).toHaveLength(0);
   });
   expect((await closed).code).toBe(4001);
-  expect((await roomResponse(roomId, "e".repeat(43))).status).toBe(410);
+  expect(await refusal(await roomResponse(roomId, "e".repeat(43)))).toMatchObject({ code: 4001, messages: [] });
 });
 
 function buffer(bytes: Uint8Array): ArrayBuffer {

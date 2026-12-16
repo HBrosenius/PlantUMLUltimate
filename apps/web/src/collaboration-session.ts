@@ -1,6 +1,11 @@
 import * as Y from "yjs";
 import { SharedDocumentModel, type SharedDocument, type SharedDiagram } from "./collaboration-document";
-import { CLOSE_RATE_LIMITED } from "../../../packages/shared/src/collaboration-close-codes";
+import {
+  CLOSE_BAD_CREDENTIAL,
+  CLOSE_RATE_LIMITED,
+  CLOSE_ROOM_FULL,
+  CLOSE_ROOM_REVOKED,
+} from "../../../packages/shared/src/collaboration-close-codes";
 import {
   changedRange,
   type CollaborationParticipant,
@@ -181,7 +186,7 @@ export class CollaborationSession {
               }),
             );
           else if (message && typeof message === "object" && (message as { type?: unknown }).type === "room-revoked")
-            socket.close(4001, "Room link revoked");
+            socket.close(CLOSE_ROOM_REVOKED, "Room link revoked");
           else if (message && typeof message === "object" && (message as { type?: unknown }).type === "update-author")
             this.pendingRemoteAuthor = safeParticipant((message as { participant?: unknown }).participant);
         } catch {
@@ -231,11 +236,17 @@ export class CollaborationSession {
     socket.onclose = (event) => {
       if (event.code === CLOSE_RATE_LIMITED) {
         // Temporary, not an access problem: keep local edits, wait, and reconnect (the state is re-sent on sync).
-        this.scheduleRateLimitedReconnect(initialSource);
+        this.scheduleRateLimitedReconnect(initialSource, "rate-limited");
+        return;
+      }
+      if (event.code === CLOSE_ROOM_FULL) {
+        // The worker refused the handshake because the room is at capacity: same backoff, own message.
+        this.scheduleRateLimitedReconnect(initialSource, "room-full");
         return;
       }
       const permanent: Record<number, CollaborationConnection> = {
-        4001: "revoked",
+        [CLOSE_ROOM_REVOKED]: "revoked",
+        [CLOSE_BAD_CREDENTIAL]: "invalid-credential",
         1008: "access-denied",
         1009: "oversized",
         1007: "invalid-state",
@@ -259,14 +270,14 @@ export class CollaborationSession {
     this.reconnectTimer = window.setTimeout(() => this.connect(initialSource), delay);
   }
 
-  private scheduleRateLimitedReconnect(initialSource: string): void {
+  private scheduleRateLimitedReconnect(initialSource: string, state: "rate-limited" | "room-full"): void {
     if (this.stopped || this.failed) return;
     this.synchronized = false;
     // A connection that stayed up for a while starts the backoff over; a burst that is limited again keeps growing.
     if (this.connectedAt && Date.now() - this.connectedAt > 60_000) this.rateLimitAttempt = 0;
     this.connectedAt = 0;
     this.rateLimitAttempt += 1;
-    this.onConnection("rate-limited");
+    this.onConnection(state);
     this.reconnectTimer = window.setTimeout(() => this.connect(initialSource), rateLimitDelay(this.rateLimitAttempt));
   }
 
