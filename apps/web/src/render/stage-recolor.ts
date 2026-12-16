@@ -1,3 +1,5 @@
+import { sanitizeSvg } from "./sanitize-svg";
+
 /**
  * Stage mode paints the rendered diagram with the application theme in dark mode.
  *
@@ -25,7 +27,11 @@ const NAMED: Record<string, Rgb> = {
 
 const PAINT = "fill|stroke|stop-color|flood-color|color";
 const ATTRIBUTE = new RegExp(`(^|[\\s"'])(${PAINT})="([^"]*)"`, "g");
-const DECLARATION = new RegExp(`(^|[\\s;{"'])(${PAINT})(\\s*:\\s*)([^;"}]+)`, "g");
+const DECLARATION = new RegExp(`(^|[\\s;{"'])(${PAINT})(\\s*:\\s*)([^;"}<>]+)`, "g");
+/** The body of a tag after its name: quoted attribute values may contain `>`. */
+const TAG_BODY = `(?:[^>"']|"[^"]*"|'[^']*')*`;
+/** A `<style>` element (its CSS text is rewritten) or any other tag. Text between tags matches neither and is never touched. */
+const MARKUP = new RegExp(`<style\\b${TAG_BODY}>[\\s\\S]*?</style\\s*>|<${TAG_BODY}>`, "gi");
 
 export function parseCssColor(value: string): Rgb | undefined {
   const text = value
@@ -91,7 +97,10 @@ function contrast(a: Rgb, b: Rgb): number {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
-const GROUP_SHAPE_OR_TEXT = /<g\b[^>]*[^/]>|<\/g>|<(rect|ellipse|circle|polygon|path|text)\b[^>]*>/g;
+const GROUP_SHAPE_OR_TEXT = new RegExp(
+  `<g\\b${TAG_BODY}(?<!/)>|</g>|<(rect|ellipse|circle|polygon|path|text)\\b${TAG_BODY}>`,
+  "g",
+);
 const FILL_ATTRIBUTE = /(\sfill=")([^"]*)(")/;
 const FILL_DECLARATION = /(fill\s*:\s*)([^;"}]+)/;
 
@@ -197,6 +206,7 @@ function keepTextReadable(svg: string, tokens: StageRecolorTokens): string {
   });
 }
 
+/** Rewrites paint inside tags and style blocks only; text content (labels such as `fill: red;`) is left as authored. */
 export function recolorSvgForStage(svg: string, tokens: StageRecolorTokens): string {
   const attribute = (match: string, lead: string, name: string, value: string) => {
     const next = recolorPaint(value, tokens, name);
@@ -206,5 +216,16 @@ export function recolorSvgForStage(svg: string, tokens: StageRecolorTokens): str
     const next = recolorPaint(value, tokens, name);
     return next ? `${lead}${name}${colon}${next}` : match;
   };
-  return keepTextReadable(svg.replace(ATTRIBUTE, attribute).replace(DECLARATION, declaration), tokens);
+  const painted = svg.replace(MARKUP, (markup) =>
+    markup.replace(ATTRIBUTE, attribute).replace(DECLARATION, declaration),
+  );
+  return keepTextReadable(painted, tokens);
+}
+
+/**
+ * The preview's entry point: recolours, then sanitises again, so markup that reaches an HTML sink is always the
+ * output of the sanitiser, whatever the string rewriting above did.
+ */
+export function recolorSanitizedSvgForStage(svg: string, tokens: StageRecolorTokens): string {
+  return sanitizeSvg(recolorSvgForStage(svg, tokens));
 }

@@ -1,7 +1,7 @@
 import type { ChangeStatus, FileReview, Finding, Severity } from "../model";
 import { kindLabel } from "../model";
 import { OPEN_LINK_LABEL } from "../open-link";
-import type { DiagramKind } from "@plantuml-studio/review-core";
+import { sanitizeDisplayText, type DiagramKind } from "@plantuml-studio/review-core";
 import { embedSvg, svgProblem } from "./svg";
 
 /**
@@ -70,15 +70,8 @@ export function escapeHtml(text: string): string {
     .replaceAll("'", "&#39;");
 }
 
-/** Control characters out of text taken from a diagram or a path; the rest is escaped by `escapeHtml`. */
-function plain(text: string): string {
-  let result = "";
-  for (const character of text) {
-    const code = character.codePointAt(0)!;
-    result += code < 32 && character !== "\n" && character !== "\t" ? "�" : character;
-  }
-  return result;
-}
+/** Control and bidi characters out of text taken from a diagram or a path; the rest is escaped by `escapeHtml`. */
+const plain = (text: string): string => sanitizeDisplayText(text, { keepLineBreaks: true });
 
 const text = (value: string) => escapeHtml(plain(value));
 

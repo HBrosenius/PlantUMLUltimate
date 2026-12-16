@@ -57,7 +57,7 @@ import { useResponsiveViewMode } from "./use-responsive-view-mode";
 
 import { readStageTokens, useResolvedDark } from "./stage/stage-theme";
 
-import { recolorSvgForStage } from "./render/stage-recolor";
+import { recolorSanitizedSvgForStage } from "./render/stage-recolor";
 import { storageGet } from "./safe-storage";
 import { applyShellTheme } from "./shell-theme";
 import { useResourceWarningPreference } from "./use-resource-warning-preference";
@@ -2409,7 +2409,7 @@ export function App() {
   const previewSvg = useMemo(
     () =>
       stageRecolor && result?.svg
-        ? recolorSvgForStage(result.svg, readStageTokens(workspaceElement.current?.closest(".app")))
+        ? recolorSanitizedSvgForStage(result.svg, readStageTokens(workspaceElement.current?.closest(".app")))
         : result?.svg,
     [stageRecolor, result?.svg],
   );

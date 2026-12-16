@@ -73,4 +73,17 @@ describe("stage SVG recolouring", () => {
     const strip = (value: string) => value.replace(/(fill|stroke)="[^"]*"/g, "");
     expect(strip(recolorSvgForStage(svg, tokens))).toBe(strip(svg));
   });
+
+  it("never touches text content, even when it looks like a declaration", () => {
+    const svg =
+      '<svg><text x="1" y="2" fill="#808080">fill: #ffffff; stroke:#000000; color: white</text><text x="1" y="9" fill="#808080">a &gt; b fill:#fff</text></svg>';
+    expect(recolorSvgForStage(svg, tokens)).toBe(svg);
+  });
+
+  it("does not let a declaration match run across tags, and handles > inside attribute values", () => {
+    const svg = '<svg><text fill="#808080">fill: #fff</text><rect fill="#ffffff" data-x="a>b" stroke="#000000"/></svg>';
+    expect(recolorSvgForStage(svg, tokens)).toBe(
+      '<svg><text fill="#808080">fill: #fff</text><rect fill="#191c23" data-x="a>b" stroke="#e7eaf0"/></svg>',
+    );
+  });
 });

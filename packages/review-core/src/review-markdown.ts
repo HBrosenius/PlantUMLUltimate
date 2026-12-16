@@ -1,3 +1,4 @@
+import { sanitizeDisplayText } from "./display-text";
 import { createUnifiedPatch, type ReviewGroup } from "./semantic-review";
 
 /** GitHub refuses pull request bodies over 65,536 characters (GitLab allows more); stay well below. */
@@ -31,7 +32,8 @@ function neutraliseReferences(value: string): string {
  * notify anyone. Line breaks become spaces.
  */
 export function escapeMarkdown(value: string): string {
-  return neutraliseReferences(value.replace(/[\r\n]+/g, " "))
+  // Clean first: sanitizeDisplayText makes U+2060 visible, and neutraliseReferences adds U+2060 on purpose.
+  return neutraliseReferences(sanitizeDisplayText(value.replace(/[\r\n]+/g, " ")))
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -61,7 +63,14 @@ export function createReviewMarkdown(
         return `- **${escapeMarkdown(group.title)}**${detail} _(${CONFIDENCE[group.confidence]})_`;
       })
     : ["- No changes found."];
-  const head = ["## Diagram changes", "", `${count} in \`${path.replace(/`/g, "'")}\`.`, "", ...items, ""].join("\n");
+  const head = [
+    "## Diagram changes",
+    "",
+    `${count} in \`${sanitizeDisplayText(path).replace(/`/g, "'")}\`.`,
+    "",
+    ...items,
+    "",
+  ].join("\n");
   const footer = "\n---\n_Proposed with PlantUML Ultimate._\n";
 
   let patch = createUnifiedPatch(path, leftSource, rightSource);
