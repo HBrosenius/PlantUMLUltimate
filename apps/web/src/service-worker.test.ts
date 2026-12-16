@@ -138,3 +138,37 @@ describe("service worker navigation", () => {
     expect(modes.get("/assets/index-abcd1234.js")).toBe("force-cache");
   });
 });
+
+describe("service worker runtime caching", () => {
+  const files = ["/assets/index-abcd1234.js", "/assets/dialog-wxyz5678.js"];
+  const subresource = (worker: ReturnType<typeof startWorker>, path: string) =>
+    worker.dispatch("fetch", { request: { method: "GET", mode: "cors", url: `https://app.test${path}` } });
+
+  it("stores a lazy hashed asset on first use and serves it from the cache afterwards", async () => {
+    const worker = startWorker(files, async (url) => html(url));
+    expect(await (await subresource(worker, "/assets/dialog-wxyz5678.js"))!.text()).toContain("dialog-wxyz5678");
+    const [store] = [...worker.stores.values()];
+    expect(store!.has("/assets/dialog-wxyz5678.js")).toBe(true);
+    worker.fetchSpy.mockClear();
+    await subresource(worker, "/assets/dialog-wxyz5678.js");
+    expect(worker.fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["an API path", "/api/connection"],
+    ["a guide asset", "/guide/style.css"],
+    ["a hashed-looking file that is not in the build", "/assets/other-12345678.js"],
+    ["a known path with a query string", "/manifest.webmanifest?x=1"],
+    ["an asset with a query string", "/assets/dialog-wxyz5678.js?v=2"],
+  ])("leaves %s to the network untouched", async (_name, path) => {
+    const worker = startWorker(files, async (url) => html(url));
+    expect(await subresource(worker, path)).toBeUndefined();
+    expect([...worker.stores.values()].every((store) => !store.has(path.split("?")[0]!))).toBe(true);
+  });
+
+  it("still caches a known static path", async () => {
+    const worker = startWorker(files, async (url) => html(url));
+    await subresource(worker, "/openiconic.js");
+    expect([...worker.stores.values()][0]!.has("/openiconic.js")).toBe(true);
+  });
+});
