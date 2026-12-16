@@ -3,6 +3,16 @@ import { decryptJson, encryptJson, randomToken, tokenHash } from "./crypto";
 const OAUTH_STATE_SECONDS = 10 * 60;
 const OAUTH_STATE_SWEEP_LIMIT = 100;
 const SESSION_SECONDS = 90 * 24 * 60 * 60;
+/** A session unused for this long is dropped even though its 90-day absolute cap has not passed. */
+const SESSION_IDLE_SECONDS = 30 * 24 * 60 * 60;
+/** `updated_at` doubles as last activity; it is touched at most this often so reads stay cheap. */
+const SESSION_TOUCH_SECONDS = 24 * 60 * 60;
+/**
+ * When idle expiry was introduced (2026-12-16 UTC). Before then `updated_at` only moved on a token refresh, so an
+ * API-token session (which never refreshes) still carries its creation time. Such a session is touched on its first
+ * read instead of being dropped as idle, so active users aren't signed out by the deploy.
+ */
+const IDLE_EXPIRY_SINCE = 1_797_379_200;
 const MAX_JSON_BYTES = 2_000_000;
 const TEMP_COOKIE = "jira_oauth_session";
 const SESSION_COOKIE = "jira_session";
@@ -34,6 +44,8 @@ interface SessionPayload {
 interface StoredSession {
   encrypted_payload: string;
   expires_at: number;
+  created_at: number;
+  updated_at: number;
 }
 
 class InvalidSessionError extends Error {}
@@ -266,6 +278,7 @@ async function oauthCallback(request: Request, env: Env): Promise<Response> {
         timestamp,
       )
       .run();
+    await deletePreviousSession(request, await tokenHash(browserSession), env);
     const response = redirectResult(consumed.return_url, "connected");
     response.headers.append("Set-Cookie", cookie(SESSION_COOKIE, browserSession, requestUrl, SESSION_SECONDS));
     response.headers.append("Set-Cookie", cookie(TEMP_COOKIE, "", requestUrl, 0));
@@ -321,30 +334,101 @@ async function refreshTokens(payload: SessionPayload, env: Env): Promise<Session
   };
 }
 
+/**
+ * Deletes the session the browser presented before reconnecting, so its refresh token does not linger
+ * in D1. Only the row identified by the request's own session cookie is touched, and only after the
+ * replacement session is stored. A failure is logged and never blocks the new connection.
+ */
+async function deletePreviousSession(request: Request, newHash: string, env: Env): Promise<void> {
+  const previous = readCookie(request, SESSION_COOKIE);
+  if (!previous) return;
+  try {
+    const previousHash = await tokenHash(previous);
+    if (previousHash === newHash) return;
+    await env.JIRA_DB.prepare("DELETE FROM jira_sessions WHERE session_hash = ?").bind(previousHash).run();
+  } catch (error) {
+    console.warn(
+      JSON.stringify({
+        message: "Could not delete the previous Jira session",
+        error: error instanceof Error ? error.message : String(error),
+      }),
+    );
+  }
+}
+
+async function readStoredSession(hash: string, env: Env): Promise<StoredSession | null> {
+  return env.JIRA_DB.prepare(
+    "SELECT encrypted_payload, expires_at, created_at, updated_at FROM jira_sessions WHERE session_hash = ? AND expires_at >= ?",
+  )
+    .bind(hash, nowSeconds())
+    .first<StoredSession>();
+}
+
+async function decryptStored(stored: StoredSession, env: Env): Promise<SessionPayload> {
+  try {
+    return await decryptJson<SessionPayload>(stored.encrypted_payload, env.TOKEN_ENCRYPTION_KEY);
+  } catch {
+    throw new InvalidSessionError("Jira session can no longer be decrypted");
+  }
+}
+
+/**
+ * D1 has no row locks, so concurrent requests may all refresh with the same refresh token. Atlassian
+ * rotates refresh tokens, so the losers can be told `invalid_grant` even though the winner already
+ * stored working tokens. The winner is therefore found by re-reading the row, never by deleting it.
+ */
 async function sessionFor(request: Request, env: Env): Promise<{ hash: string; payload: SessionPayload } | undefined> {
   const raw = readCookie(request, SESSION_COOKIE);
   if (!raw) return undefined;
   const hash = await tokenHash(raw);
-  const stored = await env.JIRA_DB.prepare(
-    "SELECT encrypted_payload, expires_at FROM jira_sessions WHERE session_hash = ? AND expires_at >= ?",
-  )
-    .bind(hash, nowSeconds())
-    .first<StoredSession>();
+  const stored = await readStoredSession(hash, env);
   if (!stored) return undefined;
-  let payload: SessionPayload;
-  try {
-    payload = await decryptJson<SessionPayload>(stored.encrypted_payload, env.TOKEN_ENCRYPTION_KEY);
-  } catch {
-    throw new InvalidSessionError("Jira session can no longer be decrypted");
-  }
-  const refreshed = await refreshTokens(payload, env);
-  if (refreshed !== payload) {
-    payload = refreshed;
-    await env.JIRA_DB.prepare("UPDATE jira_sessions SET encrypted_payload = ?, updated_at = ? WHERE session_hash = ?")
-      .bind(await encryptJson(payload, env.TOKEN_ENCRYPTION_KEY), nowSeconds(), hash)
+  const untouchedSinceBeforeIdleExpiry =
+    stored.updated_at === stored.created_at && stored.created_at < IDLE_EXPIRY_SINCE;
+  if (stored.updated_at < nowSeconds() - SESSION_IDLE_SECONDS && !untouchedSinceBeforeIdleExpiry) {
+    await env.JIRA_DB.prepare("DELETE FROM jira_sessions WHERE session_hash = ? AND updated_at = ?")
+      .bind(hash, stored.updated_at)
       .run();
+    return undefined;
   }
-  return { hash, payload };
+  const payload = await decryptStored(stored, env);
+  let refreshed: SessionPayload;
+  try {
+    refreshed = await refreshTokens(payload, env);
+  } catch (error) {
+    if (!(error instanceof InvalidSessionError)) throw error;
+    const winner = await concurrentWinner(hash, stored, env);
+    if (winner) return { hash, payload: winner };
+    throw error;
+  }
+  if (refreshed === payload) {
+    if (stored.updated_at < nowSeconds() - SESSION_TOUCH_SECONDS)
+      await env.JIRA_DB.prepare("UPDATE jira_sessions SET updated_at = ? WHERE session_hash = ?")
+        .bind(nowSeconds(), hash)
+        .run();
+    return { hash, payload };
+  }
+  // Compare-and-swap on the ciphertext (fresh IV on every write): only the request that still sees the
+  // row it read may store its tokens.
+  const swapped = await env.JIRA_DB.prepare(
+    "UPDATE jira_sessions SET encrypted_payload = ?, updated_at = ? WHERE session_hash = ? AND encrypted_payload = ?",
+  )
+    .bind(await encryptJson(refreshed, env.TOKEN_ENCRYPTION_KEY), nowSeconds(), hash, stored.encrypted_payload)
+    .run();
+  if (swapped.meta.changes === 0) {
+    const winner = await concurrentWinner(hash, stored, env);
+    if (winner) return { hash, payload: winner };
+    return undefined; // disconnected meanwhile
+  }
+  return { hash, payload: refreshed };
+}
+
+/** The tokens another request stored since `stale` was read, if they are usable now. */
+async function concurrentWinner(hash: string, stale: StoredSession, env: Env): Promise<SessionPayload | undefined> {
+  const current = await readStoredSession(hash, env);
+  if (!current || current.encrypted_payload === stale.encrypted_payload) return undefined;
+  const payload = await decryptStored(current, env);
+  return payload.accessExpiresAt > nowSeconds() ? payload : undefined;
 }
 
 function resourceFor(payload: SessionPayload, cloudId: string): AtlassianResource | undefined {
@@ -477,6 +561,9 @@ async function apiRequest(request: Request, env: Env): Promise<Response> {
   if (url.pathname === "/api/connect-token" && request.method === "POST") return connectApiToken(request, env);
   const rawSession = readCookie(request, SESSION_COOKIE);
   if (url.pathname === "/api/disconnect" && request.method === "POST") {
+    // Atlassian documents no API to revoke an OAuth 2.0 (3LO) refresh token (users revoke apps in their
+    // Atlassian account settings; see https://developer.atlassian.com/cloud/jira/platform/oauth-2-3lo-apps/),
+    // so disconnecting only deletes the stored session. Do not invent a revocation call here.
     if (rawSession)
       await env.JIRA_DB.prepare("DELETE FROM jira_sessions WHERE session_hash = ?")
         .bind(await tokenHash(rawSession))
