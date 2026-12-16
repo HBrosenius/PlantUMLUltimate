@@ -20,6 +20,7 @@ import type { SharedDocument } from "./shared-document";
 import type { CollaborationSession } from "./collaboration-session";
 import { embeddedMemberHistoryId } from "./projects/embedded-project";
 import { savePreference } from "./browser-preferences";
+import { connectBlockedMessage } from "./connect-sources";
 
 export type ActiveCollaboration = {
   documentId: string;
@@ -184,6 +185,11 @@ export function useCollaborationLifecycle({
       const normalizedEndpoint = normalizeCollaborationEndpoint(endpoint, import.meta.env.DEV);
       if (!normalizedEndpoint) {
         setInteractionMessage("Collaboration service needs a valid HTTPS URL");
+        return;
+      }
+      const blocked = connectBlockedMessage(normalizedEndpoint);
+      if (blocked) {
+        setInteractionMessage(blocked);
         return;
       }
       const roomId = requestedRoomId ?? createCollaborationRoomId();
