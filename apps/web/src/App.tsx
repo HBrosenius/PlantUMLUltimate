@@ -70,6 +70,7 @@ import { useGitLabEnabled } from "./features/git/git-hosts";
 import { type SourceRepairRequest } from "./CodeEditor";
 import { ensureLinkedGanttProjectStart } from "./wbs-gantt";
 import { useGanttTaskSelection } from "./features/gantt/use-gantt-task-selection";
+import { useGanttWorkspaceModel } from "./features/gantt/use-gantt-workspace-model";
 import { useOutlineReveal } from "./features/documents/use-outline-reveal";
 import { projectWbsLinksFor } from "./features/wbs/project-wbs-links";
 import { useWbsGanttSync } from "./features/wbs/use-wbs-gantt-sync";
@@ -91,14 +92,11 @@ import { parseClassSettings } from "./class-settings";
 import { useGanttCalendarActions } from "./features/gantt/use-gantt-calendar-actions";
 import { useGanttController } from "./features/gantt/use-gantt-controller";
 import { useGanttDependencyActions } from "./features/gantt/use-gantt-dependency-actions";
-import { findResourceConflicts } from "./features/gantt/gantt-resource-conflicts";
 import { useGanttScheduleActions } from "./features/gantt/use-gantt-schedule-actions";
 import { useGanttTaskActions } from "./features/gantt/use-gantt-task-actions";
 
 import { type DiagramOutlineEntry } from "./diagram-outline";
-import { removeLegend, synchronizeLegend } from "./legend";
-
-import { buildResourceOverAllocations } from "./ResourceWorkloadPanel";
+import { synchronizeLegend } from "./legend";
 
 import { projectElementForEdit } from "./projects/project-edit-mapping";
 
@@ -107,7 +105,6 @@ import { useSequenceController } from "./features/sequence/use-sequence-controll
 import { parseSequenceSettings } from "./sequence-settings";
 import { parseUseCaseSettings } from "./usecase-settings";
 
-import { parseProjectSettings } from "./project-settings";
 import type { DiagramKind, ViewMode } from "./model";
 import { rendererLayoutEngineForDiagramKind, useRenderer } from "./render/use-renderer";
 import { includeContextFor } from "./render/include-environment";
@@ -804,35 +801,32 @@ export function App() {
     () => (renderDiagnostic ? [...activeDiagnostics, renderDiagnostic] : activeDiagnostics),
     [activeDiagnostics, renderDiagnostic],
   );
-  const selectedTask = selectedTaskId ? parseResult.document.symbols.tasks.get(selectedTaskId) : undefined;
-  // Tasks added to the selection with Shift or Ctrl/⌘-click, after the primary `selectedTaskId`.
-  const [extraSelectedTaskIds, setExtraSelectedTaskIds] = useState<string[]>([]);
-  const selectedTaskIds = useMemo(
-    () =>
-      selectedTaskId && workspace.diagramKind === "gantt"
-        ? [
-            selectedTaskId,
-            ...extraSelectedTaskIds.filter((id) => id !== selectedTaskId && parseResult.document.symbols.tasks.has(id)),
-          ]
-        : [],
-    [extraSelectedTaskIds, parseResult.document.symbols.tasks, selectedTaskId, workspace.diagramKind],
-  );
-  const multipleTasksSelected = selectedTaskIds.length > 1;
-  useEffect(() => {
-    if (!selectedTaskId) setExtraSelectedTaskIds([]);
-  }, [selectedTaskId]);
-  useEffect(() => setExtraSelectedTaskIds([]), [tabs.activeId]);
   const taskClipboard = useRef<string | undefined>(undefined);
-  const selectedTaskDependency = selectedTask
-    ? parseResult.document.dependencies.find((item) => item.successorTaskId === selectedTask.id)
-    : undefined;
-  const selectedPredecessorId = selectedTaskDependency?.predecessorTaskId ?? "";
-  const selectedDependency =
-    selectedDependencyIndex === undefined ? undefined : parseResult.document.dependencies[selectedDependencyIndex];
-  const selectedResourceConflicts = useMemo(
-    () => (selectedTask ? findResourceConflicts(selectedTask, parseResult.document.tasks) : []),
-    [selectedTask, parseResult.document.tasks],
-  );
+  const legendReadOnly = collaborationAppliesToActiveDiagram && collaboration?.role === "viewer";
+  const {
+    selectedTask,
+    setExtraSelectedTaskIds,
+    selectedTaskIds,
+    multipleTasksSelected,
+    selectedTaskDependency,
+    selectedPredecessorId,
+    selectedDependency,
+    selectedResourceConflicts,
+    resourceOverAllocations,
+  } = useGanttWorkspaceModel({
+    workspace,
+    parseResult,
+    activeId: tabs.activeId,
+    selectedTaskId,
+    selectedDependencyIndex,
+    resourceCapacities,
+    resolvedTaskDates,
+    ganttCalendar,
+    legendReadOnly,
+    activeHistory,
+    refreshHistoryControls,
+    setWorkspace,
+  });
   const [reportsOpen, setReportsOpen] = useState(false);
   const [reportsSuspended, setReportsSuspended] = useState(false);
   const [reportResource, setReportResource] = useState<string>();
@@ -847,34 +841,6 @@ export function App() {
   const classInspectorSettings = useInspectorSettings(classSettingsOpen, workspace.source, parseClassSettings);
   const activityInspectorSettings = useInspectorSettings(activitySettingsOpen, workspace.source, parseActivitySettings);
   const sequenceInspectorSettings = useInspectorSettings(sequenceSettingsOpen, workspace.source, parseSequenceSettings);
-  const resourceOverAllocations = useMemo(
-    () =>
-      buildResourceOverAllocations(parseResult.document.tasks, resourceCapacities, resolvedTaskDates, ganttCalendar),
-    [ganttCalendar, parseResult.document.tasks, resourceCapacities, resolvedTaskDates],
-  );
-  const legendReadOnly = collaborationAppliesToActiveDiagram && collaboration?.role === "viewer";
-  useEffect(() => {
-    if (workspace.diagramKind !== "gantt" || legendReadOnly) return;
-    const timer = window.setTimeout(() => {
-      const next = parseProjectSettings(workspace.source).showLegend
-        ? synchronizeLegend(workspace.source, parseResult.document.tasks)
-        : removeLegend(workspace.source);
-      // Fold the legend into the edit that changed the colours, so undo and redo treat them as one step.
-      // Sources that were only opened, or reached by undo, are left as they are.
-      if (next === workspace.source || !activeHistory.amendLast(workspace.source, next)) return;
-      setWorkspace((current) => ({ ...current, source: next, dirty: true }));
-      refreshHistoryControls();
-    }, 400);
-    return () => window.clearTimeout(timer);
-  }, [
-    activeHistory,
-    legendReadOnly,
-    parseResult.document.tasks,
-    refreshHistoryControls,
-    setWorkspace,
-    workspace.diagramKind,
-    workspace.source,
-  ]);
   const openSourceBytes = useMemo(
     () => tabs.documents.reduce((total, document) => total + document.source.length * 2, 0),
     [tabs.documents],
