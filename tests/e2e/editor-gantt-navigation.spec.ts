@@ -35,7 +35,10 @@ test("selects a native PlantUML theme from document settings", async ({ page }) 
   await expect(page.locator('[data-task-id="architecture"]')).toHaveAttribute("data-selected", "true");
   await expect(page.locator('[data-task-id="architecture"] [data-dependency-handle]')).toHaveCount(2);
 
-  await page.waitForTimeout(450);
+  // Persistence is debounced; wait for the recovery copy to hold the applied theme before reloading.
+  await expect
+    .poll(() => page.evaluate(() => Object.values(localStorage).some((value) => value.includes("!theme blueprint"))))
+    .toBe(true);
   await page.reload();
   await expect(page.locator(".cm-content")).toContainText("!theme blueprint");
   await expect.poll(() => diagram.evaluate((element) => element.outerHTML)).toContain("#003153");

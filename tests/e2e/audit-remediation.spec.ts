@@ -134,7 +134,8 @@ test("CPU-bound rendering in a warm worker is terminated while the editor remain
   await expect(page.locator('iframe[title="Local PlantUML renderer"]')).toHaveCount(1);
   await expect(page.locator(".diagram svg")).toContainText("Warmed", { timeout: 15_000 });
   await page.locator(".cm-content").fill(source("Loop"));
-  await page.waitForTimeout(1500);
+  // The loop worker only starts counting its timeout once the debounced render request has reached it.
+  await expect(page.locator(".preview[data-render-status]")).toHaveAttribute("data-render-status", "rendering");
   if (browserName !== "webkit") await page.clock.fastForward(31_000);
   await expect(page.getByText(/Rendering timed out/).first()).toBeVisible({ timeout: 35_000 });
   await page.getByRole("button", { name: "Code", exact: true }).click();
@@ -152,10 +153,18 @@ test("stalled renderer initialization reaches an error and offers retry", async 
   );
   await open(page);
   await page.getByRole("button", { name: "Split", exact: true }).click();
-  await expect(page.locator('iframe[title="Local PlantUML renderer"]')).toHaveCount(1);
+  const frame = page.locator('iframe[title="Local PlantUML renderer"]');
+  await expect(frame).toHaveCount(1);
+  const firstChannel = await frame.getAttribute("data-renderer-channel");
   if (browserName !== "webkit") {
     await page.clock.fastForward(16_000);
-    await page.waitForTimeout(300);
+    // The automatic retry boots a new frame on a fresh channel; its startup timer only exists after that.
+    await expect
+      .poll(async () => {
+        const channel = await frame.getAttribute("data-renderer-channel", { timeout: 500 }).catch(() => null);
+        return channel !== null && channel !== firstChannel;
+      })
+      .toBe(true);
     await page.clock.fastForward(16_000);
   }
   await expect(page.getByText(/could not start after an automatic retry/).first()).toBeVisible({ timeout: 35_000 });
