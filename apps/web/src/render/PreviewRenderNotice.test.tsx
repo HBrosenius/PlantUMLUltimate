@@ -43,4 +43,11 @@ describe("PreviewRenderNotice", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry rendering" }));
     expect(onRetry).toHaveBeenCalledOnce();
   });
+
+  it("says the engine is starting while there is no preview yet, and keeps the update wording otherwise", () => {
+    const { rerender } = render(<PreviewRenderNotice status="rendering" hasPreview={false} onRetry={vi.fn()} />);
+    expect(screen.getByRole("status").textContent).toContain("Starting the diagram engine…");
+    rerender(<PreviewRenderNotice status="rendering" hasPreview onRetry={vi.fn()} />);
+    expect(screen.getByRole("status").textContent).toContain("Rendering updated preview…");
+  });
 });

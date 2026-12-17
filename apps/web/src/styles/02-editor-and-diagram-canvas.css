@@ -737,3 +737,40 @@
   stroke: var(--panel);
   stroke-width: 2.5px;
 }
+/* Cold start: a static outline stands in for the diagram until the first render arrives. */
+.preview-boot-placeholder {
+  position: absolute;
+  z-index: 1;
+  inset: 48px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--diagram-bg);
+  pointer-events: none;
+}
+.preview-boot-placeholder-frame {
+  display: flex;
+  width: min(560px, 80%);
+  height: min(360px, 70%);
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 14px;
+  padding: 22px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  opacity: 0.6;
+}
+.preview-boot-placeholder-frame i {
+  display: block;
+  width: 65%;
+  height: 14px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--muted) 22%, transparent);
+}
+.preview-boot-placeholder-frame i.wide {
+  width: 100%;
+}
+.preview-boot-placeholder-frame i.short {
+  width: 40%;
+}
