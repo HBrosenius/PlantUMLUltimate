@@ -26,7 +26,7 @@ for (const key of ["Enter", " "]) {
     await expect(page.getByLabel("Duration", { exact: true })).toHaveValue("3");
     await page.getByRole("button", { name: "Close task inspector" }).click();
     expect(await readEditorSource(page)).toBe(plan);
-    await expect(page.getByText("Preview current", { exact: true })).toBeVisible();
+    await expect(page.getByText("Preview up to date", { exact: true })).toBeVisible();
   });
 }
 
@@ -49,7 +49,7 @@ test("only-task and cascade moves preserve durations and undo as one edit", asyn
       .poll(() => readEditorSource(page))
       .toContain(`[build] starts ${policy === "single" ? "2026-11-13" : "2026-11-14"}`);
     await expect.poll(() => readEditorSource(page)).toContain("[Design] as [design] lasts 3 days");
-    await expect(page.getByText("Preview current", { exact: true })).toBeVisible();
+    await expect(page.getByText("Preview up to date", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Undo", exact: true }).click();
     await expect.poll(() => readEditorSource(page)).toBe(plan);
   }
@@ -71,7 +71,7 @@ test("adding a second person keeps the task duration and valid source", async ({
   await expect.poll(() => readEditorSource(page)).toContain("{Alex:50%}");
   await expect.poll(() => readEditorSource(page)).toContain("{Sam:50%}");
   await expect(page.getByLabel("Duration", { exact: true })).toHaveValue("8");
-  await expect(page.getByText("Preview current", { exact: true })).toBeVisible();
+  await expect(page.getByText("Preview up to date", { exact: true })).toBeVisible();
 });
 
 test("deleting the middle of a rendered compact chain pins survivors and undo restores it", async ({ page }) => {
@@ -79,7 +79,7 @@ test("deleting the middle of a rendered compact chain pins survivors and undo re
     "@startgantt\nProject starts 2026-11-02\nsaturday are closed\nsunday are closed\n[Analysis] as [a] lasts 2 days\n[Design] as [b] lasts 2 days\n[b] starts at [a]'s end\n[Build] as [c] lasts 3 days\n[c] starts at [b]'s end\n[Gate] as [gate] happens at [b]'s end\n[a] -> [b] -> [c]\n@endgantt";
   await prepareEditor(page);
   await fillSource(page, chain);
-  await expect(page.getByText("Preview current", { exact: true })).toBeVisible();
+  await expect(page.getByText("Preview up to date", { exact: true })).toBeVisible();
   await openTask(page, "b");
   expect(await readEditorSource(page)).toBe(chain);
   page.once("dialog", (dialog) => dialog.accept());
@@ -88,8 +88,8 @@ test("deleting the middle of a rendered compact chain pins survivors and undo re
   await expect.poll(() => readEditorSource(page)).not.toContain("[b]");
   await expect.poll(() => readEditorSource(page)).toContain("[c] starts 2026-11-06");
   await expect.poll(() => readEditorSource(page)).toContain("[Gate] as [gate] happens 2026-11-05");
-  await expect(page.getByText("Preview current", { exact: true })).toBeVisible();
+  await expect(page.getByText("Preview up to date", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect.poll(() => readEditorSource(page)).toBe(chain);
-  await expect(page.getByText("Preview current", { exact: true })).toBeVisible();
+  await expect(page.getByText("Preview up to date", { exact: true })).toBeVisible();
 });

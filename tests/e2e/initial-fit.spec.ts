@@ -114,7 +114,7 @@ test("only a zoom the user chose is remembered across a reload", async ({ page }
   await createSequence(page);
   const desktop = await settledZoom(page);
   // Untouched: reopening in a phone-sized pane fits that pane instead of restoring the desktop zoom.
-  await expect(page.locator(".statusbar")).toContainText("Browser recovery");
+  await expect(page.locator(".statusbar")).toContainText("Autosaved in this browser");
   await page.setViewportSize(NARROW);
   await page.waitForTimeout(500);
   await page.reload();
