@@ -4,7 +4,7 @@ Baseline: local `main` at `5010ed39` (2026-11-19). `origin/main` as last fetched
 
 This audit follows `improvement-audit-2026-10-14.md` (in the Claude project) and `docs/archive/audit-2026-10-26.md`. Section 1 records which of the October items were delivered since; everything after that is new or still open. Line references are against `5010ed39`.
 
-**Status (17 December 2026):** of the 38 items, 21 are done, 4 partly done, 1 was closed by a decision, 1 needs no action and 11 are open. Each item has a **Status** line below, and [What is still open](#what-is-still-open-17-december-2026) at the end lists the open work. The baseline above predates #113 (`fd2477e8`, merged 20 November), which had already fixed P2, R5 and R6 and part of P3, P4 and L5.
+**Status (17 December 2026, second pass):** of the 38 items, 32 are done, 3 partly done (U3, U6, D5), 2 were closed by a decision (L6, L1), 1 needs no action (S3) and none are open. The second pass records the fixes in #299–#309. A new finding from that work, S5, is in progress. Each item has a **Status** line below, and [What is still open](#what-is-still-open-17-december-2026) at the end lists the open work. The baseline above predates #113 (`fd2477e8`, merged 20 November), which had already fixed P2, R5 and R6 and part of P3, P4 and L5.
 
 ## Method
 
@@ -19,20 +19,20 @@ Effort: **S** < half a day, **M** one to three days, **L** a week or more. Confi
 
 ## Executive summary — what to do first
 
-| #   | Finding                                                                                                                                                                                                                  | Impact | Effort | Status      |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------ | ----------- |
-| 1   | [L1](#l1-one-second-of-main-thread-work-before-anything-is-painted) ~1.0 s of main-thread work before first paint even when every asset comes from cache                                                                 | High   | M      | Partly done |
-| 2   | [L3](#l3-the-engine-download-starts-only-after-the-app-has-booted) The 7 MB engine is fetched only after the app JS has executed; no preload                                                                             | High   | S      | Done        |
-| 3   | [L4](#l4-the-service-worker-still-precaches-everything-and-leaves-stale-caches-behind) Service worker precaches all 86 assets (incl. 8.6 MB of engines) with `addAll`; two 17 MB caches coexist                          | High   | S      | Done        |
-| 4   | [R1](#r1-one-error-boundary-for-the-whole-editor) One root error boundary: any throw in a lazy dialog, inspector or preview replaces the entire editor with "Something went wrong"                                       | High   | S      | Done        |
-| 5   | [R2](#r2-a-lazy-chunk-that-fails-to-load-after-a-deploy-crashes-the-app) A lazy chunk that 404s after a deploy is an unrecoverable crash                                                                                 | High   | S      | Done        |
-| 6   | [P1](#p1-blob-url-engine-scripts-are-recompiled-on-every-worker-boot) Engine scripts are `blob:` URLs, so every worker boot (every 20 renders, each cancel, each tab switch) recompiles 7 MB                             | High   | M      | Open        |
-| 7   | [P3](#p3-cursor-movement-still-re-renders-the-whole-app) Cursor movement still re-renders the whole `App`; no chrome component is memoized                                                                               | Med    | M      | Partly done |
-| 8   | [P4](#p4-the-recovery-journal-is-still-the-whole-session-written-twice-per-keystroke) Recovery journal: whole session serialized to two `localStorage` keys per content change, two IDB puts + a store scan every 350 ms | Med    | M      | Done        |
-| 9   | [U1](#u1-the-preview-toolbar-overflows-and-the-gantt-pane-stacks-three-control-rows) Preview toolbar overflows ("Ask AI…" truncated at ≤ 800 px); Gantt pane stacks three control rows + a tip before the diagram        | Med    | M      | Done        |
-| 10  | [U2](#u2-small-diagrams-open-at-59-82--while-fit-gives-237-) A new small diagram opens at 59–82 % in a corner of the pane while **Fit** gives 237 %                                                                      | Med    | S      | Done        |
-| 11  | [R3](#r3-no-global-error-or-unhandled-rejection-handler) No `error`/`unhandledrejection` handler; async failures are silent                                                                                              | Med    | S      | Done        |
-| 12  | [D1](#d1-browser-tests-never-run-against-the-production-build) The e2e suite runs against the dev server; CSP hash, SW, chunking and lazy loading are production-only paths covered by one spec                          | Med    | S      | Done        |
+| #   | Finding                                                                                                                                                                                                                  | Impact | Effort | Status  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------ | ------- |
+| 1   | [L1](#l1-one-second-of-main-thread-work-before-anything-is-painted) ~1.0 s of main-thread work before first paint even when every asset comes from cache                                                                 | High   | M      | Decided |
+| 2   | [L3](#l3-the-engine-download-starts-only-after-the-app-has-booted) The 7 MB engine is fetched only after the app JS has executed; no preload                                                                             | High   | S      | Done    |
+| 3   | [L4](#l4-the-service-worker-still-precaches-everything-and-leaves-stale-caches-behind) Service worker precaches all 86 assets (incl. 8.6 MB of engines) with `addAll`; two 17 MB caches coexist                          | High   | S      | Done    |
+| 4   | [R1](#r1-one-error-boundary-for-the-whole-editor) One root error boundary: any throw in a lazy dialog, inspector or preview replaces the entire editor with "Something went wrong"                                       | High   | S      | Done    |
+| 5   | [R2](#r2-a-lazy-chunk-that-fails-to-load-after-a-deploy-crashes-the-app) A lazy chunk that 404s after a deploy is an unrecoverable crash                                                                                 | High   | S      | Done    |
+| 6   | [P1](#p1-blob-url-engine-scripts-are-recompiled-on-every-worker-boot) Engine scripts are `blob:` URLs, so every worker boot (every 20 renders, each cancel, each tab switch) recompiles 7 MB                             | High   | M      | Done    |
+| 7   | [P3](#p3-cursor-movement-still-re-renders-the-whole-app) Cursor movement still re-renders the whole `App`; no chrome component is memoized                                                                               | Med    | M      | Done    |
+| 8   | [P4](#p4-the-recovery-journal-is-still-the-whole-session-written-twice-per-keystroke) Recovery journal: whole session serialized to two `localStorage` keys per content change, two IDB puts + a store scan every 350 ms | Med    | M      | Done    |
+| 9   | [U1](#u1-the-preview-toolbar-overflows-and-the-gantt-pane-stacks-three-control-rows) Preview toolbar overflows ("Ask AI…" truncated at ≤ 800 px); Gantt pane stacks three control rows + a tip before the diagram        | Med    | M      | Done    |
+| 10  | [U2](#u2-small-diagrams-open-at-59-82--while-fit-gives-237-) A new small diagram opens at 59–82 % in a corner of the pane while **Fit** gives 237 %                                                                      | Med    | S      | Done    |
+| 11  | [R3](#r3-no-global-error-or-unhandled-rejection-handler) No `error`/`unhandledrejection` handler; async failures are silent                                                                                              | Med    | S      | Done    |
+| 12  | [D1](#d1-browser-tests-never-run-against-the-production-build) The e2e suite runs against the dev server; CSP hash, SW, chunking and lazy loading are production-only paths covered by one spec                          | Med    | S      | Done    |
 
 ## 1. Status of the October 2026 audit
 
@@ -44,7 +44,7 @@ Still open and carried forward below (with new evidence): **A1** (→ L1), **A5*
 
 ### L1. One second of main-thread work before anything is painted
 
-**Status (17 December 2026):** partly done. `18606db3` paints a static app-shell outline from `index.html` before the main chunk runs (the S fix). Splitting `App`'s first render (the M fix) is not done; L2 cut the eager graph.
+**Status (17 December 2026):** S fix done, M fix closed by decision. `18606db3` paints a static app-shell outline from `index.html` before the main chunk runs, and L2 cut the eager graph. Splitting or deferring `App`'s first render was measured on 17 December and dropped. On the production build the editor is visible about 160 ms after navigation start, and `App`'s hook body takes about 5.5 ms on its first render. Deferring hooks would save a few ms at most, below run-to-run noise. The first preview (about 1 s) is dominated by the engine boot, which L5 now covers. The reasoning is in `.trail/learnings/2026-12-17-deferring-app-s-startup-hooks-to-hbrosenius.md`.
 
 **Measured.** Deployed site, caches cleared, then reloaded with every static asset coming from the HTTP cache (`transferSize 0`, HTTP/3): TTFB 33 ms, all JS/CSS delivered by **54 ms**, `DOMContentLoaded` **240 ms**, first paint / FCP / LCP **1,268 ms**. With the service worker controlling the page the numbers were DCL 968 ms → FCP 1,388 ms. Storage is not the cause: the IndexedDB open + `current` read measured 8 ms and the recovery journal is 6 KB. The gap is parse/execute of 2.0 MB of decoded JS (index 1,279 KB, editor-vendor 390 KB, react-vendor 188 KB, diagram-engines 171 KB) plus `App`'s first render (175 hooks, 347 eagerly reached modules, 2.7 MB of source). `html` has a themed background (`rgb(17,19,24)`), so there is no white flash, but there is a blank dark screen for a second on every visit.
 
@@ -86,7 +86,7 @@ Fix (S): precache only the shell (index, CSS, the three vendor chunks, manifest,
 
 ### L5. Nothing is shown while the engine boots
 
-**Status (17 December 2026):** open. `render/local-gantt-renderer.ts` is still test-only, and the first cold render still shows an empty pane. #113 (`fd2477e8`) keeps a document's newest cached SVG visible across tab switches, which covers the warm case.
+**Status (17 December 2026):** done in #302. While the engine boots, the preview pane shows a static outline, hidden from screen readers. The render notice reads "Starting the diagram engine…". The placeholder goes away when the first SVG arrives. #113 (`fd2477e8`) already covered the warm case. The render cache is in memory only, so a reload still starts cold; the placeholder covers that wait. The local Gantt renderer was deleted under D3 instead of being used here.
 
 **Measured.** During the 1.6 s cold first render the preview pane is empty. `render/local-gantt-renderer.ts` and `render/renderer.worker.ts` can draw a geometric Gantt in milliseconds but are production-dead (test-only). Fix (M): render the local skeleton at reduced opacity and swap it for the first canonical result; for non-Gantt kinds show the last cached SVG dimmed or a sized placeholder.
 
@@ -100,7 +100,11 @@ Fix (S): precache only the shell (index, CSS, the three vendor chunks, manifest,
 
 ### P1. `blob:` URL engine scripts are recompiled on every worker boot
 
-**Status (17 December 2026):** open. Engine scripts are still `blob:` URLs, recompiled on each worker boot, and the engine text stays resident. Boots are now rare: #113 (`fd2477e8`) keeps one renderer across tabs, view modes and layout engines, and recycles the worker only after 500 renders and 20 s idle. #113's "U5 part 2" (build-time engine transform) was not started.
+**Status (17 December 2026):** done in #308; the compile-cache part is closed by decision.
+
+- **Memory.** The engine is handed to the renderer frame as a `Blob` instead of a 7 MB string. The page's JS heap fell from 26.8 MB to 12.8 MB after the first render, and from 33.0 MB to 18.9 MB after 1000 renders. The frame makes its `blob:` URLs once and reuses them for every worker boot.
+- **Compile cache.** V8 keeps no code cache for `blob:` scripts, so a boot still costs about 125–150 ms. A same-origin script URL is the only way to get one, and WebKit refuses it in the sandboxed frame (`.trail/learnings/2026-12-01-loading-the-diagram-engine-from-a-hbrosenius.md`). Boots are rare anyway: #113 (`fd2477e8`) keeps one renderer for the session.
+- **Worker heap.** It levels off at about 15 MB, so the 500-render recycle is not needed for the JS heap. It stays because wasm and native memory were not measured.
 
 **Code-read.** The October `data:` URL problem was fixed by turning the engine text into `blob:` URLs inside the frame (`renderer-frame.ts:11`, `importScripts(request.engine, …)` in `canonical.worker.ts:115`). Browsers do not keep a bytecode cache for `blob:` scripts either (a fresh URL per `createObjectURL`), so every worker boot still parses and compiles 7 MB (+1.4 MB Graphviz). Boots happen more often than they look: the frame's lifetime cap stops the worker every **20 completed renders** (`renderer-frame.ts:37`), every supersede/cancel after 500 ms (`use-renderer.ts:150-162` → `renderer-frame.ts:60-67`), and each document switch or `enabled` flip tears down the frame (`use-renderer.ts:311`, deps `[enabled, restart, layoutEngine, documentId]`). The main thread also keeps the 8.6 MB of engine text resident as strings for the page lifetime (`renderer-assets.ts:6`) and structured-clones it into every frame instance.
 
@@ -116,7 +120,7 @@ Fix (S): module-level cache keyed by `(layoutEngine, source)`; hoist the two tex
 
 ### P3. Cursor movement still re-renders the whole App
 
-**Status (17 December 2026):** partly done. #113 (`fd2477e8`) memoised the file, history and insert menus and the save and storage status (130 → 104 component renders per keystroke). The cursor is still App state (`app/build-source-editor.tsx` `update("cursor", …)`), and the ribbon, navigation, status bar and tab strip are not memoised.
+**Status (17 December 2026):** done in #304. The live cursor moved out of the workspace session into a per-document store (`app/cursor-store.ts`), which the status bar reads through `useSyncExternalStore`. The cursor is written back to the session on the navigation save, the recovery write and page hide. A cursor move now re-renders 3 components instead of 36, and `App` no longer re-renders. The chrome is not memoised. Typing still costs about 150 renders per character, because the chrome's props follow the source, so `memo` would not help. #113 (`fd2477e8`) had already memoised the menus and the save status.
 
 **Code-read.** `CodeEditor.tsx:558-570` → `onCursorChange` → `update("cursor", …)` (`app/build-source-editor.tsx:234`) → `setWorkspace` → a new session object → `App` renders (175 hooks) and every chrome component renders with it: only `DiagramPreview`'s `MemoizedSvgMarkup` uses `memo` anywhere in `apps/web/src`. `CodeEditor.tsx:609` still allocates `editor.state.doc.toString()` on every render to compare against `value`. The analysis side is now deferred (C1 done), so this is the remaining per-keystroke render cost.
 
@@ -138,13 +142,13 @@ Fix (M): per-document recovery records keyed by `documentId` so only the edited 
 
 ### P6. Drag handlers still force layout per pointer event
 
-**Status (17 December 2026):** open. The drag handlers in `DiagramPreview.tsx` and the other kind previews still measure with `getBoundingClientRect` on pointer moves without `requestAnimationFrame` coalescing.
+**Status (17 December 2026):** done in #305. `pointer-drag.ts` adds a per-frame coalescer and a layout snapshot. The snapshot measures drop targets once per drag and again only after a scroll, wheel or resize. Every kind preview's drag handler uses them: Gantt, mindmap, WBS, activity, class, use case, state, C4 and sequence. Two gaps remain. The Gantt connection drag still reads live rects once per frame, because its SVG can be replaced mid-drag. A toolbar zoom during a drag does not re-measure.
 
 **Code-read, carried (B7).** `DiagramPreview.tsx` divider, task and connection drags call `getBoundingClientRect` on every move (e.g. `:2372, 2387, 2460, 2484`) with no rAF coalescing. Fix (S): snapshot row bands and handle rects at drag start; coalesce with `requestAnimationFrame`.
 
 ### P7. Remaining parse/serialize round trips in the overlay chain
 
-**Status (17 December 2026):** open. The overlay chain still parses and serializes the SVG separately (`overlay-parse`, `overlay-serialize` in `render/canonical-gantt-overlay.ts`, then `sanitize-decorated` in `DiagramPreview.tsx`).
+**Status (17 December 2026):** done in #307. The Gantt preview now parses the SVG once. Each decoration stage edits that Document or a clone of it in place, and the finished element is sanitised once. Before, it took 3 to 8 parse and serialise cycles, depending on which overlays were on. The round trips cost only about 1 ms, so the default view's timing is unchanged. The `sanitize-decorated` time is DOMPurify itself, about 22–25 ms at 200 tasks, and the final sanitise stays because the decorations carry values from the source and from collaborators. That work turned up S5.
 
 **Measured small, carried (B5).** On the 4-task starter the chain costs 3 + 2 + 1 + 0 + 2 ms (`sanitize-incoming`, `overlay-parse`, `overlay-build`, `overlay-serialize`, `sanitize-decorated`); the October 200-task figure (~150 ms) still applies to large plans. Fix (M): thread one `Document` through overlay → legend → analysis → forecast and sanitize once.
 
@@ -218,25 +222,40 @@ Fix (S): in `lazyFeature`, catch the import rejection, retry once with a cache-b
 
 ### U4. Status bar wording
 
-**Status (17 December 2026):** open. The status bar still says "Browser recovery" (`StorageStatus.tsx`).
+**Status (17 December 2026):** done in #299 (`d662ba62`). The status bar now reads "Preview up to date" or "Preview out of date", and "Autosaved in this browser".
 
 **Measured.** The footer reads `Ln 1, Col 1 · No issues · Gantt · ▸ Preview current · Browser recovery`. "Preview current" (a `<details>` summary) and "Browser recovery" are internal concepts; the Help text has to explain that "Browser recovery is separate from saving a file". Fix (S): "Preview up to date / Preview stale (Render)" and "Autosaved locally · Not saved to a file", with the detail popovers kept.
 
 ### U5. Accessibility gaps that remain
 
-**Status (17 December 2026):** open. There is still no skip link, no `role="tablist"` on the tab strip and no `forced-colors` rules.
+**Status (17 December 2026):** done in #301.
+
+- **Structure.** A visually hidden `<h1>` and skip links.
+- **Tabs.** `aria-current="page"` on the active tab. The strip keeps the list pattern rather than `tablist`, because tabs open documents, not panels.
+- **Targets.** Close buttons of at least 24 px, and 32 px on touch.
+- **Keyboard.** The split divider is keyboard operable, clamped to the same 20–80 % range as the pointer.
+- **Preferences.** `forced-colors` and `prefers-reduced-motion` rules.
 
 **Measured + code-read.** No `<h1>` outside the error boundary, no skip link; the tab strip has no `role="tablist"`/`aria-current` (active tab is only `.active`); tab close buttons are 28×24 px and the split divider has no keyboard affordance in code/diagram mode (G4); zero `forced-colors` rules, one `prefers-reduced-motion` block, two `:active` rules across the 13 style chunks. Fix (S each).
 
 ### U6. Stylesheet hygiene, carried
 
-**Status (17 December 2026):** open. The style chunks still hold about 376 hex colour literals and no `--z-*` scale.
+**Status (17 December 2026):** partly done in #303.
+
+- **Z-index.** All 56 numeric `z-index` values are now named `--z-*` tokens on `:root`, each keeping its old value.
+- **Status colours.** The nine status colours are `--status-*` tokens, and the forecast and comparison chips have per-theme chip tokens.
+- **JS-set properties.** The custom properties set from JS are documented at the token block.
+- **No visual change.** A computed-style diff of 26,001 element states across themes and three widths found 0 differences.
+- **Not done.**
+  - The 12 breakpoints stay. Merging them into phone ≤600 and tablet ≤980 would move layouts by 20–300 px, so each component needs a visual review.
+  - `--border` is used in chunk 01 but never defined, so that border is never drawn.
+  - The `!important` rules and the 10–11 px sizes are unchanged.
 
 **Code-read.** The split into 13 ordered chunks (171 KB) kept the content: 340 hex literals (F1), 79 declarations at 10–11 px (F5), 20 distinct `z-index` values including 999/1000/10000, 12 `max-width` breakpoints (1100/980/850/760/720/700/680/620/600/560/520/480) against one JS breakpoint (600), 7 `!important`, two `backdrop-filter` blurs on scrolling footers, and no `contain`/`content-visibility` for the task table, outline results or mobile work list. Seven `var(--…)` names are referenced without a stylesheet definition (`--footer-height`, `--sheet-*`, `--remote-edit-color`, `--version-author-color`); most are set inline from JS, which is fine but should be documented at the token block so they are not "fixed" away. Fix (S): `--z-*` scale and three canonical breakpoints; (M): status-colour tokens for both themes.
 
 ### U7. Manifest and install surface, carried
 
-**Status (17 December 2026):** open. The manifest still has no `shortcuts`, `screenshots`, `categories`, `display_override` or `launch_handler`, and `index.html` keeps only `apple-mobile-web-app-capable`.
+**Status (17 December 2026):** done in #299 (`d662ba62`). The manifest now has `categories`, `display_override`, `launch_handler` (`focus-existing`) and `/?new=gantt|sequence` shortcuts, which open a document in the default diagram theme. The service worker serves the shortcut URLs from the cached shell. There are still no `screenshots`.
 
 **Code-read.** `public/manifest.webmanifest` still has no `shortcuts` (New Gantt / New Sequence / Open recent), `screenshots`, `categories`, `display_override` or `launch_handler`; `index.html:30` keeps the deprecated `apple-mobile-web-app-capable` without `mobile-web-app-capable`. Fix (S).
 
@@ -249,7 +268,8 @@ Fix (S): in `lazyFeature`, catch the import rejection, retry once with a cache-b
 ## 6. Security notes (S)
 
 - **S1.** Page CSP `connect-src 'self' https: wss:` (`index.html:9`) allows any HTTPS/WSS host. It was presumably widened for the collaboration/Jira Workers and now the AI providers; a build-time list of exact hosts (`https://jira.plantuml.brosenius.se`, the collaboration host, each enabled provider) would close it without affecting features. **Code-read.** **Status (17 December 2026):** done in #287 (`c3ee77dd`): built pages allow only known hosts in `connect-src`.
-- **S2.** `script-src 'self' 'wasm-unsafe-eval' blob:` on the page: `blob:` is needed only inside the sandboxed frame, which has its own policy; check whether the page-level `blob:` can be dropped now that the renderer frame narrows its own CSP (`renderer-frame.ts:78`). **Unconfirmed.** **Status (17 December 2026):** open, unconfirmed: the page CSP still has `script-src 'self' 'wasm-unsafe-eval' blob:`; whether the page itself needs `blob:` was not checked.
+- **S2.** `script-src 'self' 'wasm-unsafe-eval' blob:` on the page: `blob:` is needed only inside the sandboxed frame, which has its own policy; check whether the page-level `blob:` can be dropped now that the renderer frame narrows its own CSP (`renderer-frame.ts:78`). **Unconfirmed.** **Status (17 December 2026):** done in #300, by keeping the policy. The sandboxed `srcdoc` renderer frame inherits the page's CSP, intersected with its own. It builds `blob:` scripts and a `blob:` worker, so the page policy must allow `blob:` even though the page itself loads none. Same-origin script URLs were ruled out on 1 December. An HTML comment now says why, and `vite.config.test.ts` pins the directives.
+- **S5. Collaborator colours reach `style` attributes unvalidated.** Found by P7's hostile-SVG test: DOMPurify does not validate CSS inside `style`. A peer's remote-edit colour such as `red;background:url(javascript:…)` therefore survived into the preview, as it did before P7. **Status (17 December 2026):** in progress on `fix-remote-colour-validation`, which validates colours where they arrive, with a strict allow-list.
 - **S3.** `sanitizeSvgFragment` (`sanitize-svg.ts:3-11`) forbids `script`, `style`, `foreignObject`, `iframe`, `object`, `embed` and `srcdoc`, and `installDiagramLinkGuard` gates links — sound. Keep the DOMPurify dependency on the Dependabot path; it is the one third-party library on the trust boundary. **Status (17 December 2026):** no action needed; DOMPurify stays on the Dependabot path (bumped to 3.5.0 in #236).
 - **S4.** R7's remembered API keys: review storage and clearing on "Disconnect"/sign-out before promoting the feature. **Status (17 December 2026):** done: see R7. Keys are kept in memory unless the user opts in, and `forgetAiKey` removes a stored key.
 
@@ -263,13 +283,21 @@ Fix (S): in `lazyFeature`, catch the import rejection, retry once with a cache-b
 
 ### D2. Skipped and timing-based tests
 
-**Status (17 December 2026):** open, and slightly worse: 29 `test.skip`/`test.fixme` and 10 `waitForTimeout` calls now.
+**Status (17 December 2026):** done in #306.
+
+- **Waits.** 8 of the 10 `waitForTimeout` calls now wait for state instead. The other 2 stay, with comments, because they check that something does _not_ happen.
+- **Skips.** The Firefox milestone hit-area test is back on. The other 28 skips are deliberate and carry reasons:
+  - WebKit SVG pointer limits. These still fail locally when un-skipped.
+  - Tests that need the production preview server (`PWA_E2E`).
+  - The opt-in sprite benchmark.
+  - Chromium-only browser features.
+- **Worth trying on CI.** The WebKit baseline-variance drag test in `editor-gantt-navigation.spec.ts` passes locally with its skip removed.
 
 **Code-read.** 26 `test.skip`/`test.fixme` across the suites and 5 `waitForTimeout` calls in e2e. Fix (S): triage the skips into "delete", "fix" and "document why"; replace the waits with state assertions.
 
 ### D3. Dead and placeholder code
 
-**Status (17 December 2026):** open. `packages/ui`, `packages/renderer` and `packages/diagram-ui` still have empty `src`, and `render/local-gantt-renderer.ts` and `render/renderer.worker.ts` are still test-only. The merged agent worktrees were removed on 17 December.
+**Status (17 December 2026):** done in #300. `packages/ui`, `packages/renderer` and `packages/diagram-ui` held only a README each and are removed. `render/local-gantt-renderer.ts`, with its test, and `render/renderer.worker.ts` are also removed. The Gantt renderer is in history at `git show 42d963e3:apps/web/src/render/local-gantt-renderer.ts`.
 
 **Code-read.** `packages/ui`, `packages/renderer` and `packages/diagram-ui` have empty `src`; `render/local-gantt-renderer.ts` and `render/renderer.worker.ts` are test-only (L5 would revive the former). Four prunable git worktrees are registered (`git worktree list`), two under `~/.codex/worktrees`. Fix (S): remove or implement the packages; `git worktree prune`.
 
@@ -281,7 +309,7 @@ Fix (S): in `lazyFeature`, catch the import rejection, retry once with a cache-b
 
 ### D5. `App.tsx` is still the integration point
 
-**Status (17 December 2026):** partly done. #269 (`2ff878d8`) added line budgets for large files, and #269, #272 and #280 moved AI range lookups, Gantt task selection, outline reveal, the WBS-Gantt link and rename wiring out of `App.tsx` (now 3,478 lines). `useActiveDocumentModel` and per-kind workspaces are not done; #266 (`447e0eef`) drives per-kind branches from a capability table instead.
+**Status (17 December 2026):** partly done. #269 (`2ff878d8`) added line budgets for large files, and #269, #272 and #280 moved AI range lookups, Gantt task selection, outline reveal, the WBS-Gantt link and rename wiring out of `App.tsx` (now 3,478 lines). #309 adds `app/use-active-document-model.ts`. It moves the Gantt parse, the per-kind documents and previews, the diagnostics analysis and the WBS–Gantt link models out of `App`, which drops `App.tsx` from 3,478 to 3,292 lines. Per-kind workspaces are not done. The next slice moves the Gantt selection state into `features/gantt/use-gantt-workspace-model.ts`. After that, each kind gets its own `<Kind>Workspace`, from activity and use case to Gantt. #266 (`447e0eef`) drives the per-kind branches from a capability table.
 
 **Code-read.** 3,515 lines, 110 imports, 175 hook calls. The feature split landed; the next cut is the document-derived model (`useActiveDocumentModel`) and per-kind `<Kind>Workspace` so `App` stops owning per-kind props, which also unlocks P3's memoization.
 
@@ -310,21 +338,13 @@ Fix (S): in `lazyFeature`, catch the import rejection, retry once with a cache-b
 
 ## What is still open (17 December 2026)
 
-| Item | What is left                                                                                                                                  | Effort |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| P1   | Load the engine without `blob:` URLs so the compiled code is cached (needs a CSP review of the renderer frame); drop the resident engine text | M      |
-| P3   | Move the cursor out of `App` state; memoise the ribbon, navigation, status bar and tab strip                                                  | M      |
-| L1   | Split `App`'s first render so the editor and preview mount first                                                                              | M      |
-| L5   | Show a placeholder (or the local Gantt skeleton) during the first cold render                                                                 | M      |
-| P6   | Snapshot rects at drag start and coalesce pointer moves with `requestAnimationFrame`                                                          | S      |
-| P7   | Parse the SVG once through overlay, legend, analysis and forecast, and sanitise once                                                          | M      |
-| D5   | Document-derived model and per-kind workspaces so `App` stops owning per-kind props                                                           | L      |
-| U4   | Plain status-bar wording ("Preview up to date", "Autosaved locally")                                                                          | S      |
-| U5   | Skip link, `role="tablist"` on the tab strip, `forced-colors` rules                                                                           | S      |
-| U6   | `--z-*` scale, canonical breakpoints, status-colour tokens                                                                                    | S–M    |
-| U7   | Manifest `shortcuts`, `categories`, `display_override`, `launch_handler`; `mobile-web-app-capable`                                            | S      |
-| S2   | Check whether the page CSP still needs `blob:` in `script-src`                                                                                | S      |
-| D2   | Triage the 29 skipped tests; replace the 10 `waitForTimeout` calls                                                                            | S      |
-| D3   | Remove or implement the empty `ui`, `renderer` and `diagram-ui` packages and the test-only renderer files                                     | S      |
+Once #300–#309 merge, none of the 38 items is open. This is what is left:
 
-The typing path (P3) and render path (P1, P6, P7) are where users would notice a change; U4, U5, U7, S2 and D3 are small independent fixes.
+| Item | What is left                                                                                                  | Effort |
+| ---- | ------------------------------------------------------------------------------------------------------------- | ------ |
+| S5   | Validate collaborator colours before they reach `style` attributes (in progress)                              | S      |
+| D5   | Next slices: the Gantt selection model, then one `<Kind>Workspace` per diagram kind                           | L      |
+| U6   | Merge the 12 breakpoints into canonical widths, with a visual review per component; define or drop `--border` | S–M    |
+| U3   | The header at phone widths was left as is on purpose (L6)                                                     | —      |
+| D2   | Try un-skipping the WebKit baseline-variance drag test on CI                                                  | S      |
+| P1   | Measure wasm and native memory before changing the 500-render recycle                                         | S      |
