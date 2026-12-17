@@ -21,6 +21,22 @@ it("emits a distinct local manifest while retaining stable app identity and file
   expect(production.name).toBe("PlantUML Ultimate");
 });
 
+it("declares install-surface metadata, with shortcuts only for URLs the app handles at start-up", async () => {
+  const { readFileSync } = await import("node:fs");
+  const production = JSON.parse(readFileSync(new URL("./public/manifest.webmanifest", import.meta.url), "utf8"));
+  expect(production.categories).toEqual(["productivity", "developer", "utilities"]);
+  expect(production.display_override).toEqual(["standalone"]);
+  expect(production.launch_handler).toEqual({ client_mode: "focus-existing" });
+  expect(production.shortcuts.map((shortcut: { url: string }) => shortcut.url)).toEqual([
+    "/?new=gantt",
+    "/?new=sequence",
+  ]);
+  const { NEW_DOCUMENT_SHORTCUT_KINDS } = await import("./src/features/git/open-link-startup");
+  for (const shortcut of production.shortcuts) {
+    expect(NEW_DOCUMENT_SHORTCUT_KINDS).toContain(new URL(shortcut.url, "https://x.test").searchParams.get("new"));
+  }
+});
+
 it("supplies the accepted upstream origin for same-origin development requests on any local port", () => {
   expect(jiraDevelopmentOrigin(undefined, "localhost:5175", "GET")).toBe("https://plantuml.brosenius.se");
   expect(jiraDevelopmentOrigin("http://localhost:5175", "localhost:5175", "POST")).toBe(
