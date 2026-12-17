@@ -126,7 +126,6 @@ async function clickSvgLink(page: Page, link: Locator, button: "left" | "middle"
     const moved = Math.abs(result.x - point.x) > 1 || Math.abs(result.y - point.y) > 1;
     point = result;
     if (moved) {
-      await page.waitForTimeout(150);
       throw new Error("SVG link is still moving");
     }
   }).toPass({ timeout: 10_000 });

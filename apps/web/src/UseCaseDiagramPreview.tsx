@@ -14,6 +14,8 @@ import type { UseCaseDocument } from "@plantuml-studio/diagram-usecase";
 import type { RenderStatus } from "./model";
 import { useDiagramNavigation, type InitialDiagramFit } from "./useDiagramNavigation";
 import { PreviewToolbar } from "./PreviewToolbar";
+import { measureHits, smallestHitAt } from "./pointer-drag";
+import { useDragLayoutSnapshot, useFrameCoalescer } from "./use-drag-frames";
 
 export function UseCaseDiagramPreview({
   onInlineRename,
@@ -285,6 +287,8 @@ export function UseCaseDiagramPreview({
     const kind = reconnectId ? "reconnect" : moveHandle ? "move" : "connect";
     const preview =
       kind === "connect" || kind === "reconnect" ? createConnectionPreview(target as SVGGraphicsElement) : undefined;
+    // A new drag measures the page afresh.
+    dragHits.release();
     drag.current = {
       kind,
       id,
@@ -305,26 +309,34 @@ export function UseCaseDiagramPreview({
     event.preventDefault();
   };
 
-  const updateDrag = (event: PointerEvent<HTMLDivElement>) => {
-    const active = drag.current;
-    if (!active?.preview) return;
-    const target = semanticTargetAt(root.current, event.clientX, event.clientY, ["actor", "usecase"]);
+  // The actor and use case boxes are measured once per drag (again after a scroll or zoom), and the preview
+  // line follows the latest pointer position once per frame. A frame after pointerup finds the drag gone.
+  const dragHits = useDragLayoutSnapshot(() => measureSemanticTargets(root.current, ["actor", "usecase"]));
+  const dragFrames = useFrameCoalescer((clientX: number, clientY: number, active: NonNullable<typeof drag.current>) => {
+    if (drag.current !== active || !active.preview) return;
+    const target = smallestHitAt(dragHits.get(), clientX, clientY);
     const targetId = target?.getAttribute("data-usecase-object-id");
     const anchor = targetId
       ? root.current?.querySelector<SVGGraphicsElement>(`[data-usecase-connect-from="${CSS.escape(targetId)}"]`)
       : undefined;
     const point = anchor
       ? elementCenterInSvg(anchor, active.preview.ownerSVGElement)
-      : clientPointInSvg(active.preview.ownerSVGElement, event.clientX, event.clientY);
+      : clientPointInSvg(active.preview.ownerSVGElement, clientX, clientY);
     if (!point) return;
     active.preview.setAttribute("x2", String(point.x));
     active.preview.setAttribute("y2", String(point.y));
+  });
+  const updateDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const active = drag.current;
+    if (active?.preview) dragFrames.schedule(event.clientX, event.clientY, active);
   };
 
   const finishDrag = (event: PointerEvent<HTMLDivElement>) => {
     const active = drag.current;
     if (!active) return;
     drag.current = undefined;
+    dragFrames.cancel();
+    dragHits.release();
     active.preview?.remove();
     clearDragPresentation();
     if (event.currentTarget.hasPointerCapture(event.pointerId))
@@ -363,6 +375,8 @@ export function UseCaseDiagramPreview({
   };
 
   const cancelActiveDrag = () => {
+    dragFrames.cancel();
+    dragHits.release();
     drag.current?.preview?.remove();
     drag.current = undefined;
     clearDragPresentation();
@@ -481,22 +495,18 @@ const normalizeRenderedId = (value: string) =>
     .replace(/^"|"$/g, "")
     .toLowerCase();
 
+function measureSemanticTargets(root: HTMLDivElement | null, types: string[]) {
+  return measureHits(
+    [
+      ...(root?.querySelectorAll<SVGElement>(
+        ".usecase-semantic-hit[data-usecase-object-id], .usecase-package-drop-hit[data-usecase-object-id]",
+      ) ?? []),
+    ].filter((item) => types.includes(item.getAttribute("data-usecase-object-type") ?? "")),
+  );
+}
+
 function semanticTargetAt(root: HTMLDivElement | null, x: number, y: number, types: string[]) {
-  return [
-    ...(root?.querySelectorAll<SVGElement>(
-      ".usecase-semantic-hit[data-usecase-object-id], .usecase-package-drop-hit[data-usecase-object-id]",
-    ) ?? []),
-  ]
-    .filter((item) => types.includes(item.getAttribute("data-usecase-object-type") ?? ""))
-    .filter((item) => {
-      const box = item.getBoundingClientRect();
-      return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
-    })
-    .sort((a, b) => {
-      const first = a.getBoundingClientRect();
-      const second = b.getBoundingClientRect();
-      return first.width * first.height - second.width * second.height;
-    })[0];
+  return smallestHitAt(measureSemanticTargets(root, types), x, y);
 }
 
 function addRelationshipEndpoint(svg: SVGSVGElement, point: DOMPoint, relationshipId: string, endpoint: "from" | "to") {

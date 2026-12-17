@@ -24,6 +24,8 @@ import {
 } from "./features/state/state-canvas";
 import { stateKey, type StateSelection } from "./features/state/state-forms";
 import { PreviewToolbar } from "./PreviewToolbar";
+import { measureHits, smallestHitAt } from "./pointer-drag";
+import { useDragLayoutSnapshot, useFrameCoalescer } from "./use-drag-frames";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -291,6 +293,8 @@ export function StateDiagramPreview({
     const kind = reconnect ? "reconnect" : move ? "move" : "connect";
     const start = kind === "connect" ? (hit ?? target) : target;
     const preview = kind !== "move" && start ? createConnectionPreview(start as SVGGraphicsElement) : undefined;
+    // A new drag measures the page afresh.
+    dragHits.release();
     drag.current = {
       kind,
       key,
@@ -309,23 +313,33 @@ export function StateDiagramPreview({
     event.preventDefault();
   };
 
-  const updateDrag = (event: PointerEvent<HTMLDivElement>) => {
+  // The valid end shapes are measured once per drag (again after a scroll or zoom), and the preview line
+  // follows the latest pointer position once per frame. A frame after pointerup finds the drag gone.
+  const dragHits = useDragLayoutSnapshot(() => {
     const active = drag.current;
-    if (!active?.preview) return;
-    const role = active.kind === "reconnect" ? (active.endpoint ?? "to") : "to";
-    const target = hitAt(event.clientX, event.clientY, endHits(root.current, role));
+    return measureHits(endHits(root.current, active?.kind === "reconnect" ? (active.endpoint ?? "to") : "to"));
+  });
+  const dragFrames = useFrameCoalescer((clientX: number, clientY: number, active: NonNullable<typeof drag.current>) => {
+    if (drag.current !== active || !active.preview) return;
+    const target = smallestHitAt(dragHits.get(), clientX, clientY);
     const point = target
       ? elementCenterInSvg(target, active.preview.ownerSVGElement)
-      : clientPointInSvg(active.preview.ownerSVGElement, event.clientX, event.clientY);
+      : clientPointInSvg(active.preview.ownerSVGElement, clientX, clientY);
     if (!point) return;
     active.preview.setAttribute("x2", String(point.x));
     active.preview.setAttribute("y2", String(point.y));
+  });
+  const updateDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const active = drag.current;
+    if (active?.preview) dragFrames.schedule(event.clientX, event.clientY, active);
   };
 
   const finishDrag = (event: PointerEvent<HTMLDivElement>) => {
     const active = drag.current;
     if (!active) return;
     drag.current = undefined;
+    dragFrames.cancel();
+    dragHits.release();
     active.preview?.remove();
     clearDragPresentation();
     if (event.currentTarget.hasPointerCapture(event.pointerId))
@@ -385,6 +399,8 @@ export function StateDiagramPreview({
   };
 
   const cancelActiveDrag = () => {
+    dragFrames.cancel();
+    dragHits.release();
     drag.current?.preview?.remove();
     drag.current = undefined;
     clearDragPresentation();
@@ -586,16 +602,7 @@ function addTransitionEndpoint(svg: SVGSVGElement, point: DOMPoint, key: string,
 
 /** The smallest of the candidates that the pointer is over. */
 function hitAt(x: number, y: number, candidates: SVGElement[]): SVGElement | undefined {
-  return candidates
-    .filter((item) => {
-      const box = item.getBoundingClientRect();
-      return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
-    })
-    .sort((a, b) => {
-      const first = a.getBoundingClientRect();
-      const second = b.getBoundingClientRect();
-      return first.width * first.height - second.width * second.height;
-    })[0];
+  return smallestHitAt(measureHits(candidates), x, y);
 }
 
 function createConnectionPreview(handle: Element) {

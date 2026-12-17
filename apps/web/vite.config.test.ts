@@ -351,3 +351,23 @@ it("stores renderer assets the page reports from the HTTP cache, ignoring unknow
   await worker.message({ type: "CACHE_ASSETS", paths: ["/assets/plantuml-CFsHeI4p.js"] });
   expect(worker.fetched.length).toBe(before + 2);
 });
+
+it("pins the page CSP: blob: and wasm-unsafe-eval stay only because the srcdoc renderer frame inherits them", async () => {
+  const { readFileSync } = await import("node:fs");
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const policy = /http-equiv="Content-Security-Policy"\s+content="([^"]+)"/.exec(html)?.[1] ?? "";
+  const directives = new Map(
+    policy.split(";").map((part) => {
+      const [name, ...sources] = part.trim().split(/\s+/);
+      return [name, sources] as const;
+    }),
+  );
+  // The sandboxed srcdoc frame builds blob: scripts and a blob: worker; the engine needs WebAssembly. Its own
+  // narrower policy is intersected with this one, so removing either source here breaks rendering.
+  expect(directives.get("script-src")).toEqual(["'self'", "'wasm-unsafe-eval'", "blob:"]);
+  expect(directives.get("worker-src")).toEqual(["'self'", "blob:"]);
+  expect(directives.get("connect-src")).toEqual(["'self'"]);
+  expect(directives.get("object-src")).toEqual(["'none'"]);
+  expect(directives.get("script-src")).not.toContain("'unsafe-inline'");
+  expect(directives.get("script-src")).not.toContain("'unsafe-eval'");
+});

@@ -18,7 +18,8 @@ export interface useAppCommandsInputs {
   activateTab: (id: string) => void;
   activeHistory: SourceHistory;
   backupWorkspace: () => Promise<void>;
-  canRenameCommand: boolean;
+  /** Where the rename command applies (the cursor, read when needed), or undefined when it does not. */
+  renameCommandTarget: () => number | undefined;
   closeTab: (id: string) => void;
   collaboration: ActiveCollaboration | undefined;
   commandReadOnly: boolean;
@@ -62,7 +63,6 @@ export interface useAppCommandsInputs {
   openMindmapSettings: () => void;
   project: VirtualProject | undefined;
   redo: (steps?: unknown) => void;
-  renameCommandPosition: number;
   requestSymbolRename: (position: number) => boolean;
   restoreWorkspace: () => Promise<void>;
   result: RenderResult | undefined;
@@ -111,7 +111,7 @@ export function useAppCommands({
   activateTab,
   activeHistory,
   backupWorkspace,
-  canRenameCommand,
+  renameCommandTarget,
   closeTab,
   collaboration,
   commandReadOnly,
@@ -150,7 +150,6 @@ export function useAppCommands({
   openMindmapSettings,
   project,
   redo,
-  renameCommandPosition,
   requestSymbolRename,
   restoreWorkspace,
   result,
@@ -458,9 +457,13 @@ export function useAppCommands({
         id: "edit.rename-symbol",
         label: "Rename symbol at cursor…",
         category: "Edit",
-        enabled: canRenameCommand,
+        // Read when the palette renders or the command runs, so cursor moves do not rebuild the commands.
+        get enabled() {
+          return renameCommandTarget() !== undefined;
+        },
         run: () => {
-          requestSymbolRename(renameCommandPosition);
+          const position = renameCommandTarget();
+          if (position !== undefined) requestSymbolRename(position);
         },
       },
       ...(settingsCommand
@@ -662,8 +665,7 @@ export function useAppCommands({
     setSettingsOpen,
     commandReadOnly,
     openFormatSource,
-    canRenameCommand,
-    renameCommandPosition,
+    renameCommandTarget,
     requestSymbolRename,
     viewMode,
     dependencyTaskCount,
