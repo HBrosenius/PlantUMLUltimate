@@ -44,7 +44,7 @@ test.beforeEach(async ({ page }) => {
   );
   await page.goto("/");
   await expect(page.locator(".diagram svg")).toContainText("Document A", { timeout: 45_000 });
-  await expect(page.locator(".render-details summary")).toHaveText("Preview current");
+  await expect(page.locator(".render-details summary")).toHaveText("Preview up to date");
 });
 
 test("recovers from invalid syntax through Undo, Redo and a corrected latest source", async ({ page }) => {
@@ -56,20 +56,20 @@ test("recovers from invalid syntax through Undo, Redo and a corrected latest sou
   await expect(page.locator(".preview[data-render-status]")).toHaveAttribute("data-render-status", "error", {
     timeout: 45_000,
   });
-  await expect(current).toHaveText("Showing last valid preview");
+  await expect(current).toHaveText("Preview out of date");
   await expect(preview).toContainText("Document A");
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect.poll(() => readEditorSource(page)).toBe(original);
-  await expect(current).toHaveText("Preview current");
+  await expect(current).toHaveText("Preview up to date");
   await page.getByRole("button", { name: "Redo", exact: true }).click();
   await expect.poll(() => readEditorSource(page)).toBe(invalid);
   await expect(page.locator(".preview[data-render-status]")).toHaveAttribute("data-render-status", "error", {
     timeout: 45_000,
   });
-  await expect(current).toHaveText("Showing last valid preview");
+  await expect(current).toHaveText("Preview out of date");
   await fillSource(page, source("Corrected latest"));
   await expect(preview).toContainText("Corrected latest", { timeout: 45_000 });
-  await expect(current).toHaveText("Preview current");
+  await expect(current).toHaveText("Preview up to date");
   await expect(preview).not.toContainText("Document A");
   await expect(page.locator(".preview[data-render-status]")).toHaveAttribute("data-render-status", "idle");
 });
@@ -81,7 +81,7 @@ test("keeps each document's latest preview after switching during rendering and 
   await page.locator(".document-tab > button:first-child").filter({ hasText: "B.pumlu" }).click();
   await expect.poll(() => readEditorSource(page)).toBe(source("Document B"));
   await expect(page.locator(".diagram svg")).toContainText("Document B", { timeout: 45_000 });
-  await expect(page.locator(".render-details summary")).toHaveText("Preview current");
+  await expect(page.locator(".render-details summary")).toHaveText("Preview up to date");
   await expect(page.locator(".diagram svg")).not.toContainText("Pending A");
   await page.locator(".document-tab > button:first-child").filter({ hasText: "A.pumlu" }).click();
   await expect.poll(() => readEditorSource(page)).toBe(updated);
@@ -90,6 +90,6 @@ test("keeps each document's latest preview after switching during rendering and 
   await page.getByRole("button", { name: "Redo", exact: true }).click();
   await expect.poll(() => readEditorSource(page)).toBe(updated);
   await expect(page.locator(".diagram svg")).toContainText("Pending A task 150", { timeout: 45_000 });
-  await expect(page.locator(".render-details summary")).toHaveText("Preview current");
+  await expect(page.locator(".render-details summary")).toHaveText("Preview up to date");
   await expect(page.locator(".diagram svg")).not.toContainText("Document B");
 });

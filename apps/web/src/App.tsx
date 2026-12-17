@@ -30,7 +30,7 @@ import { WorkspaceMain } from "./app/WorkspaceMain";
 import { StatusBar } from "./app/StatusBar";
 import { DiagramDialogs } from "./app/DiagramDialogs";
 import { OpenFromLinkDialog } from "./features/git/OpenFromLinkDialog";
-import { takeOpenLink } from "./features/git/open-link-startup";
+import { startNewDocumentFromShortcut, takeOpenLink } from "./features/git/open-link-startup";
 import { DocumentDialogs } from "./app/DocumentDialogs";
 import { SnapshotDialog } from "./features/snapshot/SnapshotDialog";
 import { DiagramInspectors } from "./app/DiagramInspectors";
@@ -796,7 +796,7 @@ export function App() {
     if (!hydrated || startupSplashShown.current) return;
     if (!tabs.session.onboarded) tabs.setOnboarded();
     startupSplashShown.current = true;
-    if (collaborationLinkDetails(window.location.href).roomId) return;
+    if (collaborationLinkDetails(window.location.href).roomId || startNewDocumentFromShortcut(tabs)) return;
     const policy = startupChooserPolicy(tabs.session);
     if (policy) openDialog({ kind: "new-document", replaceActiveDocument: policy === "replace-welcome" });
   }, [hydrated, openDialog, tabs]);

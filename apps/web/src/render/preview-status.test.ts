@@ -5,10 +5,10 @@ import { previewStatusLabel } from "./preview-status";
 const result: RenderResult = { requestId: 1, source: "valid", documentId: "doc", svg: "<svg/>", durationMs: 1 };
 describe("preview status", () => {
   it("identifies the displayed revision while rendering or after failure", () => {
-    expect(previewStatusLabel(false, "idle", result, "valid", "doc")).toBe("Preview current");
-    expect(previewStatusLabel(false, "rendering", result, "edited", "doc")).toBe("Showing last valid preview");
+    expect(previewStatusLabel(false, "idle", result, "valid", "doc")).toBe("Preview up to date");
+    expect(previewStatusLabel(false, "rendering", result, "edited", "doc")).toBe("Preview out of date");
     expect(previewStatusLabel(false, "error", { ...result, error: "Invalid source" }, "edited", "doc")).toBe(
-      "Showing last valid preview",
+      "Preview out of date",
     );
   });
   it("does not claim an absent or other document's preview is current", () => {
