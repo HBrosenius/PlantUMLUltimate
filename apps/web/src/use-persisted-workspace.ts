@@ -1,3 +1,4 @@
+import { forgetLiveCursor, subscribeToCursors, withLiveCursors } from "./app/cursor-store";
 import { loadEditorPreferences } from "./editor-preferences";
 import { migrateSavedScenarios } from "./saved-delivery-scenarios";
 import { createCoalescedWriter } from "./coalesced-writer";
@@ -50,15 +51,16 @@ export function usePersistedWorkspace() {
   useEffect(() => {
     if (!hydrated) return;
     if (!recoveredContent.current || !sameWorkspaceContent(recoveredContent.current, session)) {
-      recoveryWriter.current?.schedule(session);
+      recoveryWriter.current?.schedule(withLiveCursors(session));
       recoveredContent.current = session;
       contentPending.current = true;
     }
-    const navigationTimer = window.setTimeout(() => saveWorkspaceNavigation(session), 150);
+    // The live cursor is not in `session` (see cursor-store); it is written in when saving.
+    const navigationTimer = window.setTimeout(() => saveWorkspaceNavigation(withLiveCursors(session)), 150);
     const timer = window.setTimeout(
       () =>
         contentPending.current &&
-        void saveWorkspace(session, false)
+        void saveWorkspace(withLiveCursors(session), false)
           .then(() => {
             if (sameWorkspaceContent(session, sessionRef.current)) contentPending.current = false;
           })
@@ -73,6 +75,21 @@ export function usePersistedWorkspace() {
     };
   }, [hydrated, session]);
 
+  // Cursor moves do not change `session`, so they save the navigation state (where the cursor and the view are)
+  // themselves, a moment after the last move. Each document's cursor is stored under its own id.
+  useEffect(() => {
+    if (!hydrated) return;
+    let timer: number | undefined;
+    const unsubscribe = subscribeToCursors(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => saveWorkspaceNavigation(withLiveCursors(sessionRef.current)), 150);
+    });
+    return () => {
+      unsubscribe();
+      window.clearTimeout(timer);
+    };
+  }, [hydrated]);
+
   useEffect(() => {
     if (!hydrated) return;
     const writer = recoveryWriter.current;
@@ -81,13 +98,13 @@ export function usePersistedWorkspace() {
     // closed; the per-document journal above is what protects each keystroke.
     const flush = () => {
       flushRecovery();
-      saveSharedWorkspaceRecovery(sessionRef.current);
-      saveWorkspaceNavigation(sessionRef.current);
+      saveSharedWorkspaceRecovery(withLiveCursors(sessionRef.current));
+      saveWorkspaceNavigation(withLiveCursors(sessionRef.current));
     };
     const hidden = () => {
       if (document.visibilityState !== "hidden") return;
       flushRecovery();
-      void saveWorkspace(sessionRef.current, false, { shared: true }).catch(() => undefined);
+      void saveWorkspace(withLiveCursors(sessionRef.current), false, { shared: true }).catch(() => undefined);
     };
     window.addEventListener("pagehide", flush);
     document.addEventListener("visibilitychange", hidden);
@@ -190,6 +207,7 @@ export function usePersistedWorkspace() {
   }, []);
 
   const closeDocument = useCallback((id: string) => {
+    forgetLiveCursor(id);
     setSession((current) => {
       const index = current.documents.findIndex((item) => item.id === id);
       if (index < 0) return current;

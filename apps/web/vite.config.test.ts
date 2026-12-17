@@ -21,6 +21,22 @@ it("emits a distinct local manifest while retaining stable app identity and file
   expect(production.name).toBe("PlantUML Ultimate");
 });
 
+it("declares install-surface metadata, with shortcuts only for URLs the app handles at start-up", async () => {
+  const { readFileSync } = await import("node:fs");
+  const production = JSON.parse(readFileSync(new URL("./public/manifest.webmanifest", import.meta.url), "utf8"));
+  expect(production.categories).toEqual(["productivity", "developer", "utilities"]);
+  expect(production.display_override).toEqual(["standalone"]);
+  expect(production.launch_handler).toEqual({ client_mode: "focus-existing" });
+  expect(production.shortcuts.map((shortcut: { url: string }) => shortcut.url)).toEqual([
+    "/?new=gantt",
+    "/?new=sequence",
+  ]);
+  const { NEW_DOCUMENT_SHORTCUT_KINDS } = await import("./src/features/git/open-link-startup");
+  for (const shortcut of production.shortcuts) {
+    expect(NEW_DOCUMENT_SHORTCUT_KINDS).toContain(new URL(shortcut.url, "https://x.test").searchParams.get("new"));
+  }
+});
+
 it("supplies the accepted upstream origin for same-origin development requests on any local port", () => {
   expect(jiraDevelopmentOrigin(undefined, "localhost:5175", "GET")).toBe("https://plantuml.brosenius.se");
   expect(jiraDevelopmentOrigin("http://localhost:5175", "localhost:5175", "POST")).toBe(
@@ -334,4 +350,24 @@ it("stores renderer assets the page reports from the HTTP cache, ignoring unknow
   expect(worker.stored).toEqual(expect.arrayContaining(["/assets/plantuml-CFsHeI4p.js", "/openiconic.js"]));
   await worker.message({ type: "CACHE_ASSETS", paths: ["/assets/plantuml-CFsHeI4p.js"] });
   expect(worker.fetched.length).toBe(before + 2);
+});
+
+it("pins the page CSP: blob: and wasm-unsafe-eval stay only because the srcdoc renderer frame inherits them", async () => {
+  const { readFileSync } = await import("node:fs");
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const policy = /http-equiv="Content-Security-Policy"\s+content="([^"]+)"/.exec(html)?.[1] ?? "";
+  const directives = new Map(
+    policy.split(";").map((part) => {
+      const [name, ...sources] = part.trim().split(/\s+/);
+      return [name, sources] as const;
+    }),
+  );
+  // The sandboxed srcdoc frame builds blob: scripts and a blob: worker; the engine needs WebAssembly. Its own
+  // narrower policy is intersected with this one, so removing either source here breaks rendering.
+  expect(directives.get("script-src")).toEqual(["'self'", "'wasm-unsafe-eval'", "blob:"]);
+  expect(directives.get("worker-src")).toEqual(["'self'", "blob:"]);
+  expect(directives.get("connect-src")).toEqual(["'self'"]);
+  expect(directives.get("object-src")).toEqual(["'none'"]);
+  expect(directives.get("script-src")).not.toContain("'unsafe-inline'");
+  expect(directives.get("script-src")).not.toContain("'unsafe-eval'");
 });

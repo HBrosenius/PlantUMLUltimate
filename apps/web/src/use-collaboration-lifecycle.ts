@@ -1,3 +1,4 @@
+import { resolveCursor } from "./app/cursor-store";
 import { recoverOwner, rememberOwner, forgetOwner } from "./collaboration-owner";
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction, type RefObject } from "react";
 import { findTaskAt, parseGantt } from "@plantuml-studio/diagram-gantt";
@@ -254,7 +255,13 @@ export function useCollaborationLifecycle({
             normalizedEndpoint,
             roomId,
             sharedDocument ? "" : workspace.source,
-            { id: participantId, name, color, cursor: workspace.cursor, selection: { anchor: 0, head: 0 } },
+            {
+              id: participantId,
+              name,
+              color,
+              cursor: resolveCursor(documentId, collaborationDocument.cursor),
+              selection: { anchor: 0, head: 0 },
+            },
             (source) => tabs.updateDocumentSource(documentId, source, detectDiagramKind(source) ?? "gantt"),
             (connection) => setCollaboration((current) => (current ? { ...current, connection } : current)),
             (participants) => setCollaboration((current) => (current ? { ...current, participants } : current)),
@@ -360,7 +367,6 @@ export function useCollaborationLifecycle({
       scheduleVersion,
       setInteractionMessage,
       tabs,
-      workspace.cursor,
       workspace.source,
     ],
   );
