@@ -1,5 +1,6 @@
 import { usesClassModel } from "@plantuml-studio/review-core";
 import { useMemo } from "react";
+import { PageHeadingAndSkipLinks } from "./SkipLinks";
 import { parseState } from "@plantuml-studio/diagram-state";
 import { stateContainers } from "../features/state/state-forms";
 import { Ribbon, RibbonGroup } from "../Ribbon";
@@ -325,6 +326,9 @@ export function RibbonChrome({
   });
   return (
     <>
+      <PageHeadingAndSkipLinks
+        title={`PlantUML Ultimate: ${tabLabels.get(activeDocument.id) ?? activeDocument.fileName}`}
+      />
       <Ribbon
         file={
           <>
