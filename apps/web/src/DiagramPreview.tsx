@@ -1,7 +1,7 @@
 import type { JiraDiagramStatus } from "@plantuml-studio/jira-integration";
 import { PreviewRenderNotice } from "./render/PreviewRenderNotice";
 import { jiraDateDrift } from "@plantuml-studio/jira-integration";
-import { decorateJiraLinkMarkers, jiraMarkersFrom } from "./render/jira-link-marker";
+import { decorateJiraLinkMarkersInDocument, jiraMarkersFrom } from "./render/jira-link-marker";
 import { storageGet, storageSet } from "./safe-storage";
 import {
   JIRA_SHOW_KEYS_KEY,
@@ -21,28 +21,30 @@ import {
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { GanttDependency, GanttDivider, GanttTask, GanttVerticalSeparator } from "@plantuml-studio/diagram-gantt";
 import { parseGantt } from "@plantuml-studio/diagram-gantt";
-import { addCanonicalGanttOverlay, alignClosedDayHatching } from "./render/canonical-gantt-overlay";
+import { alignClosedDayHatching, decorateCanonicalGanttDocument } from "./render/canonical-gantt-overlay";
 import { calendarResizeTarget, isWorkingDate, parseGanttCalendar, shiftDate } from "./gantt-calendar";
 import { resolveTaskDates, taskAllocationPercent, taskElapsedDays, type ResolvedTaskDates } from "./gantt-schedule";
 import type { RenderStatus } from "./model";
 import type { ResourceCapacity, ResourceOverAllocation } from "./ResourceWorkloadPanel";
-import { makeLegendLabelsInteractive, parseLegendEntries } from "./legend";
+import { makeLegendLabelsInteractiveInDocument, parseLegendEntries } from "./legend";
 import {
   calculateTaskVariance,
   analyzeCriticalPath,
-  decorateScheduleAnalysis,
+  decorateScheduleAnalysisInDocument,
   extractRenderedTaskGeometry,
   type CriticalPathAnalysis,
 } from "./schedule-analysis";
 import { useRenderer } from "./render/use-renderer";
-import { decorateRemoteEditBadge } from "./render/remote-edit-badge";
+import { decorateRemoteEditBadgeInDocument } from "./render/remote-edit-badge";
 import { useDiagramNavigation, type InitialDiagramFit } from "./useDiagramNavigation";
 import { appendDiagramLinkIcon } from "./render/diagram-link-icon";
 import { calculateProgressForecast, hasDelayedForecastTask } from "./gantt-progress-forecast";
 import { GanttForecastView } from "./app/lazy-panels";
-import { addGanttForecastOverlay } from "./render/gantt-forecast-overlay";
+import { addGanttForecastOverlayToDocument } from "./render/gantt-forecast-overlay";
+import { parseSvgDocument, reuseEqualSvg, type SvgInput } from "./render/svg-document";
+import { applyTaskMarkers } from "./render/task-markers";
 import { sanitizeSvgFragment } from "./render/sanitize-svg";
-import { measurePreviewPhase } from "./render/preview-performance";
+import { measurePreviewPhase, recordPreviewPhase } from "./render/preview-performance";
 import { browserForecastTimeZone, forecastToday } from "./forecast-date";
 import { prepareForecastApply, type ForecastApplyReview } from "./gantt-apply-forecast";
 import { GanttApplyForecastDialog } from "./GanttApplyForecastDialog";
@@ -366,11 +368,17 @@ export function DiagramPreview({
       ? renderedGantt.projectStart.value
       : undefined
     : projectStart;
+  const overlaySvgRef = useRef<SvgInput | undefined>(undefined);
+  const decoratedSvgRef = useRef<SvgInput | undefined>(undefined);
   const overlayResult = useMemo(() => {
     const started = performance.now();
-    const value = svg
-      ? addCanonicalGanttOverlay(
-          svg,
+    // The renderer's SVG is parsed once here; the overlay and legend edit that document in place and the
+    // decoration memo below continues from it, so nothing is serialised and re-parsed on the way to the page.
+    const parsed = svg ? measurePreviewPhase("overlay-parse", () => parseSvgDocument(svg)) : undefined;
+    if (parsed) {
+      if (overlayTasks.length)
+        decorateCanonicalGanttDocument(
+          parsed,
           overlayTasks,
           overlayDependencies,
           overlayDividers,
@@ -379,12 +387,14 @@ export function DiagramPreview({
           overlayProjectStart,
           overlayCalendar,
           overlaySeparators,
-        )
-      : svg;
-    return {
-      value: value ? makeLegendLabelsInteractive(value, parseLegendEntries(overlaySource)) : value,
-      durationMs: performance.now() - started,
-    };
+        );
+      makeLegendLabelsInteractiveInDocument(parsed, parseLegendEntries(overlaySource));
+    }
+    const value = reuseEqualSvg(overlaySvgRef.current, (parsed ?? svg) as SvgInput | undefined);
+    overlaySvgRef.current = value;
+    const result = { value, durationMs: performance.now() - started };
+    recordPreviewPhase("overlay-chain", started);
+    return result;
   }, [
     svg,
     overlayTasks,
@@ -433,23 +443,23 @@ export function DiagramPreview({
   );
   const baselineCalendar = useMemo(() => parseGanttCalendar(baselineSource ?? ""), [baselineSource]);
   const baselineRender = useRenderer(baselineSource ?? "", Boolean(baselineSource), "native");
-  const baselineOverlaySvg = useMemo(
-    () =>
-      baselineRender.result?.svg && baselineTasks.length
-        ? addCanonicalGanttOverlay(
-            baselineRender.result.svg,
-            baselineTasks,
-            baselineDependencies,
-            [],
-            "",
-            undefined,
-            baselineProjectStart,
-            baselineCalendar,
-            [],
-          )
-        : undefined,
-    [baselineRender.result?.svg, baselineTasks, baselineDependencies, baselineProjectStart, baselineCalendar],
-  );
+  const baselineOverlaySvg = useMemo(() => {
+    const parsed =
+      baselineRender.result?.svg && baselineTasks.length ? parseSvgDocument(baselineRender.result.svg) : undefined;
+    if (parsed)
+      decorateCanonicalGanttDocument(
+        parsed,
+        baselineTasks,
+        baselineDependencies,
+        [],
+        "",
+        undefined,
+        baselineProjectStart,
+        baselineCalendar,
+        [],
+      );
+    return parsed;
+  }, [baselineRender.result?.svg, baselineTasks, baselineDependencies, baselineProjectStart, baselineCalendar]);
   const baselineDates = useMemo(
     () => resolveTaskDates(baselineTasks, baselineDependencies, baselineProjectStart, baselineCalendar, planTimeZone),
     [baselineTasks, baselineDependencies, baselineProjectStart, baselineCalendar, planTimeZone],
@@ -527,40 +537,24 @@ export function DiagramPreview({
     return new Set([highlightedTaskId ?? selectedTaskId, ...multiSelection].filter((id): id is string => Boolean(id)));
   }, [highlightedTaskId, selectedTaskId, selectedTaskIds]);
   const decoratedSvg = useMemo(() => {
-    if (!interactiveSvg) return interactiveSvg;
-    let marked = interactiveSvg;
-    if (remoteEditTaskId && remoteEditColor) {
-      const escapedId = remoteEditTaskId
-        .replaceAll("&", "&amp;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;");
-      const marker = `data-task-id="${escapedId}"`;
-      marked = marked.replace(
-        marker,
-        `${marker} data-remote-edit="true" style="--remote-edit-color: ${remoteEditColor.replaceAll('"', "&quot;")}"`,
-      );
-    }
-    for (const [taskId, status] of jiraTaskStatuses) {
-      const escapedId = taskId
-        .replaceAll("&", "&amp;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;");
-      const marker = `data-task-id="${escapedId}"`;
-      marked = marked.replace(marker, `${marker} data-jira-status="${status}"`);
-    }
-    marked = decorateJiraLinkMarkers(
-      marked,
+    // A string here is an SVG that wasn't well-formed XML: it goes to the sanitiser as it is, undecorated.
+    if (!interactiveSvg || typeof interactiveSvg === "string") return interactiveSvg;
+    const decorateStarted = performance.now();
+    // Edit a copy: the overlay document is shared by every decoration change (Jira status, critical path, forecast).
+    const document = interactiveSvg.cloneNode(true) as Document;
+    applyTaskMarkers(document, {
+      remoteEdit:
+        remoteEditTaskId && remoteEditColor ? { taskId: remoteEditTaskId, color: remoteEditColor } : undefined,
+      jiraStatuses: jiraTaskStatuses,
+      projectLinkedTaskIds,
+    });
+    decorateJiraLinkMarkersInDocument(
+      document,
       jiraMarkersFrom(jiraTaskStatuses, jiraLinked.details, JIRA_UNAVAILABLE_MESSAGE),
       showJiraKeys,
     );
-    for (const taskId of projectLinkedTaskIds) {
-      const marker = `data-task-id="${taskId.replaceAll("&", "&amp;").replaceAll('"', "&quot;")}"`;
-      marked = marked.replace(marker, `${marker} data-project-linked="true"`);
-    }
-    const analyzed = decorateScheduleAnalysis(
-      marked,
+    decorateScheduleAnalysisInDocument(
+      document,
       criticalIds,
       variance,
       resolvedDates,
@@ -568,17 +562,17 @@ export function DiagramPreview({
       renderedBaselineGeometry,
       baselineLabels,
     );
-    const decorated =
-      remoteEditTaskId && remoteEditColor && remoteEditName
-        ? decorateRemoteEditBadge(analyzed, remoteEditTaskId, remoteEditColor, remoteEditName)
-        : analyzed;
-    if (
-      showCriticalPath &&
-      (criticalTasksOnly || nearCriticalOnly) &&
-      !progressForecastResult &&
-      !criticalPath.blockers.length
-    ) {
-      const document = sanitizeSvgFragment(decorated);
+    if (remoteEditTaskId && remoteEditColor && remoteEditName)
+      decorateRemoteEditBadgeInDocument(document, remoteEditTaskId, remoteEditColor, remoteEditName);
+    if (progressForecastResult)
+      addGanttForecastOverlayToDocument(
+        document,
+        progressForecastResult,
+        forecastAsOf,
+        calendar,
+        forecastSelectedTaskId,
+      );
+    else if (showCriticalPath && (criticalTasksOnly || nearCriticalOnly) && !criticalPath.blockers.length) {
       for (const element of document.querySelectorAll(
         "[data-task-id], [data-visual-task-id], [data-progress-task-id], [data-completion-marker], [data-baseline-task-id]",
       )) {
@@ -598,11 +592,10 @@ export function DiagramPreview({
         )
           element.remove();
       }
-      return new XMLSerializer().serializeToString(document);
     }
-    return progressForecastResult
-      ? addGanttForecastOverlay(decorated, progressForecastResult, forecastAsOf, calendar, forecastSelectedTaskId)
-      : decorated;
+    recordPreviewPhase("decorate-chain", decorateStarted);
+    decoratedSvgRef.current = reuseEqualSvg(decoratedSvgRef.current, document);
+    return decoratedSvgRef.current;
   }, [
     showCriticalPath,
     criticalTasksOnly,
@@ -645,7 +638,8 @@ export function DiagramPreview({
     // Timeline visibility is only displayed in the baseline comparison report.
     if (!baselineSource || progressForecast?.enabled || !decoratedSvg || typeof DOMParser === "undefined")
       return new Set<string>();
-    const document = new DOMParser().parseFromString(decoratedSvg, "image/svg+xml");
+    const document =
+      typeof decoratedSvg === "string" ? new DOMParser().parseFromString(decoratedSvg, "image/svg+xml") : decoratedSvg;
     return new Set(
       [...document.querySelectorAll<SVGElement>("[data-timeline-date]")]
         .map((element) => element.getAttribute("data-timeline-date"))
@@ -2314,13 +2308,19 @@ const MemoizedSvgMarkup = memo(function SvgMarkup({
   selectedTaskIds,
   selectedDependencyIndex,
 }: {
-  svg: string;
+  svg: SvgInput;
   linkedTaskIds: ReadonlySet<string>;
   selectedTaskIds: ReadonlySet<string>;
   selectedDependencyIndex: number | undefined;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const sanitizedSvg = useMemo(() => measurePreviewPhase("sanitize-decorated", () => sanitizeSvgFragment(svg)), [svg]);
+  const sanitizedSvg = useMemo(
+    () =>
+      measurePreviewPhase("sanitize-decorated", () =>
+        sanitizeSvgFragment(typeof svg === "string" ? svg : svg.documentElement),
+      ),
+    [svg],
+  );
   const installed = useRef<DocumentFragment | undefined>(undefined);
   useLayoutEffect(() => {
     const root = host.current;

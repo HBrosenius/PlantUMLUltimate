@@ -22,7 +22,11 @@ function restrictLinks(root: DocumentFragment): void {
   }
 }
 
-export function sanitizeSvgFragment(svg: string): DocumentFragment {
+/**
+ * Sanitises SVG markup, or an already parsed `<svg>` element (which is cloned, never changed), into a fragment that is
+ * safe to insert. Passing the element skips the serialise-then-parse round trip; the same rules apply either way.
+ */
+export function sanitizeSvgFragment(svg: string | Element): DocumentFragment {
   const fragment = DOMPurify.sanitize(svg, {
     RETURN_DOM_FRAGMENT: true,
     USE_PROFILES: { svg: true, svgFilters: true },

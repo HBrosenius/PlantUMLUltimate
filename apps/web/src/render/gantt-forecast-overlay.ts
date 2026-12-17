@@ -116,6 +116,22 @@ export function addGanttForecastOverlay(
   const sanitizedSvg = sanitizeSvg(svg);
   const document = new DOMParser().parseFromString(sanitizedSvg, "image/svg+xml");
   if (document.querySelector("parsererror")) return sanitizedSvg;
+  addGanttForecastOverlayToDocument(document, forecast, asOf, calendar, selectedTaskId);
+  return new XMLSerializer().serializeToString(document.documentElement);
+}
+
+/**
+ * The forecast overlay on an already parsed document, in place. Unlike the string form it doesn't sanitise: the
+ * preview sanitises the finished document once, right before it reaches the page, and this only adds elements and
+ * attributes built from forecast data.
+ */
+export function addGanttForecastOverlayToDocument(
+  document: Document,
+  forecast: ProgressForecast,
+  asOf: string,
+  calendar: GanttCalendar,
+  selectedTaskId?: string,
+): void {
   const root = document.documentElement;
   const dayWidthFromHeader = dateColumnWidth(root);
   const selectedChain = selectedTaskId ? causeChain(selectedTaskId, forecast) : new Set<string>();
@@ -229,7 +245,7 @@ export function addGanttForecastOverlay(
     marks.append(group);
   }
 
-  if (!marks.childElementCount) return sanitizedSvg;
+  if (!marks.childElementCount) return;
   for (const path of root.querySelectorAll<SVGPathElement>(".interaction-dependency")) {
     const predecessor = path.getAttribute("data-predecessor-task-id");
     const successor = path.getAttribute("data-successor-task-id");
@@ -272,5 +288,4 @@ export function addGanttForecastOverlay(
       );
     }
   }
-  return new XMLSerializer().serializeToString(root);
 }
