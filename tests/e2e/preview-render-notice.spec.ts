@@ -108,7 +108,7 @@ for (const [kind, source] of Object.entries(diagrams)) {
     expect(await readEditorSource(page)).toBe(corrected);
     await expect(svg).not.toContainText("Other document");
     await expect(page.locator(".render-notice")).toHaveCount(0);
-    await expect(page.locator(".render-details summary")).toHaveText("Preview current");
+    await expect(page.locator(".render-details summary")).toHaveText("Preview up to date");
     await expect(page.locator('iframe[title="Local PlantUML renderer"]')).toHaveCount(1);
   });
 }

@@ -59,22 +59,22 @@ function StorageStatusView({
         : "IndexedDB";
   const disabled = encrypted || recoveryStatus === "disabled";
   const label = disabled
-    ? "Recovery disabled"
+    ? "Not autosaved"
     : recoveryStatus === "saving"
-      ? "Updating recovery…"
+      ? "Autosaving…"
       : failing || recoveryStatus === "error"
-        ? "Recovery failed"
+        ? "Autosave failed"
         : health.recoveryRead
           ? health.recoveryRead === "fallback"
-            ? "Recovered another copy"
-            : "Recovery unavailable"
+            ? "Restored a backup copy"
+            : "Autosave unavailable"
           : health.workspaceBackend === "memory"
-            ? "Recovery unavailable"
+            ? "Autosave unavailable"
             : warning
-              ? "Recovery nearly full"
+              ? "Browser storage nearly full"
               : recoveryStatus === "current"
-                ? "Recovery current"
-                : "Browser recovery";
+                ? "Autosaved in this browser"
+                : "Autosaved in this browser";
   return (
     <div
       className="storage-status-root"
@@ -100,12 +100,12 @@ function StorageStatusView({
         {label}
       </button>
       {open && (
-        <section className="storage-details" aria-label="Browser recovery details">
+        <section className="storage-details" aria-label="Browser autosave details">
           <strong>{label}</strong>
           <p>
             {disabled ? "Encrypted document recovery is disabled. Save a file copy to protect changes." : description}
           </p>
-          <p>Storage engine: {backend}. Browser recovery is separate from saving a file.</p>
+          <p>Storage engine: {backend}. Autosave in this browser is not a saved file.</p>
           {warning && <p>Save a file copy before closing this tab.</p>}
           {!disabled && !health.persisted && (
             <button
@@ -114,13 +114,13 @@ function StorageStatusView({
                 void requestPersistentStorage().then((persisted) =>
                   onExplain(
                     persisted
-                      ? "Browser recovery is now protected from automatic eviction."
+                      ? "Autosave in this browser is now protected from automatic eviction."
                       : "Persistent storage was not granted. Keep a saved file copy.",
                   ),
                 );
               }}
             >
-              Protect browser recovery
+              Protect browser autosave
             </button>
           )}
           <button

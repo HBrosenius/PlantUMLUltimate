@@ -71,7 +71,7 @@ async function openSource(page: Page, kind: string, source: string) {
       .getByRole("navigation", { name: "View mode" })
       .getByRole("button", { name: "Split", exact: true })
       .click();
-  await expect(page.getByText("Preview current", { exact: true })).toBeVisible();
+  await expect(page.getByText("Preview up to date", { exact: true })).toBeVisible();
 }
 
 /**
