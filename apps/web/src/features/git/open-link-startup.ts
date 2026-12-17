@@ -1,4 +1,9 @@
-import { parseOpenLinkFragment, withoutOpenLink, type OpenLinkResult } from "@plantuml-studio/review-core";
+import {
+  parseOpenLinkFragment,
+  setPlantUmlTheme,
+  withoutOpenLink,
+  type OpenLinkResult,
+} from "@plantuml-studio/review-core";
 import type { DiagramKind } from "../../model";
 import { diagramKindDisplayName, starterSource } from "../../use-workspace-documents";
 import type { DocumentSnapshot } from "../../workspace-storage";
@@ -28,12 +33,16 @@ export function resetOpenLinkForTests() {
 /** Diagram kinds an installed-app shortcut (`/?new=<kind>`) may start. Anything else in the address is ignored. */
 export const NEW_DOCUMENT_SHORTCUT_KINDS = ["gantt", "sequence"] as const satisfies readonly DiagramKind[];
 
-type ShortcutTabs = { addDocument: (input?: Partial<Omit<DocumentSnapshot, "id">>) => string };
+type ShortcutTabs = {
+  addDocument: (input?: Partial<Omit<DocumentSnapshot, "id">>) => string;
+  session: { defaultDiagramTheme: string };
+};
 
 /**
  * The web app manifest's shortcuts ("New Gantt", "New Sequence") open `/?new=<kind>`. Called once at startup, it
  * adds a starter document of that kind and takes the parameter out of the address bar so a reload does not add
- * another. Returns true when it added a document (the caller then skips the start-up chooser).
+ * another. Like the chooser, it applies the workspace's default diagram theme. Returns true when it added a document
+ * (the caller then skips the start-up chooser).
  */
 export function startNewDocumentFromShortcut(tabs: ShortcutTabs): boolean {
   if (typeof window === "undefined") return false;
@@ -46,7 +55,9 @@ export function startNewDocumentFromShortcut(tabs: ShortcutTabs): boolean {
   if (!diagramKind) return false;
   tabs.addDocument({
     diagramKind,
-    source: starterSource(diagramKind),
+    source: tabs.session.defaultDiagramTheme
+      ? setPlantUmlTheme(starterSource(diagramKind), tabs.session.defaultDiagramTheme)
+      : starterSource(diagramKind),
     displayName: `${diagramKindDisplayName(diagramKind)} diagram`,
     fileName: "untitled.pumlu",
     dirty: false,
