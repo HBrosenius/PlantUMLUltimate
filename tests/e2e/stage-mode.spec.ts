@@ -274,7 +274,11 @@ test.describe("Stage mode", () => {
     await page.locator('.diagram [data-task-id="build"]').first().click();
     await expect(page.getByRole("toolbar", { name: "Actions for Build" })).toBeVisible();
     // Persistence is debounced; wait for the recovery copy before reloading.
-    await page.waitForTimeout(1500);
+    await expect
+      .poll(() =>
+        page.evaluate(() => Object.values(localStorage).some((value) => value.includes("[Test] lasts 4 days"))),
+      )
+      .toBe(true);
     await page.reload();
     await expect(page.locator(".workspace.mode-stage")).toBeVisible({ timeout: 20_000 });
     await expect(page.locator(".diagram svg")).toBeVisible({ timeout: 45_000 });

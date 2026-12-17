@@ -5,7 +5,7 @@ import { parseOpenLinkFragment } from "@plantuml-studio/review-core";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { OpenFromLinkDialog } from "./OpenFromLinkDialog";
-import { resetOpenLinkForTests, takeOpenLink } from "./open-link-startup";
+import { resetOpenLinkForTests, startNewDocumentFromShortcut, takeOpenLink } from "./open-link-startup";
 import { forgetGitHubToken, resetGitHubForTests, saveGitHubToken } from "../github/github-settings";
 
 const b64 = (text: string) => btoa(unescape(encodeURIComponent(text)));
@@ -140,4 +140,37 @@ it("leaves an address without an open link alone", () => {
   window.history.replaceState(null, "", "/#collaboration=room");
   expect(takeOpenLink()).toBeUndefined();
   expect(window.location.hash).toBe("#collaboration=room");
+});
+
+it("shortcut ?new=<kind> adds a document of that kind and takes the parameter out of the address", () => {
+  window.history.replaceState(null, "", "/?new=sequence&x=1#collaboration=room");
+  const addDocument = vi.fn(() => "id");
+  expect(startNewDocumentFromShortcut({ addDocument, session })).toBe(true);
+  expect(addDocument).toHaveBeenCalledWith(expect.objectContaining({ diagramKind: "sequence", dirty: false }));
+  expect(window.location.search).toBe("?x=1");
+  expect(window.location.hash).toBe("#collaboration=room");
+});
+
+const session = { defaultDiagramTheme: "" };
+
+it("shortcut ?new=<kind> applies the workspace default diagram theme, like the chooser", () => {
+  window.history.replaceState(null, "", "/?new=gantt");
+  const addDocument = vi.fn((_input?: { source?: string }) => "id");
+  expect(startNewDocumentFromShortcut({ addDocument, session: { defaultDiagramTheme: "cerulean" } })).toBe(true);
+  expect(addDocument.mock.calls[0]![0]!.source).toContain("!theme cerulean");
+});
+
+it("shortcut ?new=<kind> ignores a kind the shortcuts do not offer, but still cleans the address", () => {
+  window.history.replaceState(null, "", "/?new=wbs");
+  const addDocument = vi.fn(() => "id");
+  expect(startNewDocumentFromShortcut({ addDocument, session })).toBe(false);
+  expect(addDocument).not.toHaveBeenCalled();
+  expect(window.location.search).toBe("");
+});
+
+it("shortcut ?new=<kind> does nothing without the parameter", () => {
+  window.history.replaceState(null, "", "/");
+  const addDocument = vi.fn(() => "id");
+  expect(startNewDocumentFromShortcut({ addDocument, session })).toBe(false);
+  expect(addDocument).not.toHaveBeenCalled();
 });

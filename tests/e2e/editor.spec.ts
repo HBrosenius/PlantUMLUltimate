@@ -132,11 +132,10 @@ test("creates a private collaboration link without exposing its credential in th
 
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await page.locator(".cm-content").fill(source("[Collaborative edit] lasts 3 days"));
-  await page.waitForTimeout(1_500);
   await page.getByRole("button", { name: "File" }).click();
   await page.getByRole("menuitem", { name: "Version history…" }).click();
   const history = page.getByRole("dialog", { name: "Version history" });
-  await expect(history.locator(".version-list-item").first()).toContainText("Changes by Alice");
+  await expect(history.locator(".version-list-item").first()).toContainText("Changes by Alice", { timeout: 15_000 });
   await expect(history.locator(".version-list-item").first()).toContainText("by Alice");
   await expect(history.locator(".version-list-item").filter({ hasText: "Changes by Bob" })).toHaveCount(1);
   await history.getByRole("button", { name: "Close", exact: true }).click();
