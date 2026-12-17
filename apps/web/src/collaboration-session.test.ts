@@ -255,3 +255,32 @@ it("grows the rate-limit delay from 5 s with jitter and caps it", () => {
   expect(rateLimitDelay(3, 0)).toBeGreaterThan(rateLimitDelay(2, 0));
   expect(rateLimitDelay(50, 1)).toBe(32_500);
 });
+
+it("replaces a hostile peer colour in a presence message with the default colour", () => {
+  vi.stubGlobal("WebSocket", Socket);
+  const received: { id: string; color: string }[][] = [];
+  const session = new CollaborationSession(
+    "https://example.test",
+    "r".repeat(43),
+    "",
+    { id: "audit", name: "Audit", color: "#123456" },
+    () => {},
+    () => {},
+    (participants) => received.push(participants),
+    () => {},
+    "editor",
+    { accessToken: "a".repeat(43) },
+  );
+  Socket.instances[0]!.onmessage?.({
+    data: JSON.stringify({
+      type: "presence",
+      participants: [
+        { id: "evil", name: "Evil", color: "red;background:url(javascript:alert(1))" },
+        { id: "evil2", name: "Evil", color: "#fff;--x:url(https://evil/)" },
+        { id: "good", name: "Good", color: "#2563eb" },
+      ],
+    }),
+  });
+  expect(received.at(-1)?.map((participant) => participant.color)).toEqual(["#64748b", "#64748b", "#2563eb"]);
+  session.stop();
+});

@@ -1,4 +1,5 @@
 import { isStaleEcho } from "./stale-echo";
+import { colorOrFallback } from "./safe-css-color";
 import { useEditorPreferences, editorPreferenceExtensions, loadEditorPreferences } from "./editor-preferences";
 import { repairCategory, type RepairCategory, remainingRepairSummary } from "./remaining-repair-summary";
 import { safeFixBatch } from "./safe-fix-batch";
@@ -49,7 +50,6 @@ import {
 } from "./diagram-diagnostics";
 import type { CollaborationParticipant } from "./collaboration";
 import { languageExtensions } from "./diagram-language-extensions";
-
 export interface SourceRepairRequest {
   documentId: string;
   kind: DiagramKind;
@@ -141,7 +141,7 @@ class RemoteEditFlashWidget extends WidgetType {
   toDOM(): HTMLElement {
     const label = document.createElement("span");
     label.className = "cm-remote-edit-label";
-    label.style.backgroundColor = this.color;
+    label.style.backgroundColor = colorOrFallback(this.color);
     label.textContent = this.name;
     return label;
   }
@@ -168,10 +168,10 @@ class RemoteCursorWidget extends WidgetType {
     const cursor = document.createElement("span");
     cursor.className = "cm-remote-cursor";
     cursor.dataset.participantId = this.participantId;
-    cursor.style.borderColor = this.color;
+    cursor.style.borderColor = colorOrFallback(this.color);
     const label = document.createElement("span");
     label.className = "cm-remote-cursor-label";
-    label.style.backgroundColor = this.color;
+    label.style.backgroundColor = colorOrFallback(this.color);
     label.textContent = this.name;
     cursor.append(label);
     return cursor;
@@ -201,7 +201,7 @@ const remoteParticipantField = StateField.define<DecorationSet>({
               class: "cm-remote-selection",
               attributes: {
                 "data-participant-id": participant.id,
-                style: `background-color: ${participant.color}33`,
+                style: `background-color: color-mix(in srgb, ${colorOrFallback(participant.color)} 20%, transparent)`,
               },
             }).range(from, to),
           );
@@ -237,7 +237,7 @@ const remoteEditFlashField = StateField.define<DecorationSet>({
         ranges.push(
           Decoration.mark({
             class: "cm-remote-edit-flash",
-            attributes: { style: `--remote-edit-color: ${effect.value.color}` },
+            attributes: { style: `--remote-edit-color: ${colorOrFallback(effect.value.color)}` },
           }).range(from, to),
         );
       return Decoration.set(ranges, true);
