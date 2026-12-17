@@ -11,8 +11,8 @@ export function previewStatusLabel(
   if (paused) return "Preview paused";
   const hasPreview = Boolean(result?.svg && result.documentId === documentId);
   const current = hasPreview && result?.source === source;
-  if (hasPreview && !current) return "Showing last valid preview";
+  if (hasPreview && !current) return "Preview out of date";
   if (status === "error" || result?.error) return "Preview failed";
   if (status === "rendering" || !current) return "Rendering…";
-  return "Preview current";
+  return "Preview up to date";
 }
