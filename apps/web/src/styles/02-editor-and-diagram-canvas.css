@@ -40,7 +40,7 @@
   padding: 8px 12px;
   justify-content: flex-end;
   pointer-events: none;
-  z-index: 5;
+  z-index: var(--z-toolbar);
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -64,7 +64,7 @@
 .source-fixes summary {
   cursor: pointer;
   padding: 5px 9px;
-  border: 1px solid #d97706;
+  border: 1px solid var(--status-warning);
   border-radius: 4px;
   background: var(--panel);
   color: var(--text);
@@ -99,7 +99,7 @@
   overflow-wrap: anywhere;
 }
 .editor-actions button.fix-source {
-  border-color: #d97706;
+  border-color: var(--status-warning);
   background: #fffbeb;
   color: #92400e;
 }
@@ -144,7 +144,7 @@
   cursor: col-resize;
   background: var(--line);
   touch-action: none;
-  z-index: 2;
+  z-index: var(--z-sticky);
 }
 .divider:hover {
   background: var(--accent);
@@ -159,7 +159,7 @@
   position: absolute;
   top: 8px;
   right: 8px;
-  z-index: 2;
+  z-index: var(--z-sticky);
   display: flex;
   max-width: calc(100% - 16px);
   flex-wrap: wrap;
@@ -176,7 +176,7 @@
 .gantt-preview .preview-tools {
   position: relative;
   /* Preview reports must not cover filtering and navigation controls. */
-  z-index: 9;
+  z-index: var(--z-preview-tools);
   top: auto;
   right: auto;
   display: flex;
@@ -272,7 +272,7 @@
 }
 .render-notice {
   position: absolute;
-  z-index: 6;
+  z-index: var(--z-notice);
   top: 52px;
   left: 50%;
   display: flex;
@@ -289,7 +289,7 @@
 }
 .resource-overallocation-alert {
   position: absolute;
-  z-index: 7;
+  z-index: var(--z-alert);
   right: 12px;
   bottom: 34px;
   left: 12px;
@@ -298,7 +298,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 10px 12px;
-  border: 1px solid #dc2626;
+  border: 1px solid var(--status-error);
   border-radius: 6px;
   background: color-mix(in srgb, #fee2e2 94%, var(--panel));
   color: #991b1b;
@@ -332,10 +332,10 @@
   top: 112px;
 }
 .render-notice.error {
-  border-color: #dc2626;
+  border-color: var(--status-error);
 }
 .render-notice.error strong {
-  color: #dc2626;
+  color: var(--status-error);
 }
 .render-notice.error {
   flex-flow: row wrap;
@@ -369,7 +369,7 @@
 }
 .performance-badge {
   position: absolute;
-  z-index: 4;
+  z-index: var(--z-badge);
   left: 12px;
   bottom: 28px;
   padding: 3px 6px;
@@ -393,7 +393,7 @@
 }
 .timeline-minimap {
   position: absolute;
-  z-index: 3;
+  z-index: var(--z-pinned);
   right: 12px;
   bottom: 8px;
   left: 12px;
@@ -463,14 +463,14 @@
   fill: #cbd5e1;
 }
 .app[data-theme="dark"] svg .gantt-completion-label[data-completion-state="done"] {
-  fill: #86efac;
+  fill: var(--status-success-chip-fg);
 }
 @media (prefers-color-scheme: dark) {
   .app[data-theme="system"] svg .gantt-completion-label {
     fill: #cbd5e1;
   }
   .app[data-theme="system"] svg .gantt-completion-label[data-completion-state="done"] {
-    fill: #86efac;
+    fill: var(--status-success-chip-fg);
   }
 }
 .diagram svg .task:hover .bar {
@@ -479,17 +479,17 @@
   stroke-width: 2;
 }
 .diagram svg .task[data-selected="true"] .bar {
-  stroke: #f59e0b;
+  stroke: var(--status-attention);
   stroke-width: 3;
 }
 .diagram svg .task[data-remote-edit="true"] .bar {
-  stroke: var(--remote-edit-color, #f59e0b);
+  stroke: var(--remote-edit-color, var(--status-attention));
   stroke-width: 3;
   animation: remote-edit-diagram-flash 2.5s ease-out forwards;
 }
 @keyframes remote-edit-diagram-flash {
   0% {
-    filter: drop-shadow(0 0 4px var(--remote-edit-color, #f59e0b));
+    filter: drop-shadow(0 0 4px var(--remote-edit-color, var(--status-attention)));
   }
   100% {
     filter: drop-shadow(0 0 0 transparent);
@@ -504,7 +504,7 @@
   pointer-events: none;
 }
 .diagram svg .task[data-selected="true"] .resize-handle {
-  fill: #f59e0b;
+  fill: var(--status-attention);
   pointer-events: all;
 }
 .diagram svg .dependency-handle {
@@ -526,18 +526,18 @@
   pointer-events: all;
 }
 .diagram svg.connection-active .dependency-handle.connection-target {
-  fill: #22c55e;
+  fill: var(--status-success-bright);
   stroke: #fff;
   stroke-width: 2;
   filter: drop-shadow(0 0 3px rgb(34 197 94 / 75%));
 }
 .diagram svg .task.connection-target .bar {
-  stroke: #22c55e;
+  stroke: var(--status-success-bright);
   stroke-width: 3;
 }
 .diagram svg .task.reorder-target .bar {
   fill: rgb(34 197 94 / 28%);
-  stroke: #22c55e;
+  stroke: var(--status-success-bright);
   stroke-width: 3;
 }
 .diagram svg .divider-hit {
@@ -597,7 +597,7 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 4;
+  z-index: var(--z-badge);
 }
 .connection-overlay line {
   stroke: var(--accent);
@@ -608,7 +608,7 @@
   position: absolute;
   left: 50%;
   bottom: 16px;
-  z-index: 6;
+  z-index: var(--z-notice);
   transform: translateX(-50%);
   padding: 7px 11px;
   border: 1px solid var(--line);
@@ -629,7 +629,7 @@
 }
 .diagram-link-menu {
   position: fixed;
-  z-index: 1000;
+  z-index: var(--z-floating);
   width: 280px;
   max-width: calc(100vw - 16px);
   color: var(--text);
@@ -715,14 +715,14 @@
   pointer-events: none;
 }
 .sequence-diagram .sequence-structure-endpoint {
-  fill: #f59e0b;
+  fill: var(--status-attention);
   stroke: var(--panel);
   stroke-width: 3px;
   cursor: grab;
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 35%));
 }
 .sequence-diagram .sequence-structure-participant-anchor {
-  stroke: #f59e0b;
+  stroke: var(--status-attention);
 }
 .sequence-diagram .sequence-structure-grip {
   fill: color-mix(in srgb, var(--accent) 18%, var(--panel));
@@ -733,7 +733,7 @@
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 25%));
 }
 .sequence-diagram .sequence-structure-grip.selected {
-  fill: #f59e0b;
+  fill: var(--status-attention);
   stroke: var(--panel);
   stroke-width: 2.5px;
 }

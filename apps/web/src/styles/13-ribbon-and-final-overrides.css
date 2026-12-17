@@ -4,7 +4,7 @@
 }
 .command-ribbon {
   min-width: 0;
-  z-index: 5;
+  z-index: var(--z-toolbar);
 }
 .ribbon-header {
   gap: 4px 8px;
@@ -151,7 +151,7 @@
     position: absolute;
     top: 100%;
     left: 0;
-    z-index: 30;
+    z-index: var(--z-menu);
     padding: 8px;
     width: min(340px, calc(100vw - 40px));
     max-height: 55dvh;
@@ -255,7 +255,7 @@
   bottom: -14px;
   padding-block: 12px;
   background: var(--panel);
-  z-index: 2;
+  z-index: var(--z-sticky);
 }
 @media (max-width: 850px) {
   .task-inspector,
@@ -305,7 +305,7 @@
   padding: 0;
   border-bottom: 1px solid var(--line);
   background: var(--panel);
-  z-index: 2;
+  z-index: var(--z-sticky);
 }
 
 .new-document-dialog .diagram-kind-options button {
@@ -323,7 +323,7 @@
   position: sticky;
   bottom: 0;
   background: var(--panel);
-  z-index: 3;
+  z-index: var(--z-pinned);
 }
 
 /* Keep identity in the action row when space permits, and quiet healthy status details. */
@@ -385,7 +385,7 @@
   position: fixed;
   top: 8px;
   left: 8px;
-  z-index: 1000;
+  z-index: var(--z-floating);
   padding: 8px 14px;
   border-radius: 6px;
   border: 2px solid var(--accent);

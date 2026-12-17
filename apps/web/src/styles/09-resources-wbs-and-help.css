@@ -289,7 +289,7 @@
   font-size: 11px;
 }
 .resource-status.conflict {
-  color: #dc2626;
+  color: var(--status-error);
 }
 .calculated-hint {
   margin: -6px 0 8px;
@@ -450,10 +450,10 @@
 .workload-meter span {
   display: block;
   height: 100%;
-  background: #22c55e;
+  background: var(--status-success-bright);
 }
 .workload-meter.overloaded span {
-  background: #dc2626;
+  background: var(--status-error);
 }
 .resource-card > p {
   margin: 6px 0;
@@ -475,7 +475,7 @@
 }
 .resource-card details {
   margin-top: 8px;
-  color: #dc2626;
+  color: var(--status-error);
   font-size: 11px;
 }
 .resource-card details button {
@@ -505,7 +505,7 @@
   text-align: left;
 }
 .unsupported-list button:hover {
-  border-color: #d97706;
+  border-color: var(--status-warning);
 }
 .unsupported-list code {
   overflow: hidden;
@@ -660,8 +660,8 @@
   color: white;
 }
 .inspector-actions button.danger {
-  color: #dc2626;
-  border-color: #dc2626;
+  color: var(--status-error);
+  border-color: var(--status-error);
 }
 .wbs-inspector-link-section {
   display: grid;
@@ -722,7 +722,7 @@
   cursor: pointer;
 }
 .wbs-diagram svg .wbs-dependency-warning circle {
-  fill: #f59e0b;
+  fill: var(--status-attention);
   stroke: #78350f;
   stroke-width: 1;
 }
