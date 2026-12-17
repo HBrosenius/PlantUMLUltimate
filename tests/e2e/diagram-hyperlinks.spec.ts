@@ -71,7 +71,7 @@ async function openSource(page: Page, kind: string, source: string) {
       .getByRole("navigation", { name: "View mode" })
       .getByRole("button", { name: "Split", exact: true })
       .click();
-  await expect(page.getByText("Preview current", { exact: true })).toBeVisible();
+  await expect(page.getByText("Preview up to date", { exact: true })).toBeVisible();
 }
 
 /**
@@ -126,7 +126,6 @@ async function clickSvgLink(page: Page, link: Locator, button: "left" | "middle"
     const moved = Math.abs(result.x - point.x) > 1 || Math.abs(result.y - point.y) > 1;
     point = result;
     if (moved) {
-      await page.waitForTimeout(150);
       throw new Error("SVG link is still moving");
     }
   }).toPass({ timeout: 10_000 });

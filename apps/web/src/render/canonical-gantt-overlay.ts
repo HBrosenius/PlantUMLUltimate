@@ -208,6 +208,25 @@ function pathBounds(path: SVGPathElement): Geometry | undefined {
 export function addCanonicalGanttOverlay(
   svg: string,
   tasks: readonly GanttTask[] | undefined,
+  ...rest: Parameters<typeof decorateCanonicalGanttDocument> extends [unknown, unknown, ...infer Rest] ? Rest : never
+): string {
+  if (typeof DOMParser === "undefined" || !tasks?.length) return svg;
+  const document = measurePreviewPhase("overlay-parse", () => new DOMParser().parseFromString(svg, "image/svg+xml"));
+  if (document.querySelector("parsererror")) return svg;
+  decorateCanonicalGanttDocument(document, tasks, ...rest);
+  return measurePreviewPhase("overlay-serialize", () =>
+    new XMLSerializer().serializeToString(document.documentElement),
+  );
+}
+
+/**
+ * The overlay on an already parsed SVG document, edited in place. The preview parses the renderer's SVG once and
+ * threads the document through every decoration (see `parseSvgDocument`), instead of serialising and re-parsing it
+ * between stages.
+ */
+export function decorateCanonicalGanttDocument(
+  document: Document,
+  tasks: readonly GanttTask[],
   dependencies: readonly GanttDependency[] = [],
   dividers: readonly GanttDivider[] = [],
   resourceFilter = "",
@@ -215,10 +234,7 @@ export function addCanonicalGanttOverlay(
   projectStart?: string,
   calendar?: GanttCalendar,
   verticalSeparators: readonly GanttVerticalSeparator[] = [],
-): string {
-  if (typeof DOMParser === "undefined" || !tasks?.length) return svg;
-  const document = measurePreviewPhase("overlay-parse", () => new DOMParser().parseFromString(svg, "image/svg+xml"));
-  if (document.querySelector("parsererror")) return svg;
+): void {
   const constructionStarted = performance.now();
   const root = document.documentElement;
   const texts = [...root.querySelectorAll("text")];
@@ -975,5 +991,4 @@ export function addCanonicalGanttOverlay(
     }
   }
   recordPreviewPhase("overlay-build", constructionStarted);
-  return measurePreviewPhase("overlay-serialize", () => new XMLSerializer().serializeToString(root));
 }

@@ -4,7 +4,7 @@
 }
 .command-ribbon {
   min-width: 0;
-  z-index: 5;
+  z-index: var(--z-toolbar);
 }
 .ribbon-header {
   gap: 4px 8px;
@@ -151,7 +151,7 @@
     position: absolute;
     top: 100%;
     left: 0;
-    z-index: 30;
+    z-index: var(--z-menu);
     padding: 8px;
     width: min(340px, calc(100vw - 40px));
     max-height: 55dvh;
@@ -255,7 +255,7 @@
   bottom: -14px;
   padding-block: 12px;
   background: var(--panel);
-  z-index: 2;
+  z-index: var(--z-sticky);
 }
 @media (max-width: 850px) {
   .task-inspector,
@@ -305,7 +305,7 @@
   padding: 0;
   border-bottom: 1px solid var(--line);
   background: var(--panel);
-  z-index: 2;
+  z-index: var(--z-sticky);
 }
 
 .new-document-dialog .diagram-kind-options button {
@@ -323,7 +323,7 @@
   position: sticky;
   bottom: 0;
   background: var(--panel);
-  z-index: 3;
+  z-index: var(--z-pinned);
 }
 
 /* Keep identity in the action row when space permits, and quiet healthy status details. */
@@ -367,4 +367,157 @@
 }
 .diagram-creation-destination label[hidden] {
   display: none;
+}
+
+/* Page heading and skip links (audit U5). Both are out of flow, so they take no .app grid row. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: var(--z-floating);
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 2px solid var(--accent);
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-300%);
+}
+.skip-link:focus {
+  transform: none;
+}
+.skip-link-diagram:focus {
+  left: 150px;
+}
+
+/* Tab close buttons: a 24px hit area on desktop (WCAG 2.2 target size), 32px on touch. */
+.document-tabs .document-tab > .tab-close {
+  min-width: 24px;
+  min-height: 24px;
+}
+@media (pointer: coarse), (max-width: 850px) {
+  .document-tabs .document-tab > .tab-close {
+    min-width: 32px;
+    min-height: 32px;
+  }
+  .document-tabs .document-tab > button:first-child {
+    padding-right: 36px;
+  }
+}
+
+/* Keyboard-resizable split divider: show a grip so it reads as a control, not a 5px line. */
+.divider[role="separator"]:focus-visible {
+  background: var(--accent);
+}
+
+/* Motion: keep state changes, drop decorative animation (audit U5). */
+@media (prefers-reduced-motion: reduce) {
+  .cm-remote-edit-flash,
+  .cm-remote-edit-label,
+  .diagram svg .task[data-remote-edit="true"] .bar,
+  .diagram svg .remote-edit-badge,
+  .class-dragging-move .class-semantic-hit[data-class-object-type="entity"],
+  .class-dragging-move .class-package-drop-hit,
+  .class-package-tray button,
+  .diagram {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Windows High Contrast / forced colours (audit U5): backgrounds and shadows are dropped, so state
+   that relied on them gets an outline, border or system-colour fill. */
+@media (forced-colors: active) {
+  :focus-visible,
+  button:focus-visible,
+  summary:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  .divider:focus-visible,
+  .diagram svg [tabindex]:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  .skip-link {
+    border-color: ButtonText;
+    background: Canvas;
+    color: LinkText;
+  }
+  .divider {
+    background: ButtonText;
+  }
+  .divider:hover,
+  .divider:focus-visible {
+    background: Highlight;
+  }
+  .document-tabs button.active {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+    box-shadow: none;
+  }
+  .document-tabs button.active .tab-label * {
+    color: HighlightText;
+  }
+  .document-tabs .tab-close:hover {
+    outline: 1px solid ButtonText;
+  }
+  .dirty-dot.visible {
+    color: CanvasText;
+  }
+  button[aria-pressed="true"],
+  button[aria-selected="true"],
+  button.active,
+  [role="tab"][aria-selected="true"] {
+    background: Highlight;
+    color: HighlightText;
+    border-color: HighlightText;
+    forced-color-adjust: none;
+  }
+  .diagram svg .task:hover .bar {
+    stroke: Highlight;
+    stroke-width: 2;
+  }
+  .diagram svg .task[data-selected="true"] .bar,
+  .diagram svg [data-selected="true"] {
+    stroke: Highlight;
+    stroke-width: 4;
+  }
+  .sequence-diagram .sequence-selected-participant,
+  .sequence-diagram .sequence-selected-message-line,
+  .sequence-diagram .sequence-selected-message-head,
+  .sequence-diagram .sequence-selected-structure,
+  .state-selected-object {
+    stroke: Highlight;
+    stroke-width: 4px;
+    filter: none;
+  }
+  /* Offline and connection state is otherwise a text colour only; box it so it stays distinct. */
+  .statusbar .connection-offline,
+  .collaboration-status,
+  .collaboration-state,
+  .statusbar .status-action {
+    padding-inline: 4px;
+    border: 1px solid CanvasText;
+    border-radius: 4px;
+    color: CanvasText;
+  }
+  .collaboration-status.offline,
+  .collaboration-state.offline,
+  .statusbar .connection-offline {
+    border-style: dashed;
+  }
 }

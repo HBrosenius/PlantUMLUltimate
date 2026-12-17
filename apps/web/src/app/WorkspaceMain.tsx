@@ -46,6 +46,7 @@ import { diagramFocusSelector } from "./diagram-focus";
 import type { C4Editor } from "../features/c4/use-c4-editor";
 import type { StateEditor } from "../features/state/use-state-editor";
 import type { MindmapEditor } from "../features/mindmap/use-mindmap-editor";
+import { SplitDivider } from "./SplitDivider";
 
 export interface WorkspaceMainProps {
   activeDocument: DocumentSnapshot;
@@ -660,31 +661,11 @@ export function WorkspaceMain({
         )}
         {!mobileListActive && !taskViewActive && viewMode !== "diagram" && viewMode !== "stage" && renderSourceEditor()}
         {viewMode === "split" && (
-          <div
-            className="divider"
+          <SplitDivider
+            label={taskViewActive ? "Task table and chart divider" : "Code and diagram divider"}
+            percent={taskViewActive ? taskTablePercent : workspace.splitPercent}
             onPointerDown={resize}
-            role="separator"
-            aria-orientation="vertical"
-            aria-label={taskViewActive ? "Task table and chart divider" : "Code and diagram divider"}
-            tabIndex={taskViewActive ? 0 : undefined}
-            aria-valuenow={taskViewActive ? Math.round(taskTablePercent) : undefined}
-            aria-valuemin={taskViewActive ? 20 : undefined}
-            aria-valuemax={taskViewActive ? 80 : undefined}
-            onKeyDown={
-              taskViewActive
-                ? (event) => {
-                    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-                    event.preventDefault();
-                    setTaskTablePercent((current) =>
-                      event.key === "Home"
-                        ? 20
-                        : event.key === "End"
-                          ? 80
-                          : Math.max(20, Math.min(80, current + (event.key === "ArrowLeft" ? -5 : 5))),
-                    );
-                  }
-                : undefined
-            }
+            onChange={(next) => (taskViewActive ? setTaskTablePercent(next) : update("splitPercent", next))}
           />
         )}
         <FeatureErrorBoundary name="Diagram preview" resetKey={`${tabs.activeId}:${activeDocument.revision ?? 0}`}>
