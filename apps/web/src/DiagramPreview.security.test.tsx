@@ -3,6 +3,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { StrictMode, type ComponentProps } from "react";
+import { parseGantt } from "@plantuml-studio/diagram-gantt";
 import { DiagramPreview } from "./DiagramPreview";
 import * as ganttOverlay from "./render/canonical-gantt-overlay";
 import * as sanitizeSvg from "./render/sanitize-svg";
@@ -38,7 +39,7 @@ it.each(["Enter", " "])("consumes %j when selecting a task moves focus into the 
 });
 
 it("keeps overlays aligned with the displayed render while source changes", () => {
-  const overlay = vi.spyOn(ganttOverlay, "addCanonicalGanttOverlay");
+  const overlay = vi.spyOn(ganttOverlay, "decorateCanonicalGanttDocument");
   const svg = '<svg xmlns="http://www.w3.org/2000/svg"><text>Old task</text></svg>';
   const oldSource = "@startgantt\n[Old task] lasts 2 days\n@endgantt";
   const nextSource = "@startgantt\n[New task] lasts 3 days\n@endgantt";
@@ -145,23 +146,20 @@ it("installs sanitized fragments through StrictMode replay without losing SVG na
   expect(svg?.querySelector("text")?.textContent).toBe("Link");
 });
 
-it("only parses timeline visibility while the baseline comparison report is available", () => {
+it("parses the rendered SVG once, whatever the baseline report needs", () => {
   const parser = vi.spyOn(DOMParser.prototype, "parseFromString");
   const svg =
     '<svg xmlns="http://www.w3.org/2000/svg"><text data-timeline-date="2026-10-12">Timeline marker</text></svg>';
+  const stable = { tasks: [], dependencies: [], dividers: [], verticalSeparators: [] };
   const timelineParses = () =>
     parser.mock.calls.filter(([input, type]) => type === "image/svg+xml" && String(input).includes("Timeline marker"));
   try {
-    const view = render(preview(svg));
-    expect(timelineParses()).toHaveLength(0);
-    view.rerender(preview(svg, undefined, { baselineSource: "@startgantt\n@endgantt" }));
+    const view = render(preview(svg, undefined, stable));
     expect(timelineParses()).toHaveLength(1);
-    view.rerender(preview(svg, undefined, { baselineSource: "@startgantt\n@endgantt" }));
+    view.rerender(preview(svg, undefined, { ...stable, baselineSource: "@startgantt\n@endgantt" }));
+    view.rerender(preview(svg, undefined, stable));
+    view.rerender(preview(svg, undefined, { ...stable, baselineSource: "@startgantt\n@endgantt" }));
     expect(timelineParses()).toHaveLength(1);
-    view.rerender(preview(svg));
-    expect(timelineParses()).toHaveLength(1);
-    view.rerender(preview(svg, undefined, { baselineSource: "@startgantt\n@endgantt" }));
-    expect(timelineParses()).toHaveLength(2);
   } finally {
     parser.mockRestore();
   }
@@ -222,4 +220,55 @@ it("retains unchanged SVG nodes when link metadata rerenders and updates changed
   expect(changed?.textContent).toBe("Changed");
   expect(changed?.querySelector("script")).toBeNull();
   expect(changed?.hasAttribute("onload")).toBe(false);
+});
+
+const HOSTILE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" onload="alert(1)">
+  <script>alert(1)</script>
+  <style>rect { fill: u\\72l(javascript:alert(1)) }</style>
+  <foreignObject><div onclick="alert(1)">Unsafe</div></foreignObject>
+  <a href="javascript:alert(1)" xlink:href="jav&#x61;script:alert(2)"><text>Link</text></a>
+  <use href="https://evil.example/sprite.svg#a" /><image href="https://evil.example/pixel.png" />
+  <g data-task-id="build" onclick="alert(1)"><rect class="bar" x="10" y="10" width="40" height="12" onmouseover="alert(1)" /><text class="label" onfocus="alert(1)">Build</text></g>
+  <text>Red</text>
+</svg>`;
+const UNSAFE = /<script|<style|foreignObject|href="\s*javascript:|evil\.example|u\\72l/i;
+
+it("sanitises hostile SVG once at the end of the whole decoration chain", () => {
+  // jsdom has no layout; the preview measures a label's box.
+  (SVGElement.prototype as { getBBox?: () => object }).getBBox = () => ({ x: 0, y: 0, width: 40, height: 12 });
+  const source = "@startgantt\n[Build] lasts 3 days\n@endgantt";
+  const tasks = parseGantt(source).document.tasks;
+  const view = render(
+    preview(HOSTILE_SVG, new Set(["build"]), {
+      tasks,
+      source,
+      renderedSource: source,
+      remoteEditTaskId: "build",
+      remoteEditColor: 'red;background:url(x)" onload="alert(1)',
+      remoteEditName: "<img src=x onerror=alert(1)><script>alert(1)</script>",
+      jiraTaskStatuses: new Map([["build", '"><script>alert(1)</script>' as never]]),
+      progressForecast: { enabled: true, remainingDays: {}, asOf: "2026-09-22" },
+    }),
+  );
+  const installed = view.container.querySelector(".diagram-svg-host svg");
+  expect(installed).not.toBeNull();
+  const html = installed!.outerHTML;
+  expect(html).not.toMatch(UNSAFE);
+  expect(installed!.querySelector("script, style, foreignObject, img")).toBeNull();
+  for (const element of installed!.querySelectorAll("*"))
+    for (const name of element.getAttributeNames()) expect(name).not.toMatch(/^on/i);
+  // The decorations did run on the way: the markers are attributes on the task group, carrying only inert text.
+  const group = installed!.querySelector('[data-task-id="build"]');
+  expect(group?.getAttribute("data-remote-edit")).toBe("true");
+  expect(group?.getAttribute("data-project-linked")).toBe("true");
+  expect(installed!.querySelector(".remote-edit-badge text")?.textContent).toContain("<img");
+});
+
+it("installs the same markup from the decoration chain as sanitising the string directly", () => {
+  const view = render(preview(HOSTILE_SVG, new Set(), { selectedTaskId: undefined }));
+  const installed = view.container.querySelector(".diagram-svg-host svg")!;
+  const direct = document.createElement("div");
+  direct.append(sanitizeSvg.sanitizeSvgFragment(HOSTILE_SVG));
+  expect(installed.outerHTML).toBe(direct.querySelector("svg")!.outerHTML);
+  expect(installed.outerHTML).not.toMatch(UNSAFE);
 });
