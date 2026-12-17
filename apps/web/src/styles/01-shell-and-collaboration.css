@@ -1,9 +1,74 @@
+/*
+ * Design tokens. Chunk order is cascade order: never reorder, merge or rename the numbered chunks.
+ *
+ * Stacking (--z-*): one scale for every z-index in the chunks, defined on :root so portalled surfaces (presentation
+ * shell, mobile sheet) resolve them too. Values are the historical literals; relative order is part of the contract.
+ *   1-12   stacking inside one component (raised, sticky, pinned, badge, toolbar, notice, alert, card, preview-tools,
+ *          panel, panel-raised, popover)
+ *   20-40  surfaces over the editor (modal, drag-preview, find, menu, backdrop)
+ *   160    inline label editor; 999-1000 floating menus, drag/placement previews and the skip link; 10000 top
+ *          (presentation shell and the phone properties sheet).
+ *
+ * Status colours (--status-*): semantic aliases for the colours that mean error / warning / success. The solid
+ * tokens on :root are identical in both themes today; the --status-*-chip-* triplets on .app differ per theme
+ * (light, dark and the system-dark media block) and replace theme override rules that used to repeat literals.
+ *
+ * Breakpoints: custom properties cannot be used in media queries, so widths are literals. The JS breakpoint is
+ * (max-width: 600px) in use-responsive-view-mode.ts and phone-inspector-sheet.ts. Canonical intent: phone <= 600px,
+ * tablet <= 980px, desktop above; the other widths (1100/850/760/720/700/680/620/560/520/480) are legacy
+ * component breakpoints (see the U6 audit follow-ups before merging any of them).
+ *
+ * Custom properties set at run time (no stylesheet default on purpose; consumers carry a var() fallback or only
+ * render while the setter is active, so do not "fix" them by adding a global default):
+ *   --workspace-top, --footer-height   use-workspace-layout.ts, on .app: measured top of the workspace and the
+ *                                      status bar height; var() fallback 38px for the footer where used.
+ *   --properties-width                 InspectorPanel.tsx, on .app: the user-resized inspector width.
+ *   --sheet-top, --sheet-height, --sheet-width, --sheet-left
+ *                                      MobileWorkList.tsx, on the portalled sheet: the visual viewport rectangle
+ *                                      so the sheet follows the on-screen keyboard; var() fallbacks are the layout
+ *                                      viewport (0px, 100dvh, 100vw).
+ *   --remote-edit-color                CodeEditor.tsx (decoration) and DiagramPreview.tsx (SVG marker): the remote
+ *                                      collaborator's colour; falls back to --status-attention.
+ *   --version-author-color             VersionHistoryDialog.tsx: the selected version author's colour; only set on
+ *                                      the element that reads it.
+ */
 :root {
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
   color-scheme: light dark;
   /* Painted before the application mounts; keep in sync with the .app theme tokens. */
   --shell-bg: #f7f8fa;
   --shell-text: #20242b;
+  --z-raised: 1;
+  --z-sticky: 2;
+  --z-pinned: 3;
+  --z-badge: 4;
+  --z-toolbar: 5;
+  --z-notice: 6;
+  --z-alert: 7;
+  --z-card: 8;
+  --z-preview-tools: 9;
+  --z-panel: 10;
+  --z-panel-raised: 11;
+  --z-popover: 12;
+  --z-modal: 20;
+  --z-drag-preview: 22;
+  --z-drag-preview-top: 23;
+  --z-find: 25;
+  --z-menu: 30;
+  --z-backdrop: 40;
+  --z-inline-editor: 160;
+  --z-floating-below: 999;
+  --z-floating: 1000;
+  --z-top: 10000;
+  --status-error: #dc2626;
+  --status-error-bright: #ef4444;
+  --status-error-strong: #b91c1c;
+  --status-warning: #d97706;
+  --status-warning-strong: #b45309;
+  --status-attention: #f59e0b;
+  --status-success: #16a34a;
+  --status-success-bright: #22c55e;
+  --status-success-strong: #15803d;
   background: var(--shell-bg);
   color: var(--shell-text);
 }
@@ -58,6 +123,14 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   --syntax-task: #0369a1;
   --syntax-keyword: #6d28d9;
   --syntax-number: #9a4708;
+  --status-success-chip-fg: #166534;
+  --status-success-chip-bg: #dcfce7;
+  --status-success-chip-border: #86efac;
+  --status-error-chip-fg: #b91c1c;
+  --status-error-chip-bg: #fee2e2;
+  --status-error-chip-border: #fca5a5;
+  --status-warning-chip-fg: #92400e;
+  --status-warning-chip-bg: #fef3c7;
   --syntax-color: #ad390a;
   --syntax-comment: #526278;
   --syntax-operator: #475569;
@@ -79,7 +152,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   color-scheme: light;
 }
 .statusbar .connection-offline {
-  color: #b45309;
+  color: var(--status-warning-strong);
 }
 .statusbar .status-action {
   padding: 1px 7px;
@@ -97,7 +170,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .toolbar .collaboration-button.offline,
 .collaboration-status.offline,
 .collaboration-state.offline {
-  color: #b45309;
+  color: var(--status-warning-strong);
 }
 .collaboration-dialog {
   width: min(620px, calc(100vw - 32px));
@@ -242,6 +315,14 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   --syntax-operator: #cbd5e1;
   --syntax-type: #5eead4;
   --syntax-anchor: #f9a8d4;
+  --status-success-chip-fg: #86efac;
+  --status-success-chip-bg: #14532d;
+  --status-success-chip-border: #166534;
+  --status-error-chip-fg: #fca5a5;
+  --status-error-chip-bg: #7f1d1d;
+  --status-error-chip-border: #991b1b;
+  --status-warning-chip-fg: #fde68a;
+  --status-warning-chip-bg: #78350f;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -265,6 +346,14 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     --syntax-operator: #cbd5e1;
     --syntax-type: #5eead4;
     --syntax-anchor: #f9a8d4;
+    --status-success-chip-fg: #86efac;
+    --status-success-chip-bg: #14532d;
+    --status-success-chip-border: #166534;
+    --status-error-chip-fg: #fca5a5;
+    --status-error-chip-bg: #7f1d1d;
+    --status-error-chip-border: #991b1b;
+    --status-warning-chip-fg: #fde68a;
+    --status-warning-chip-bg: #78350f;
     color-scheme: dark;
   }
 }
@@ -344,7 +433,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 .storage-details {
   position: fixed;
-  z-index: 40;
+  z-index: var(--z-backdrop);
   right: 12px;
   bottom: 42px;
   width: min(360px, calc(100vw - 24px));
@@ -368,7 +457,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 .render-details > div {
   position: fixed;
-  z-index: 40;
+  z-index: var(--z-backdrop);
   bottom: 42px;
   left: 12px;
   padding: 12px 16px;
@@ -458,7 +547,7 @@ textarea:focus-visible {
 }
 .application-menu-panel {
   position: absolute;
-  z-index: 30;
+  z-index: var(--z-menu);
   top: calc(100% + 4px);
   left: 0;
   display: grid;
@@ -588,7 +677,7 @@ textarea:focus-visible {
 }
 .dirty-dot {
   width: 8px;
-  color: #f59e0b;
+  color: var(--status-attention);
   opacity: 0;
 }
 .dirty-dot.visible {
@@ -611,14 +700,14 @@ textarea:focus-visible {
   /* Pinned to the end of the strip so it stays on screen while the tabs scroll behind it. */
   position: sticky;
   right: 0;
-  z-index: 1;
+  z-index: var(--z-raised);
   border-right: 0;
   border-left: 1px solid var(--line);
   background: var(--bg);
 }
 .tab-menu {
   position: fixed;
-  z-index: 30;
+  z-index: var(--z-menu);
   min-width: 165px;
   padding: 4px;
   border: 1px solid var(--line);
@@ -736,7 +825,7 @@ textarea:focus-visible {
   border-left: 2px solid;
   pointer-events: auto;
   vertical-align: text-bottom;
-  z-index: 3;
+  z-index: var(--z-pinned);
 }
 .cm-remote-cursor-label {
   position: absolute;

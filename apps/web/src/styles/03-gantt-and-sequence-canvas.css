@@ -49,7 +49,7 @@
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 30;
+  z-index: var(--z-menu);
   max-width: 280px;
   overflow: hidden;
   padding: 6px 9px;
@@ -177,7 +177,7 @@
   top: calc(100% + 3px);
   right: 0;
   left: 0;
-  z-index: 12;
+  z-index: var(--z-popover);
   max-height: 310px;
   overflow: auto;
   border: 1px solid var(--line);
@@ -232,7 +232,7 @@
   stroke: var(--accent);
 }
 .lifecycle-choice-preview .lifecycle-destroy {
-  stroke: #dc2626;
+  stroke: var(--status-error);
   stroke-width: 2.5px;
 }
 .visual-custom-icon {
@@ -242,7 +242,7 @@
 }
 .task-hover-card {
   position: absolute;
-  z-index: 8;
+  z-index: var(--z-card);
   width: 260px;
   padding: 11px;
   border: 1px solid var(--line);
@@ -359,7 +359,7 @@
   stroke-width: 1.5;
 }
 .diagram svg [data-jira-status="local-changes"] .bar {
-  stroke: #d97706;
+  stroke: var(--status-warning);
   stroke-width: 2.5;
   stroke-dasharray: 5 3;
 }
@@ -372,7 +372,7 @@
   stroke-width: 2.5;
 }
 .diagram svg [data-jira-status="live-done"] .bar {
-  stroke: #16a34a;
+  stroke: var(--status-success);
   stroke-width: 2.5;
 }
 .diagram svg [data-jira-status="live-unknown"] .bar {
@@ -412,14 +412,14 @@
   fill: #2563eb;
 }
 .diagram svg .gantt-forecast-done-stripe {
-  fill: #15803d;
+  fill: var(--status-success-strong);
 }
 .diagram svg .gantt-forecast-overdue-stripe {
   stroke: #92400e;
   stroke-width: 0.7;
 }
 .diagram svg .gantt-forecast-missed-marker {
-  stroke: #b45309;
+  stroke: var(--status-warning-strong);
   stroke-width: 2;
   stroke-dasharray: 3 2;
   pointer-events: none;
@@ -444,29 +444,29 @@
 }
 .diagram svg .gantt-forecast-cause-link {
   fill: none;
-  stroke: #d97706;
+  stroke: var(--status-warning);
   stroke-width: 1.6;
 }
 .diagram svg .gantt-forecast-task-mark[data-cause-chain="true"] rect,
 .diagram svg .gantt-forecast-task-mark[data-selected="true"] rect {
-  stroke: #d97706;
+  stroke: var(--status-warning);
   stroke-width: 0.8;
 }
 .diagram svg .interaction-task[data-forecast-cause-chain="true"] .bar {
-  stroke: #d97706;
+  stroke: var(--status-warning);
   stroke-width: 1.5;
 }
 .diagram svg [data-critical-path="true"].task .bar {
-  stroke: #dc2626;
+  stroke: var(--status-error);
   stroke-width: 3;
 }
 .diagram svg .interaction-dependency[data-critical-path="true"] {
-  stroke: #dc2626;
+  stroke: var(--status-error);
   stroke-width: 3;
 }
 .schedule-analysis-report {
   position: absolute;
-  z-index: 8;
+  z-index: var(--z-card);
   left: 10px;
   bottom: 48px;
   max-width: calc(100% - 20px);
@@ -531,18 +531,10 @@
   border-top: 1px solid var(--line);
 }
 .gantt-forecast-resource-comparison li[data-kind="new"] strong {
-  color: #b91c1c;
+  color: var(--status-error-chip-fg);
 }
 .gantt-forecast-resource-comparison li[data-kind="existing"] strong {
   color: var(--muted);
-}
-.app[data-theme="dark"] .gantt-forecast-resource-comparison li[data-kind="new"] strong {
-  color: #fca5a5;
-}
-@media (prefers-color-scheme: dark) {
-  .app[data-theme="system"] .gantt-forecast-resource-comparison li[data-kind="new"] strong {
-    color: #fca5a5;
-  }
 }
 .gantt-forecast-resource-comparison li button {
   border: 0;
@@ -576,7 +568,7 @@
   background: #2563eb;
 }
 .gantt-forecast-inline-legend .overdue {
-  background: repeating-linear-gradient(135deg, #b45309 0 4px, #fde68a 4px 8px);
+  background: repeating-linear-gradient(135deg, var(--status-warning-strong) 0 4px, #fde68a 4px 8px);
 }
 .gantt-forecast-layout[data-display="details"] {
   grid-template-columns: minmax(150px, 28%) minmax(0, 1fr);
@@ -606,7 +598,7 @@
   background: color-mix(in srgb, var(--accent) 12%, var(--panel));
 }
 .gantt-forecast-task-list button[data-cause-chain="true"] {
-  border-left: 3px solid #d97706;
+  border-left: 3px solid var(--status-warning);
 }
 .gantt-forecast-task-list button span {
   color: var(--muted);
@@ -624,36 +616,14 @@
   font-weight: 700;
 }
 .gantt-forecast-shift[data-shift="on-plan"] {
-  color: #166534;
-  background: #dcfce7;
-  border-color: #86efac;
+  color: var(--status-success-chip-fg);
+  background: var(--status-success-chip-bg);
+  border-color: var(--status-success-chip-border);
 }
 .gantt-forecast-shift[data-shift="delayed"] {
-  color: #b91c1c;
-  background: #fee2e2;
-  border-color: #fca5a5;
-}
-.app[data-theme="dark"] .gantt-forecast-shift[data-shift="on-plan"] {
-  color: #86efac;
-  background: #14532d;
-  border-color: #166534;
-}
-.app[data-theme="dark"] .gantt-forecast-shift[data-shift="delayed"] {
-  color: #fca5a5;
-  background: #7f1d1d;
-  border-color: #991b1b;
-}
-@media (prefers-color-scheme: dark) {
-  .app[data-theme="system"] .gantt-forecast-shift[data-shift="on-plan"] {
-    color: #86efac;
-    background: #14532d;
-    border-color: #166534;
-  }
-  .app[data-theme="system"] .gantt-forecast-shift[data-shift="delayed"] {
-    color: #fca5a5;
-    background: #7f1d1d;
-    border-color: #991b1b;
-  }
+  color: var(--status-error-chip-fg);
+  background: var(--status-error-chip-bg);
+  border-color: var(--status-error-chip-border);
 }
 .gantt-forecast-filter {
   border: 0;
@@ -666,26 +636,16 @@
 }
 .gantt-forecast-delayed-count {
   padding: 0.15rem 0.5rem;
-  border: 1px solid #f59e0b;
+  border: 1px solid var(--status-attention);
   border-radius: 4px;
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--status-warning-chip-bg);
+  color: var(--status-warning-chip-fg);
   font-weight: 700;
   text-decoration: none;
 }
 .gantt-forecast-delayed-count[aria-pressed="true"] {
   outline: 2px solid currentColor;
   outline-offset: 2px;
-}
-.app[data-theme="dark"] .gantt-forecast-delayed-count {
-  background: #78350f;
-  color: #fde68a;
-}
-@media (prefers-color-scheme: dark) {
-  .app[data-theme="system"] .gantt-forecast-delayed-count {
-    background: #78350f;
-    color: #fde68a;
-  }
 }
 .gantt-forecast-start-conflict {
   margin: 0;
@@ -775,7 +735,7 @@
   font-weight: 600;
 }
 .hover-jira .jira-drift {
-  color: #b45309;
+  color: var(--status-warning-strong);
   font-style: normal;
 }
 .hover-jira progress {
