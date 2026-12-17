@@ -76,11 +76,7 @@ test("inspects and drags milestones according to their date mode", async ({ page
     .toBe(true);
 });
 
-test("drags a fixed milestone directly by its enlarged diamond hit area", async ({ page, browserName }) => {
-  test.skip(
-    browserName === "firefox",
-    "Firefox Playwright maps this offscreen SVG hit-area fixture differently; milestone dragging is covered above",
-  );
+test("drags a fixed milestone directly by its enlarged diamond hit area", async ({ page }) => {
   await setSourceAndFit(
     page,
     source(
