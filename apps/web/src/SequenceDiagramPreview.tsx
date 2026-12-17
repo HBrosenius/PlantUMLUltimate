@@ -8,6 +8,13 @@ import type { RenderStatus } from "./model";
 import type { SequenceMessage, SequenceParticipant, SequenceStructure } from "@plantuml-studio/diagram-sequence";
 import { useDiagramNavigation, type InitialDiagramFit } from "./useDiagramNavigation";
 import { PreviewToolbar, type PreviewMenuItem } from "./PreviewToolbar";
+import {
+  nearestParticipantAtX,
+  nearestTimelineAtY,
+  participantTargetPositions,
+  timelineTargetPositions,
+} from "./sequence-drag-targets";
+import { useFrameCoalescer } from "./use-drag-frames";
 
 export function SequenceDiagramPreview({
   initialFit,
@@ -477,79 +484,89 @@ export function SequenceDiagramPreview({
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
+  // Previews, hit tests and feedback run once per frame with the latest pointer position; pointerup flushes the last
+  // one because the drop reads the target ids it records. The targets themselves are measured once, at drag start.
+  const dragFrames = useFrameCoalescer(
+    (clientX: number, clientY: number, drag: NonNullable<typeof dragRef.current>) => {
+      if (dragRef.current !== drag) return;
+      const dx = clientX - drag.x;
+      const dy = clientY - drag.y;
+      if (drag.kind === "message-endpoint" && drag.endpoint && !drag.reconnectPreview?.line.isConnected) {
+        const handle = diagramRef.current?.querySelector<SVGCircleElement>(
+          `[data-sequence-message-id="${CSS.escape(drag.id)}"][data-sequence-message-endpoint="${drag.endpoint}"]`,
+        );
+        if (handle) {
+          const preview = createReconnectPreview(
+            diagramRef.current,
+            handle,
+            drag.endpoint,
+            drag.id,
+            participants,
+            messages,
+          );
+          drag.element = handle;
+          if (preview) drag.reconnectPreview = preview;
+        }
+      }
+      if (drag.reconnectPreview) updateReconnectPreview(drag.reconnectPreview, clientX, clientY);
+      if (drag.movePreview) updateMessageMovePreview(drag.movePreview, clientX, clientY);
+      if (drag.structureMovePreview) updateStructureMovePreview(drag.structureMovePreview, clientX, clientY);
+      if (drag.kind === "message-endpoint" || drag.kind === "structure-endpoint") {
+        const participantTargetId = nearestParticipantAtX(
+          diagramRef.current,
+          clientX,
+          drag.id,
+          drag.participantTargets,
+        );
+        if (participantTargetId) drag.participantTargetId = participantTargetId;
+        else delete drag.participantTargetId;
+      }
+      if ((drag.kind === "message" || drag.kind === "structure") && Math.abs(dy) >= Math.abs(dx)) {
+        const timelineTargetId = nearestTimelineAtY(clientY, drag.id, drag.timelineTargets);
+        if (timelineTargetId) drag.timelineTargetId = timelineTargetId;
+        else delete drag.timelineTargetId;
+      }
+      drag.element.classList.add("sequence-dragging");
+      if (dragGhostRef.current) {
+        dragGhostRef.current.textContent = drag.label;
+        dragGhostRef.current.hidden = false;
+        dragGhostRef.current.style.transform = `translate3d(${clientX + 12}px, ${clientY + 12}px, 0)`;
+      }
+      const feedback = drag.create
+        ? "Drop on a participant to create a message"
+        : drag.kind === "participant"
+          ? "Drop on a participant to reorder"
+          : drag.kind === "message-endpoint"
+            ? `Drop the ${drag.endpoint === "from" ? "sender" : "receiver"} handle on a participant anchor`
+            : drag.kind === "structure-endpoint"
+              ? `Drop this attachment handle on ${participants.find((item) => item.id === drag.participantTargetId)?.label ?? "a participant anchor"}`
+              : Math.abs(dx) > Math.abs(dy)
+                ? drag.kind === "message"
+                  ? "Drop on a participant to reconnect this endpoint"
+                  : "Drag vertically to reorder"
+                : "Drop on another timeline element to reorder";
+      if (dragFeedbackRef.current) {
+        dragFeedbackRef.current.textContent = feedback;
+        dragFeedbackRef.current.hidden = false;
+      }
+    },
+  );
   const moveDrag = (event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (!drag) return;
-    const dx = event.clientX - drag.x;
-    const dy = event.clientY - drag.y;
     drag.currentX = event.clientX;
     drag.currentY = event.clientY;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 5) return;
+    if (Math.max(Math.abs(event.clientX - drag.x), Math.abs(event.clientY - drag.y)) < 5) return;
     event.preventDefault();
     window.getSelection()?.removeAllRanges();
-    if (drag.kind === "message-endpoint" && drag.endpoint && !drag.reconnectPreview?.line.isConnected) {
-      const handle = diagramRef.current?.querySelector<SVGCircleElement>(
-        `[data-sequence-message-id="${CSS.escape(drag.id)}"][data-sequence-message-endpoint="${drag.endpoint}"]`,
-      );
-      if (handle) {
-        const preview = createReconnectPreview(
-          diagramRef.current,
-          handle,
-          drag.endpoint,
-          drag.id,
-          participants,
-          messages,
-        );
-        drag.element = handle;
-        if (preview) drag.reconnectPreview = preview;
-      }
-    }
-    if (drag.reconnectPreview) updateReconnectPreview(drag.reconnectPreview, event.clientX, event.clientY);
-    if (drag.movePreview) updateMessageMovePreview(drag.movePreview, event.clientX, event.clientY);
-    if (drag.structureMovePreview) updateStructureMovePreview(drag.structureMovePreview, event.clientX, event.clientY);
-    if (drag.kind === "message-endpoint" || drag.kind === "structure-endpoint") {
-      const participantTargetId = nearestParticipantAtX(
-        diagramRef.current,
-        event.clientX,
-        drag.id,
-        drag.participantTargets,
-      );
-      if (participantTargetId) drag.participantTargetId = participantTargetId;
-      else delete drag.participantTargetId;
-    }
-    if ((drag.kind === "message" || drag.kind === "structure") && Math.abs(dy) >= Math.abs(dx)) {
-      const timelineTargetId = nearestTimelineAtY(event.clientY, drag.id, drag.timelineTargets);
-      if (timelineTargetId) drag.timelineTargetId = timelineTargetId;
-      else delete drag.timelineTargetId;
-    }
-    drag.element.classList.add("sequence-dragging");
-    if (dragGhostRef.current) {
-      dragGhostRef.current.textContent = drag.label;
-      dragGhostRef.current.hidden = false;
-      dragGhostRef.current.style.transform = `translate3d(${event.clientX + 12}px, ${event.clientY + 12}px, 0)`;
-    }
-    const feedback = drag.create
-      ? "Drop on a participant to create a message"
-      : drag.kind === "participant"
-        ? "Drop on a participant to reorder"
-        : drag.kind === "message-endpoint"
-          ? `Drop the ${drag.endpoint === "from" ? "sender" : "receiver"} handle on a participant anchor`
-          : drag.kind === "structure-endpoint"
-            ? `Drop this attachment handle on ${participants.find((item) => item.id === drag.participantTargetId)?.label ?? "a participant anchor"}`
-            : Math.abs(dx) > Math.abs(dy)
-              ? drag.kind === "message"
-                ? "Drop on a participant to reconnect this endpoint"
-                : "Drag vertically to reorder"
-              : "Drop on another timeline element to reorder";
-    if (dragFeedbackRef.current) {
-      dragFeedbackRef.current.textContent = feedback;
-      dragFeedbackRef.current.hidden = false;
-    }
+    dragFrames.schedule(event.clientX, event.clientY, drag);
   };
 
   const endDrag = (event: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (!drag) return;
+    if (event.type === "pointercancel") dragFrames.cancel();
+    else dragFrames.flush();
     dragRef.current = undefined;
     const dx = event.clientX - drag.x;
     const dy = event.clientY - drag.y;
@@ -815,54 +832,6 @@ export function SequenceDiagramPreview({
       />
     </section>
   );
-}
-
-function participantTargetPositions(root: HTMLDivElement | null): Array<{ id: string; x: number }> {
-  const anchors = [
-    ...(root?.querySelectorAll<SVGGraphicsElement>(".sequence-participant-anchor[data-sequence-participant-id]") ?? []),
-  ];
-  const candidates = anchors.length
-    ? anchors
-    : [...(root?.querySelectorAll<SVGGraphicsElement>("text[data-sequence-participant-id]") ?? [])];
-  return candidates.flatMap((element) => {
-    const id = element.getAttribute("data-sequence-participant-id");
-    if (!id) return [];
-    const rect = element.getBoundingClientRect();
-    return [{ id, x: rect.left + rect.width / 2 }];
-  });
-}
-
-function timelineTargetPositions(root: HTMLDivElement | null): Array<{ id: string; y: number }> {
-  const positions = new Map<string, number>();
-  for (const element of root?.querySelectorAll<SVGGraphicsElement>(
-    "[data-sequence-drag-hit][data-sequence-message-id], .sequence-structure-grip[data-sequence-structure-id]",
-  ) ?? []) {
-    const id = element.getAttribute("data-sequence-message-id") ?? element.getAttribute("data-sequence-structure-id");
-    if (!id || positions.has(id)) continue;
-    const rect = element.getBoundingClientRect();
-    positions.set(id, rect.top + rect.height / 2);
-  }
-  return [...positions].map(([id, y]) => ({ id, y }));
-}
-
-function nearestTimelineAtY(clientY: number, excludedId: string, targets: Array<{ id: string; y: number }> = []) {
-  return targets
-    .filter((item) => item.id !== excludedId)
-    .sort((a, b) => Math.abs(a.y - clientY) - Math.abs(b.y - clientY))[0]?.id;
-}
-
-function nearestParticipantAtX(
-  root: HTMLDivElement | null,
-  clientX: number,
-  excludedId?: string,
-  targets = participantTargetPositions(root),
-): string | undefined {
-  return targets
-    .map((element) => {
-      return { id: element.id, distance: Math.abs(element.x - clientX) };
-    })
-    .filter((item) => item.id && item.id !== excludedId)
-    .sort((a, b) => a.distance - b.distance)[0]?.id;
 }
 
 function createStructureMovePreview(

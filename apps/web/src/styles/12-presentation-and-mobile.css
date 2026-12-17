@@ -97,7 +97,7 @@
   position: sticky;
   top: 0;
   background: var(--panel);
-  z-index: 1;
+  z-index: var(--z-raised);
 }
 .gantt-task-table th,
 .gantt-task-table td {
@@ -278,7 +278,7 @@
 
 .inline-label-editor {
   position: fixed;
-  z-index: 160;
+  z-index: var(--z-inline-editor);
   width: min(360px, calc(100vw - 16px));
   max-height: calc(100dvh - 16px);
   overflow: auto;
@@ -356,7 +356,7 @@
 .presentation-shell {
   position: fixed;
   inset: 0;
-  z-index: 10000;
+  z-index: var(--z-top);
   background: var(--panel, #fff);
   color: var(--text, #172033);
 }
@@ -547,7 +547,7 @@
 }
 .mobile-properties-sheet {
   position: fixed;
-  z-index: 10000;
+  z-index: var(--z-top);
   inset-inline: 0;
   top: var(--sheet-top, 0px);
   height: var(--sheet-height, 100dvh);

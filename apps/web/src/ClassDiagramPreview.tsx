@@ -15,6 +15,8 @@ import type { ClassDocument } from "@plantuml-studio/diagram-class";
 import type { RenderStatus } from "./model";
 import { useDiagramNavigation, type InitialDiagramFit } from "./useDiagramNavigation";
 import { PreviewToolbar } from "./PreviewToolbar";
+import { measureHits, smallestHitAt, type MeasuredHit } from "./pointer-drag";
+import { useDragLayoutSnapshot, useFrameCoalescer } from "./use-drag-frames";
 
 const classInteractionSelector =
   ".class-semantic-hit,.class-connect-handle,.class-move-handle,.class-relationship-hit,.class-relationship-endpoint,.class-connection-preview,.class-package-drop-hit";
@@ -363,6 +365,8 @@ export function ClassDiagramPreview({
       attrs(line, { x1: p.x, y1: p.y, x2: p.x, y2: p.y });
       svgRoot.append(line);
     }
+    // A new drag measures the page afresh.
+    dragHits.release();
     drag.current = {
       id,
       kind,
@@ -418,6 +422,28 @@ export function ClassDiagramPreview({
     event.preventDefault();
     onReorder(id, peer.id, event.key === "ArrowUp" ? "before" : "after");
   };
+  // Drop-target boxes are measured once per drag (again after a scroll or zoom); the highlight and the
+  // connection line follow the latest pointer position once per frame. A frame after pointerup finds the drag gone.
+  const dragHits = useDragLayoutSnapshot(() => measureHits(classHitElements()));
+  const dragFrames = useFrameCoalescer((clientX: number, clientY: number) => {
+    window.document
+      .querySelectorAll(".class-active-drop")
+      .forEach((item) => item.classList.remove("class-active-drop"));
+    const d = drag.current;
+    if (!d) return;
+    const type = d.kind === "move" ? undefined : "entity";
+    const hits = dragHits.get();
+    const target = targetAt(root.current, clientX, clientY, type, hits);
+    if (d.kind === "move") target?.classList.add("class-active-drop");
+    if (!d.line) return;
+    const s = d.line.ownerSVGElement;
+    const id = classObjectId(target),
+      anchor = id
+        ? root.current?.querySelector<SVGGraphicsElement>(`[data-class-connect-from="${CSS.escape(id)}"]`)
+        : undefined,
+      p = anchor ? center(anchor, s) : client(s, clientX, clientY);
+    attrs(d.line, { x2: p.x, y2: p.y });
+  });
   const move = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     if (
@@ -426,25 +452,14 @@ export function ClassDiagramPreview({
       !e.currentTarget.hasPointerCapture(e.pointerId)
     )
       e.currentTarget.setPointerCapture(e.pointerId);
-    window.document
-      .querySelectorAll(".class-active-drop")
-      .forEach((item) => item.classList.remove("class-active-drop"));
-    const hovered = targetAt(root.current, e.clientX, e.clientY, d?.kind === "move" ? undefined : "entity");
-    if (d?.kind === "move") hovered?.classList.add("class-active-drop");
-    if (!d?.line) return;
-    const s = d.line.ownerSVGElement;
-    const target = targetAt(root.current, e.clientX, e.clientY, d.kind === "move" ? undefined : "entity"),
-      id = classObjectId(target),
-      anchor = id
-        ? root.current?.querySelector<SVGGraphicsElement>(`[data-class-connect-from="${CSS.escape(id)}"]`)
-        : undefined,
-      p = anchor ? center(anchor, s) : client(s, e.clientX, e.clientY);
-    attrs(d.line, { x2: p.x, y2: p.y });
+    dragFrames.schedule(e.clientX, e.clientY);
   };
   const up = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     if (!d) return;
     drag.current = undefined;
+    dragFrames.cancel();
+    dragHits.release();
     d.line?.remove();
     clearDragPresentation();
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
@@ -637,22 +652,19 @@ const center = (e: SVGGraphicsElement, s: SVGSVGElement | null) => {
   const b = e.getBoundingClientRect();
   return client(s, b.left + b.width / 2, b.top + b.height / 2);
 };
-const targetAt = (_r: HTMLDivElement | null, x: number, y: number, type?: "entity") =>
+const classHitElements = () =>
   [
     ...window.document.querySelectorAll<Element>(
       ".class-diagram .class-semantic-hit,.class-diagram .class-package-drop-hit,.class-diagram [data-class-hit-id],.class-package-tray [data-class-object-id]",
     ),
-  ]
-    .reverse()
-    .filter((e) => {
-      const b = e.getBoundingClientRect();
-      return (!type || classObjectType(e) === type) && x >= b.left && x <= b.right && y >= b.top && y <= b.bottom;
-    })
-    .sort((a, b) => {
-      const first = a.getBoundingClientRect(),
-        second = b.getBoundingClientRect();
-      return first.width * first.height - second.width * second.height;
-    })[0];
+  ].reverse();
+const targetAt = (
+  _r: HTMLDivElement | null,
+  x: number,
+  y: number,
+  type?: "entity",
+  hits: MeasuredHit[] = measureHits(classHitElements()),
+) => smallestHitAt(type ? hits.filter(({ element }) => classObjectType(element) === type) : hits, x, y);
 const addEndpoint = (svg: SVGSVGElement, point: DOMPoint, id: string, endpoint: "from" | "to") => {
   const handle = documentNode("circle");
   handle.setAttribute("class", "class-relationship-endpoint");

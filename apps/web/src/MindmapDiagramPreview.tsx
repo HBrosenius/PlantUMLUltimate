@@ -18,6 +18,7 @@ import {
   type TreeNodeHitTargetOptions,
 } from "./tree-preview/use-tree-node-hit-targets";
 import { PreviewToolbar } from "./PreviewToolbar";
+import { createFrameCoalescer, createLayoutSnapshot } from "./pointer-drag";
 
 const MINDMAP_HIT_TARGET_OPTIONS: Omit<TreeNodeHitTargetOptions, "order"> = {
   attribute: "data-mindmap-node-id",
@@ -58,6 +59,8 @@ interface Props {
 }
 
 /** The rendered mindmap with zoom and fit; nodes can be selected, dragged and moved with the keyboard. */
+type DragLayout = { boxes: Map<string, DropBox>; canvas: DropBox | undefined };
+
 export function MindmapDiagramPreview({
   initialFit,
   svg,
@@ -166,34 +169,43 @@ export function MindmapDiagramPreview({
     return boxes;
   }, []);
   const planDrop = useCallback(
-    (sourceId: string, x: number, y: number, forceBefore: boolean) => {
-      // The drop zone beside the root is the whole visible pane, not just the drawing: a diagram whose
-      // branches all grow to the right has no picture to the root's left, but the pane still does.
-      const canvas = root.current?.closest(".preview-viewport")?.getBoundingClientRect();
-      return planMindmapDrop({
+    (sourceId: string, x: number, y: number, forceBefore: boolean, layout: DragLayout) =>
+      planMindmapDrop({
         document,
         sourceId,
         point: { x, y },
-        boxes: nodeBoxes(),
-        canvas: canvas && { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom },
+        boxes: layout.boxes,
+        canvas: layout.canvas,
         forceBefore,
-      });
-    },
-    [document, nodeBoxes],
+      }),
+    [document],
   );
+  // The drop zone beside the root is the whole visible pane, not just the drawing: a diagram whose
+  // branches all grow to the right has no picture to the root's left, but the pane still does.
+  const measureDragLayout = useCallback((): DragLayout => {
+    const canvas = root.current?.closest(".preview-viewport")?.getBoundingClientRect();
+    return {
+      boxes: nodeBoxes(),
+      canvas: canvas && { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom },
+    };
+  }, [nodeBoxes]);
   const clearDropTarget = () => {
     dropTarget.current.forEach((text) => text.classList.remove("mindmap-drop-target"));
     dropTarget.current = [];
   };
   useEffect(() => {
-    const move = (event: PointerEvent) => {
-      const current = drag.current;
-      if (!current || current.pointerId !== event.pointerId) return;
-      if (!current.active && Math.hypot(event.clientX - current.x, event.clientY - current.y) < 5) return;
-      current.active = true;
-      event.preventDefault();
+    // Node boxes are measured once per drag (again after a scroll, zoom or resize), not on every pointer move.
+    let layout: ReturnType<typeof createLayoutSnapshot<DragLayout>> | undefined;
+    const endLayout = () => {
+      layout?.dispose();
+      layout = undefined;
+    };
+    const frames = createFrameCoalescer((event: PointerEvent, current: NonNullable<typeof drag.current>) => {
+      if (drag.current !== current) return;
+      layout ??= createLayoutSnapshot(measureDragLayout);
+      const measured = layout.get();
       clearDropTarget();
-      const plan = planDrop(current.id, event.clientX, event.clientY, event.shiftKey);
+      const plan = planDrop(current.id, event.clientX, event.clientY, event.shiftKey, measured);
       dropPlan.current = plan;
       setDragPreview({
         label: document.nodes.find((item) => item.id === current.id)?.label ?? "Mindmap node",
@@ -201,15 +213,25 @@ export function MindmapDiagramPreview({
         y: event.clientY + 16,
         ...(plan ? { plan } : {}),
       });
-      const over = mindmapNodeAt(document, nodeBoxes(), event.clientX, event.clientY);
+      const over = mindmapNodeAt(document, measured.boxes, event.clientX, event.clientY);
       if (over && over.id !== current.id) {
         dropTarget.current = hitTargets.current.get(over.id)?.texts ?? [];
         dropTarget.current.forEach((text) => text.classList.add("mindmap-drop-target"));
       }
+    });
+    const move = (event: PointerEvent) => {
+      const current = drag.current;
+      if (!current || current.pointerId !== event.pointerId) return;
+      if (!current.active && Math.hypot(event.clientX - current.x, event.clientY - current.y) < 5) return;
+      current.active = true;
+      event.preventDefault();
+      frames.schedule(event, current);
     };
     const end = (event: PointerEvent) => {
       const current = drag.current;
       if (!current || current.pointerId !== event.pointerId) return;
+      frames.flush();
+      endLayout();
       drag.current = undefined;
       setDragPreview(undefined);
       const plan = dropPlan.current;
@@ -220,6 +242,8 @@ export function MindmapDiagramPreview({
       if (plan) onMove(current.id, plan.parentId, plan.beforeId, plan.side);
     };
     const cancel = () => {
+      frames.cancel();
+      endLayout();
       drag.current = undefined;
       dropPlan.current = undefined;
       setDragPreview(undefined);
@@ -237,12 +261,14 @@ export function MindmapDiagramPreview({
     window.addEventListener("pointercancel", cancel, true);
     window.addEventListener("keydown", escape, true);
     return () => {
+      frames.cancel();
+      endLayout();
       window.removeEventListener("pointermove", move, true);
       window.removeEventListener("pointerup", end, true);
       window.removeEventListener("pointercancel", cancel, true);
       window.removeEventListener("keydown", escape, true);
     };
-  }, [document, nodeBoxes, onMove, planDrop]);
+  }, [document, measureDragLayout, onMove, planDrop]);
 
   const focusNode = (id: string | undefined) => {
     const text = id ? hitTargets.current.get(id)?.text : undefined;

@@ -5,6 +5,7 @@ import { previewStatusLabel } from "../render/preview-status";
 import { RenderSizeNotice } from "../render/RenderSizeNotice";
 import { StorageStatus } from "../StorageStatus";
 import { IncludesStatus } from "../render/IncludesStatus";
+import { CursorPosition } from "./CursorPosition";
 import type { DocumentSnapshot, WorkspaceSession, WorkspaceSnapshot } from "../workspace-storage";
 import type { ActiveCollaboration } from "../use-collaboration-lifecycle";
 import type { usePwa } from "../pwa";
@@ -114,11 +115,7 @@ export function StatusBar({
             </p>
           </div>
         </details>
-        {viewMode !== "diagram" && (
-          <span className="source-cursor" aria-label="Source cursor position">
-            Ln {workspace.cursor.line}, Col {workspace.cursor.column}
-          </span>
-        )}
+        {viewMode !== "diagram" && <CursorPosition documentId={tabs.activeId} sessionCursor={workspace.cursor} />}
         {hydrated ? (
           <StorageStatus
             onExplain={setInteractionMessage}

@@ -145,6 +145,7 @@ export function NavigationChrome({
                 <div className="document-tab" key={document.id}>
                   <button
                     draggable
+                    aria-current={document.id === tabs.activeId ? "page" : undefined}
                     className={`${document.id === tabs.activeId ? "active" : ""}${document.id === draggedTabId ? " dragging" : ""}`}
                     onClick={() => activateTab(document.id)}
                     onContextMenu={(event) => {

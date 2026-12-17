@@ -45,7 +45,9 @@ export function PreviewRenderNotice({
             ? "Preview could not be updated"
             : slow
               ? "Still rendering preview…"
-              : "Rendering updated preview…"}
+              : hasPreview
+                ? "Rendering updated preview…"
+                : "Starting the diagram engine…"}
       </strong>
       {syntax ? (
         <>
