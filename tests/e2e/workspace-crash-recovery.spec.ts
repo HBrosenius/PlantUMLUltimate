@@ -100,7 +100,7 @@ for (const damaged of ["null", '{"recoverySavedAt":9007199254740991,"documents":
     await expect(page.locator(".cm-content")).toBeVisible();
     expect(await readEditorSource(page)).toBe(first);
     await page.getByRole("button", { name: /^Browser storage:/ }).click();
-    await expect(page.getByRole("region", { name: "Browser recovery details" })).toContainText(
+    await expect(page.getByRole("region", { name: "Browser autosave details" })).toContainText(
       "Another saved copy was restored",
     );
   });
@@ -115,7 +115,7 @@ test("explains how to recover when every stored copy is damaged", async ({ page 
   }, key);
   await page.goto("/");
   const storage = page.getByRole("button", { name: /^Browser storage:/ });
-  await expect(storage).toContainText("Recovery unavailable");
+  await expect(storage).toContainText("Autosave unavailable");
   await page
     .getByRole("dialog", { name: "Choose a diagram type" })
     .getByRole("button", { name: "Gantt diagram", exact: true })
@@ -126,5 +126,5 @@ test("explains how to recover when every stored copy is damaged", async ({ page 
     .click();
   await expect(page.locator(".cm-content")).toBeVisible();
   await storage.click();
-  await expect(page.getByRole("region", { name: "Browser recovery details" })).toContainText("Restore workspace");
+  await expect(page.getByRole("region", { name: "Browser autosave details" })).toContainText("Restore workspace");
 });

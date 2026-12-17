@@ -83,7 +83,7 @@ test("keeps the active tab in view after a resize and after restoring the worksp
 
   await tabs.nth(1).locator("button").first().tap();
   await expect(tabs).toHaveCount(6);
-  await expect(page.locator(".statusbar")).toContainText("Browser recovery");
+  await expect(page.locator(".statusbar")).toContainText("Autosaved in this browser");
   await page.reload();
   await expect(tabs).toHaveCount(6);
   const activeIndex = await tabs.evaluateAll((all) => all.findIndex((tab) => tab.querySelector("button.active")));

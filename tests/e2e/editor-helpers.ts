@@ -21,7 +21,7 @@ export async function prepareEditor(page: Page) {
       .getByRole("button", { name: "Code", exact: true })
       .click();
   await expect(page.locator(".cm-content")).toBeVisible();
-  await expect(page.locator(".statusbar")).toContainText("Browser recovery");
+  await expect(page.locator(".statusbar")).toContainText("Autosaved in this browser");
   const closeInspector = page.getByRole("button", { name: "Close project inspector" });
   if (await closeInspector.isVisible()) await closeInspector.click();
 }
@@ -83,7 +83,7 @@ export async function setSourceAndFit(page: Page, value: string) {
 
 export async function waitForDiagramRender(page: Page) {
   // Idle can still describe the retained SVG during the next render debounce.
-  await expect(page.locator(".statusbar")).toContainText("Preview current", { timeout: 45_000 });
+  await expect(page.locator(".statusbar")).toContainText("Preview up to date", { timeout: 45_000 });
   await expect(page.locator(".preview[data-render-status]")).toHaveAttribute("data-render-status", "idle", {
     timeout: 45_000,
   });

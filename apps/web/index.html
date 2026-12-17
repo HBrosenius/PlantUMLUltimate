@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="referrer" content="no-referrer" />
+    <!-- script-src/worker-src keep blob: and 'wasm-unsafe-eval' for the sandboxed srcdoc renderer frame: it inherits this
+         policy (intersected with its own), builds blob: scripts/worker for the engine, and the engine runs WebAssembly.
+         The page itself loads no blob: scripts. Why blob: and not same-origin URLs:
+         .trail/learnings/2026-12-01-loading-the-diagram-engine-from-a-hbrosenius.md -->
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-src 'self'"
@@ -27,6 +31,7 @@
     <meta property="og:image" content="https://plantuml.brosenius.se/icon-512.png" />
     <meta property="og:image:alt" content="PlantUML Ultimate app icon" />
     <meta name="twitter:card" content="summary" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="manifest" href="/manifest.webmanifest" />

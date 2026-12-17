@@ -85,7 +85,10 @@ test("replaces the preview after pasting the large weekend-aware project", async
   const value = readFileSync("tests/fixtures/weekend-aware-large.puml", "utf8");
   await fillSource(page, value, "Project Gantt Chart — Weekend-Aware");
   await expect(page.locator(".document-tab > button.active .dirty-dot.visible")).toBeVisible();
-  await expect(page.locator(".render-notice.rendering")).toContainText("Rendering updated preview");
+  // The paste can land before the new document's first render: the notice then says the engine is starting.
+  await expect(page.locator(".render-notice.rendering")).toContainText(
+    /Rendering updated preview|Starting the diagram engine/,
+  );
   await expect(page.locator(".diagram svg")).toContainText("Unified End To End Testing", { timeout: 20_000 });
   await expect(page.locator(".diagram svg")).not.toContainText("Architecture");
   await expect(page.locator(".fallback-note")).toHaveCount(4);

@@ -219,7 +219,7 @@ test("labels a retained preview by its rendered revision and recovers on undo", 
   const valid = source("[Build] lasts 3 days");
   await setSource(page, valid);
   const label = page.locator(".render-details summary");
-  await expect(label).toHaveText("Preview current");
+  await expect(label).toHaveText("Preview up to date");
   const bars = page.locator(".diagram svg rect[data-visual-task-id]");
   const geometry = () =>
     bars.evaluateAll((elements) =>
@@ -234,11 +234,11 @@ test("labels a retained preview by its rendered revision and recovers on undo", 
     ),
   );
   await expect(page.locator(".preview[data-render-status]")).toHaveAttribute("data-render-status", "error");
-  await expect(label).toHaveText("Showing last valid preview");
+  await expect(label).toHaveText("Preview out of date");
   await expect(page.locator(".diagram svg")).toBeVisible();
   await expect(page.locator(".diagram svg")).toContainText("Build");
   expect(await geometry()).toEqual(before);
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(page.locator(".cm-content .cm-line")).toHaveText(valid.split("\n"));
-  await expect(label).toHaveText("Preview current");
+  await expect(label).toHaveText("Preview up to date");
 });

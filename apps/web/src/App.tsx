@@ -5,7 +5,8 @@ import { parseState } from "@plantuml-studio/diagram-state";
 import { AppShellSkeleton } from "./AppShellSkeleton";
 import { zoomMetadataPatch } from "./diagram-zoom";
 import { useAiRangeActions } from "./features/ai-edits/use-ai-range-actions";
-import { cursorOffset, useInlineRename } from "./features/rename/use-inline-rename";
+import { resolveCursor } from "./app/cursor-store";
+import { useInlineRename } from "./features/rename/use-inline-rename";
 import { buildPresentationData } from "./app/build-presentation-data";
 import { buildApplySemanticRename } from "./app/build-apply-semantic-rename";
 import { useOutlineModeEffects } from "./app/use-outline-mode-effects";
@@ -29,7 +30,7 @@ import { WorkspaceMain } from "./app/WorkspaceMain";
 import { StatusBar } from "./app/StatusBar";
 import { DiagramDialogs } from "./app/DiagramDialogs";
 import { OpenFromLinkDialog } from "./features/git/OpenFromLinkDialog";
-import { takeOpenLink } from "./features/git/open-link-startup";
+import { startNewDocumentFromShortcut, takeOpenLink } from "./features/git/open-link-startup";
 import { DocumentDialogs } from "./app/DocumentDialogs";
 import { SnapshotDialog } from "./features/snapshot/SnapshotDialog";
 import { DiagramInspectors } from "./app/DiagramInspectors";
@@ -124,7 +125,7 @@ import { useIncludeEnvironment, useIncludeTabs } from "./app/use-include-environ
 import { usePersistedWorkspace } from "./use-persisted-workspace";
 import { useDiagramSelection } from "./use-diagram-selection";
 import { useAppDialog } from "./use-app-dialog";
-import { offsetOfLineColumn } from "./icon-picker";
+import { liveCursorOffset, useRenameTarget } from "./app/live-cursor-actions";
 import { documentDisplayNames } from "./workspace-storage";
 import { parseGantt } from "@plantuml-studio/diagram-gantt";
 import { applicationGanttAdapter, applicationWbsAdapter } from "./diagram-adapters";
@@ -795,7 +796,7 @@ export function App() {
     if (!hydrated || startupSplashShown.current) return;
     if (!tabs.session.onboarded) tabs.setOnboarded();
     startupSplashShown.current = true;
-    if (collaborationLinkDetails(window.location.href).roomId) return;
+    if (collaborationLinkDetails(window.location.href).roomId || startNewDocumentFromShortcut(tabs)) return;
     const policy = startupChooserPolicy(tabs.session);
     if (policy) openDialog({ kind: "new-document", replaceActiveDocument: policy === "replace-welcome" });
   }, [hydrated, openDialog, tabs]);
@@ -1097,10 +1098,11 @@ export function App() {
   useEffect(() => {
     if (!hydrated || pendingProjectWbsSelection?.tabId === tabs.activeId) return;
     const lines = workspace.source.split(/\n/);
-    const lineIndex = Math.min(Math.max(0, workspace.cursor.line - 1), lines.length - 1);
+    const cursor = resolveCursor(tabs.activeId, workspace.cursor);
+    const lineIndex = Math.min(Math.max(0, cursor.line - 1), lines.length - 1);
     let position = 0;
     for (let index = 0; index < lineIndex; index += 1) position += (lines[index]?.length ?? 0) + 1;
-    position += Math.min(Math.max(0, workspace.cursor.column - 1), lines[lineIndex]?.length ?? 0);
+    position += Math.min(Math.max(0, cursor.column - 1), lines[lineIndex]?.length ?? 0);
     setSelectionRequest({ from: position, to: position });
     // Restore the saved cursor only when hydration or the active tab changes; source edits must not steal selection.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2083,10 +2085,7 @@ export function App() {
     },
     notify: setInteractionMessage,
   });
-  const renameCommandPosition = cursorOffset(workspace.source, workspace.cursor);
-  const renameCommandOccurrence = symbolAt(renameCommandPosition);
-  const canRenameCommand =
-    !commandReadOnly && !!renameCommandOccurrence && !!symbolProvider.renameRequest(renameCommandOccurrence);
+  const renameCommandTarget = useRenameTarget(workspace, tabs.activeId, commandReadOnly, symbolAt, symbolProvider);
 
   const dependencyTaskCount = parseResult.document.tasks.length;
   const openFromGitHub = useCallback(() => setOpenGitHubOpen(true), []);
@@ -2109,7 +2108,7 @@ export function App() {
     activateTab,
     activeHistory,
     backupWorkspace,
-    canRenameCommand,
+    renameCommandTarget,
     closeTab,
     collaboration,
     commandReadOnly,
@@ -2140,7 +2139,6 @@ export function App() {
     openMindmapSettings: mindmapSelection.openSettings,
     project,
     redo,
-    renameCommandPosition,
     requestSymbolRename,
     restoreWorkspace,
     result,
@@ -2641,7 +2639,7 @@ export function App() {
         {dialog?.kind === "insert-icon" && (
           <IconPickerDialog
             source={workspace.source}
-            cursorOffset={offsetOfLineColumn(workspace.source, workspace.cursor.line, workspace.cursor.column)}
+            cursorOffset={liveCursorOffset(workspace.source, tabs.activeId, workspace.cursor)}
             readOnly={Boolean(collaborationAppliesToActiveDiagram && collaboration?.role === "viewer")}
             onClose={() => closeDialog("insert-icon")}
             onInsert={(source, description) => commitSource(source, description)}
