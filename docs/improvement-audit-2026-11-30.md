@@ -4,7 +4,7 @@ Baseline: local `main` at `5010ed39` (2026-11-19). `origin/main` as last fetched
 
 This audit follows `improvement-audit-2026-10-14.md` (in the Claude project) and `docs/archive/audit-2026-10-26.md`. Section 1 records which of the October items were delivered since; everything after that is new or still open. Line references are against `5010ed39`.
 
-**Status (17 December 2026, second pass):** of the 38 items, 32 are done, 3 partly done (U3, U6, D5), 2 were closed by a decision (L6, L1), 1 needs no action (S3) and none are open. The second pass records the fixes in #299–#309. A new finding from that work, S5, is in progress. Each item has a **Status** line below, and [What is still open](#what-is-still-open-17-december-2026) at the end lists the open work. The baseline above predates #113 (`fd2477e8`, merged 20 November), which had already fixed P2, R5 and R6 and part of P3, P4 and L5.
+**Status (18 December 2026, third pass):** of the 38 items, 33 are done, 2 partly done (U3, D5), 2 were closed by a decision (L6, L1), 1 needs no action (S3) and none are open. The second pass recorded the fixes in #299–#309. The third pass records #311, #312, #314 and #315: the new finding S5 is fixed, U6 is done, and D5 has its second slice. Each item has a **Status** line below, and [What is still open](#what-is-still-open-18-december-2026) at the end lists the open work. The baseline above predates #113 (`fd2477e8`, merged 20 November), which had already fixed P2, R5 and R6 and part of P3, P4 and L5.
 
 ## Method
 
@@ -240,16 +240,15 @@ Fix (S): in `lazyFeature`, catch the import rejection, retry once with a cache-b
 
 ### U6. Stylesheet hygiene, carried
 
-**Status (17 December 2026):** partly done in #303.
+**Status (18 December 2026):** done in #303, #312 and #315.
 
 - **Z-index.** All 56 numeric `z-index` values are now named `--z-*` tokens on `:root`, each keeping its old value.
 - **Status colours.** The nine status colours are `--status-*` tokens, and the forecast and comparison chips have per-theme chip tokens.
 - **JS-set properties.** The custom properties set from JS are documented at the token block.
 - **No visual change.** A computed-style diff of 26,001 element states across themes and three widths found 0 differences.
-- **Not done.**
-  - The 12 breakpoints stay. Merging them into phone ≤600 and tablet ≤980 would move layouts by 20–300 px, so each component needs a visual review.
-  - `--border` is used in chunk 01 but never defined, so that border is never drawn.
-  - The `!important` rules and the 10–11 px sizes are unchanged.
+- **`--border`.** #312 replaced the undefined `--border` in chunk 01 with `--line`, so the feature-unavailable border is drawn again.
+- **Breakpoints.** #315 merged the 12 `max-width` widths into four (600, 760, 850 and 1100 px) and one exception: the Reports dialog keeps 720 px, because at 740 px the 760 rule broke its two-pane layout. Every rule moved to a larger width, so a narrow layout starts earlier, never later. `apps/web/src/breakpoints.ts` holds the same widths for the JS side, and a comment at the token block lists them. Visible changes: the theme gallery and command palette take their phone layout from 481–600 px, and the version-compare row wraps from 981–1100 px. Screenshots covered six screens around each moved width; seven smaller rules that only stack earlier were not checked visually.
+- **Left as is.** The `!important` rules and the 10–11 px sizes are unchanged.
 
 **Code-read.** The split into 13 ordered chunks (171 KB) kept the content: 340 hex literals (F1), 79 declarations at 10–11 px (F5), 20 distinct `z-index` values including 999/1000/10000, 12 `max-width` breakpoints (1100/980/850/760/720/700/680/620/600/560/520/480) against one JS breakpoint (600), 7 `!important`, two `backdrop-filter` blurs on scrolling footers, and no `contain`/`content-visibility` for the task table, outline results or mobile work list. Seven `var(--…)` names are referenced without a stylesheet definition (`--footer-height`, `--sheet-*`, `--remote-edit-color`, `--version-author-color`); most are set inline from JS, which is fine but should be documented at the token block so they are not "fixed" away. Fix (S): `--z-*` scale and three canonical breakpoints; (M): status-colour tokens for both themes.
 
@@ -269,7 +268,7 @@ Fix (S): in `lazyFeature`, catch the import rejection, retry once with a cache-b
 
 - **S1.** Page CSP `connect-src 'self' https: wss:` (`index.html:9`) allows any HTTPS/WSS host. It was presumably widened for the collaboration/Jira Workers and now the AI providers; a build-time list of exact hosts (`https://jira.plantuml.brosenius.se`, the collaboration host, each enabled provider) would close it without affecting features. **Code-read.** **Status (17 December 2026):** done in #287 (`c3ee77dd`): built pages allow only known hosts in `connect-src`.
 - **S2.** `script-src 'self' 'wasm-unsafe-eval' blob:` on the page: `blob:` is needed only inside the sandboxed frame, which has its own policy; check whether the page-level `blob:` can be dropped now that the renderer frame narrows its own CSP (`renderer-frame.ts:78`). **Unconfirmed.** **Status (17 December 2026):** done in #300, by keeping the policy. The sandboxed `srcdoc` renderer frame inherits the page's CSP, intersected with its own. It builds `blob:` scripts and a `blob:` worker, so the page policy must allow `blob:` even though the page itself loads none. Same-origin script URLs were ruled out on 1 December. An HTML comment now says why, and `vite.config.test.ts` pins the directives.
-- **S5. Collaborator colours reach `style` attributes unvalidated.** Found by P7's hostile-SVG test: DOMPurify does not validate CSS inside `style`. A peer's remote-edit colour such as `red;background:url(javascript:…)` therefore survived into the preview, as it did before P7. **Status (17 December 2026):** in progress on `fix-remote-colour-validation`, which validates colours where they arrive, with a strict allow-list.
+- **S5. Collaborator colours reach `style` attributes unvalidated.** Found by P7's hostile-SVG test: DOMPurify does not validate CSS inside `style`. A peer's remote-edit colour such as `red;background:url(javascript:…)` therefore survived into the preview, as it did before P7. **Status (18 December 2026):** done in #311. `safe-css-color.ts` validates colours against a strict allow-list where they arrive (the collaboration session and stored versions) and again where they reach CSS (the editor, version history and collaboration dialog); anything else falls back to a neutral grey.
 - **S3.** `sanitizeSvgFragment` (`sanitize-svg.ts:3-11`) forbids `script`, `style`, `foreignObject`, `iframe`, `object`, `embed` and `srcdoc`, and `installDiagramLinkGuard` gates links — sound. Keep the DOMPurify dependency on the Dependabot path; it is the one third-party library on the trust boundary. **Status (17 December 2026):** no action needed; DOMPurify stays on the Dependabot path (bumped to 3.5.0 in #236).
 - **S4.** R7's remembered API keys: review storage and clearing on "Disconnect"/sign-out before promoting the feature. **Status (17 December 2026):** done: see R7. Keys are kept in memory unless the user opts in, and `forgetAiKey` removes a stored key.
 
@@ -309,7 +308,7 @@ Fix (S): in `lazyFeature`, catch the import rejection, retry once with a cache-b
 
 ### D5. `App.tsx` is still the integration point
 
-**Status (17 December 2026):** partly done. #269 (`2ff878d8`) added line budgets for large files, and #269, #272 and #280 moved AI range lookups, Gantt task selection, outline reveal, the WBS-Gantt link and rename wiring out of `App.tsx` (now 3,478 lines). #309 adds `app/use-active-document-model.ts`. It moves the Gantt parse, the per-kind documents and previews, the diagnostics analysis and the WBS–Gantt link models out of `App`, which drops `App.tsx` from 3,478 to 3,292 lines. Per-kind workspaces are not done. The next slice moves the Gantt selection state into `features/gantt/use-gantt-workspace-model.ts`. After that, each kind gets its own `<Kind>Workspace`, from activity and use case to Gantt. #266 (`447e0eef`) drives the per-kind branches from a capability table.
+**Status (18 December 2026):** partly done. #269 (`2ff878d8`) added line budgets for large files, and #269, #272 and #280 moved AI range lookups, Gantt task selection, outline reveal, the WBS-Gantt link and rename wiring out of `App.tsx` (now 3,478 lines). #309 adds `app/use-active-document-model.ts`. It moves the Gantt parse, the per-kind documents and previews, the diagnostics analysis and the WBS–Gantt link models out of `App`, which drops `App.tsx` from 3,478 to 3,292 lines. #314 moves the Gantt selection state, the values derived from it and the debounced legend sync into `features/gantt/use-gantt-workspace-model.ts`, which takes `App.tsx` to 3,256 lines. Per-kind workspaces are not done: next, each kind gets its own `<Kind>Workspace`, from activity and use case to Gantt. #266 (`447e0eef`) drives the per-kind branches from a capability table.
 
 **Code-read.** 3,515 lines, 110 imports, 175 hook calls. The feature split landed; the next cut is the document-derived model (`useActiveDocumentModel`) and per-kind `<Kind>Workspace` so `App` stops owning per-kind props, which also unlocks P3's memoization.
 
@@ -336,15 +335,13 @@ Fix (S): in `lazyFeature`, catch the import rejection, retry once with a cache-b
 - Firefox and WebKit were not re-tested.
 - Anything in the deployed build that is not in `5010ed39` (R7) was observed, not read.
 
-## What is still open (17 December 2026)
+## What is still open (18 December 2026)
 
-Once #300–#309 merge, none of the 38 items is open. This is what is left:
+None of the 38 items is open. This is what is left:
 
-| Item | What is left                                                                                                  | Effort |
-| ---- | ------------------------------------------------------------------------------------------------------------- | ------ |
-| S5   | Validate collaborator colours before they reach `style` attributes (in progress)                              | S      |
-| D5   | Next slices: the Gantt selection model, then one `<Kind>Workspace` per diagram kind                           | L      |
-| U6   | Merge the 12 breakpoints into canonical widths, with a visual review per component; define or drop `--border` | S–M    |
-| U3   | The header at phone widths was left as is on purpose (L6)                                                     | —      |
-| D2   | Try un-skipping the WebKit baseline-variance drag test on CI                                                  | S      |
-| P1   | Measure wasm and native memory before changing the 500-render recycle                                         | S      |
+| Item | What is left                                                          | Effort |
+| ---- | --------------------------------------------------------------------- | ------ |
+| D5   | Next slices: one `<Kind>Workspace` per diagram kind                   | L      |
+| U3   | The header at phone widths was left as is on purpose (L6)             | —      |
+| D2   | Try un-skipping the WebKit baseline-variance drag test on CI          | S      |
+| P1   | Measure wasm and native memory before changing the 500-render recycle | S      |
