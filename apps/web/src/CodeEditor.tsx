@@ -1,4 +1,5 @@
-import { isStaleEcho } from "./stale-echo";
+import { docText, isStaleEcho } from "./doc-text";
+import { colorOrFallback } from "./safe-css-color";
 import { useEditorPreferences, editorPreferenceExtensions, loadEditorPreferences } from "./editor-preferences";
 import { repairCategory, type RepairCategory, remainingRepairSummary } from "./remaining-repair-summary";
 import { safeFixBatch } from "./safe-fix-batch";
@@ -49,7 +50,6 @@ import {
 } from "./diagram-diagnostics";
 import type { CollaborationParticipant } from "./collaboration";
 import { languageExtensions } from "./diagram-language-extensions";
-
 export interface SourceRepairRequest {
   documentId: string;
   kind: DiagramKind;
@@ -141,7 +141,7 @@ class RemoteEditFlashWidget extends WidgetType {
   toDOM(): HTMLElement {
     const label = document.createElement("span");
     label.className = "cm-remote-edit-label";
-    label.style.backgroundColor = this.color;
+    label.style.backgroundColor = colorOrFallback(this.color);
     label.textContent = this.name;
     return label;
   }
@@ -168,10 +168,10 @@ class RemoteCursorWidget extends WidgetType {
     const cursor = document.createElement("span");
     cursor.className = "cm-remote-cursor";
     cursor.dataset.participantId = this.participantId;
-    cursor.style.borderColor = this.color;
+    cursor.style.borderColor = colorOrFallback(this.color);
     const label = document.createElement("span");
     label.className = "cm-remote-cursor-label";
-    label.style.backgroundColor = this.color;
+    label.style.backgroundColor = colorOrFallback(this.color);
     label.textContent = this.name;
     cursor.append(label);
     return cursor;
@@ -201,7 +201,7 @@ const remoteParticipantField = StateField.define<DecorationSet>({
               class: "cm-remote-selection",
               attributes: {
                 "data-participant-id": participant.id,
-                style: `background-color: ${participant.color}33`,
+                style: `background-color: color-mix(in srgb, ${colorOrFallback(participant.color)} 20%, transparent)`,
               },
             }).range(from, to),
           );
@@ -237,7 +237,7 @@ const remoteEditFlashField = StateField.define<DecorationSet>({
         ranges.push(
           Decoration.mark({
             class: "cm-remote-edit-flash",
-            attributes: { style: `--remote-edit-color: ${effect.value.color}` },
+            attributes: { style: `--remote-edit-color: ${colorOrFallback(effect.value.color)}` },
           }).range(from, to),
         );
       return Decoration.set(ranges, true);
@@ -603,7 +603,7 @@ export function CodeEditor({
             if (synchronizingValue.current) return;
             if (update.docChanged) {
               setErrorAnnouncement("");
-              const source = update.state.doc.toString();
+              const source = docText(update.state.doc);
               const kind = kindRef.current;
               emittedSources.current.push(source);
               if (emittedSources.current.length > 200) emittedSources.current.splice(0, 100);
@@ -653,7 +653,7 @@ export function CodeEditor({
     view.current.dispatch({
       effects: language.current.reconfigure(languageExtensions(diagramKind, previewTooltipFixes, readAnalysis)),
     });
-    refreshFixes(diagramKind, view.current.state.doc.toString());
+    refreshFixes(diagramKind, docText(view.current.state.doc));
   }, [diagramKind, previewTooltipFixes, readAnalysis, refreshFixes]);
 
   useEffect(() => {
@@ -661,7 +661,7 @@ export function CodeEditor({
     if (!editor) return;
     if (fixPicker.current) fixPicker.current.open = false;
     editor.dispatch({ effects: setFixHighlight.of(undefined) });
-    refreshFixes(kindRef.current, editor.state.doc.toString());
+    refreshFixes(kindRef.current, docText(editor.state.doc));
   }, [documentId, diagramKind, readOnly, refreshFixes]);
 
   useEffect(() => {
@@ -671,7 +671,7 @@ export function CodeEditor({
   }, [readOnly]);
 
   useLayoutEffect(() => {
-    if (unrenderedSource.current && view.current?.state.doc.toString() === value) unrenderedSource.current = false;
+    if (unrenderedSource.current && docText(view.current?.state.doc) === value) unrenderedSource.current = false;
   }, [value]);
 
   // CodeMirror reports typed input from its DOM observer, outside a discrete browser event (WebKit), so React renders
@@ -685,7 +685,7 @@ export function CodeEditor({
       if (!unrenderedSource.current || !editor) return;
       if (event.target instanceof Node && host.current?.contains(event.target)) return;
       unrenderedSource.current = false;
-      const source = editor.state.doc.toString();
+      const source = docText(editor.state.doc);
       flushSync(() => onRenderPendingRef.current?.(source));
     };
     const types = ["pointerdown", "mousedown", "touchstart", "keydown", "focusin", "input", "change", "click"];
@@ -701,7 +701,7 @@ export function CodeEditor({
     // A render of an older keystroke can commit after the editor has taken newer input (Firefox under load).
     // Writing that older source back would drop the newer text and send the cursor to the start of the document.
     // A value equal to the editor means the render has caught up, so nothing reported is still pending.
-    if (editor.state.doc.toString() === value) {
+    if (docText(editor.state.doc) === value) {
       emittedSources.current.length = 0;
       return;
     }
@@ -771,11 +771,11 @@ export function CodeEditor({
 
   const copySource = async () => {
     try {
-      await navigator.clipboard.writeText(view.current?.state.doc.toString() ?? value);
+      await navigator.clipboard.writeText(docText(view.current?.state.doc) ?? value);
       setCopyState("copied");
     } catch {
       const textarea = document.createElement("textarea");
-      textarea.value = view.current?.state.doc.toString() ?? value;
+      textarea.value = view.current ? docText(view.current.state.doc) : value;
       textarea.style.position = "fixed";
       textarea.style.opacity = "0";
       document.body.append(textarea);
@@ -801,7 +801,7 @@ export function CodeEditor({
 
   const updateExplanation = useCallback(
     (diagnostic: Diagnostic, editor: EditorView) => {
-      const source = editor.state.doc.toString();
+      const source = docText(editor.state.doc);
       const fixes = quickFixesForDiagram(kindRef.current, source);
       const related = relatedDiagnosticFixes(kindRef.current, source, diagnostic, fixes);
       const guidance =
@@ -834,7 +834,7 @@ export function CodeEditor({
   const explainError = () => {
     const editor = view.current;
     if (!editor) return false;
-    const source = editor.state.doc.toString();
+    const source = docText(editor.state.doc);
     const diagnostics = errorLocations(diagnosticsForDiagram(kindRef.current, source));
     const position = editor.state.selection.main.head;
     const diagnostic =
@@ -887,7 +887,7 @@ export function CodeEditor({
     if (
       repairRequest.documentId !== documentId ||
       repairRequest.kind !== diagramKind ||
-      repairRequest.source !== editor.state.doc.toString()
+      repairRequest.source !== docText(editor.state.doc)
     )
       return;
     if (repairRequest.diagnostic) {
@@ -938,7 +938,7 @@ export function CodeEditor({
         isCurrentFix(
           fixSnapshot,
           {
-            source: editor.state.doc.toString(),
+            source: docText(editor.state.doc),
             kind: kindRef.current,
             documentId: documentIdRef.current,
             revision: sourceRevision.current,
@@ -949,7 +949,7 @@ export function CodeEditor({
     ) {
       if (fixPicker.current) fixPicker.current.open = false;
       editor.dispatch({ effects: setFixHighlight.of(undefined) });
-      refreshFixes(kindRef.current, editor.state.doc.toString());
+      refreshFixes(kindRef.current, docText(editor.state.doc));
       editor.focus();
       return;
     }
@@ -968,14 +968,14 @@ export function CodeEditor({
     } finally {
       applyingFix.current = undefined;
     }
-    const diagnostics = diagnosticsForDiagram(kindRef.current, editor.state.doc.toString());
+    const diagnostics = diagnosticsForDiagram(kindRef.current, docText(editor.state.doc));
     const remaining = diagnostics.filter((diagnostic) => diagnostic.severity === "error").length;
     const result = batch
       ? remainingRepairSummary(
           kindRef.current,
-          editor.state.doc.toString(),
+          docText(editor.state.doc),
           diagnostics,
-          quickFixesForDiagram(kindRef.current, editor.state.doc.toString()),
+          quickFixesForDiagram(kindRef.current, docText(editor.state.doc)),
         )
       : remaining === 0
         ? "No errors remain."
@@ -994,9 +994,9 @@ export function CodeEditor({
               (item) =>
                 repairCategory(
                   kindRef.current,
-                  editor.state.doc.toString(),
+                  docText(editor.state.doc),
                   item,
-                  quickFixesForDiagram(kindRef.current, editor.state.doc.toString()),
+                  quickFixesForDiagram(kindRef.current, docText(editor.state.doc)),
                 ) === repairCategoryFilter,
             )
           : diagnostics,
@@ -1029,7 +1029,7 @@ export function CodeEditor({
   const goToNextRepair = () => {
     const editor = view.current;
     if (!editor) return;
-    const source = editor.state.doc.toString();
+    const source = docText(editor.state.doc);
     const fixes = quickFixesForDiagram(kindRef.current, source);
     const candidates = diagnosticsForDiagram(kindRef.current, source).filter(
       (item) =>
@@ -1050,7 +1050,7 @@ export function CodeEditor({
   const navigateError = (direction: 1 | -1) => {
     const editor = view.current;
     if (!editor) return false;
-    const currentErrors = errorLocations(diagnosticsForDiagram(kindRef.current, editor.state.doc.toString()));
+    const currentErrors = errorLocations(diagnosticsForDiagram(kindRef.current, docText(editor.state.doc)));
     const index = nextErrorIndex(currentErrors, editor.state.selection.main.head, direction);
     const error = currentErrors[index];
     if (!error) return false;
@@ -1071,7 +1071,7 @@ export function CodeEditor({
   const quickFixes =
     fixSnapshot.kind === diagramKind &&
     fixSnapshot.documentId === documentId &&
-    fixSnapshot.source === (view.current?.state.doc.toString() ?? value) &&
+    fixSnapshot.source === (docText(view.current?.state.doc) ?? value) &&
     fixSnapshot.revision === sourceRevision.current
       ? fixSnapshot.fixes
       : [];
@@ -1098,7 +1098,7 @@ export function CodeEditor({
     if (batchCurrent) batchPanel.current?.focus();
   }, [batchCurrent]);
   const relationshipRepair = quickFixes.length === 1 && quickFixes[0]?.message.startsWith("Repair ");
-  const previewSource = view.current?.state.doc.toString() ?? value;
+  const previewSource = view.current ? docText(view.current.state.doc) : value;
   const fixOutcomes = useMemo(() => {
     if (!fixPickerOpen) return new Map<DiagramQuickFix, ReturnType<typeof sourceFixOutcome>>();
     const before = diagnosticsForDiagram(fixSnapshot.kind, fixSnapshot.source);
@@ -1137,7 +1137,7 @@ export function CodeEditor({
       !isCurrentFix(
         fixSnapshot,
         {
-          source: editor.state.doc.toString(),
+          source: docText(editor.state.doc),
           kind: kindRef.current,
           documentId: documentIdRef.current,
           revision: sourceRevision.current,

@@ -9,13 +9,14 @@ it("native diagrams prepare three assets, with Graphviz fetched only when reques
   vi.stubGlobal("fetch", fetch);
   const { loadRendererAssets } = await import("./renderer-assets");
   const native = await loadRendererAssets("native");
-  expect(native.graphviz).toBe("");
+  expect(native.graphviz).toBeUndefined();
   expect(fetch).toHaveBeenCalledTimes(3);
   await loadRendererAssets("native");
   const graph = await loadRendererAssets("graphviz");
   expect(graph.engine).toBe(native.engine);
-  // Script text, which the frame turns into its own blob: URL.
-  expect(graph.graphviz).toBe("/* local script */\n//# sourceURL=plantuml-renderer-graphviz.js");
+  // Blobs, so the main thread keeps no script strings; the frame turns them into its own blob: URLs.
+  expect(graph.graphviz).toBeInstanceOf(Blob);
+  expect(await graph.graphviz!.text()).toBe("/* local script */\n//# sourceURL=plantuml-renderer-graphviz.js");
   expect(fetch).toHaveBeenCalledTimes(4);
 });
 it("retries a failed asset without downloading successful assets again", async () => {

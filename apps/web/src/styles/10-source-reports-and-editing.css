@@ -77,7 +77,7 @@
   background: repeating-linear-gradient(45deg, transparent 0 3px, #64748b 3px 4px);
 }
 .highlighted-date-swatch {
-  background: #ef4444;
+  background: var(--status-error-bright);
 }
 .fieldset-help {
   margin: 0 0 9px;
@@ -211,7 +211,7 @@
 
 .wbs-drag-preview {
   position: fixed;
-  z-index: 1000;
+  z-index: var(--z-floating);
   display: grid;
   gap: 2px;
   min-width: 150px;
@@ -233,7 +233,7 @@
 
 .wbs-placement-preview {
   position: fixed;
-  z-index: 999;
+  z-index: var(--z-floating-below);
   border-radius: 999px;
   background: var(--accent, #2563eb);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent, #2563eb) 20%, transparent);
@@ -447,12 +447,12 @@ polygon.diagram-bulk-selected {
 }
 .source-error-explanation {
   position: relative;
-  z-index: 20;
+  z-index: var(--z-modal);
 }
 .source-fix-feedback {
   flex: 0 0 auto;
   position: relative;
-  z-index: 20;
+  z-index: var(--z-modal);
   margin: 0;
   padding: 0.6rem 0.75rem;
   background: var(--panel);
@@ -660,7 +660,7 @@ polygon.diagram-bulk-selected {
 }
 .reports-backdrop {
   padding: 3vh 2vw;
-  z-index: 40;
+  z-index: var(--z-backdrop);
 }
 .reports-dialog {
   display: flex;
@@ -781,7 +781,7 @@ polygon.diagram-bulk-selected {
 
 .mindmap-drag-preview {
   position: fixed;
-  z-index: 1000;
+  z-index: var(--z-floating);
   display: grid;
   gap: 2px;
   min-width: 150px;
@@ -803,7 +803,7 @@ polygon.diagram-bulk-selected {
 
 .mindmap-placement-preview {
   position: fixed;
-  z-index: 999;
+  z-index: var(--z-floating-below);
   border-radius: 999px;
   background: var(--accent, #2563eb);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent, #2563eb) 20%, transparent);

@@ -18,7 +18,7 @@
 }
 .welcome-splash-copy {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-raised);
 }
 .new-document-dialog .welcome-splash h2 {
   margin: 2px 0 8px;
@@ -64,7 +64,7 @@
 .new-document-dialog > .dialog-actions {
   position: sticky;
   bottom: 0;
-  z-index: 3;
+  z-index: var(--z-pinned);
   padding: 16px 28px 22px;
   border-top: 1px solid var(--line);
   background: var(--panel);
@@ -328,13 +328,13 @@
 }
 .activity-semantic-hit.activity-drop-target {
   fill: rgb(34 197 94 / 14%);
-  stroke: #16a34a;
+  stroke: var(--status-success);
   stroke-width: 2px;
   stroke-dasharray: 5 3;
 }
 .activity-placement-preview {
   position: fixed;
-  z-index: 22;
+  z-index: var(--z-drag-preview);
   height: 4px;
   border-radius: 999px;
   background: #2563eb;
@@ -343,7 +343,7 @@
 }
 .activity-drag-preview {
   position: fixed;
-  z-index: 23;
+  z-index: var(--z-drag-preview-top);
   max-width: 280px;
   padding: 7px 10px;
   border: 1px solid rgb(37 99 235 / 45%);
@@ -426,7 +426,7 @@
 }
 .class-valid-drop {
   fill: rgb(34 197 94 / 14%);
-  stroke: #16a34a;
+  stroke: var(--status-success);
   stroke-width: 2;
   stroke-dasharray: 4 3;
 }
@@ -460,12 +460,12 @@
 }
 .class-active-drop {
   fill: rgb(34 197 94 / 16%);
-  stroke: #16a34a;
+  stroke: var(--status-success);
   stroke-width: 3;
 }
 .class-package-tray button.class-active-drop {
   color: #166534;
-  border-color: #16a34a;
+  border-color: var(--status-success);
   background: #dcfce7;
 }
 .class-relationship-hit {
@@ -546,8 +546,8 @@
   gap: 7px;
 }
 .highlight-date-dialog .dialog-actions button.danger {
-  border-color: #dc2626;
-  color: #dc2626;
+  border-color: var(--status-error);
+  color: var(--status-error);
 }
 .date-action-menu {
   width: min(280px, calc(100vw - 32px));
@@ -565,8 +565,8 @@
   margin-bottom: 14px;
 }
 .date-action-menu-actions button.danger {
-  border-color: #dc2626;
-  color: #dc2626;
+  border-color: var(--status-error);
+  color: var(--status-error);
 }
 .schedule-preview p {
   color: var(--text);
@@ -594,7 +594,7 @@
   padding: 8px;
   border-radius: 4px;
   background: rgb(220 38 38 / 10%);
-  color: #dc2626 !important;
+  color: var(--status-error) !important;
   font-size: 12px;
 }
 .gantt-apply-forecast-dialog {
@@ -627,7 +627,7 @@
 }
 .task-inspector {
   position: fixed;
-  z-index: 10;
+  z-index: var(--z-panel);
   top: var(--workspace-top);
   right: 8px;
   bottom: var(--footer-height, 38px);
@@ -647,7 +647,7 @@
   margin-bottom: 14px;
   position: sticky;
   top: -14px;
-  z-index: 2;
+  z-index: var(--z-sticky);
   padding-block: 8px;
   background: var(--panel);
 }
@@ -667,7 +667,7 @@
 }
 .project-navigator {
   position: fixed;
-  z-index: 11;
+  z-index: var(--z-panel-raised);
   top: var(--workspace-top);
   right: 8px;
   bottom: var(--footer-height, 38px);

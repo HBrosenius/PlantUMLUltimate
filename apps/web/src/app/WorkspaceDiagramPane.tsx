@@ -1,6 +1,8 @@
 import type { JiraDiagramStatus } from "@plantuml-studio/jira-integration";
 import type { ProjectSettings } from "../project-settings";
 import { DiagramPreview } from "../DiagramPreview";
+import { PreviewBootPlaceholder } from "../render/PreviewBootPlaceholder";
+import { shouldShowPreviewBootPlaceholder } from "../render/preview-boot-state";
 import { moveTasksByDays, type BulkTaskResult } from "../gantt-bulk-operations";
 import { moveVerticalSeparatorByDays, applySourceEdits } from "@plantuml-studio/diagram-gantt";
 import { forecastToday } from "../forecast-date";
@@ -846,5 +848,21 @@ export function WorkspaceDiagramPane({
         );
     }
   };
-  return <>{viewMode !== "code" && diagramEditor()}</>;
+  return (
+    <>
+      {viewMode !== "code" && diagramEditor()}
+      <PreviewBootPlaceholder
+        active={
+          viewMode !== "code" &&
+          shouldShowPreviewBootPlaceholder({
+            svg: previewSvg,
+            status,
+            error: result?.error,
+            source: workspace.source,
+          })
+        }
+        kind={workspace.diagramKind}
+      />
+    </>
+  );
 }

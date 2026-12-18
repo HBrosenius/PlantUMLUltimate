@@ -22,7 +22,7 @@
   content: "";
 }
 .version-edit-controls .danger {
-  color: #b91c1c;
+  color: var(--status-error-strong);
 }
 .version-diff-navigation > span {
   color: var(--muted);
@@ -65,10 +65,10 @@
   border-right: 1px solid var(--line);
 }
 .version-diff-line.added {
-  background: color-mix(in srgb, #22c55e 18%, transparent);
+  background: color-mix(in srgb, var(--status-success-bright) 18%, transparent);
 }
 .version-diff-line.removed {
-  background: color-mix(in srgb, #ef4444 18%, transparent);
+  background: color-mix(in srgb, var(--status-error-bright) 18%, transparent);
 }
 .version-diff-line.current-change {
   outline: 2px solid var(--accent);
@@ -115,15 +115,15 @@
 }
 .version-render-legend .removed,
 .semantic-render-highlight-removed {
-  --review-highlight: #dc2626;
+  --review-highlight: var(--status-error);
 }
 .version-render-legend .modified,
 .semantic-render-highlight-modified {
-  --review-highlight: #d97706;
+  --review-highlight: var(--status-warning);
 }
 .version-render-legend .added,
 .semantic-render-highlight-added {
-  --review-highlight: #16a34a;
+  --review-highlight: var(--status-success);
 }
 .version-render-highlight-count {
   margin-left: auto;
@@ -194,7 +194,7 @@
   paint-order: stroke fill;
 }
 .version-render-error {
-  color: #b91c1c;
+  color: var(--status-error-strong);
 }
 .version-render-fallback {
   margin: 0;
@@ -262,12 +262,12 @@
   gap: 6px;
 }
 .semantic-review-group small {
-  color: #15803d;
+  color: var(--status-success-strong);
   font-weight: 700;
   text-transform: uppercase;
 }
 .semantic-review-group.unclassified small {
-  color: #b45309;
+  color: var(--status-warning-strong);
 }
 .semantic-review-group.probable small {
   color: #7c3aed;
@@ -493,7 +493,7 @@
 }
 .scenario-task-error {
   margin: 0;
-  color: #dc2626;
+  color: var(--status-error);
   font-size: 12px;
 }
 .scenario-view-switch {
@@ -576,7 +576,7 @@
   font-size: 12px;
 }
 .scenario-render-error {
-  color: #dc2626;
+  color: var(--status-error);
 }
 .scenario-review {
   display: grid;
@@ -620,10 +620,10 @@
   white-space: pre-wrap;
 }
 .scenario-diff > .added {
-  background: color-mix(in srgb, #22c55e 16%, transparent);
+  background: color-mix(in srgb, var(--status-success-bright) 16%, transparent);
 }
 .scenario-diff > .removed {
-  background: color-mix(in srgb, #ef4444 15%, transparent);
+  background: color-mix(in srgb, var(--status-error-bright) 15%, transparent);
 }
 .scenario-editors label {
   display: grid;
@@ -688,16 +688,16 @@
   display: block;
 }
 .scenario-issues {
-  border-color: #dc2626;
+  border-color: var(--status-error);
 }
 .scenario-discard-confirmation {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  border: 1px solid #d97706;
+  border: 1px solid var(--status-warning);
   border-radius: 7px;
-  background: color-mix(in srgb, #f59e0b 10%, var(--panel));
+  background: color-mix(in srgb, var(--status-attention) 10%, var(--panel));
 }
 .scenario-discard-confirmation > span {
   flex: 1;
@@ -710,8 +710,8 @@
   color: inherit;
 }
 .scenario-discard-confirmation button.danger {
-  border-color: #dc2626;
-  color: #dc2626;
+  border-color: var(--status-error);
+  color: var(--status-error);
 }
 .scenario-actions > :first-child {
   margin-right: auto;

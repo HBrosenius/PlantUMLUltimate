@@ -1,11 +1,13 @@
-import { hasWorkList, usesClassModel } from "@plantuml-studio/review-core";
+import { hasWorkList } from "@plantuml-studio/review-core";
+import { useActiveDocumentModel } from "./app/use-active-document-model";
 import { useKeepActiveTabVisible } from "./use-keep-active-tab-visible";
 import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
 import { parseState } from "@plantuml-studio/diagram-state";
 import { AppShellSkeleton } from "./AppShellSkeleton";
 import { zoomMetadataPatch } from "./diagram-zoom";
 import { useAiRangeActions } from "./features/ai-edits/use-ai-range-actions";
-import { cursorOffset, useInlineRename } from "./features/rename/use-inline-rename";
+import { resolveCursor } from "./app/cursor-store";
+import { useInlineRename } from "./features/rename/use-inline-rename";
 import { buildPresentationData } from "./app/build-presentation-data";
 import { buildApplySemanticRename } from "./app/build-apply-semantic-rename";
 import { useOutlineModeEffects } from "./app/use-outline-mode-effects";
@@ -63,10 +65,9 @@ import { applyShellTheme } from "./shell-theme";
 import { useResourceWarningPreference } from "./use-resource-warning-preference";
 import type { RepairCategory } from "./remaining-repair-summary";
 
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useGitLabEnabled } from "./features/git/git-hosts";
 import { type SourceRepairRequest } from "./CodeEditor";
-import { taskHoverDetails } from "./DiagramPreview";
 import { ensureLinkedGanttProjectStart } from "./wbs-gantt";
 import { useGanttTaskSelection } from "./features/gantt/use-gantt-task-selection";
 import { useOutlineReveal } from "./features/documents/use-outline-reveal";
@@ -95,11 +96,9 @@ import { useGanttScheduleActions } from "./features/gantt/use-gantt-schedule-act
 import { useGanttTaskActions } from "./features/gantt/use-gantt-task-actions";
 
 import { type DiagramOutlineEntry } from "./diagram-outline";
-import { parseLegendEntries, removeLegend, synchronizeLegend, usedLegendColors } from "./legend";
+import { removeLegend, synchronizeLegend } from "./legend";
 
 import { buildResourceOverAllocations } from "./ResourceWorkloadPanel";
-
-import { createDiagramAnalyzer, type GanttParse } from "./diagram-diagnostics";
 
 import { projectElementForEdit } from "./projects/project-edit-mapping";
 
@@ -107,12 +106,6 @@ import { useSequenceActions } from "./features/sequence/use-sequence-actions";
 import { useSequenceController } from "./features/sequence/use-sequence-controller";
 import { parseSequenceSettings } from "./sequence-settings";
 import { parseUseCaseSettings } from "./usecase-settings";
-import { resolveTaskDates } from "./gantt-schedule";
-
-import { ganttAnalysisContext } from "./gantt-analysis-context";
-import { analyzeCriticalPath } from "./schedule-analysis";
-
-import { parseGanttCalendar } from "./gantt-calendar";
 
 import { parseProjectSettings } from "./project-settings";
 import type { DiagramKind, ViewMode } from "./model";
@@ -124,20 +117,15 @@ import { useIncludeEnvironment, useIncludeTabs } from "./app/use-include-environ
 import { usePersistedWorkspace } from "./use-persisted-workspace";
 import { useDiagramSelection } from "./use-diagram-selection";
 import { useAppDialog } from "./use-app-dialog";
-import { offsetOfLineColumn } from "./icon-picker";
+import { liveCursorOffset, useRenameTarget } from "./app/live-cursor-actions";
 import { documentDisplayNames } from "./workspace-storage";
 import { parseGantt } from "@plantuml-studio/diagram-gantt";
-import { applicationGanttAdapter, applicationWbsAdapter } from "./diagram-adapters";
 
 import { usePwa } from "./pwa";
 
 import { type WritableFileHandle, type FileSnapshot, type OpenedFileBytes } from "./file-service";
 import { parseWbs } from "@plantuml-studio/diagram-wbs";
-import { parseSequence } from "@plantuml-studio/diagram-sequence";
-import { parseUseCase } from "@plantuml-studio/diagram-usecase";
-import { parseClassDiagram } from "@plantuml-studio/diagram-class";
 import { hashSource } from "@plantuml-studio/document-format";
-import { parseActivity } from "@plantuml-studio/diagram-activity";
 import { useUseCaseActions } from "./features/usecase/use-usecase-actions";
 import { useUseCaseController } from "./features/usecase/use-usecase-controller";
 import { useDocumentHistory } from "./use-document-history";
@@ -156,12 +144,6 @@ import { useResourceCapacities } from "./use-resource-capacities";
 import { type SemanticRenameRequest, type SemanticSymbolOccurrence } from "./semantic-symbol-provider";
 
 import { useDiagramMultiSelection } from "./use-diagram-multi-selection";
-
-const EMPTY_SEQUENCE_DOCUMENT = parseSequence("");
-const EMPTY_USECASE_DOCUMENT = parseUseCase("");
-const EMPTY_CLASS_DOCUMENT = parseClassDiagram("");
-const EMPTY_ACTIVITY_DOCUMENT = parseActivity("");
-const EMPTY_WBS_DOCUMENT = applicationWbsAdapter.parse("").document;
 
 import { lazyFeature } from "./lazy-feature";
 const ExportDialog = lazyFeature<ComponentProps<typeof import("./ExportDialog").ExportDialog>>(
@@ -183,15 +165,6 @@ function useInspectorSettings<T>(open: boolean, source: string, parse: (source: 
 }
 
 export function App() {
-  // The editor's quick fixes analyze the same source without a parse; let them reuse the Gantt parse below.
-  const latestGanttParse = useRef<{ source: string; parsed: GanttParse }>(undefined);
-  const analyzeSource = useMemo(
-    () =>
-      createDiagramAnalyzer((source) =>
-        latestGanttParse.current?.source === source ? latestGanttParse.current.parsed : undefined,
-      ),
-    [],
-  );
   const [workspace, setWorkspace, hydrated, tabs] = usePersistedWorkspace();
   const editorPreferences = useEditorPreferences();
   const [openWorkOpen, setOpenWorkOpen] = useState(false);
@@ -466,18 +439,39 @@ export function App() {
     lastDiagramFocus.current = target;
     target.focus({ preventScroll: true });
   }, [result?.svg]);
-  const activeGanttSource = workspace.diagramKind === "gantt" ? workspace.source : "@startgantt\n@endgantt";
-  const parsed = useMemo(() => {
-    const started = performance.now();
-    const value = applicationGanttAdapter.parse(activeGanttSource);
-    return { value, durationMs: performance.now() - started };
-  }, [activeGanttSource]);
-  const parseResult = parsed.value;
-  const ganttParse = useMemo<GanttParse>(
-    () => ({ document: parseResult.document, diagnostics: [...parseResult.diagnostics] }),
-    [parseResult],
-  );
-  latestGanttParse.current = { source: activeGanttSource, parsed: ganttParse };
+  const {
+    analyzeSource,
+    parsed,
+    parseResult,
+    previewSequence,
+    previewClass,
+    previewWbs,
+    sequenceDocument,
+    sequenceStructures,
+    useCaseDocument,
+    classDocument,
+    activityDocument,
+    wbsDocument,
+    diagramAnalysis,
+    resourceNames,
+    ganttCalendar,
+    resolvedTaskDates,
+    legendEntries,
+    linkedGantt,
+    linkedWbsNodeIds,
+    linkedGanttModel,
+    wbsNodeCompletion,
+    wbsNodeSchedule,
+    linkedWbs,
+    missingWbsTaskCount,
+    missingGanttTaskCount,
+  } = useActiveDocumentModel({
+    workspace,
+    activeDocument,
+    documents: tabs.documents,
+    activeId: tabs.activeId,
+    renderedSource: result?.source,
+  });
   const {
     endpoint: defaultJiraEndpoint,
     binding: jiraBinding,
@@ -523,54 +517,6 @@ export function App() {
         : svg,
     [workspace.diagramKind, jiraDiagramStatuses, jiraLinkedDetails, parseResult.document],
   );
-  // Only the active diagram type is parsed on each edit; the other editors receive empty documents.
-  const activeKind = workspace.diagramKind;
-  const previewSequence = useMemo(() => {
-    if (activeKind !== "sequence" || !result?.source) return undefined;
-    const document = parseSequence(result.source);
-    return {
-      ...document,
-      structures: [
-        ...document.fragments,
-        ...document.activations,
-        ...document.notes,
-        ...document.timelineItems,
-        ...document.references,
-        ...document.boxes,
-        ...document.autonumbers,
-        ...document.creations,
-        ...document.durations,
-      ],
-    };
-  }, [activeKind, result?.source]);
-  const previewClass = useMemo(
-    () => (usesClassModel(activeKind) && result?.source ? parseClassDiagram(result.source) : undefined),
-    [activeKind, result?.source],
-  );
-  const previewWbs = useMemo(
-    () => (activeKind === "wbs" && result?.source ? parseWbs(result.source) : undefined),
-    [activeKind, result?.source],
-  );
-  const sequenceDocument = useMemo(
-    () => (activeKind === "sequence" ? parseSequence(workspace.source) : EMPTY_SEQUENCE_DOCUMENT),
-    [activeKind, workspace.source],
-  );
-  const useCaseDocument = useMemo(
-    () => (activeKind === "usecase" ? parseUseCase(workspace.source) : EMPTY_USECASE_DOCUMENT),
-    [activeKind, workspace.source],
-  );
-  const classDocument = useMemo(
-    () => (usesClassModel(activeKind) ? parseClassDiagram(workspace.source) : EMPTY_CLASS_DOCUMENT),
-    [activeKind, workspace.source],
-  );
-  const activityDocument = useMemo(
-    () => (activeKind === "activity" ? parseActivity(workspace.source) : EMPTY_ACTIVITY_DOCUMENT),
-    [activeKind, workspace.source],
-  );
-  const wbsDocument = useMemo(
-    () => (activeKind === "wbs" ? applicationWbsAdapter.parse(workspace.source).document : EMPTY_WBS_DOCUMENT),
-    [activeKind, workspace.source],
-  );
   const {
     selectedNodeId: selectedWbsNodeId,
     selectedRelationshipId: selectedWbsRelationshipId,
@@ -603,63 +549,6 @@ export function App() {
     setSelectionRequest({ ...node.sourceRange });
     setPendingProjectWbsSelection(undefined);
   }, [pendingProjectWbsSelection, selectWbsNode, tabs.activeId, wbsDocument.nodes, workspace.diagramKind]);
-  const linkedGantt = useMemo(
-    () => tabs.documents.find((item) => item.diagramKind === "gantt" && item.linkedWbsDocumentId === tabs.activeId),
-    [tabs.documents, tabs.activeId],
-  );
-  const linkedWbsNodeIds = useMemo(
-    () =>
-      new Set(
-        wbsDocument.nodes
-          .filter((node) => linkedGantt?.wbsGanttLinks?.some((link) => link.wbsAlias === node.alias))
-          .map((node) => node.id),
-      ),
-    [wbsDocument.nodes, linkedGantt?.wbsGanttLinks],
-  );
-  // The linked Gantt is parsed and scheduled once per change of its own source, not per
-  // WBS keystroke; the per-node maps below only do lookups against these models.
-  const linkedGanttSource = linkedGantt?.source;
-  const linkedGanttModel = useMemo(
-    () => (linkedGanttSource === undefined ? undefined : parseGantt(linkedGanttSource).document),
-    [linkedGanttSource],
-  );
-  const linkedGanttSchedule = useMemo(() => {
-    if (!linkedGanttModel || linkedGanttSource === undefined) return undefined;
-    const calendar = parseGanttCalendar(linkedGanttSource);
-    const dates = resolveTaskDates(
-      linkedGanttModel.tasks,
-      linkedGanttModel.dependencies,
-      linkedGanttModel.projectStart?.resolved ? linkedGanttModel.projectStart.value : undefined,
-      calendar,
-    );
-    const analysis = analyzeCriticalPath(linkedGanttModel.tasks, linkedGanttModel.dependencies, dates, calendar);
-    return { dates, analysis };
-  }, [linkedGanttModel, linkedGanttSource]);
-  const wbsNodeCompletion = useMemo(() => {
-    const completion = new Map<string, number>();
-    if (!linkedGantt || !linkedGanttModel) return completion;
-    const tasks = linkedGanttModel.symbols.tasks;
-    for (const link of linkedGantt.wbsGanttLinks ?? []) {
-      const node = wbsDocument.nodes.find((item) => item.alias === link.wbsAlias);
-      const value = tasks.get(link.ganttAlias.toLowerCase())?.completion?.value;
-      if (node && value !== undefined) completion.set(node.id, value);
-    }
-    return completion;
-  }, [linkedGantt, linkedGanttModel, wbsDocument.nodes]);
-  const wbsNodeSchedule = useMemo(() => {
-    const details = new Map<string, NonNullable<ReturnType<typeof taskHoverDetails>>>();
-    if (!linkedGantt || !linkedGanttModel || !linkedGanttSchedule) return details;
-    const gantt = linkedGanttModel;
-    const { dates, analysis } = linkedGanttSchedule;
-    for (const link of linkedGantt.wbsGanttLinks ?? []) {
-      const node = wbsDocument.nodes.find((item) => item.alias === link.wbsAlias);
-      const task = gantt.symbols.tasks.get(link.ganttAlias.toLowerCase());
-      if (!node || !task) continue;
-      const summary = taskHoverDetails(task, gantt.dependencies, gantt.tasks, dates.get(task.id), analysis);
-      if (summary) details.set(node.id, summary);
-    }
-    return details;
-  }, [linkedGantt, linkedGanttModel, linkedGanttSchedule, wbsDocument.nodes]);
   // Inspector inputs for the selected WBS node: computed once per selection or document change
   // rather than by parsing every open Gantt tab inside the render.
   const selectedWbsNodeLink = useMemo(() => {
@@ -695,23 +584,6 @@ export function App() {
           })),
       );
   }, [selectedWbsNode, tabs.documents, tabs.activeId, linkedGantt, linkedGanttModel]);
-  const linkedWbs = useMemo(
-    () =>
-      activeDocument.linkedWbsDocumentId
-        ? tabs.documents.find((item) => item.id === activeDocument.linkedWbsDocumentId && item.diagramKind === "wbs")
-        : undefined,
-    [activeDocument.linkedWbsDocumentId, tabs.documents],
-  );
-  const missingWbsTaskCount = useMemo(() => {
-    if (!linkedGantt) return 0;
-    const linked = new Set(linkedGantt.wbsGanttLinks?.map((link) => link.wbsAlias));
-    return wbsDocument.nodes.filter((node) => !node.alias || !linked.has(node.alias)).length;
-  }, [linkedGantt, wbsDocument.nodes]);
-  const missingGanttTaskCount = useMemo(() => {
-    if (!linkedWbs) return 0;
-    const linked = new Set(activeDocument.wbsGanttLinks?.map((link) => link.ganttAlias.toLowerCase()));
-    return parseResult.document.tasks.filter((task) => !linked.has(task.id)).length;
-  }, [activeDocument.wbsGanttLinks, linkedWbs, parseResult.document.tasks]);
   const { wbsDependencyWarnings } = useWbsGanttSync({
     activeId: tabs.activeId,
     tabsRef,
@@ -841,20 +713,6 @@ export function App() {
     selectFromSource: selectClassFromSource,
     dismissInspector: dismissClassInspector,
   } = useClassController(workspace.diagramKind, classDocument, revealClassSource);
-  const sequenceStructures = useMemo(
-    () => [
-      ...sequenceDocument.fragments,
-      ...sequenceDocument.activations,
-      ...sequenceDocument.notes,
-      ...sequenceDocument.timelineItems,
-      ...sequenceDocument.references,
-      ...sequenceDocument.boxes,
-      ...sequenceDocument.autonumbers,
-      ...sequenceDocument.creations,
-      ...sequenceDocument.durations,
-    ],
-    [sequenceDocument],
-  );
   const revealSequenceSource = useCallback(
     (range: { from: number; to: number }) => setSelectionRequest({ ...range }),
     [],
@@ -905,21 +763,6 @@ export function App() {
   ];
   const sequenceMessageAnchors = sequenceDocument.messages.flatMap((message) =>
     message.anchor ? [message.anchor] : [],
-  );
-  // Diagnostics and repairs only describe the source, so a keystroke paints before they are recomputed.
-  const liveAnalysisInput = useMemo(
-    () => ({ kind: workspace.diagramKind, source: workspace.source, gantt: ganttParse }),
-    [workspace.diagramKind, workspace.source, ganttParse],
-  );
-  const analysisInput = useDeferredValue(liveAnalysisInput);
-  const diagramAnalysis = useMemo(
-    () =>
-      analyzeSource(
-        analysisInput.kind,
-        analysisInput.source,
-        analysisInput.kind === "gantt" ? analysisInput.gantt : undefined,
-      ),
-    [analyzeSource, analysisInput],
   );
   const activeDiagnostics = diagramAnalysis.diagnostics;
   const activeQuickFixes = diagramAnalysis.quickFixes;
@@ -986,22 +829,10 @@ export function App() {
   const selectedPredecessorId = selectedTaskDependency?.predecessorTaskId ?? "";
   const selectedDependency =
     selectedDependencyIndex === undefined ? undefined : parseResult.document.dependencies[selectedDependencyIndex];
-  const resourceNames = useMemo(
-    () =>
-      [...new Set(parseResult.document.tasks.flatMap((task) => (task.resources ?? []).map((item) => item.value)))].sort(
-        (a, b) => a.localeCompare(b),
-      ),
-    [parseResult.document.tasks],
-  );
   const selectedResourceConflicts = useMemo(
     () => (selectedTask ? findResourceConflicts(selectedTask, parseResult.document.tasks) : []),
     [selectedTask, parseResult.document.tasks],
   );
-  const ganttCalendar = useMemo(
-    () => ganttAnalysisContext(activeGanttSource, parseResult).calendar,
-    [activeGanttSource, parseResult],
-  );
-  // With a forecast enabled, `today` in the source resolves in the forecast time zone like its status date.
   const [reportsOpen, setReportsOpen] = useState(false);
   const [reportsSuspended, setReportsSuspended] = useState(false);
   const [reportResource, setReportResource] = useState<string>();
@@ -1012,31 +843,15 @@ export function App() {
     setReportsSuspended(false);
     setReportsOpen(true);
   }, []);
-  const planTimeZone = activeDocument.progressForecast?.enabled
-    ? (activeDocument.progressForecast.timeZone ?? "UTC")
-    : undefined;
   const useCaseInspectorSettings = useInspectorSettings(useCaseSettingsOpen, workspace.source, parseUseCaseSettings);
   const classInspectorSettings = useInspectorSettings(classSettingsOpen, workspace.source, parseClassSettings);
   const activityInspectorSettings = useInspectorSettings(activitySettingsOpen, workspace.source, parseActivitySettings);
   const sequenceInspectorSettings = useInspectorSettings(sequenceSettingsOpen, workspace.source, parseSequenceSettings);
-  const resolvedTaskDates = useMemo(() => {
-    return ganttAnalysisContext(activeGanttSource, parseResult, planTimeZone).dates;
-  }, [activeGanttSource, parseResult, planTimeZone]);
   const resourceOverAllocations = useMemo(
     () =>
       buildResourceOverAllocations(parseResult.document.tasks, resourceCapacities, resolvedTaskDates, ganttCalendar),
     [ganttCalendar, parseResult.document.tasks, resourceCapacities, resolvedTaskDates],
   );
-  const legendEntries = useMemo(() => {
-    const labels = new Map(
-      parseLegendEntries(workspace.source).map((entry) => [entry.color.toLowerCase(), entry.label]),
-    );
-    return usedLegendColors(parseResult.document.tasks).map((color) => ({
-      color,
-      label: labels.get(color.toLowerCase()) ?? color,
-    }));
-  }, [parseResult.document.tasks, workspace.source]);
-
   const legendReadOnly = collaborationAppliesToActiveDiagram && collaboration?.role === "viewer";
   useEffect(() => {
     if (workspace.diagramKind !== "gantt" || legendReadOnly) return;
@@ -1097,10 +912,11 @@ export function App() {
   useEffect(() => {
     if (!hydrated || pendingProjectWbsSelection?.tabId === tabs.activeId) return;
     const lines = workspace.source.split(/\n/);
-    const lineIndex = Math.min(Math.max(0, workspace.cursor.line - 1), lines.length - 1);
+    const cursor = resolveCursor(tabs.activeId, workspace.cursor);
+    const lineIndex = Math.min(Math.max(0, cursor.line - 1), lines.length - 1);
     let position = 0;
     for (let index = 0; index < lineIndex; index += 1) position += (lines[index]?.length ?? 0) + 1;
-    position += Math.min(Math.max(0, workspace.cursor.column - 1), lines[lineIndex]?.length ?? 0);
+    position += Math.min(Math.max(0, cursor.column - 1), lines[lineIndex]?.length ?? 0);
     setSelectionRequest({ from: position, to: position });
     // Restore the saved cursor only when hydration or the active tab changes; source edits must not steal selection.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2083,10 +1899,7 @@ export function App() {
     },
     notify: setInteractionMessage,
   });
-  const renameCommandPosition = cursorOffset(workspace.source, workspace.cursor);
-  const renameCommandOccurrence = symbolAt(renameCommandPosition);
-  const canRenameCommand =
-    !commandReadOnly && !!renameCommandOccurrence && !!symbolProvider.renameRequest(renameCommandOccurrence);
+  const renameCommandTarget = useRenameTarget(workspace, tabs.activeId, commandReadOnly, symbolAt, symbolProvider);
 
   const dependencyTaskCount = parseResult.document.tasks.length;
   const openFromGitHub = useCallback(() => setOpenGitHubOpen(true), []);
@@ -2109,7 +1922,7 @@ export function App() {
     activateTab,
     activeHistory,
     backupWorkspace,
-    canRenameCommand,
+    renameCommandTarget,
     closeTab,
     collaboration,
     commandReadOnly,
@@ -2140,7 +1953,6 @@ export function App() {
     openMindmapSettings: mindmapSelection.openSettings,
     project,
     redo,
-    renameCommandPosition,
     requestSymbolRename,
     restoreWorkspace,
     result,
@@ -2641,7 +2453,7 @@ export function App() {
         {dialog?.kind === "insert-icon" && (
           <IconPickerDialog
             source={workspace.source}
-            cursorOffset={offsetOfLineColumn(workspace.source, workspace.cursor.line, workspace.cursor.column)}
+            cursorOffset={liveCursorOffset(workspace.source, tabs.activeId, workspace.cursor)}
             readOnly={Boolean(collaborationAppliesToActiveDiagram && collaboration?.role === "viewer")}
             onClose={() => closeDialog("insert-icon")}
             onInsert={(source, description) => commitSource(source, description)}

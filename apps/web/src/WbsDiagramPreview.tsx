@@ -1,3 +1,4 @@
+import { createFrameCoalescer } from "./pointer-drag";
 import { previewInteractionGuard } from "./preview-interaction-guard";
 import { PreviewRenderNotice } from "./render/PreviewRenderNotice";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -496,12 +497,9 @@ export function WbsDiagramPreview({
       );
   }, [displayed, svg, stableLinked, stableCompletion, stableWarnings, selectedId, selectedRelationshipId]);
   useEffect(() => {
-    const move = (event: PointerEvent) => {
-      const current = drag.current;
-      if (!current || current.pointerId !== event.pointerId) return;
-      if (!current.active && Math.hypot(event.clientX - current.x, event.clientY - current.y) < 5) return;
-      current.active = true;
-      event.preventDefault();
+    // Hit tests and drop planning run once per frame with the latest pointer position; pointerup flushes the last one.
+    const frames = createFrameCoalescer((event: PointerEvent, current: NonNullable<typeof drag.current>) => {
+      if (drag.current !== current) return;
       const target = nodeElementAt(event.clientX, event.clientY);
       clearDropTarget();
       if ((current.kind === "connect" || current.kind === "reconnect") && current.line) {
@@ -539,10 +537,19 @@ export function WbsDiagramPreview({
         target.classList.add("wbs-drop-target");
         dropTarget.current = target;
       }
+    });
+    const move = (event: PointerEvent) => {
+      const current = drag.current;
+      if (!current || current.pointerId !== event.pointerId) return;
+      if (!current.active && Math.hypot(event.clientX - current.x, event.clientY - current.y) < 5) return;
+      current.active = true;
+      event.preventDefault();
+      frames.schedule(event, current);
     };
     const end = (event: PointerEvent) => {
       const current = drag.current;
       if (!current || current.pointerId !== event.pointerId) return;
+      frames.flush();
       drag.current = undefined;
       current.line?.remove();
       setDragPreview(undefined);
@@ -569,6 +576,7 @@ export function WbsDiagramPreview({
       if (plan) onMove(current.id, plan.parentId, plan.beforeId, plan.side);
     };
     const cancel = () => {
+      frames.cancel();
       drag.current?.line?.remove();
       drag.current = undefined;
       dropPlan.current = undefined;
@@ -579,6 +587,7 @@ export function WbsDiagramPreview({
     window.addEventListener("pointerup", end, true);
     window.addEventListener("pointercancel", cancel, true);
     return () => {
+      frames.cancel();
       window.removeEventListener("pointermove", move, true);
       window.removeEventListener("pointerup", end, true);
       window.removeEventListener("pointercancel", cancel, true);

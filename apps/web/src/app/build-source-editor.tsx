@@ -1,4 +1,5 @@
 import { CodeEditor, type SourceRepairRequest } from "../CodeEditor";
+import { setLiveCursor } from "./cursor-store";
 import { reportEditorSelection } from "../features/ai-edits/ai-edit-bridge";
 import { SOURCE_EDIT_DESCRIPTION, type SourceProblemPreview } from "../features/documents/use-source-commands";
 import { findTaskAt, parseGantt } from "@plantuml-studio/diagram-gantt";
@@ -228,7 +229,9 @@ export function buildSourceEditor({
           : undefined
       }
       onCursorChange={(line, column, position, anchor, head, sourceChanged) => {
-        update("cursor", { line, column });
+        // The live cursor goes to the cursor store, keyed by the document it was read in; the session only
+        // receives it when saved (see use-persisted-workspace), so a cursor move does not re-render the App.
+        setLiveCursor(tabs.activeId, { line, column }, workspace.cursor);
         reportEditorSelection(anchor, head);
         if (collaborationAppliesToActiveDiagram) updateCollaborationSelection(line, column, anchor, head);
         // Cursor navigation in a utility panel must not replace it with object properties.
