@@ -18,8 +18,11 @@ export const rendererFrameBootstrap = `
     let completedRenders = 0;
     let configuration;
     // The engine stays warm for the whole session. A long-lived worker is only replaced, while idle,
-    // after many renders (to bound engine memory growth); never in the middle of typing.
-    const RECYCLE_AFTER_RENDERS = 500;
+    // after very many renders; never in the middle of typing. Measured over 1,500 mixed renders
+    // (benchmarks/renderer-memory.mjs) the worker's JS heap grows about 1.6 MB per 1,000 renders and
+    // no wasm memory survives a render (Graphviz makes a fresh instance per layout), so this is only
+    // a safety net for an unmeasured leak.
+    const RECYCLE_AFTER_RENDERS = 5000;
     const RECYCLE_IDLE_MS = 20000;
     let recycleTimer;
     const cancelRecycle = () => { clearTimeout(recycleTimer); recycleTimer = undefined; };

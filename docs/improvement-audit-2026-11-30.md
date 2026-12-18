@@ -4,7 +4,7 @@ Baseline: local `main` at `5010ed39` (2026-11-19). `origin/main` as last fetched
 
 This audit follows `improvement-audit-2026-10-14.md` (in the Claude project) and `docs/archive/audit-2026-10-26.md`. Section 1 records which of the October items were delivered since; everything after that is new or still open. Line references are against `5010ed39`.
 
-**Status (18 December 2026, fifth pass):** of the 38 items, 34 are done, 1 partly done (U3), 2 were closed by a decision (L6, L1), 1 needs no action (S3) and none are open. The second pass recorded the fixes in #299–#309. The third pass recorded #311, #312, #314 and #315: the new finding S5 is fixed, U6 is done, and D5 has its second slice. The fourth pass records #317–#320, which give every diagram kind its own workspace value, and #322 memoises the shared components, which finishes D5. #323 removes the last D2 skip candidate, the WebKit baseline-variance drag test; it passes 30 of 30 repeated runs locally, and D2 is done once CI confirms it. Each item has a **Status** line below, and [What is still open](#what-is-still-open-18-december-2026) at the end lists the open work. The baseline above predates #113 (`fd2477e8`, merged 20 November), which had already fixed P2, R5 and R6 and part of P3, P4 and L5.
+**Status (18 December 2026, fifth pass):** of the 38 items, 34 are done, 1 partly done (U3), 2 were closed by a decision (L6, L1), 1 needs no action (S3) and none are open. The second pass recorded the fixes in #299–#309. The third pass recorded #311, #312, #314 and #315: the new finding S5 is fixed, U6 is done, and D5 has its second slice. The fourth pass records #317–#320, which give every diagram kind its own workspace value, and #322 memoises the shared components, which finishes D5. #323 removes the last D2 skip candidate, the WebKit baseline-variance drag test; it passes 30 of 30 repeated runs locally, and D2 is done once CI confirms it. #324 measures wasm and native memory for P1 and raises the renderer recycle to 5,000 renders. Each item has a **Status** line below, and [What is still open](#what-is-still-open-18-december-2026) at the end lists the open work. The baseline above predates #113 (`fd2477e8`, merged 20 November), which had already fixed P2, R5 and R6 and part of P3, P4 and L5.
 
 ## Method
 
@@ -100,11 +100,12 @@ Fix (S): precache only the shell (index, CSS, the three vendor chunks, manifest,
 
 ### P1. `blob:` URL engine scripts are recompiled on every worker boot
 
-**Status (17 December 2026):** done in #308; the compile-cache part is closed by decision.
+**Status (18 December 2026):** done in #308; the compile-cache part is closed by decision. #324 measured wasm and native memory and raised the worker recycle from 500 to 5,000 renders.
 
 - **Memory.** The engine is handed to the renderer frame as a `Blob` instead of a 7 MB string. The page's JS heap fell from 26.8 MB to 12.8 MB after the first render, and from 33.0 MB to 18.9 MB after 1000 renders. The frame makes its `blob:` URLs once and reuses them for every worker boot.
 - **Compile cache.** V8 keeps no code cache for `blob:` scripts, so a boot still costs about 125–150 ms. A same-origin script URL is the only way to get one, and WebKit refuses it in the sandboxed frame (`.trail/learnings/2026-12-01-loading-the-diagram-engine-from-a-hbrosenius.md`). Boots are rare anyway: #113 (`fd2477e8`) keeps one renderer for the session.
-- **Worker heap.** It levels off at about 15 MB, so the 500-render recycle is not needed for the JS heap. It stays because wasm and native memory were not measured.
+- **Worker heap.** It levels off at about 15 MB, so the 500-render recycle is not needed for the JS heap.
+- **Wasm and native memory.** #324 measured them with `benchmarks/renderer-memory.mjs` (`npm run bench:memory`): a production build in Chromium, 1,500 unique renders of a mix of class, use case, component, state, activity, sequence, Gantt and mind map sources, sampled every 100 renders. Graphviz is the only wasm. It makes a fresh 16 MB instance for every layout and drops it: no `WebAssembly.Memory` was alive at any sample (after a forced GC), so wasm memory cannot grow across renders. The worker's JS heap went from 26.8 MB at 100 renders to 29.5 MB at 1,500, about 0.2 MB per 100 renders. Renderer process RSS was 330–400 MB with no trend over the run (the page heap stopped at 22 MB). The same run with a 20 s idle after renders 500 and 1000, which lets the recycle fire, showed no gain: the new worker's heap dropped to 6 MB and rose back to 27 MB within 100 renders, and renderer RSS was higher after each recycle (560–630 MB) than in the run without one. RSS on this machine moves by tens of MB between runs, so the decision rests on the heap and wasm figures. The recycle is now 5,000 renders and 20 s idle, kept as a safety net for a leak this run did not show.
 
 **Code-read.** The October `data:` URL problem was fixed by turning the engine text into `blob:` URLs inside the frame (`renderer-frame.ts:11`, `importScripts(request.engine, …)` in `canonical.worker.ts:115`). Browsers do not keep a bytecode cache for `blob:` scripts either (a fresh URL per `createObjectURL`), so every worker boot still parses and compiles 7 MB (+1.4 MB Graphviz). Boots happen more often than they look: the frame's lifetime cap stops the worker every **20 completed renders** (`renderer-frame.ts:37`), every supersede/cancel after 500 ms (`use-renderer.ts:150-162` → `renderer-frame.ts:60-67`), and each document switch or `enabled` flip tears down the frame (`use-renderer.ts:311`, deps `[enabled, restart, layoutEngine, documentId]`). The main thread also keeps the 8.6 MB of engine text resident as strings for the page lifetime (`renderer-assets.ts:6`) and structured-clones it into every frame instance.
 
@@ -184,7 +185,7 @@ Fix (S): in `lazyFeature`, catch the import rejection, retry once with a cache-b
 
 ### R5. The 20-render engine cap recycles a healthy worker during normal editing
 
-**Status (17 December 2026):** done in #113 (`fd2477e8`): the worker is recycled only after 500 renders and 20 s idle. #198 (`4b2f64d2`) keeps it alive for slow superseded renders.
+**Status (17 December 2026):** done in #113 (`fd2477e8`): the worker is recycled only after 500 renders and 20 s idle (5,000 since #324, see P1). #198 (`4b2f64d2`) keeps it alive for slow superseded renders.
 
 **Code-read.** `renderer-frame.ts:37`: `++completedRenders >= 20` stops the worker after twenty results. With a 150 ms debounce a typing user reaches that every minute or two, and the replacement boot recompiles the engine (P1). The reason for the cap (memory growth) is not recorded. Fix (S): measure worker memory over a few hundred renders; if stable, remove the cap or raise it to the hundreds, and recycle on `onerror`/timeout only.
 
@@ -356,4 +357,3 @@ None of the 38 items is open. This is what is left:
 | ---- | -------------------------------------------------------------------------------- | ------ |
 | U3   | The header at phone widths was left as is on purpose (L6)                        | —      |
 | D2   | See whether the un-skipped WebKit baseline-variance drag test holds on CI (#323) | S      |
-| P1   | Measure wasm and native memory before changing the 500-render recycle            | S      |
