@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseGantt } from "@plantuml-studio/diagram-gantt";
 import { analyzeCriticalPath } from "./schedule-analysis";
 import type { GanttTask } from "@plantuml-studio/diagram-gantt";
@@ -120,6 +120,11 @@ describe("taskHoverDetails", () => {
 });
 
 describe("trackWindowPointerDrag", () => {
+  beforeEach(() => {
+    // Moves wait for an animation frame; these tests only assert what the drag does on release and cancel.
+    vi.stubGlobal("window", { requestAnimationFrame: () => 1, cancelAnimationFrame: () => undefined });
+  });
+  afterEach(() => vi.unstubAllGlobals());
   const setup = (capture?: boolean) => {
     const target = new EventTarget();
     const handlers = { move: vi.fn(), end: vi.fn(), cancel: vi.fn(), capture: capture ?? false };

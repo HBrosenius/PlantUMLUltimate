@@ -5,12 +5,14 @@ import { classicEngineScript } from "./engine-exceptions";
 import { fetchTextWithStallTimeout } from "./stall-fetch";
 import { rendererDownloadFinished, rendererDownloadProgress, rendererDownloadStarted } from "./renderer-download";
 
-const assets = new Map<string, Promise<string>>();
+const assets = new Map<string, Promise<Blob>>();
 
-function scriptSource(source: string, name: string): string {
-  // Parser exceptions capture stacks; naming the script keeps that cheap and readable. The frame
-  // turns this text into a blob: URL of its own.
-  return `${source}\n//# sourceURL=plantuml-renderer-${name}.js`;
+function scriptBlob(source: string, name: string): Blob {
+  // Parser exceptions capture stacks; naming the script keeps that cheap and readable. The text
+  // goes straight into a Blob so the ~8 MB of engine source is not kept as JS strings on the main
+  // thread; a Blob also crosses postMessage to the frame without copying its bytes, and the frame
+  // turns it into a blob: URL of its own.
+  return new Blob([source, `\n//# sourceURL=plantuml-renderer-${name}.js`], { type: "text/javascript" });
 }
 
 export function loadRendererAssets(layoutEngine: "native" | "graphviz" = "graphviz") {
@@ -23,8 +25,8 @@ export function loadRendererAssets(layoutEngine: "native" | "graphviz" = "graphv
       ]
     : [plantUmlEngineUrl, graphvizUrl, workerUrl, "/openiconic.js"];
   return Promise.all(
-    urls.map((url, index) => {
-      if (index === 1 && layoutEngine === "native") return Promise.resolve("");
+    urls.map((url, index): Promise<Blob | undefined> => {
+      if (index === 1 && layoutEngine === "native") return Promise.resolve(undefined);
       const existing = assets.get(url);
       if (existing) return existing;
       const pending = (async () => {
@@ -37,7 +39,7 @@ export function loadRendererAssets(layoutEngine: "native" | "graphviz" = "graphv
             onProgress: (loaded) => rendererDownloadProgress(url, loaded),
           });
           ok = true;
-          return scriptSource(
+          return scriptBlob(
             index === 0 ? classicEngineScript(source) : source,
             ["engine", "graphviz", "worker", "icons"][index]!,
           );
@@ -53,7 +55,7 @@ export function loadRendererAssets(layoutEngine: "native" | "graphviz" = "graphv
     }),
   ).then(([engine, graphviz, worker, icons]) => {
     offerToServiceWorker(urls.filter((_, index) => index !== 1 || layoutEngine !== "native"));
-    return { engine: engine!, graphviz: graphviz!, worker: worker!, icons: icons! };
+    return { engine: engine!, graphviz, worker: worker!, icons: icons! };
   });
 }
 

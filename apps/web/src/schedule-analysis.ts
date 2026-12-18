@@ -37,12 +37,12 @@ function normalizeColumnOffset(offset: number, dayWidth: number): number {
 }
 
 export function extractRenderedTaskGeometry(
-  svg: string | undefined,
+  svg: string | Document | undefined,
   resolved: ReadonlyMap<string, ResolvedTaskDates>,
 ): Map<string, RenderedBaselineGeometry> {
   const geometry = new Map<string, RenderedBaselineGeometry>();
   if (!svg || typeof DOMParser === "undefined") return geometry;
-  const document = new DOMParser().parseFromString(svg, "image/svg+xml");
+  const document = typeof svg === "string" ? new DOMParser().parseFromString(svg, "image/svg+xml") : svg;
   if (document.querySelector("parsererror")) return geometry;
   const dates = [...document.querySelectorAll<SVGElement>('[data-timeline-header="top"][data-timeline-date]')].flatMap(
     (element) => {
@@ -402,6 +402,30 @@ export function decorateScheduleAnalysis(
   if (typeof DOMParser === "undefined") return svg;
   const document = new DOMParser().parseFromString(svg, "image/svg+xml");
   if (document.querySelector("parsererror")) return svg;
+  decorateScheduleAnalysisInDocument(
+    document,
+    criticalIds,
+    variance,
+    current,
+    baseline,
+    renderedBaselineGeometry,
+    baselineLabels,
+  );
+  return new XMLSerializer().serializeToString(document.documentElement);
+}
+
+/** The schedule-analysis markers on an already parsed document, in place. */
+export function decorateScheduleAnalysisInDocument(
+  document: Document,
+  criticalIds: ReadonlySet<string>,
+  variance: readonly TaskVariance[],
+  current: ReadonlyMap<string, ResolvedTaskDates>,
+  baseline: ReadonlyMap<string, ResolvedTaskDates>,
+  renderedBaselineGeometry: ReadonlyMap<string, RenderedBaselineGeometry> = new Map(),
+  baselineLabels: ReadonlyMap<string, string> = new Map(),
+): void {
+  // No critical markers or changed/removed baseline bars means no SVG edits.
+  if (!criticalIds.size && variance.every((item) => item.kind === "added" || item.kind === "unchanged")) return;
   const root = document.documentElement;
   const timelineDates = [
     ...root.querySelectorAll<SVGElement>('[data-timeline-header="top"][data-timeline-date]'),
@@ -479,7 +503,6 @@ export function decorateScheduleAnalysis(
     timelineDates,
     firstBarX,
   );
-  return new XMLSerializer().serializeToString(root);
 }
 
 function appendRemovedBaselineLane(

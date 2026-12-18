@@ -21,6 +21,7 @@ import { findRelationshipShapes } from "./review-relationship-highlight";
 import { useDiagramNavigation } from "./useDiagramNavigation";
 import { addCanonicalGanttOverlay } from "./render/canonical-gantt-overlay";
 import { parseGantt } from "@plantuml-studio/diagram-gantt";
+import { colorOrFallback } from "./safe-css-color";
 
 const MAX_REVIEW_IMPORT_BYTES = 5 * 1024 * 1024;
 
@@ -453,7 +454,7 @@ export function VersionHistoryDialog({
                 {selected.author && (
                   <span
                     className="version-author"
-                    style={{ "--version-author-color": selected.author.color } as CSSProperties}
+                    style={{ "--version-author-color": colorOrFallback(selected.author.color) } as CSSProperties}
                   >
                     Changes by {selected.author.name}
                   </span>

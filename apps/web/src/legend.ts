@@ -67,6 +67,13 @@ export function makeLegendLabelsInteractive(svg: string, entries: readonly Legen
   if (typeof DOMParser === "undefined" || !entries.length) return svg;
   const document = new DOMParser().parseFromString(svg, "image/svg+xml");
   if (document.querySelector("parsererror")) return svg;
+  makeLegendLabelsInteractiveInDocument(document, entries);
+  return new XMLSerializer().serializeToString(document);
+}
+
+/** The same edit on an already parsed document, in place. */
+export function makeLegendLabelsInteractiveInDocument(document: Document, entries: readonly LegendEntry[]): void {
+  if (!entries.length) return;
   const available = new Map(entries.map((entry) => [entry.label.trim(), entry.color]));
   for (const label of document.querySelectorAll("text")) {
     const color = available.get(label.textContent?.trim() ?? "");
@@ -77,5 +84,4 @@ export function makeLegendLabelsInteractive(svg: string, entries: readonly Legen
     label.setAttribute("aria-label", `Edit legend label for ${color}`);
     label.setAttribute("style", `${label.getAttribute("style") ?? ""};cursor:pointer;text-decoration:underline`);
   }
-  return new XMLSerializer().serializeToString(document);
 }

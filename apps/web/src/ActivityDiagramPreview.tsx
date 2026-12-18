@@ -4,6 +4,7 @@ import type { ActivityDocument } from "@plantuml-studio/diagram-activity";
 import type { RenderStatus } from "./model";
 import { useDiagramNavigation, type InitialDiagramFit } from "./useDiagramNavigation";
 import { PreviewToolbar } from "./PreviewToolbar";
+import { createFrameCoalescer } from "./pointer-drag";
 
 export function ActivityDiagramPreview({
   onInlineRename,
@@ -161,12 +162,10 @@ export function ActivityDiagramPreview({
     }
   }, [document, selectedId, svg, renderStatus]);
   useEffect(() => {
-    const move = (event: globalThis.PointerEvent) => {
-      const current = drag.current;
-      if (!current || current.pointerId !== event.pointerId) return;
-      if (Math.hypot(event.clientX - current.x, event.clientY - current.y) < 5) return;
-      event.preventDefault();
-      window.getSelection()?.removeAllRanges();
+    // The drop-target hit tests and feedback run once per frame with the latest pointer position. A frame that
+    // lands after pointerup finds the drag gone and does nothing, so the drop never sees stale feedback.
+    const frames = createFrameCoalescer((event: globalThis.PointerEvent, current: NonNullable<typeof drag.current>) => {
+      if (drag.current !== current) return;
       const target = activityActionAt(root.current, event.clientX, event.clientY, current.id);
       if (current.line) {
         const svgRoot = current.line.ownerSVGElement;
@@ -213,9 +212,20 @@ export function ActivityDiagramPreview({
             }
           : {}),
       });
+    });
+    const move = (event: globalThis.PointerEvent) => {
+      const current = drag.current;
+      if (!current || current.pointerId !== event.pointerId) return;
+      if (Math.hypot(event.clientX - current.x, event.clientY - current.y) < 5) return;
+      event.preventDefault();
+      window.getSelection()?.removeAllRanges();
+      frames.schedule(event, current);
     };
     window.addEventListener("pointermove", move, { passive: false });
-    return () => window.removeEventListener("pointermove", move);
+    return () => {
+      frames.cancel();
+      window.removeEventListener("pointermove", move);
+    };
   }, [document]);
   return (
     <section

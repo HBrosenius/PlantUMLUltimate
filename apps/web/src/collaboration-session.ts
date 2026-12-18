@@ -1,4 +1,5 @@
 import * as Y from "yjs";
+import { FALLBACK_CSS_COLOR, safeCssColor } from "./safe-css-color";
 import { SharedDocumentModel, type SharedDocument, type SharedDiagram } from "./collaboration-document";
 import {
   CLOSE_BAD_CREDENTIAL,
@@ -36,7 +37,6 @@ function websocketProtocols(credentials: CollaborationCredentials): string[] {
 }
 
 const REMOTE_ORIGIN = Symbol("remote-collaboration-update");
-const SAFE_PARTICIPANT_COLOR = /^#[0-9a-f]{6}$/i;
 
 function safeParticipant(value: unknown): CollaborationParticipant | undefined {
   if (!value || typeof value !== "object") return undefined;
@@ -45,10 +45,7 @@ function safeParticipant(value: unknown): CollaborationParticipant | undefined {
   return {
     id: participant.id,
     name: typeof participant.name === "string" ? participant.name.slice(0, 60) : "Anonymous",
-    color:
-      typeof participant.color === "string" && SAFE_PARTICIPANT_COLOR.test(participant.color)
-        ? participant.color
-        : "#64748b",
+    color: safeCssColor(participant.color) ?? FALLBACK_CSS_COLOR,
     ...(typeof participant.diagramId === "string" && participant.diagramId.length <= 100
       ? {
           diagramId: participant.diagramId,

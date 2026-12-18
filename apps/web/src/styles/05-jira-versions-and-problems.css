@@ -466,11 +466,11 @@
 }
 
 .problem-severity.error {
-  color: #dc2626;
+  color: var(--status-error);
 }
 
 .problem-severity.warning {
-  color: #d97706;
+  color: var(--status-warning);
 }
 
 .problem-fixes {
@@ -770,7 +770,7 @@
 }
 .jira-connection-status {
   margin: 0;
-  color: #15803d;
+  color: var(--status-success-strong);
   font-size: 12px;
   font-weight: 600;
 }

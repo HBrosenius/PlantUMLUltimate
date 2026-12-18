@@ -3,6 +3,7 @@ import type { CollaborationConnection, CollaborationParticipant, CollaborationRo
 import { useDialogFocus } from "./use-dialog-focus";
 import { savePreference } from "./browser-preferences";
 import { storageGet } from "./safe-storage";
+import { colorOrFallback } from "./safe-css-color";
 
 export function CollaborationDialog({
   documentName,
@@ -189,7 +190,7 @@ export function CollaborationDialog({
               <h3>{active.participants.length} online</h3>
               {active.participants.map((participant) => (
                 <div key={participant.id}>
-                  <span style={{ background: participant.color }} aria-hidden="true" />
+                  <span style={{ background: colorOrFallback(participant.color) }} aria-hidden="true" />
                   <strong>{participant.name}</strong>
                   {participant.diagramName && <span>{participant.diagramName}</span>}
                   <small>{participant.role === "viewer" ? "Viewer" : "Editor"}</small>
