@@ -104,6 +104,19 @@ export function decorateJiraLinkMarkers(
   if (!markers.length || typeof DOMParser === "undefined") return svg;
   const document = new DOMParser().parseFromString(svg, "image/svg+xml");
   if (document.querySelector("parsererror")) return svg;
+  return decorateJiraLinkMarkersInDocument(document, markers, showKeys, locate)
+    ? new XMLSerializer().serializeToString(document.documentElement)
+    : svg;
+}
+
+/** The markers on an already parsed document, in place. Returns whether any marker was drawn. */
+export function decorateJiraLinkMarkersInDocument(
+  document: Document,
+  markers: readonly JiraLinkMarker[],
+  showKeys: boolean,
+  locate: (root: Element) => (taskId: string) => JiraBarPlacement | undefined = locateInGroup,
+): boolean {
+  if (!markers.length) return false;
   const root = document.documentElement;
   const find = locate(root);
   let changed = false;
@@ -164,7 +177,7 @@ export function decorateJiraLinkMarkers(
     else parent.append(badge);
     changed = true;
   }
-  return changed ? new XMLSerializer().serializeToString(root) : svg;
+  return changed;
 }
 
 /**

@@ -6,9 +6,10 @@
  */
 export const rendererFrameBootstrap = `
     const channel = document.querySelector('meta[name="renderer-channel"]').content;
-    // The editor sends script text; this opaque-origin frame turns it into its own blob: URLs so
-    // neither the page nor the frame has to allow data: scripts.
-    const scriptUrl = (text) => (text ? URL.createObjectURL(new Blob([text], { type: "text/javascript" })) : "");
+    // The editor sends scripts as Blobs (or text); this opaque-origin frame turns them into its own
+    // blob: URLs so neither the page nor the frame has to allow data: scripts. A Blob is shared, not
+    // copied, by postMessage. The URLs live as long as the frame, so every worker boot reuses them.
+    const scriptUrl = (source) => (source ? URL.createObjectURL(source instanceof Blob ? source : new Blob([source], { type: "text/javascript" })) : "");
     const send = (message) => parent.postMessage({ channel, ...message }, "*");
     let worker;
     let nextRequest;

@@ -105,6 +105,7 @@ test("a resize refits an untouched diagram but not one the user has zoomed", asy
   const chosen = await zoomPercent(page);
   expect(chosen).toBeGreaterThan(phone);
   await page.setViewportSize({ width: 1280, height: 800 });
+  // Asserts that nothing happens (no refit after a user-chosen zoom), so a short fixed wait is required.
   await page.waitForTimeout(600);
   expect(await zoomPercent(page)).toBe(chosen);
 });
@@ -116,7 +117,7 @@ test("only a zoom the user chose is remembered across a reload", async ({ page }
   // Untouched: reopening in a phone-sized pane fits that pane instead of restoring the desktop zoom.
   await expect(page.locator(".statusbar")).toContainText("Autosaved in this browser");
   await page.setViewportSize(NARROW);
-  await page.waitForTimeout(500);
+  await expect.poll(() => zoomPercent(page)).not.toBe(desktop);
   await page.reload();
   await showDiagram(page);
   const reopened = await settledZoom(page);
@@ -125,7 +126,18 @@ test("only a zoom the user chose is remembered across a reload", async ({ page }
   // Touched: zoom out once, reload, and the chosen zoom is restored.
   await page.getByRole("button", { name: "Zoom out", exact: true }).click();
   const chosen = await zoomPercent(page);
-  await page.waitForTimeout(800);
+  // Persistence is debounced; wait for the recovery copy to hold the chosen zoom before reloading.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (percent) =>
+          Object.values(localStorage).some((value) =>
+            [...value.matchAll(/"zoom":([0-9.]+)/g)].some((match) => Math.round(Number(match[1]) * 100) === percent),
+          ),
+        chosen,
+      ),
+    )
+    .toBe(true);
   await page.reload();
   await showDiagram(page);
   await expect.poll(() => zoomPercent(page)).toBe(chosen);

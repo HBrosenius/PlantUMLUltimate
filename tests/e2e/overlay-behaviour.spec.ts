@@ -43,7 +43,8 @@ test("a palette command clicked with the mouse keeps the inspector it opens", as
   await commandPalette.getByRole("option").filter({ hasText: "Diagram settings…" }).click();
   const settings = page.getByRole("complementary", { name: "Activity settings" });
   await expect(settings).toBeVisible();
-  // The opening click must not also count as a click outside the inspector.
+  // The opening click must not also count as a click outside the inspector. This asserts that something does
+  // NOT happen, so a short fixed wait is the only way to give a wrong dismissal time to show up.
   await page.waitForTimeout(300);
   await expect(settings).toBeVisible();
   // A real click elsewhere still dismisses it.
