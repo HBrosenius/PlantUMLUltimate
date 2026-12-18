@@ -4,7 +4,7 @@ Baseline: local `main` at `5010ed39` (2026-11-19). `origin/main` as last fetched
 
 This audit follows `improvement-audit-2026-10-14.md` (in the Claude project) and `docs/archive/audit-2026-10-26.md`. Section 1 records which of the October items were delivered since; everything after that is new or still open. Line references are against `5010ed39`.
 
-**Status (18 December 2026, fifth pass):** of the 38 items, 34 are done, 1 partly done (U3), 2 were closed by a decision (L6, L1), 1 needs no action (S3) and none are open. The second pass recorded the fixes in #299–#309. The third pass recorded #311, #312, #314 and #315: the new finding S5 is fixed, U6 is done, and D5 has its second slice. The fourth pass records #317–#320, which give every diagram kind its own workspace value, and this PR memoises the shared components, which finishes D5. Each item has a **Status** line below, and [What is still open](#what-is-still-open-18-december-2026) at the end lists the open work. The baseline above predates #113 (`fd2477e8`, merged 20 November), which had already fixed P2, R5 and R6 and part of P3, P4 and L5.
+**Status (18 December 2026, fifth pass):** of the 38 items, 34 are done, 1 partly done (U3), 2 were closed by a decision (L6, L1), 1 needs no action (S3) and none are open. The second pass recorded the fixes in #299–#309. The third pass recorded #311, #312, #314 and #315: the new finding S5 is fixed, U6 is done, and D5 has its second slice. The fourth pass records #317–#320, which give every diagram kind its own workspace value, and #322 memoises the shared components, which finishes D5. #323 removes the last D2 skip candidate, the WebKit baseline-variance drag test; it passes 30 of 30 repeated runs locally, and D2 is done once CI confirms it. Each item has a **Status** line below, and [What is still open](#what-is-still-open-18-december-2026) at the end lists the open work. The baseline above predates #113 (`fd2477e8`, merged 20 November), which had already fixed P2, R5 and R6 and part of P3, P4 and L5.
 
 ## Method
 
@@ -290,7 +290,7 @@ Fix (S): in `lazyFeature`, catch the import rejection, retry once with a cache-b
   - Tests that need the production preview server (`PWA_E2E`).
   - The opt-in sprite benchmark.
   - Chromium-only browser features.
-- **Worth trying on CI.** The WebKit baseline-variance drag test in `editor-gantt-navigation.spec.ts` passes locally with its skip removed.
+- **WebKit baseline-variance drag test.** It passed locally with its skip removed, so #323 (18 December 2026) removes the skip. Locally it passes 30 of 30 repeated runs on WebKit, and the whole `editor-gantt-navigation` spec passes on Chromium, Firefox and WebKit (11 of 11 each). The CI result is still to be seen. If it fails on CI, put the skip back with a reason.
 
 **Code-read.** 26 `test.skip`/`test.fixme` across the suites and 5 `waitForTimeout` calls in e2e. Fix (S): triage the skips into "delete", "fix" and "document why"; replace the waits with state assertions.
 
@@ -317,7 +317,7 @@ Fix (S): in `lazyFeature`, catch the import rejection, retry once with a cache-b
 
 Each hook takes the one controller `App` creates and returns `{ document, controller, actions, … }`. They are hooks rather than `<Kind>Workspace` components, so the lazily loaded previews and inspectors stay out of the main chunk (374.6 KiB gzip after #320). `App` still reads what its shared paths need from each controller: dismissing inspectors, the "inspector open" flags, stage selection and commands, source-highlight sync, the outline and the toolbar. The WBS–Gantt sync, link actions and link-derived values also stay in `App`, because they need the open tabs or both kinds at once.
 
-**Memoisation (this PR).** The six workspace hooks now return one value that keeps its identity until the document, the selection state or the pending confirmations change, and the `actions` object has stable function members that always call the latest version (`use-stable-value.ts`). Six of the seven shared components (`WorkspaceDiagramPane`, `DiagramInspectors`, `DiagramDialogs`, `DocumentDialogs`, `GanttSideInspectors`, `AppOverlays`) are wrapped in `memoStable` (`memo-stable.tsx`), which gives every callback prop one identity and then applies `memo`. `App` creates callbacks inline and rebuilds many of its values on every render, so stabilising the props inside the wrapper kept `App.tsx` from growing (it is now 2,784 lines). The props that were still new objects each render were fixed where they are built: the mind map, C4 and state editors, the multi-selection, the single-file project value, the resource capacities fallback, the project WBS–Gantt links, missing items and issues (now `useMemo`), the command palette and linked-diagram actions (stable items), the initial diagram fit, the presentation lists and the empty project-link list.
+**Memoisation (#322).** The six workspace hooks now return one value that keeps its identity until the document, the selection state or the pending confirmations change, and the `actions` object has stable function members that always call the latest version (`use-stable-value.ts`). Six of the seven shared components (`WorkspaceDiagramPane`, `DiagramInspectors`, `DiagramDialogs`, `DocumentDialogs`, `GanttSideInspectors`, `AppOverlays`) are wrapped in `memoStable` (`memo-stable.tsx`), which gives every callback prop one identity and then applies `memo`. `App` creates callbacks inline and rebuilds many of its values on every render, so stabilising the props inside the wrapper kept `App.tsx` from growing (it is now 2,784 lines). The props that were still new objects each render were fixed where they are built: the mind map, C4 and state editors, the multi-selection, the single-file project value, the resource capacities fallback, the project WBS–Gantt links, missing items and issues (now `useMemo`), the command palette and linked-diagram actions (stable items), the initial diagram fit, the presentation lists and the empty project-link list.
 
 `WorkspaceMain` is left unmemoised on purpose. Its `renderSourceEditor` prop is a render function that closes over about 50 live values of `App` (symbol highlights, repair requests, panel flags) that are not props of `WorkspaceMain`. A stable callback would hide a change in any of them, and the first attempt did: source highlights stopped appearing. Making it skip renders would need those values turned into one memoised input, a large change in `App`. It renders with `App`, and the heavy part below it, `WorkspaceDiagramPane`, is memoised.
 
@@ -352,8 +352,8 @@ Measured on the dev server in Chromium, typing a 28-character line at the end of
 
 None of the 38 items is open. This is what is left:
 
-| Item | What is left                                                          | Effort |
-| ---- | --------------------------------------------------------------------- | ------ |
-| U3   | The header at phone widths was left as is on purpose (L6)             | —      |
-| D2   | Try un-skipping the WebKit baseline-variance drag test on CI          | S      |
-| P1   | Measure wasm and native memory before changing the 500-render recycle | S      |
+| Item | What is left                                                                     | Effort |
+| ---- | -------------------------------------------------------------------------------- | ------ |
+| U3   | The header at phone widths was left as is on purpose (L6)                        | —      |
+| D2   | See whether the un-skipped WebKit baseline-variance drag test holds on CI (#323) | S      |
+| P1   | Measure wasm and native memory before changing the 500-render recycle            | S      |
