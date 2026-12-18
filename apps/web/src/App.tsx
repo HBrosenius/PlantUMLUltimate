@@ -1826,9 +1826,7 @@ export function App() {
   const menuLinkedWbs = menuGanttTask
     ? activeDocument.wbsGanttLinks?.find((link) => link.ganttAlias.toLowerCase() === menuGanttTask.id)
     : undefined;
-  const menuProjectWbsLinks = menuWbsNode
-    ? projectWbsLinksFor(project, activeDocument.historyId, workspace.fileName, menuWbsNode.sourceRange.from)
-    : [];
+  const menuProjectWbsLinks = projectWbsLinksFor(project, activeDocument.historyId, workspace.fileName, menuWbsNode);
   const openProjectWbsNode = async (link: (typeof menuProjectWbsLinks)[number]) => {
     const member = project?.members.find((item) => item.documentId === link.documentId);
     const node =

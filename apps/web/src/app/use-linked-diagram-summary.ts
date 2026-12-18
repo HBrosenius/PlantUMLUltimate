@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+import { useStableList } from "../use-stable-value";
 import type { DocumentSnapshot, WorkspaceSession, WorkspaceSnapshot } from "../workspace-storage";
 import type { useDiagramMultiSelection } from "../use-diagram-multi-selection";
 import type { PortableProjectDiagram, PortableProject } from "../../../../packages/document-format/src/types";
@@ -116,7 +118,7 @@ export function useLinkedDiagramSummary({
   tabs,
   workspace,
 }: useLinkedDiagramSummaryInputs) {
-  const linkedDiagramActions = [
+  const linkedDiagramActions = useStableList([
     ...(workspace.diagramKind === "wbs"
       ? [
           {
@@ -154,19 +156,24 @@ export function useLinkedDiagramSummary({
           },
         ]
       : []),
-  ];
+  ]);
 
   const linkedDiagramIssueCount =
     (workspace.diagramKind === "wbs" ? missingWbsTaskCount : missingGanttTaskCount) + projectWbsGanttIssues.length;
-  const initialDiagramFit =
-    result?.documentId === tabs.activeId && result.source === workspace.source && result.svg
-      ? {
-          documentId: tabs.activeId,
-          fit: activeDocument.zoomInitialized === false,
-          scroll: activeDocument.diagramScroll,
-          onScrollChange: saveDiagramScroll,
-        }
-      : undefined;
+  const fitReady = result?.documentId === tabs.activeId && result.source === workspace.source && Boolean(result.svg);
+  const { zoomInitialized, diagramScroll } = activeDocument;
+  const initialDiagramFit = useMemo(
+    () =>
+      fitReady
+        ? {
+            documentId: tabs.activeId,
+            fit: zoomInitialized === false,
+            scroll: diagramScroll,
+            onScrollChange: saveDiagramScroll,
+          }
+        : undefined,
+    [fitReady, tabs.activeId, zoomInitialized, diagramScroll, saveDiagramScroll],
+  );
 
   return { linkedDiagramActions, linkedDiagramIssueCount, initialDiagramFit };
 }

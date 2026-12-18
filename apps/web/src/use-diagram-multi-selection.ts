@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useStableActions } from "./use-stable-value";
 import { parseWbs } from "@plantuml-studio/diagram-wbs";
 import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
 import {
@@ -423,7 +424,7 @@ export function useDiagramMultiSelection({
     observer.observe(workspace, { childList: true, subtree: true });
     return () => observer.disconnect();
   }, [root, kind, source, selection, selected]);
-  return {
+  return useStableActions({
     selected,
     multiple: selected.length > 1,
     clear,
@@ -445,5 +446,5 @@ export function useDiagramMultiSelection({
     onClickCapture,
     onKeyDownCapture,
     readOnly,
-  };
+  });
 }

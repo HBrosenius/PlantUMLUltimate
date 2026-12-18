@@ -1,3 +1,4 @@
+import { memoStable } from "../memo-stable";
 import type { JiraDiagramStatus } from "@plantuml-studio/jira-integration";
 import { DiagramPreview } from "../DiagramPreview";
 import { PreviewBootPlaceholder } from "../render/PreviewBootPlaceholder";
@@ -203,7 +204,7 @@ export interface WorkspaceDiagramPaneProps {
   workspace: WorkspaceSnapshot;
 }
 
-export function WorkspaceDiagramPane({
+export const WorkspaceDiagramPane = memoStable(function WorkspaceDiagramPane({
   activeDocument,
   activity,
   classDiagram,
@@ -745,4 +746,4 @@ export function WorkspaceDiagramPane({
       />
     </>
   );
-}
+});

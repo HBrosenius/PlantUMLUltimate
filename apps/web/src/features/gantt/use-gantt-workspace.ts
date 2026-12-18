@@ -1,4 +1,4 @@
-import { useCallback, useState, type MutableRefObject } from "react";
+import { useCallback, useMemo, useState, type MutableRefObject } from "react";
 import type { GanttController } from "./use-gantt-controller";
 import { useGanttCalendarActions } from "./use-gantt-calendar-actions";
 import { useGanttDependencyActions } from "./use-gantt-dependency-actions";
@@ -7,6 +7,7 @@ import { useGanttTaskActions } from "./use-gantt-task-actions";
 import { useGanttTaskSelection } from "./use-gantt-task-selection";
 import type { GanttWorkspaceModel } from "./use-gantt-workspace-model";
 import type { DiagramSelection } from "../../use-diagram-selection";
+import { useShallowStable, useStableActions } from "../../use-stable-value";
 
 type TaskActionOptions = Parameters<typeof useGanttTaskActions>[0];
 type ScheduleActionOptions = Parameters<typeof useGanttScheduleActions>[0];
@@ -46,9 +47,9 @@ export function useGanttWorkspace({
   source,
   diagramKind,
   parseResult,
-  controller,
-  selection,
-  model,
+  controller: liveController,
+  selection: liveSelection,
+  model: liveModel,
   resolvedTaskDates,
   taskClipboard,
   commitGeneratedSource,
@@ -61,6 +62,9 @@ export function useGanttWorkspace({
   setSelectionRequest,
   reportMessage,
 }: GanttWorkspaceInputs) {
+  const controller = useShallowStable(liveController);
+  const selection = useShallowStable(liveSelection);
+  const model = useShallowStable(liveModel);
   const [pendingDeleteTaskId, setPendingDeleteTaskId] = useState<string>();
   const taskSelection = useGanttTaskSelection({
     source,
@@ -141,24 +145,26 @@ export function useGanttWorkspace({
     applyMilestoneInspector: applyGanttMilestoneInspector,
   } = scheduleActions;
 
-  return {
-    document: parseResult.document,
-    controller,
-    selection,
-    model,
-    pending: { deleteTaskId: pendingDeleteTaskId, setDeleteTaskId: setPendingDeleteTaskId },
-    actions: {
-      ...taskSelection,
-      ...taskActions,
-      ...dependencyActions,
-      ...calendarActions,
-      moveGanttTask,
-      resizeGanttTask,
-      reorderGanttTask,
-      applyGanttTaskInspector,
-      applyGanttMilestoneInspector,
-    },
-  };
+  const actions = useStableActions({
+    ...taskSelection,
+    ...taskActions,
+    ...dependencyActions,
+    ...calendarActions,
+    moveGanttTask,
+    resizeGanttTask,
+    reorderGanttTask,
+    applyGanttTaskInspector,
+    applyGanttMilestoneInspector,
+  });
+  const pending = useMemo(
+    () => ({ deleteTaskId: pendingDeleteTaskId, setDeleteTaskId: setPendingDeleteTaskId }),
+    [pendingDeleteTaskId],
+  );
+  const { document } = parseResult;
+  return useMemo(
+    () => ({ document, controller, selection, model, pending, actions }),
+    [document, controller, selection, model, pending, actions],
+  );
 }
 
 export type GanttWorkspace = ReturnType<typeof useGanttWorkspace>;

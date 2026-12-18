@@ -1,3 +1,4 @@
+import { memoStable } from "../memo-stable";
 import type { GanttWorkspace } from "../features/gantt/use-gantt-workspace";
 import { ProblemsPanel } from "../ProblemsPanel";
 import { RENDER_ERROR_SOURCE } from "../render/render-error-diagnostic";
@@ -186,7 +187,7 @@ export interface AppOverlaysProps {
   workspace: WorkspaceSnapshot;
 }
 
-export function AppOverlays({
+export const AppOverlays = memoStable(function AppOverlays({
   gantt,
   activeDiagnostics,
   activeDocument,
@@ -664,4 +665,4 @@ export function AppOverlays({
       )}
     </>
   );
-}
+});

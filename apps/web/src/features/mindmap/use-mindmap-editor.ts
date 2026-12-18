@@ -5,6 +5,7 @@ import type { AppDialog } from "../../use-app-dialog";
 import { isMirroredDirection } from "./mindmap-render-order";
 import { mindmapDeleteBlocker, mindmapSettingsOf, useMindmapActions } from "./use-mindmap-actions";
 import { useMindmapController } from "./use-mindmap-controller";
+import { useStableActions } from "../../use-stable-value";
 
 const EMPTY_MINDMAP_DOCUMENT: MindmapDocument = parseMindmap("");
 
@@ -66,7 +67,7 @@ export function useMindmapEditor(
   );
   const settings = useMemo(() => mindmapSettingsOf(document), [document]);
   const deleteBlockerFor = useCallback((node: MindmapNode) => mindmapDeleteBlocker(document, node), [document]);
-  return {
+  return useStableActions({
     ...selection,
     ...actions,
     addTarget,
@@ -75,7 +76,7 @@ export function useMindmapEditor(
     settings,
     openAddNode,
     deleteBlockerFor,
-  };
+  });
 }
 
 export type MindmapEditor = ReturnType<typeof useMindmapEditor>;

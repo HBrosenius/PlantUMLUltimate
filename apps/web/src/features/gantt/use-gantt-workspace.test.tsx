@@ -17,6 +17,8 @@ const source = [
 ].join("\n");
 const parseResult = applicationGanttAdapter.parse(source);
 
+const noCapacities = {};
+
 function setup() {
   const commitGeneratedSource = vi.fn((_source: string, _description: string) => true);
   const closeDialog = vi.fn();
@@ -34,7 +36,7 @@ function setup() {
       activeId: "a",
       selectedTaskId: selection.selectedTaskId,
       selectedDependencyIndex: selection.selectedDependencyIndex,
-      resourceCapacities: {},
+      resourceCapacities: noCapacities,
       resolvedTaskDates: undefined,
       ganttCalendar: undefined,
       legendReadOnly: true,
@@ -78,13 +80,22 @@ beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
 describe("useGanttWorkspace", () => {
+  it("keeps the grouped value and its actions across a render with unchanged inputs", () => {
+    const { result, rerender } = setup();
+    const first = result.current.gantt;
+    rerender();
+    expect(result.current.gantt).toBe(first);
+    expect(result.current.gantt.actions).toBe(first.actions);
+  });
+
   it("groups the document with the single controller, selection and model instances it was given", () => {
     const { result } = setup();
     const { gantt, controller, selection, model } = result.current;
     expect(gantt.document).toBe(parseResult.document);
-    expect(gantt.controller).toBe(controller);
-    expect(gantt.selection).toBe(selection);
-    expect(gantt.model).toBe(model);
+    // The grouped value keeps an earlier object while every member is unchanged, so compare members, not identity.
+    expect(gantt.controller).toEqual(controller);
+    expect(gantt.selection).toEqual(selection);
+    expect(gantt.model).toEqual(model);
   });
 
   it("selects a task through the grouped actions and reports the source range", () => {

@@ -12,6 +12,7 @@ import {
 } from "./state-forms";
 import { useStateActions } from "./use-state-actions";
 import { useStateController } from "./use-state-controller";
+import { useStableActions } from "../../use-stable-value";
 
 const EMPTY_STATE_DOCUMENT: StateDocument = parseState("");
 
@@ -153,7 +154,7 @@ export function useStateEditor(
   );
   const openAddNote = useCallback(() => openDialog({ kind: "add-state-note" }), [openDialog]);
 
-  return {
+  return useStableActions({
     ...selection,
     ...actions,
     source,
@@ -167,7 +168,7 @@ export function useStateEditor(
     openAddNode,
     openAddTransition,
     openAddNote,
-  };
+  });
 }
 
 export type StateEditor = ReturnType<typeof useStateEditor>;

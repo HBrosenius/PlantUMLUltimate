@@ -1,3 +1,4 @@
+import { memoStable } from "../memo-stable";
 import { CommandPalette } from "../CommandPalette";
 import { DiagramOutlineDialog, DiagramOutlinePanel } from "../DiagramOutlineDialog";
 import { SaveStarterDialog } from "../PersonalStarters";
@@ -200,7 +201,7 @@ export interface DiagramDialogsProps {
   workspace: WorkspaceSnapshot;
 }
 
-export function DiagramDialogs({
+export const DiagramDialogs = memoStable(function DiagramDialogs({
   activeDocument,
   activeInLegacyProject,
   activeInSingleFileProject,
@@ -793,4 +794,4 @@ export function DiagramDialogs({
       )}
     </>
   );
-}
+});

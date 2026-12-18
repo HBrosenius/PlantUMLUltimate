@@ -1,3 +1,4 @@
+import { memoStable } from "../memo-stable";
 import type { GanttWorkspace } from "../features/gantt/use-gantt-workspace";
 import { ProjectNavigator } from "./lazy-panels";
 import { ProjectNameDialog } from "../projects/ProjectNameDialog";
@@ -193,7 +194,7 @@ export interface DocumentDialogsProps {
   workspace: WorkspaceSnapshot;
 }
 
-export function DocumentDialogs({
+export const DocumentDialogs = memoStable(function DocumentDialogs({
   gantt,
   aiEdit,
   closeAiEdit,
@@ -595,4 +596,4 @@ export function DocumentDialogs({
       )}
     </>
   );
-}
+});
