@@ -69,7 +69,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useGitLabEnabled } from "./features/git/git-hosts";
 import { type SourceRepairRequest } from "./CodeEditor";
 import { ensureLinkedGanttProjectStart } from "./wbs-gantt";
-import { useGanttTaskSelection } from "./features/gantt/use-gantt-task-selection";
+import { useGanttWorkspace } from "./features/gantt/use-gantt-workspace";
 import { useGanttWorkspaceModel } from "./features/gantt/use-gantt-workspace-model";
 import { useOutlineReveal } from "./features/documents/use-outline-reveal";
 import { projectWbsLinksFor } from "./features/wbs/project-wbs-links";
@@ -87,11 +87,7 @@ import { useClassWorkspace } from "./features/class/use-class-workspace";
 import { useClassController } from "./features/class/use-class-controller";
 import { parseClassSettings } from "./class-settings";
 
-import { useGanttCalendarActions } from "./features/gantt/use-gantt-calendar-actions";
 import { useGanttController } from "./features/gantt/use-gantt-controller";
-import { useGanttDependencyActions } from "./features/gantt/use-gantt-dependency-actions";
-import { useGanttScheduleActions } from "./features/gantt/use-gantt-schedule-actions";
-import { useGanttTaskActions } from "./features/gantt/use-gantt-task-actions";
 
 import { type DiagramOutlineEntry } from "./diagram-outline";
 import { synchronizeLegend } from "./legend";
@@ -257,18 +253,12 @@ export function App() {
     },
     [selectNormalViewMode, tabs.activeId],
   );
-  const [pendingWbsDeleteId, setPendingWbsDeleteId] = useState<string>();
-  const [pendingGanttDeleteTaskId, setPendingGanttDeleteTaskId] = useState<string>();
-  const [pendingWbsRelink, setPendingWbsRelink] = useState<{
-    nodeId: string;
-    documentId: string;
-    targetTaskId: string;
-  }>();
   const [pendingProjectWbsSelection, setPendingProjectWbsSelection] = useState<{ tabId: string; nodeId: string }>();
   const activeDocument = tabs.documents.find((document) => document.id === tabs.activeId)!;
   // Includes read the live tab list, so it is handed to the renderer's include environment before any render.
   useIncludeTabs(tabs.documents);
   const projectLaunchRef = useRef<((opened: OpenedFileBytes) => Promise<boolean>) | undefined>(undefined);
+  const diagramSelection = useDiagramSelection();
   const {
     selectedTaskId,
     setSelectedTaskId,
@@ -278,29 +268,19 @@ export function App() {
     setSelectedDividerIndex,
     selectedVerticalSeparatorIndex,
     setSelectedVerticalSeparatorIndex,
-    sourceHighlightedTaskId,
     setSourceHighlightedTaskId,
     resetTransientTabSelection,
     dismissInspectorSelection,
-  } = useDiagramSelection();
+  } = diagramSelection;
+  const ganttController = useGanttController(workspace.diagramKind);
   const {
-    focusNoteTaskId,
     setFocusNoteTaskId,
     legendInspectorOpen,
     setLegendInspectorOpen,
-    legendFocusColor,
     setLegendFocusColor,
-    highlightDate,
-    setHighlightDate,
-    dateMenuFor,
     setDateMenuFor,
-    resourceFilter,
     setResourceFilter,
-    schedulePreview,
-    setSchedulePreview,
-    scheduleMode,
-    setScheduleMode,
-  } = useGanttController(workspace.diagramKind);
+  } = ganttController;
   const { dialog, openDialog, closeDialog, toggleCommandPalette } = useAppDialog();
   const newDocumentOpen = dialog?.kind === "new-document";
   const replaceActiveDocumentOnCreate = newDocumentOpen && dialog.replaceActiveDocument;
@@ -786,17 +766,7 @@ export function App() {
   );
   const taskClipboard = useRef<string | undefined>(undefined);
   const legendReadOnly = collaborationAppliesToActiveDiagram && collaboration?.role === "viewer";
-  const {
-    selectedTask,
-    setExtraSelectedTaskIds,
-    selectedTaskIds,
-    multipleTasksSelected,
-    selectedTaskDependency,
-    selectedPredecessorId,
-    selectedDependency,
-    selectedResourceConflicts,
-    resourceOverAllocations,
-  } = useGanttWorkspaceModel({
+  const ganttModel = useGanttWorkspaceModel({
     workspace,
     parseResult,
     activeId: tabs.activeId,
@@ -810,6 +780,7 @@ export function App() {
     refreshHistoryControls,
     setWorkspace,
   });
+  const { selectedTask, setExtraSelectedTaskIds, selectedTaskIds, selectedDependency } = ganttModel;
   const [reportsOpen, setReportsOpen] = useState(false);
   const [reportsSuspended, setReportsSuspended] = useState(false);
   const [reportResource, setReportResource] = useState<string>();
@@ -1108,36 +1079,6 @@ export function App() {
     stateSelection.settingsOpen,
   ]);
 
-  const {
-    selectTask,
-    toggleTaskSelection,
-    applyBulkTaskChange,
-    copySelectedTasks,
-    pasteCopiedTasks,
-    duplicateSelectedTasks,
-  } = useGanttTaskSelection({
-    source: workspace.source,
-    diagramKind: workspace.diagramKind,
-    parseResult,
-    selectedTaskId,
-    selectedTaskIds,
-    taskClipboard,
-    setSelectedTaskId,
-    setExtraSelectedTaskIds,
-    setResourcePanelOpen,
-    setProjectInspectorOpen,
-    setSelectedDividerIndex,
-    setFocusNoteTaskId,
-    setSelectionRequest,
-    rememberSelectedTask,
-    commitGeneratedSource: (source, description) => commitGeneratedSource(source, description),
-    setInteractionMessage,
-  });
-
-  // Read by the window shortcut handler, which is not re-subscribed on every render.
-  const taskShortcuts = useRef({ selectedTaskIds, copySelectedTasks, pasteCopiedTasks, duplicateSelectedTasks });
-  taskShortcuts.current = { selectedTaskIds, copySelectedTasks, pasteCopiedTasks, duplicateSelectedTasks };
-
   const outlineVisible = dialog?.kind === "diagram-outline" || outlineMode !== undefined;
   const { diagramOutlineEntries } = useDiagramOutlineEntries({
     activityDocument,
@@ -1150,31 +1091,6 @@ export function App() {
     useCaseDocument,
     wbsDocument,
     workspace,
-  });
-
-  const { revealOutlineEntry } = useOutlineReveal({
-    showSourceView: () => {
-      if (viewMode === "diagram") update("viewMode", "split");
-    },
-    setOutlineReveal,
-    setSourceSymbol,
-    setSourceSymbolPosition,
-    setSelectionRequest,
-    setSelectedTaskId,
-    setSelectedDividerIndex,
-    setSelectedVerticalSeparatorIndex,
-    setSelectedDependencyIndex,
-    selectTask,
-    selectSequenceParticipant,
-    selectSequenceMessage,
-    selectSequenceStructure,
-    selectUseCaseObject,
-    selectClassObject,
-    selectActivityObject,
-    selectWbsNode,
-    selectWbsRelationship,
-    selectC4FromOutline: (id) => c4.selectFromOutline(id),
-    selectStateFromOutline: (id) => state.selectFromOutline(id),
   });
 
   const openProjectInspector = useCallback(() => setProjectInspectorOpen(true), [setProjectInspectorOpen]);
@@ -1604,79 +1520,66 @@ export function App() {
     reorderSequenceMessage,
     reorderSequenceParticipant,
   } = sequence.actions;
-  const closeGanttTaskDialog = useCallback((kind: "task" | "milestone") => closeDialog(`add-${kind}`), [closeDialog]);
-  const confirmGanttTaskDelete = useCallback((message: string) => window.confirm(message), []);
-  const { addTask, addMilestone, deleteSelectedTask, duplicateTaskOccurrence } = useGanttTaskActions({
+  const gantt = useGanttWorkspace({
     source: workspace.source,
-    document: parseResult.document,
-    selectedTask,
     diagramKind: workspace.diagramKind,
-    commitGeneratedSource: commitLinkedGanttSchedule,
-    closeDialog: closeGanttTaskDialog,
-    selectTask: setSelectedTaskId,
-    selectDependency: setSelectedDependencyIndex,
-    reportMessage: setInteractionMessage,
-    confirmDelete: confirmGanttTaskDelete,
-  });
-  const closeGanttDividerDialog = useCallback(() => closeDialog("add-divider"), [closeDialog]);
-  const {
-    addDivider,
-    reorderDiagramDivider,
-    applyDividerInspector,
-    deleteSelectedDivider,
-    connectTasks,
-    deleteDependency,
-    applyDependencyInspector,
-    applyVerticalSeparatorInspector,
-    deleteSelectedVerticalSeparator,
-  } = useGanttDependencyActions({
-    source: workspace.source,
-    document: parseResult.document,
-    selectedDependency,
-    selectedDependencyIndex,
-    selectedDividerIndex,
-    selectedVerticalSeparatorIndex,
-    commit: commitLinkedGanttSchedule,
-    closeAddDivider: closeGanttDividerDialog,
-    selectDependency: setSelectedDependencyIndex,
-    selectDivider: setSelectedDividerIndex,
-    selectVerticalSeparator: setSelectedVerticalSeparatorIndex,
-    report: setInteractionMessage,
-    confirmDelete: confirmGanttTaskDelete,
-  });
-  const closeGanttDateMenu = useCallback(() => setDateMenuFor(undefined), [setDateMenuFor]);
-  const {
-    applyTimelineDateHighlight,
-    clearTimelineDateHighlight,
-    applyTimelineDateClosed,
-    clearTimelineDateSetting,
-    applyProjectSettings,
-  } = useGanttCalendarActions({
-    source: workspace.source,
-    highlightDate,
-    commit: commitGeneratedSource,
-    setHighlightDate,
-    closeDateMenu: closeGanttDateMenu,
-    report: setInteractionMessage,
-  });
-  const {
-    moveTask: moveGanttTask,
-    resizeTask: resizeGanttTask,
-    reorderDiagramTask: reorderGanttTask,
-    applyTaskInspector: applyGanttTaskInspector,
-    applyMilestoneInspector: applyGanttMilestoneInspector,
-  } = useGanttScheduleActions({
-    source: workspace.source,
-    document: parseResult.document,
-    selectedTaskId,
+    parseResult,
+    controller: ganttController,
+    selection: diagramSelection,
+    model: ganttModel,
     resolvedTaskDates,
-    scheduleMode,
-    commit: commitLinkedGanttSchedule,
-    showSchedulePreview: setSchedulePreview,
-    selectTask: setSelectedTaskId,
+    taskClipboard,
+    commitGeneratedSource,
+    commitLinkedGanttSchedule,
+    closeDialog,
     rememberSelectedTask,
     mapProjectRename,
-    report: setInteractionMessage,
+    setResourcePanelOpen,
+    setProjectInspectorOpen,
+    setSelectionRequest,
+    reportMessage: setInteractionMessage,
+  });
+  const {
+    selectTask,
+    copySelectedTasks,
+    pasteCopiedTasks,
+    duplicateSelectedTasks,
+    deleteDependency,
+    deleteSelectedDivider,
+    deleteSelectedTask,
+    deleteSelectedVerticalSeparator,
+    duplicateTaskOccurrence,
+    moveGanttTask,
+    resizeGanttTask,
+  } = gantt.actions;
+
+  // Read by the window shortcut handler, which is not re-subscribed on every render.
+  const taskShortcuts = useRef({ selectedTaskIds, copySelectedTasks, pasteCopiedTasks, duplicateSelectedTasks });
+  taskShortcuts.current = { selectedTaskIds, copySelectedTasks, pasteCopiedTasks, duplicateSelectedTasks };
+
+  const { revealOutlineEntry } = useOutlineReveal({
+    showSourceView: () => {
+      if (viewMode === "diagram") update("viewMode", "split");
+    },
+    setOutlineReveal,
+    setSourceSymbol,
+    setSourceSymbolPosition,
+    setSelectionRequest,
+    setSelectedTaskId,
+    setSelectedDividerIndex,
+    setSelectedVerticalSeparatorIndex,
+    setSelectedDependencyIndex,
+    selectTask,
+    selectSequenceParticipant,
+    selectSequenceMessage,
+    selectSequenceStructure,
+    selectUseCaseObject,
+    selectClassObject,
+    selectActivityObject,
+    selectWbsNode,
+    selectWbsRelationship,
+    selectC4FromOutline: (id) => c4.selectFromOutline(id),
+    selectStateFromOutline: (id) => state.selectFromOutline(id),
   });
 
   const commandReadOnly = collaborationAppliesToActiveDiagram && collaboration?.role === "viewer";
@@ -2438,8 +2341,8 @@ export function App() {
           classDiagram={classDiagram}
           sequence={sequence}
           wbs={wbs}
+          gantt={gantt}
           activeDocument={activeDocument}
-          applyBulkTaskChange={applyBulkTaskChange}
           baselineParseResult={baselineParseResult}
           baselineVersion={baselineVersion}
           clearBaseline={clearBaseline}
@@ -2448,8 +2351,6 @@ export function App() {
           commandReadOnly={commandReadOnly}
           commitGeneratedSource={commitGeneratedSource}
           commitLinkedGanttSchedule={commitLinkedGanttSchedule}
-          connectTasks={connectTasks}
-          deleteDependency={deleteDependency}
           diagramMulti={diagramMulti}
           dismissAllInspectors={dismissAllInspectors}
           initialDiagramFit={initialDiagramFit}
@@ -2462,7 +2363,6 @@ export function App() {
           mapProjectRename={mapProjectRename}
           mobileListActive={mobileListActive}
           mobileRevealActive={mobileRevealActive}
-          moveGanttTask={moveGanttTask}
           mindmap={mindmap}
           c4={c4}
           state={state}
@@ -2471,7 +2371,6 @@ export function App() {
           openDiagramSymbolMenu={openDiagramSymbolMenu}
           openMember={openMember}
           openProjectInspector={openProjectInspector}
-          applyProjectSettings={applyProjectSettings}
           openResourcePanel={openResourcePanel}
           openSourceBytes={openSourceBytes}
           openVersionHistory={openVersionHistory}
@@ -2486,38 +2385,19 @@ export function App() {
           rememberSelectedTask={rememberSelectedTask}
           remoteEditFlash={remoteEditFlash}
           renderSourceEditor={renderSourceEditor}
-          reorderDiagramDivider={reorderDiagramDivider}
-          reorderGanttTask={reorderGanttTask}
           resize={resize}
-          resizeGanttTask={resizeGanttTask}
           resolvedTaskDates={resolvedTaskDates}
           resourceCapacities={resourceCapacities}
-          resourceFilter={resourceFilter}
           resourceNames={resourceNames}
-          resourceOverAllocations={resourceOverAllocations}
           resourceWarningsEnabled={resourceWarningsEnabled}
           result={result}
           retryRender={retryRender}
-          scheduleMode={scheduleMode}
-          schedulePreview={schedulePreview}
           selectNormalViewMode={selectNormalViewMode}
-          selectTask={selectTask}
-          selectedDependencyIndex={selectedDependencyIndex}
-          selectedTaskId={selectedTaskId}
-          selectedTaskIds={selectedTaskIds}
-          setFocusNoteTaskId={setFocusNoteTaskId}
           setInteractionMessage={setInteractionMessage}
-          setLegendFocusColor={setLegendFocusColor}
-          setLegendInspectorOpen={setLegendInspectorOpen}
           setMobileDiagramDocument={setMobileDiagramDocument}
           setMobileReveal={setMobileReveal}
           setMobileSheetOpen={setMobileSheetOpen}
           setOutlineMode={setOutlineMode}
-          setResourceFilter={setResourceFilter}
-          setSelectedDependencyIndex={setSelectedDependencyIndex}
-          setSelectedDividerIndex={setSelectedDividerIndex}
-          setSelectedTaskId={setSelectedTaskId}
-          setSelectedVerticalSeparatorIndex={setSelectedVerticalSeparatorIndex}
           setSelectionRequest={setSelectionRequest}
           setSettingsCategory={setSettingsCategory}
           setDocumentSettingsOpen={setDocumentSettingsOpen}
@@ -2528,7 +2408,6 @@ export function App() {
           setTaskTableInspector={setTaskTableInspector}
           setTaskTablePercent={setTaskTablePercent}
           sideInspectorOpen={sideInspectorOpen}
-          sourceHighlightedTaskId={sourceHighlightedTaskId}
           stageActive={stageActive}
           stageAddItems={stageAddItems}
           stageDockActions={stageDockActions}
@@ -2542,7 +2421,6 @@ export function App() {
           taskRowDrafts={taskRowDrafts}
           taskTablePercent={taskTablePercent}
           taskViewActive={taskViewActive}
-          toggleTaskSelection={toggleTaskSelection}
           update={update}
           updateLinkedSource={updateLinkedSource}
           viewMode={viewMode}
@@ -2599,18 +2477,15 @@ export function App() {
           activity={activity}
           sequence={sequence}
           wbs={wbs}
+          gantt={gantt}
           activeDocument={activeDocument}
           activeInLegacyProject={activeInLegacyProject}
           activeInSingleFileProject={activeInSingleFileProject}
           activityDialogKind={activityDialogKind}
-          addDivider={addDivider}
-          addMilestone={addMilestone}
           addProjectDiagram={addProjectDiagram}
-          addTask={addTask}
           mindmap={mindmap}
           c4={c4}
           state={state}
-          applyProjectSettings={applyProjectSettings}
           applyWbsRelink={applyWbsRelink}
           closeDialog={closeDialog}
           closeNewDocumentDialog={closeNewDocumentDialog}
@@ -2621,7 +2496,6 @@ export function App() {
           commands={commands}
           commitGeneratedSource={commitGeneratedSource}
           commitSource={commitSource}
-          connectTasks={connectTasks}
           createDocument={createDocument}
           diagramMulti={diagramMulti}
           diagramOutlineEntries={diagramOutlineEntries}
@@ -2655,15 +2529,11 @@ export function App() {
           outlineMode={outlineMode}
           outlineWide={outlineWide}
           parseResult={parseResult}
-          pendingGanttDeleteTaskId={pendingGanttDeleteTaskId}
-          pendingWbsDeleteId={pendingWbsDeleteId}
-          pendingWbsRelink={pendingWbsRelink}
           portable={portable}
           project={project}
           projectInspectorOpen={projectInspectorOpen}
           restorePreviousFocus={restorePreviousFocus}
           revealOutlineEntry={revealOutlineEntry}
-          selectedTaskId={selectedTaskId}
           selectedWbsNodeLink={selectedWbsNodeLink}
           sequenceDialog={sequenceDialog}
           setInteractionMessage={setInteractionMessage}
@@ -2676,12 +2546,7 @@ export function App() {
           setProposeNewGitLabOpen={setProposeNewGitLabOpen}
           setOutlineMatches={setOutlineMatches}
           setOutlineMode={setOutlineMode}
-          setPendingGanttDeleteTaskId={setPendingGanttDeleteTaskId}
-          setPendingWbsDeleteId={setPendingWbsDeleteId}
-          setPendingWbsRelink={setPendingWbsRelink}
           setProjectInspectorOpen={setProjectInspectorOpen}
-          setSelectedDependencyIndex={setSelectedDependencyIndex}
-          setSelectedTaskId={setSelectedTaskId}
           setStarterDraft={setStarterDraft}
           singleFileProject={singleFileProject}
           starterDraft={starterDraft}
@@ -2707,16 +2572,13 @@ export function App() {
           />
         )}
         <DocumentDialogs
+          gantt={gantt}
           activeDocument={activeDocument}
           aiEdit={aiEdit}
           closeAiEdit={closeAiEdit}
           addMissingProjectItem={addMissingProjectItem}
           addProjectDiagram={addProjectDiagram}
           applyExternalConflictMerge={applyExternalConflictMerge}
-          applyTimelineDateClosed={applyTimelineDateClosed}
-          applyTimelineDateHighlight={applyTimelineDateHighlight}
-          clearTimelineDateHighlight={clearTimelineDateHighlight}
-          clearTimelineDateSetting={clearTimelineDateSetting}
           closeDialog={closeDialog}
           collaboration={collaboration}
           collaborationAppliesToActiveDiagram={collaborationAppliesToActiveDiagram}
@@ -2725,7 +2587,6 @@ export function App() {
           commitGeneratedSource={commitGeneratedSource}
           commitSource={commitSource}
           configureDocumentFormat={configureDocumentFormat}
-          dateMenuFor={dateMenuFor}
           defaultCollaborationEndpoint={defaultCollaborationEndpoint}
           defaultJiraEndpoint={defaultJiraEndpoint}
           diagramMulti={diagramMulti}
@@ -2736,7 +2597,6 @@ export function App() {
           editDocumentVersion={editDocumentVersion}
           externalConflict={externalConflict}
           fileSaving={fileSaving}
-          highlightDate={highlightDate}
           jiraBinding={jiraBinding}
           jiraLinkTaskId={jiraLinkTaskId ?? selectedTaskId}
           onJiraDialogClose={() => setJiraLinkTaskId(undefined)}
@@ -2762,21 +2622,16 @@ export function App() {
           reviewApplyContext={reviewApplyContext}
           rotateCollaborationRoom={rotateCollaborationRoom}
           saveCurrentDocumentAs={saveCurrentDocumentAs}
-          scheduleMode={scheduleMode}
           selectWbsNode={selectWbsNode}
           selectWbsRelationship={selectWbsRelationship}
           setBaseline={setBaseline}
           setCollaborationDialogOpen={setCollaborationDialogOpen}
-          setDateMenuFor={setDateMenuFor}
           setDocumentSettingsOpen={setDocumentSettingsOpen}
-          setHighlightDate={setHighlightDate}
           setInteractionMessage={setInteractionMessage}
           setJiraDialogOpen={setJiraDialogOpen}
           setPendingProjectWbsSelection={setPendingProjectWbsSelection}
           setProjectNavigatorOpen={setProjectNavigatorOpen}
           setResourceWarningsEnabled={setResourceWarningsEnabled}
-          setScheduleMode={setScheduleMode}
-          setSelectedTaskId={setSelectedTaskId}
           setSettingsOpen={setSettingsOpen}
           setVersionHistoryOpen={setVersionHistoryOpen}
           setWorkspace={setWorkspace}
@@ -2798,20 +2653,15 @@ export function App() {
           classDiagram={classDiagram}
           sequence={sequence}
           wbs={wbs}
+          gantt={gantt}
           activityInspectorSettings={activityInspectorSettings}
-          applyBulkTaskChange={applyBulkTaskChange}
           classDialogKind={classDialogKind}
           classInspectorSettings={classInspectorSettings}
-          copySelectedTasks={copySelectedTasks}
           diagramMulti={diagramMulti}
           dismissAllInspectors={dismissAllInspectors}
-          duplicateSelectedTasks={duplicateSelectedTasks}
-          multipleTasksSelected={multipleTasksSelected}
           parseResult={parseResult}
           resourceNames={resourceNames}
-          selectedTaskIds={selectedTaskIds}
           sequenceInspectorSettings={sequenceInspectorSettings}
-          setSelectedTaskId={setSelectedTaskId}
           setSelectionRequest={setSelectionRequest}
           tabs={tabs}
           update={update}
@@ -2820,28 +2670,16 @@ export function App() {
           workspace={workspace}
         />
         <GanttSideInspectors
+          gantt={gantt}
           activeDocument={activeDocument}
-          applyDependencyInspector={applyDependencyInspector}
-          applyDividerInspector={applyDividerInspector}
-          applyGanttMilestoneInspector={applyGanttMilestoneInspector}
-          applyGanttTaskInspector={applyGanttTaskInspector}
           applyLegendInspector={applyLegendInspector}
-          applyVerticalSeparatorInspector={applyVerticalSeparatorInspector}
           baselineVersion={baselineVersion}
           closeLegendInspector={closeLegendInspector}
           commitGeneratedSource={commitGeneratedSource}
-          deleteDependency={deleteDependency}
-          deleteSelectedDivider={deleteSelectedDivider}
-          deleteSelectedTask={deleteSelectedTask}
-          deleteSelectedVerticalSeparator={deleteSelectedVerticalSeparator}
-          focusNoteTaskId={focusNoteTaskId}
           ganttCalendar={ganttCalendar}
           jiraTaskStatuses={jiraTaskStatuses}
           legendEntries={legendEntries}
-          legendFocusColor={legendFocusColor}
-          legendInspectorOpen={legendInspectorOpen}
           linkedWbs={linkedWbs}
-          multipleTasksSelected={multipleTasksSelected}
           openLinkedWbsNode={openLinkedWbsNode}
           parseResult={parseResult}
           prepareUtilityPanel={prepareUtilityPanel}
@@ -2855,27 +2693,15 @@ export function App() {
           resourceNames={resourceNames}
           resourcePanelOpen={resourcePanelOpen}
           restorePreviousFocus={restorePreviousFocus}
-          selectTask={selectTask}
-          selectedDependency={selectedDependency}
           selectedDivider={selectedDivider}
-          selectedPredecessorId={selectedPredecessorId}
-          selectedResourceConflicts={selectedResourceConflicts}
-          selectedTask={selectedTask}
-          selectedTaskDependency={selectedTaskDependency}
           selectedVerticalSeparator={selectedVerticalSeparator}
           setInteractionMessage={setInteractionMessage}
-          setPendingGanttDeleteTaskId={setPendingGanttDeleteTaskId}
           setProblemsOpen={setProblemsOpen}
           setReportCoordinator={setReportCoordinator}
           setReportResource={setReportResource}
           setReportsOpen={setReportsOpen}
           setReportsSuspended={setReportsSuspended}
-          setResourceFilter={setResourceFilter}
           setResourcePanelOpen={setResourcePanelOpen}
-          setSelectedDependencyIndex={setSelectedDependencyIndex}
-          setSelectedDividerIndex={setSelectedDividerIndex}
-          setSelectedTaskId={setSelectedTaskId}
-          setSelectedVerticalSeparatorIndex={setSelectedVerticalSeparatorIndex}
           tabs={tabs}
           taskTableInspector={taskTableInspector}
           taskViewActive={taskViewActive}
@@ -2884,6 +2710,7 @@ export function App() {
           workspace={workspace}
         />
         <AppOverlays
+          gantt={gantt}
           activeDiagnostics={problemDiagnostics}
           activeDocument={activeDocument}
           activeQuickFixes={activeQuickFixes}
@@ -2900,7 +2727,6 @@ export function App() {
           diagramAnalysis={diagramAnalysis}
           diagramMulti={diagramMulti}
           dialog={dialog}
-          duplicateTaskOccurrence={duplicateTaskOccurrence}
           askAiAboutSymbol={askAiAboutSymbol}
           inlineRename={inlineRename}
           linkedWbs={linkedWbs}
@@ -2930,7 +2756,6 @@ export function App() {
           resourceCapacities={resourceCapacities}
           resourceWarningsEnabled={resourceWarningsEnabled}
           restorePreviousFocus={restorePreviousFocus}
-          schedulePreview={schedulePreview}
           setClassMemberMenu={setClassMemberMenu}
           setInlineRename={setInlineRename}
           setInteractionMessage={setInteractionMessage}
@@ -2942,7 +2767,6 @@ export function App() {
           setRepairCategoryFilter={setRepairCategoryFilter}
           setRepairHost={setRepairHost}
           setRepairRequest={setRepairRequest}
-          setSchedulePreview={setSchedulePreview}
           setSelectedClassObjectId={setSelectedClassObjectId}
           setSelectionRequest={setSelectionRequest}
           setSymbolMenu={setSymbolMenu}

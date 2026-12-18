@@ -1,3 +1,4 @@
+import type { GanttWorkspace } from "../features/gantt/use-gantt-workspace";
 import { ProjectNavigator } from "./lazy-panels";
 import { ProjectNameDialog } from "../projects/ProjectNameDialog";
 import { convertWbsToGantt, setGeneratedGanttProjectStart } from "../wbs-gantt";
@@ -30,7 +31,6 @@ import type { WbsGanttIssue } from "../wbs-gantt-health";
 import type { WbsGanttProjectLink } from "../projects/wbs-gantt-project-links";
 import type { DocumentVersionOverride } from "../use-document-versions";
 import type { RefObject, Dispatch, SetStateAction, ComponentProps } from "react";
-import type { GanttScheduleMode } from "../features/gantt/use-gantt-controller";
 import type { useSingleFileProject } from "../projects/use-single-file-project";
 import type { ProjectElement, ProjectLink } from "../../../../packages/project-model/src/types";
 import { lazyFeature } from "../lazy-feature";
@@ -61,16 +61,13 @@ const JiraDialog = lazyFeature<ComponentProps<typeof import("../JiraDialog").Jir
 );
 
 export interface DocumentDialogsProps {
+  gantt: GanttWorkspace;
   aiEdit: { selection: { from: number; to: number } | undefined } | undefined;
   closeAiEdit(): void;
   activeDocument: DocumentSnapshot;
   addMissingProjectItem: (item: WbsGanttMissingItem) => Promise<void>;
   addProjectDiagram: (kind: DiagramKind, name: string, initialSource?: string) => Promise<boolean>;
   applyExternalConflictMerge: (source: string) => Promise<void>;
-  applyTimelineDateClosed: (date: string) => void;
-  applyTimelineDateHighlight: (color: string) => void;
-  clearTimelineDateHighlight: () => void;
-  clearTimelineDateSetting: (date: string) => void;
   closeDialog: (kind?: AppDialog["kind"]) => void;
   collaboration: ActiveCollaboration | undefined;
   collaborationAppliesToActiveDiagram: boolean;
@@ -101,7 +98,6 @@ export interface DocumentDialogsProps {
     maxLogicalMiB: number;
     forecastTimeZone?: string;
   }) => Promise<void>;
-  dateMenuFor: string | undefined;
   defaultCollaborationEndpoint: any;
   defaultJiraEndpoint: any;
   diagramMulti: ReturnType<typeof useDiagramMultiSelection>;
@@ -112,7 +108,6 @@ export interface DocumentDialogsProps {
   editDocumentVersion: (version: DocumentVersion, patch: { label?: string; pinned?: boolean }) => Promise<void>;
   externalConflict: ExternalFileConflict | undefined;
   fileSaving: boolean;
-  highlightDate: string | undefined;
   jiraBinding: JiraDocumentBinding | undefined;
   jiraLinkTaskId: string | undefined;
   onJiraDialogClose: () => void;
@@ -143,21 +138,16 @@ export interface DocumentDialogsProps {
   reviewApplyContext: RefObject<{ documentId: string; source: string; readOnly: boolean }>;
   rotateCollaborationRoom: () => Promise<void>;
   saveCurrentDocumentAs: () => Promise<void>;
-  scheduleMode: GanttScheduleMode;
   selectWbsNode: (id: string | undefined) => void;
   selectWbsRelationship: (id: string | undefined) => void;
   setBaseline: (version?: DocumentVersion) => Promise<void>;
   setCollaborationDialogOpen: Dispatch<SetStateAction<boolean>>;
-  setDateMenuFor: Dispatch<SetStateAction<string | undefined>>;
   setDocumentSettingsOpen: Dispatch<SetStateAction<boolean>>;
-  setHighlightDate: Dispatch<SetStateAction<string | undefined>>;
   setInteractionMessage: Dispatch<SetStateAction<string | undefined>>;
   setJiraDialogOpen: Dispatch<SetStateAction<boolean>>;
   setPendingProjectWbsSelection: Dispatch<SetStateAction<{ tabId: string; nodeId: string } | undefined>>;
   setProjectNavigatorOpen: Dispatch<SetStateAction<boolean>>;
   setResourceWarningsEnabled: Dispatch<SetStateAction<boolean>>;
-  setScheduleMode: Dispatch<SetStateAction<GanttScheduleMode>>;
-  setSelectedTaskId: (value: SetStateAction<string | undefined>) => void;
   setSettingsOpen: Dispatch<SetStateAction<boolean>>;
   setVersionHistoryOpen: Dispatch<SetStateAction<boolean>>;
   setWorkspace: (action: SetStateAction<WorkspaceSnapshot>) => void;
@@ -204,16 +194,13 @@ export interface DocumentDialogsProps {
 }
 
 export function DocumentDialogs({
+  gantt,
   aiEdit,
   closeAiEdit,
   activeDocument,
   addMissingProjectItem,
   addProjectDiagram,
   applyExternalConflictMerge,
-  applyTimelineDateClosed,
-  applyTimelineDateHighlight,
-  clearTimelineDateHighlight,
-  clearTimelineDateSetting,
   closeDialog,
   collaboration,
   collaborationAppliesToActiveDiagram,
@@ -222,7 +209,6 @@ export function DocumentDialogs({
   commitGeneratedSource,
   commitSource,
   configureDocumentFormat,
-  dateMenuFor,
   defaultCollaborationEndpoint,
   defaultJiraEndpoint,
   diagramMulti,
@@ -233,7 +219,6 @@ export function DocumentDialogs({
   editDocumentVersion,
   externalConflict,
   fileSaving,
-  highlightDate,
   jiraBinding,
   jiraLinkTaskId,
   onJiraDialogClose,
@@ -259,21 +244,16 @@ export function DocumentDialogs({
   reviewApplyContext,
   rotateCollaborationRoom,
   saveCurrentDocumentAs,
-  scheduleMode,
   selectWbsNode,
   selectWbsRelationship,
   setBaseline,
   setCollaborationDialogOpen,
-  setDateMenuFor,
   setDocumentSettingsOpen,
-  setHighlightDate,
   setInteractionMessage,
   setJiraDialogOpen,
   setPendingProjectWbsSelection,
   setProjectNavigatorOpen,
   setResourceWarningsEnabled,
-  setScheduleMode,
-  setSelectedTaskId,
   setSettingsOpen,
   setVersionHistoryOpen,
   setWorkspace,
@@ -289,6 +269,11 @@ export function DocumentDialogs({
   versionHistoryOpen,
   workspace,
 }: DocumentDialogsProps) {
+  const { setSelectedTaskId } = gantt.selection;
+  const { highlightDate, setHighlightDate, dateMenuFor, setDateMenuFor, scheduleMode, setScheduleMode } =
+    gantt.controller;
+  const { applyTimelineDateHighlight, clearTimelineDateHighlight, applyTimelineDateClosed, clearTimelineDateSetting } =
+    gantt.actions;
   const applyReviewSelection = async (source: string, expectedSource: string) => {
     const documentId = tabs.activeId;
     const isCurrent = () =>

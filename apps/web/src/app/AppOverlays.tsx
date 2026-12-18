@@ -1,3 +1,4 @@
+import type { GanttWorkspace } from "../features/gantt/use-gantt-workspace";
 import { ProblemsPanel } from "../ProblemsPanel";
 import { RENDER_ERROR_SOURCE } from "../render/render-error-diagnostic";
 import { aiEditSupports, useAiAssistantEnabled } from "../features/ai-edits/use-ai-edit-launcher";
@@ -28,7 +29,6 @@ import type { TextRange } from "../../../../packages/language-core/src/index";
 import type { SourceProblemPreview } from "../features/documents/use-source-commands";
 import type { RepairCategory } from "../remaining-repair-summary";
 import type { ResourceCapacity } from "../ResourceWorkloadPanel";
-import type { SchedulePreview } from "../SchedulePreviewDialog";
 import type { SourceRepairRequest } from "../CodeEditor";
 import type { ViewMode } from "../model";
 import { lazyFeature } from "../lazy-feature";
@@ -58,6 +58,7 @@ const PresentationDialog = lazyFeature<ComponentProps<typeof import("../Presenta
 );
 
 export interface AppOverlaysProps {
+  gantt: GanttWorkspace;
   activeDiagnostics: Diagnostic[];
   activeDocument: DocumentSnapshot;
   activeQuickFixes: DiagramQuickFix[];
@@ -89,7 +90,6 @@ export interface AppOverlaysProps {
   diagramAnalysis: DiagramAnalysis;
   diagramMulti: ReturnType<typeof useDiagramMultiSelection>;
   dialog: AppDialog | undefined;
-  duplicateTaskOccurrence: (occurrence: SemanticSymbolOccurrence) => void;
   askAiAboutSymbol: (occurrence: SemanticSymbolOccurrence) => void;
   inlineRename:
     | { request: SemanticRenameRequest; source: string; documentId: string; anchor: { left: number; bottom: number } }
@@ -126,7 +126,6 @@ export interface AppOverlaysProps {
   resourceCapacities: ResourceCapacity;
   resourceWarningsEnabled: boolean;
   restorePreviousFocus: (preferred?: HTMLElement | SVGElement) => void;
-  schedulePreview: SchedulePreview | undefined;
   setClassMemberMenu: Dispatch<
     SetStateAction<{ entityId: string; memberId: string; x: number; y: number } | undefined>
   >;
@@ -149,7 +148,6 @@ export interface AppOverlaysProps {
   >;
   setRepairHost: Dispatch<SetStateAction<HTMLDivElement | null>>;
   setRepairRequest: Dispatch<SetStateAction<SourceRepairRequest | undefined>>;
-  setSchedulePreview: Dispatch<SetStateAction<SchedulePreview | undefined>>;
   setSelectedClassObjectId: Dispatch<SetStateAction<string | undefined>>;
   setSelectionRequest: Dispatch<SetStateAction<{ from: number; to: number } | undefined>>;
   setSymbolMenu: Dispatch<
@@ -189,6 +187,7 @@ export interface AppOverlaysProps {
 }
 
 export function AppOverlays({
+  gantt,
   activeDiagnostics,
   activeDocument,
   activeQuickFixes,
@@ -205,7 +204,6 @@ export function AppOverlays({
   diagramAnalysis,
   diagramMulti,
   dialog,
-  duplicateTaskOccurrence,
   askAiAboutSymbol,
   inlineRename,
   linkedWbs,
@@ -235,7 +233,6 @@ export function AppOverlays({
   resourceCapacities,
   resourceWarningsEnabled,
   restorePreviousFocus,
-  schedulePreview,
   setClassMemberMenu,
   setInlineRename,
   setInteractionMessage,
@@ -247,7 +244,6 @@ export function AppOverlays({
   setRepairCategoryFilter,
   setRepairHost,
   setRepairRequest,
-  setSchedulePreview,
   setSelectedClassObjectId,
   setSelectionRequest,
   setSymbolMenu,
@@ -261,6 +257,8 @@ export function AppOverlays({
   viewMode,
   workspace,
 }: AppOverlaysProps) {
+  const { schedulePreview, setSchedulePreview } = gantt.controller;
+  const { duplicateTaskOccurrence } = gantt.actions;
   // Menus open at the pointer; these keep them inside the window near its edges.
   const classMemberMenuPlacement = useMenuInViewport<HTMLDivElement>(classMemberMenu?.x, classMemberMenu?.y);
   const symbolMenuPlacement = useMenuInViewport<HTMLDivElement>(symbolMenu?.x, symbolMenu?.y);

@@ -1,22 +1,13 @@
+import type { GanttWorkspace } from "../features/gantt/use-gantt-workspace";
 import { GanttInspectors } from "../features/gantt/GanttInspectors";
 import { parseWbs, updateWbsNode } from "@plantuml-studio/diagram-wbs";
 import { ResourceWorkloadPanel, type ResourceCapacity } from "../ResourceWorkloadPanel";
 import { renameResource, applySourceEdits } from "@plantuml-studio/diagram-gantt";
 import type { DocumentSnapshot, DocumentVersion, WorkspaceSession, WorkspaceSnapshot } from "../workspace-storage";
-import type { DependencyInspectorValue } from "../DependencyInspector";
-import type { MilestoneInspectorValue } from "../MilestoneInspector";
-import type { TaskInspectorValue } from "../TaskInspector";
-import type { VerticalSeparatorValue } from "../VerticalSeparatorInspector";
 import type { GanttCalendar } from "../gantt-calendar";
 import type { JiraMappedField } from "../../../../packages/jira-integration/src/types";
 import type { DiagramParseResult } from "../../../../packages/language-core/src/index";
-import type {
-  GanttDocument,
-  GanttDependency,
-  GanttDivider,
-  GanttTask,
-  GanttVerticalSeparator,
-} from "../../../../packages/diagram-gantt/src/model";
+import type { GanttDocument, GanttDivider, GanttVerticalSeparator } from "../../../../packages/diagram-gantt/src/model";
 import type { ResolvedTaskDates } from "../gantt-schedule";
 import type { Dispatch, SetStateAction, ComponentProps } from "react";
 import type { DiagramKind } from "../model";
@@ -29,13 +20,9 @@ const ReportsDialog = lazyFeature<ComponentProps<typeof import("../features/repo
 );
 
 export interface GanttSideInspectorsProps {
+  gantt: GanttWorkspace;
   activeDocument: DocumentSnapshot;
-  applyDependencyInspector: (value: DependencyInspectorValue) => void;
-  applyDividerInspector: (label: string) => void;
-  applyGanttMilestoneInspector: (value: MilestoneInspectorValue, previous: MilestoneInspectorValue) => void;
-  applyGanttTaskInspector: (value: TaskInspectorValue) => void;
   applyLegendInspector: (entries: readonly { color: string; label: string }[]) => void;
-  applyVerticalSeparatorInspector: (value: VerticalSeparatorValue) => void;
   baselineVersion: DocumentVersion | undefined;
   closeLegendInspector: () => void;
   commitGeneratedSource: (
@@ -46,18 +33,10 @@ export interface GanttSideInspectorsProps {
       after: { enabled: boolean; remainingDays: Record<string, number>; asOf?: string; timeZone?: string };
     },
   ) => boolean;
-  deleteDependency: () => void;
-  deleteSelectedDivider: () => void;
-  deleteSelectedTask: () => void;
-  deleteSelectedVerticalSeparator: () => void;
-  focusNoteTaskId: string | undefined;
   ganttCalendar: GanttCalendar;
   jiraTaskStatuses: Map<string, { issueKey: string; fields: JiraMappedField[] }>;
   legendEntries: { color: string; label: string }[];
-  legendFocusColor: string | undefined;
-  legendInspectorOpen: boolean;
   linkedWbs: DocumentSnapshot | undefined;
-  multipleTasksSelected: boolean;
   openLinkedWbsNode: (taskId: string) => void;
   parseResult: DiagramParseResult<GanttDocument>;
   prepareUtilityPanel: () => boolean;
@@ -71,27 +50,15 @@ export interface GanttSideInspectorsProps {
   resourceNames: string[];
   resourcePanelOpen: boolean;
   restorePreviousFocus: (preferred?: HTMLElement | SVGElement) => void;
-  selectTask: (taskId: string) => void;
-  selectedDependency: GanttDependency | undefined;
   selectedDivider: GanttDivider | undefined;
-  selectedPredecessorId: string;
-  selectedResourceConflicts: string[];
-  selectedTask: GanttTask | undefined;
-  selectedTaskDependency: GanttDependency | undefined;
   selectedVerticalSeparator: GanttVerticalSeparator | undefined;
   setInteractionMessage: Dispatch<SetStateAction<string | undefined>>;
-  setPendingGanttDeleteTaskId: Dispatch<SetStateAction<string | undefined>>;
   setProblemsOpen: (value: SetStateAction<boolean>) => void;
   setReportCoordinator: Dispatch<SetStateAction<boolean>>;
   setReportResource: Dispatch<SetStateAction<string | undefined>>;
   setReportsOpen: Dispatch<SetStateAction<boolean>>;
   setReportsSuspended: Dispatch<SetStateAction<boolean>>;
-  setResourceFilter: Dispatch<SetStateAction<string>>;
   setResourcePanelOpen: (value: SetStateAction<boolean>) => void;
-  setSelectedDependencyIndex: (value: SetStateAction<number | undefined>) => void;
-  setSelectedDividerIndex: (value: SetStateAction<number | undefined>) => void;
-  setSelectedTaskId: (value: SetStateAction<string | undefined>) => void;
-  setSelectedVerticalSeparatorIndex: (value: SetStateAction<number | undefined>) => void;
   tabs: {
     documents: DocumentSnapshot[];
     activeId: string;
@@ -128,28 +95,16 @@ export interface GanttSideInspectorsProps {
 }
 
 export function GanttSideInspectors({
+  gantt,
   activeDocument,
-  applyDependencyInspector,
-  applyDividerInspector,
-  applyGanttMilestoneInspector,
-  applyGanttTaskInspector,
   applyLegendInspector,
-  applyVerticalSeparatorInspector,
   baselineVersion,
   closeLegendInspector,
   commitGeneratedSource,
-  deleteDependency,
-  deleteSelectedDivider,
-  deleteSelectedTask,
-  deleteSelectedVerticalSeparator,
-  focusNoteTaskId,
   ganttCalendar,
   jiraTaskStatuses,
   legendEntries,
-  legendFocusColor,
-  legendInspectorOpen,
   linkedWbs,
-  multipleTasksSelected,
   openLinkedWbsNode,
   parseResult,
   prepareUtilityPanel,
@@ -163,27 +118,15 @@ export function GanttSideInspectors({
   resourceNames,
   resourcePanelOpen,
   restorePreviousFocus,
-  selectTask,
-  selectedDependency,
   selectedDivider,
-  selectedPredecessorId,
-  selectedResourceConflicts,
-  selectedTask,
-  selectedTaskDependency,
   selectedVerticalSeparator,
   setInteractionMessage,
-  setPendingGanttDeleteTaskId,
   setProblemsOpen,
   setReportCoordinator,
   setReportResource,
   setReportsOpen,
   setReportsSuspended,
-  setResourceFilter,
   setResourcePanelOpen,
-  setSelectedDependencyIndex,
-  setSelectedDividerIndex,
-  setSelectedTaskId,
-  setSelectedVerticalSeparatorIndex,
   tabs,
   taskTableInspector,
   taskViewActive,
@@ -191,6 +134,30 @@ export function GanttSideInspectors({
   updateResourceCapacities,
   workspace,
 }: GanttSideInspectorsProps) {
+  const { setDeleteTaskId: setPendingGanttDeleteTaskId } = gantt.pending;
+  const { setSelectedTaskId, setSelectedDependencyIndex, setSelectedDividerIndex, setSelectedVerticalSeparatorIndex } =
+    gantt.selection;
+  const { focusNoteTaskId, legendInspectorOpen, legendFocusColor, setResourceFilter } = gantt.controller;
+  const {
+    selectedTask,
+    multipleTasksSelected,
+    selectedTaskDependency,
+    selectedPredecessorId,
+    selectedDependency,
+    selectedResourceConflicts,
+  } = gantt.model;
+  const {
+    selectTask,
+    deleteSelectedTask,
+    applyDividerInspector,
+    deleteSelectedDivider,
+    deleteDependency,
+    applyDependencyInspector,
+    applyVerticalSeparatorInspector,
+    deleteSelectedVerticalSeparator,
+    applyGanttTaskInspector,
+    applyGanttMilestoneInspector,
+  } = gantt.actions;
   return (
     <>
       <FeatureErrorBoundary name="Inspector" resetKey={`${selectedTask?.id}:${multipleTasksSelected}`}>

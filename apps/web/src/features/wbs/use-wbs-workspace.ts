@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { WbsDocument } from "@plantuml-studio/diagram-wbs";
 import type { WbsController } from "./use-wbs-controller";
 import { useWbsActions } from "./use-wbs-actions";
@@ -12,11 +13,18 @@ export interface WbsWorkspaceInputs {
   reportMessage(message: string): void;
 }
 
+export interface PendingWbsRelink {
+  nodeId: string;
+  documentId: string;
+  targetTaskId: string;
+}
+
 const confirmDelete = (message: string) => window.confirm(message);
 
 /**
  * The WBS workspace as one grouped value: the parsed document, the selection controller and the edit actions wired
- * to that selection. The WBS-Gantt link model and sync stay in `App` because they read the Gantt kind as well.
+ * to that selection, plus the pending delete and relink confirmations. The WBS-Gantt link model, sync and actions stay
+ * in `App` because they read the Gantt kind and the open tabs as well.
  */
 export function useWbsWorkspace({
   source,
@@ -26,6 +34,8 @@ export function useWbsWorkspace({
   closeDialog,
   reportMessage,
 }: WbsWorkspaceInputs) {
+  const [pendingDeleteNodeId, setPendingDeleteNodeId] = useState<string>();
+  const [pendingRelink, setPendingRelink] = useState<PendingWbsRelink>();
   const actions = useWbsActions({
     source,
     document,
@@ -38,7 +48,17 @@ export function useWbsWorkspace({
     clearSelectedRelationship: controller.clearSelectedRelationship,
     reportMessage,
   });
-  return { document, controller, actions };
+  return {
+    document,
+    controller,
+    actions,
+    pending: {
+      deleteNodeId: pendingDeleteNodeId,
+      setDeleteNodeId: setPendingDeleteNodeId,
+      relink: pendingRelink,
+      setRelink: setPendingRelink,
+    },
+  };
 }
 
 export type WbsWorkspace = ReturnType<typeof useWbsWorkspace>;

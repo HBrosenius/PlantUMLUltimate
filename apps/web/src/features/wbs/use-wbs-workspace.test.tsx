@@ -54,4 +54,13 @@ describe("useWbsWorkspace", () => {
     act(() => result.current.workspace.actions.addWbsNode({ label: "Extra" } as never, "child"));
     expect(closeDialog).toHaveBeenCalledWith("add-wbs-node");
   });
+
+  it("keeps the pending delete and relink confirmations", () => {
+    const { result } = setup();
+    expect(result.current.workspace.pending.deleteNodeId).toBeUndefined();
+    act(() => result.current.workspace.pending.setDeleteNodeId("child"));
+    act(() => result.current.workspace.pending.setRelink({ nodeId: "child", documentId: "d", targetTaskId: "t" }));
+    expect(result.current.workspace.pending.deleteNodeId).toBe("child");
+    expect(result.current.workspace.pending.relink?.targetTaskId).toBe("t");
+  });
 });
