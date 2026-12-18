@@ -66,3 +66,5 @@ export function useUseCaseController(diagramKind: DiagramKind, document: UseCase
     dismissInspector,
   };
 }
+
+export type UseCaseController = ReturnType<typeof useUseCaseController>;

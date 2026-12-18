@@ -13,7 +13,8 @@ import { type BulkTaskResult } from "../gantt-bulk-operations";
 
 import { StageView } from "../stage/StageView";
 import type { DocumentSnapshot, DocumentVersion, WorkspaceSession, WorkspaceSnapshot } from "../workspace-storage";
-import type { ActivityDocument } from "../../../../packages/diagram-activity/src/model";
+import type { UseCaseWorkspace } from "../features/usecase/use-usecase-workspace";
+import type { ActivityWorkspace } from "../features/activity/use-activity-workspace";
 import type { ParseResult, GanttDocument } from "../../../../packages/diagram-gantt/src/model";
 import type { ClassDocument, ClassRelationship } from "../../../../packages/diagram-class/src/model";
 import type { ActiveCollaboration, RemoteEditFlash } from "../use-collaboration-lifecycle";
@@ -41,7 +42,6 @@ import type { RenderResult, ViewMode, RenderStatus, DiagramKind } from "../model
 import type { GanttScheduleMode } from "../features/gantt/use-gantt-controller";
 import type { SchedulePreview } from "../SchedulePreviewDialog";
 import type { AddItem, DockAction, StageSelection } from "../stage/stage-selection";
-import type { UseCaseDocument } from "../../../../packages/diagram-usecase/src/model";
 import { diagramFocusSelector } from "./diagram-focus";
 import type { C4Editor } from "../features/c4/use-c4-editor";
 import type { StateEditor } from "../features/state/use-state-editor";
@@ -50,14 +50,12 @@ import { SplitDivider } from "./SplitDivider";
 
 export interface WorkspaceMainProps {
   activeDocument: DocumentSnapshot;
-  activityDocument: ActivityDocument;
+  activity: ActivityWorkspace;
   applyBulkTaskChange: (verb: string, result: BulkTaskResult, keepSelection?: boolean) => void;
-  attachActivityNoteByDrag: (noteId: string, targetId: string) => void;
   baselineParseResult: ParseResult | undefined;
   baselineVersion: DocumentVersion | undefined;
   classDocument: ClassDocument;
   clearBaseline: () => void;
-  clearSelectedActivityObject: () => void;
   collaboration: ActiveCollaboration | undefined;
   collaborationAppliesToActiveDiagram: boolean;
   commandReadOnly: boolean;
@@ -70,7 +68,6 @@ export interface WorkspaceMainProps {
     },
   ) => boolean;
   commitLinkedGanttSchedule: (nextSource: string, description: string) => boolean;
-  connectActivityActionsByDrag: (fromId: string, toId: string) => void;
   connectTasks: (
     predecessorTaskId: string,
     successorTaskId: string,
@@ -79,7 +76,6 @@ export interface WorkspaceMainProps {
   ) => boolean;
   createClassRelationshipByDrag: (from: string, to: string) => void;
   createSequenceMessageByDrag: (fromId: string, toId: string) => void;
-  createUseCaseRelationshipByDrag: (from: string, to: string) => void;
   createWbsRelationship: (fromId: string, toId: string) => void;
   deleteDependency: () => void;
   diagramMulti: ReturnType<typeof useDiagramMultiSelection>;
@@ -111,7 +107,6 @@ export interface WorkspaceMainProps {
   mobileRevealActive: { documentId: string; kind: "gantt" | "wbs"; id: string; source: string } | undefined;
   moveClassEntityByDrag: (id: string, packageId?: string) => void;
   moveGanttTask: (taskId: string, days: number) => void;
-  moveUseCaseElementByDrag: (elementId: string, packageId: string) => void;
   mindmap: MindmapEditor;
   c4: C4Editor;
   state: StateEditor;
@@ -161,7 +156,6 @@ export interface WorkspaceMainProps {
   reconnectClassRelationshipByDrag: (id: string, endpoint: "from" | "to", targetId: string) => void;
   reconnectSequenceElement: (structureId: string, endpoint: number, participantId: string) => void;
   reconnectSequenceMessage: (messageId: string, endpoint: "from" | "to", participantId: string) => void;
-  reconnectUseCaseRelationshipByDrag: (relationshipId: string, endpoint: "from" | "to", targetId: string) => void;
   reconnectWbsArrow: (relationshipId: string, endpoint: "from" | "to", targetId: string) => void;
   rememberSelectedTask: (taskId: string | undefined) => void;
   remoteEditFlash: RemoteEditFlash | undefined;
@@ -169,14 +163,12 @@ export interface WorkspaceMainProps {
     visibleRange?: { from: number; to: number } | undefined;
     revealWithoutFocus?: boolean | undefined;
   }) => JSX.Element;
-  reorderActivityActionByDrag: (id: string, targetId: string, placement: "before" | "after") => void;
   reorderClassEntityByDrag: (id: string, targetId: string, placement: "before" | "after") => void;
   reorderDiagramDivider: (dividerIndex: number, beforeTaskId?: string) => void;
   reorderGanttTask: (taskId: string, beforeTaskId?: string) => void;
   reorderSequenceMessage: (id: string, targetId: string, placement?: "before" | "after") => void;
   reorderSequenceParticipant: (id: string, targetId: string, placement?: "before" | "after") => void;
   reorderSequenceTimeline: (id: string, targetId: string, placement?: "before" | "after") => void;
-  reorderUseCaseElementByDrag: (elementId: string, targetId: string, placement: "before" | "after") => void;
   resize: (event: React.PointerEvent<HTMLDivElement>) => void;
   resizeGanttTask: (taskId: string, days: number, calendarDays?: number) => void;
   resolvedTaskDates: Map<string, ResolvedTaskDates>;
@@ -189,7 +181,6 @@ export interface WorkspaceMainProps {
   retryRender: () => void;
   scheduleMode: GanttScheduleMode;
   schedulePreview: SchedulePreview | undefined;
-  selectActivityObject: (id: string | undefined) => void;
   selectClassMember: (entityId: string, memberId: string) => void;
   selectClassObject: (id: string) => void;
   selectNormalViewMode: (mode: ViewMode) => void;
@@ -197,10 +188,8 @@ export interface WorkspaceMainProps {
   selectSequenceParticipant: (id: string | undefined, reveal?: boolean) => void;
   selectSequenceStructure: (id: string | undefined, reveal?: boolean) => void;
   selectTask: (taskId: string) => void;
-  selectUseCaseObject: (id: string | undefined) => void;
   selectWbsNode: (id: string | undefined) => void;
   selectWbsRelationship: (id: string | undefined) => void;
-  selectedActivityObjectId: string | undefined;
   selectedClassObjectId: string | undefined;
   selectedClassRelationship: ClassRelationship | undefined;
   selectedDependencyIndex: number | undefined;
@@ -209,7 +198,6 @@ export interface WorkspaceMainProps {
   selectedSequenceStructureId: string | undefined;
   selectedTaskId: string | undefined;
   selectedTaskIds: string[];
-  selectedUseCaseObjectId: string | undefined;
   selectedWbsNodeId: string | undefined;
   selectedWbsRelationshipId: string | undefined;
   sequenceDocument: SequenceDocument;
@@ -249,12 +237,10 @@ export interface WorkspaceMainProps {
   setTaskTableInspector: Dispatch<SetStateAction<boolean>>;
   setTaskTablePercent: Dispatch<SetStateAction<number>>;
   sideInspectorOpen: boolean;
-  sourceHighlightedActivityId: string | undefined;
   sourceHighlightedClassEntityId: string | undefined;
   sourceHighlightedClassMemberId: string | undefined;
   sourceHighlightedSequenceParticipantId: string | undefined;
   sourceHighlightedTaskId: string | undefined;
-  sourceHighlightedUseCaseId: string | undefined;
   sourceHighlightedWbsNodeId: string | undefined;
   stageActive: boolean;
   stageAddItems: AddItem[];
@@ -292,6 +278,7 @@ export interface WorkspaceMainProps {
   taskTablePercent: number;
   taskViewActive: boolean;
   toggleTaskSelection: (taskId: string) => void;
+  useCase: UseCaseWorkspace;
   update: <K extends keyof WorkspaceSnapshot>(key: K, value: WorkspaceSnapshot[K], source?: "auto") => void;
   updateLinkedSource: (
     document: { id: string; source: string },
@@ -299,7 +286,6 @@ export interface WorkspaceMainProps {
     kind: DiagramKind,
     description: string,
   ) => void;
-  useCaseDocument: UseCaseDocument;
   viewMode: ViewMode;
   wbsDependencyWarnings: Map<string, string>;
   wbsDocument: WbsDocument;
@@ -323,24 +309,20 @@ export interface WorkspaceMainProps {
 
 export function WorkspaceMain({
   activeDocument,
-  activityDocument,
+  activity,
   applyBulkTaskChange,
-  attachActivityNoteByDrag,
   baselineParseResult,
   baselineVersion,
   classDocument,
   clearBaseline,
-  clearSelectedActivityObject,
   collaboration,
   collaborationAppliesToActiveDiagram,
   commandReadOnly,
   commitGeneratedSource,
   commitLinkedGanttSchedule,
-  connectActivityActionsByDrag,
   connectTasks,
   createClassRelationshipByDrag,
   createSequenceMessageByDrag,
-  createUseCaseRelationshipByDrag,
   createWbsRelationship,
   deleteDependency,
   diagramMulti,
@@ -359,7 +341,6 @@ export function WorkspaceMain({
   mobileRevealActive,
   moveClassEntityByDrag,
   moveGanttTask,
-  moveUseCaseElementByDrag,
   mindmap,
   c4,
   state,
@@ -384,19 +365,16 @@ export function WorkspaceMain({
   reconnectClassRelationshipByDrag,
   reconnectSequenceElement,
   reconnectSequenceMessage,
-  reconnectUseCaseRelationshipByDrag,
   reconnectWbsArrow,
   rememberSelectedTask,
   remoteEditFlash,
   renderSourceEditor,
-  reorderActivityActionByDrag,
   reorderClassEntityByDrag,
   reorderDiagramDivider,
   reorderGanttTask,
   reorderSequenceMessage,
   reorderSequenceParticipant,
   reorderSequenceTimeline,
-  reorderUseCaseElementByDrag,
   resize,
   resizeGanttTask,
   resolvedTaskDates,
@@ -409,7 +387,6 @@ export function WorkspaceMain({
   retryRender,
   scheduleMode,
   schedulePreview,
-  selectActivityObject,
   selectClassMember,
   selectClassObject,
   selectNormalViewMode,
@@ -417,10 +394,8 @@ export function WorkspaceMain({
   selectSequenceParticipant,
   selectSequenceStructure,
   selectTask,
-  selectUseCaseObject,
   selectWbsNode,
   selectWbsRelationship,
-  selectedActivityObjectId,
   selectedClassObjectId,
   selectedClassRelationship,
   selectedDependencyIndex,
@@ -429,7 +404,6 @@ export function WorkspaceMain({
   selectedSequenceStructureId,
   selectedTaskId,
   selectedTaskIds,
-  selectedUseCaseObjectId,
   selectedWbsNodeId,
   selectedWbsRelationshipId,
   sequenceDocument,
@@ -457,12 +431,10 @@ export function WorkspaceMain({
   setTaskTableInspector,
   setTaskTablePercent,
   sideInspectorOpen,
-  sourceHighlightedActivityId,
   sourceHighlightedClassEntityId,
   sourceHighlightedClassMemberId,
   sourceHighlightedSequenceParticipantId,
   sourceHighlightedTaskId,
-  sourceHighlightedUseCaseId,
   sourceHighlightedWbsNodeId,
   stageActive,
   stageAddItems,
@@ -479,8 +451,8 @@ export function WorkspaceMain({
   taskViewActive,
   toggleTaskSelection,
   update,
+  useCase,
   updateLinkedSource,
-  useCaseDocument,
   viewMode,
   wbsDependencyWarnings,
   wbsDocument,
@@ -671,23 +643,19 @@ export function WorkspaceMain({
         <FeatureErrorBoundary name="Diagram preview" resetKey={`${tabs.activeId}:${activeDocument.revision ?? 0}`}>
           <WorkspaceDiagramPane
             activeDocument={activeDocument}
-            activityDocument={activityDocument}
+            activity={activity}
             applyBulkTaskChange={applyBulkTaskChange}
-            attachActivityNoteByDrag={attachActivityNoteByDrag}
             baselineParseResult={baselineParseResult}
             baselineVersion={baselineVersion}
             classDocument={classDocument}
             clearBaseline={clearBaseline}
-            clearSelectedActivityObject={clearSelectedActivityObject}
             collaboration={collaboration}
             collaborationAppliesToActiveDiagram={collaborationAppliesToActiveDiagram}
             commandReadOnly={commandReadOnly}
             commitGeneratedSource={commitGeneratedSource}
-            connectActivityActionsByDrag={connectActivityActionsByDrag}
             connectTasks={connectTasks}
             createClassRelationshipByDrag={createClassRelationshipByDrag}
             createSequenceMessageByDrag={createSequenceMessageByDrag}
-            createUseCaseRelationshipByDrag={createUseCaseRelationshipByDrag}
             createWbsRelationship={createWbsRelationship}
             deleteDependency={deleteDependency}
             diagramMulti={diagramMulti}
@@ -701,7 +669,6 @@ export function WorkspaceMain({
             mobileRevealActive={mobileRevealActive}
             moveClassEntityByDrag={moveClassEntityByDrag}
             moveGanttTask={moveGanttTask}
-            moveUseCaseElementByDrag={moveUseCaseElementByDrag}
             mindmap={mindmap}
             c4={c4}
             state={state}
@@ -723,17 +690,14 @@ export function WorkspaceMain({
             reconnectClassRelationshipByDrag={reconnectClassRelationshipByDrag}
             reconnectSequenceElement={reconnectSequenceElement}
             reconnectSequenceMessage={reconnectSequenceMessage}
-            reconnectUseCaseRelationshipByDrag={reconnectUseCaseRelationshipByDrag}
             reconnectWbsArrow={reconnectWbsArrow}
             remoteEditFlash={remoteEditFlash}
-            reorderActivityActionByDrag={reorderActivityActionByDrag}
             reorderClassEntityByDrag={reorderClassEntityByDrag}
             reorderDiagramDivider={reorderDiagramDivider}
             reorderGanttTask={reorderGanttTask}
             reorderSequenceMessage={reorderSequenceMessage}
             reorderSequenceParticipant={reorderSequenceParticipant}
             reorderSequenceTimeline={reorderSequenceTimeline}
-            reorderUseCaseElementByDrag={reorderUseCaseElementByDrag}
             resizeGanttTask={resizeGanttTask}
             resolvedTaskDates={resolvedTaskDates}
             resourceCapacities={resourceCapacities}
@@ -745,17 +709,14 @@ export function WorkspaceMain({
             retryRender={retryRender}
             scheduleMode={scheduleMode}
             schedulePreview={schedulePreview}
-            selectActivityObject={selectActivityObject}
             selectClassMember={selectClassMember}
             selectClassObject={selectClassObject}
             selectSequenceMessage={selectSequenceMessage}
             selectSequenceParticipant={selectSequenceParticipant}
             selectSequenceStructure={selectSequenceStructure}
             selectTask={selectTask}
-            selectUseCaseObject={selectUseCaseObject}
             selectWbsNode={selectWbsNode}
             selectWbsRelationship={selectWbsRelationship}
-            selectedActivityObjectId={selectedActivityObjectId}
             selectedClassObjectId={selectedClassObjectId}
             selectedClassRelationship={selectedClassRelationship}
             selectedDependencyIndex={selectedDependencyIndex}
@@ -764,7 +725,6 @@ export function WorkspaceMain({
             selectedSequenceStructureId={selectedSequenceStructureId}
             selectedTaskId={selectedTaskId}
             selectedTaskIds={selectedTaskIds}
-            selectedUseCaseObjectId={selectedUseCaseObjectId}
             selectedWbsNodeId={selectedWbsNodeId}
             selectedWbsRelationshipId={selectedWbsRelationshipId}
             sequenceDocument={sequenceDocument}
@@ -784,12 +744,10 @@ export function WorkspaceMain({
             setSettingsCategory={setSettingsCategory}
             setSettingsOpen={setSettingsOpen}
             setTaskTableInspector={setTaskTableInspector}
-            sourceHighlightedActivityId={sourceHighlightedActivityId}
             sourceHighlightedClassEntityId={sourceHighlightedClassEntityId}
             sourceHighlightedClassMemberId={sourceHighlightedClassMemberId}
             sourceHighlightedSequenceParticipantId={sourceHighlightedSequenceParticipantId}
             sourceHighlightedTaskId={sourceHighlightedTaskId}
-            sourceHighlightedUseCaseId={sourceHighlightedUseCaseId}
             sourceHighlightedWbsNodeId={sourceHighlightedWbsNodeId}
             startInlineRename={startInlineRename}
             status={status}
@@ -797,7 +755,7 @@ export function WorkspaceMain({
             taskViewActive={taskViewActive}
             toggleTaskSelection={toggleTaskSelection}
             update={update}
-            useCaseDocument={useCaseDocument}
+            useCase={useCase}
             viewMode={viewMode}
             wbsDependencyWarnings={wbsDependencyWarnings}
             wbsDocument={wbsDocument}

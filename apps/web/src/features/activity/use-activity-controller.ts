@@ -129,3 +129,5 @@ export function useActivityController(diagramKind: DiagramKind, document: Activi
     dismissInspector,
   };
 }
+
+export type ActivityController = ReturnType<typeof useActivityController>;
