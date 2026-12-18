@@ -272,7 +272,7 @@
   border-color: #b63838;
   background: #b63838;
 }
-@media (max-width: 620px) {
+@media (max-width: 760px) {
   .jira-review-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -395,7 +395,7 @@
   flex-wrap: wrap;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .class-parameter-row {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) repeat(3, auto);
   }

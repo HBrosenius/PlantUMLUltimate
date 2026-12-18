@@ -13,10 +13,15 @@
  * tokens on :root are identical in both themes today; the --status-*-chip-* triplets on .app differ per theme
  * (light, dark and the system-dark media block) and replace theme override rules that used to repeat literals.
  *
- * Breakpoints: custom properties cannot be used in media queries, so widths are literals. The JS breakpoint is
- * (max-width: 600px) in use-responsive-view-mode.ts and phone-inspector-sheet.ts. Canonical intent: phone <= 600px,
- * tablet <= 980px, desktop above; the other widths (1100/850/760/720/700/680/620/560/520/480) are legacy
- * component breakpoints (see the U6 audit follow-ups before merging any of them).
+ * Breakpoints: custom properties cannot be used in media queries, so widths are literals, mirrored as constants in
+ * breakpoints.ts (the JS side reads 600 in use-responsive-view-mode.ts and phone-inspector-sheet.ts, 850 in Ribbon.tsx
+ * and InspectorPanel.tsx, 1100 in Ribbon.tsx). Canonical max-widths, with the matching JS reader where there is one:
+ *   600   phone: single column, bottom sheets, view-mode tabs; also stacks small dialogs (formerly 480/520/560)
+ *   760   narrow: dialogs and panels that drop to one column (formerly 620/680/700/720)
+ *   850   tablet: compact toolbar and inspector as an overlay (JS: TABLET_QUERY)
+ *   1100  compact ribbon (JS: COMPACT_RIBBON_QUERY); min-width: 1101px is its complement
+ * One deliberate exception is the Reports dialog at 720px (see its comment in chunk 11). App.tsx also reads 900 for
+ * the Gantt task table and 1100 (min-width) for the outline dock; those have no stylesheet counterpart.
  *
  * Custom properties set at run time (no stylesheet default on purpose; consumers carry a var() fallback or only
  * render while the setter is active, so do not "fix" them by adding a global default):

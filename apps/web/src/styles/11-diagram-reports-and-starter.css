@@ -124,6 +124,8 @@
 .reports-dialog footer p:empty {
   display: none;
 }
+/* Own width, not a canonical one: this dialog is two panes (options + live preview) and stays side by side down to
+   721px. At 740px the 760 query stacked them and pushed the preview below a long form (checked in U6). */
 @media (max-width: 720px) {
   .reports-layout {
     display: block;
@@ -577,7 +579,7 @@
   object-fit: contain;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 600px) {
   .theme-gallery {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -676,7 +678,7 @@
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
-@media (max-width: 680px) {
+@media (max-width: 760px) {
   .diagram-outline-search:has(button) {
     grid-template-columns: minmax(0, 1fr) auto;
   }

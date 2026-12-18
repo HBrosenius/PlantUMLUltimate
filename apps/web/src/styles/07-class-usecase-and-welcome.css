@@ -500,7 +500,7 @@
   flex: 1;
   min-width: 0;
 }
-@media (max-width: 560px) {
+@media (max-width: 600px) {
   .welcome-splash {
     grid-template-columns: 68px minmax(0, 1fr);
     gap: 16px;

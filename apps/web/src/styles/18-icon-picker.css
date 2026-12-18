@@ -78,7 +78,7 @@
   color: var(--muted);
   font-size: 10px;
 }
-@media (max-width: 520px) {
+@media (max-width: 600px) {
   .icon-picker-controls {
     grid-template-columns: minmax(0, 1fr);
   }

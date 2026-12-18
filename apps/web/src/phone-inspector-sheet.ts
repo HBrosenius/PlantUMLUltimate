@@ -1,5 +1,6 @@
+import { PHONE_QUERY } from "./breakpoints";
 /** Phone widths show the inspector as a bottom sheet (see styles/24-phone-inspector-sheet.css). */
-export const PHONE_SHEET_QUERY = "(max-width: 600px)";
+export const PHONE_SHEET_QUERY = PHONE_QUERY;
 
 export const phoneSheetActive = () =>
   typeof window.matchMedia === "function" && window.matchMedia(PHONE_SHEET_QUERY).matches;

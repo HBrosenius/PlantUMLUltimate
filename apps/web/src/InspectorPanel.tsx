@@ -3,6 +3,7 @@ import { sidePanelOverlayOpen } from "./side-panel-events";
 import { Children, useContext, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { storageGet } from "./safe-storage";
 import { phoneSheetActive, recentlyPressedDiagramElement, revealAboveSheet } from "./phone-inspector-sheet";
+import { TABLET_QUERY } from "./breakpoints";
 
 const WIDTH_KEY = "plantuml-ultimate.properties-width";
 const clampWidth = (width: number) => Math.max(300, Math.min(600, Math.round(width)));
@@ -235,7 +236,7 @@ export function InspectorPanel({
     window.addEventListener("keydown", escape, true);
     element.addEventListener("submit", submitted);
     element.addEventListener("click", applied);
-    if (typeof window.matchMedia === "function" && window.matchMedia("(max-width: 850px)").matches)
+    if (typeof window.matchMedia === "function" && window.matchMedia(TABLET_QUERY).matches)
       element.querySelector<HTMLButtonElement>('header button[aria-label^="Close"]')?.focus();
     // On a phone the panel is a bottom sheet: keep the shape being edited in the part of the preview it leaves free.
     const revealed = (target: Element | null) => requestAnimationFrame(() => revealAboveSheet(target, element));

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ViewMode } from "./model";
+import { PHONE_QUERY } from "./breakpoints";
 
-const query = "(max-width: 600px)";
+const query = PHONE_QUERY;
 
 /** A phone pane choice is temporary; the persisted desktop preference stays intact. */
 export function useResponsiveViewMode(preferred: ViewMode, persist: (mode: ViewMode) => void) {
