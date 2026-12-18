@@ -29,7 +29,7 @@
   "devDependencies": {
     "esbuild": "^0.28.2",
     "playwright-core": "1.62.1",
-    "vite": "^7.3.7"
+    "vite": "^7.3.8"
   },
   "peerDependencies": {
     "playwright-core": ">=1.55.0"
