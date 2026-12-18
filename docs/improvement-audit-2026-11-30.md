@@ -4,7 +4,7 @@ Baseline: local `main` at `5010ed39` (2026-11-19). `origin/main` as last fetched
 
 This audit follows `improvement-audit-2026-10-14.md` (in the Claude project) and `docs/archive/audit-2026-10-26.md`. Section 1 records which of the October items were delivered since; everything after that is new or still open. Line references are against `5010ed39`.
 
-**Status (18 December 2026, third pass):** of the 38 items, 33 are done, 2 partly done (U3, D5), 2 were closed by a decision (L6, L1), 1 needs no action (S3) and none are open. The second pass recorded the fixes in #299–#309. The third pass records #311, #312, #314 and #315: the new finding S5 is fixed, U6 is done, and D5 has its second slice. Each item has a **Status** line below, and [What is still open](#what-is-still-open-18-december-2026) at the end lists the open work. The baseline above predates #113 (`fd2477e8`, merged 20 November), which had already fixed P2, R5 and R6 and part of P3, P4 and L5.
+**Status (18 December 2026, fourth pass):** of the 38 items, 33 are done, 2 partly done (U3, D5), 2 were closed by a decision (L6, L1), 1 needs no action (S3) and none are open. The second pass recorded the fixes in #299–#309. The third pass recorded #311, #312, #314 and #315: the new finding S5 is fixed, U6 is done, and D5 has its second slice. The fourth pass records #317–#320, which give every diagram kind its own workspace value; D5 stays partly done until the memoisation pass that split was for. Each item has a **Status** line below, and [What is still open](#what-is-still-open-18-december-2026) at the end lists the open work. The baseline above predates #113 (`fd2477e8`, merged 20 November), which had already fixed P2, R5 and R6 and part of P3, P4 and L5.
 
 ## Method
 
@@ -308,7 +308,16 @@ Fix (S): in `lazyFeature`, catch the import rejection, retry once with a cache-b
 
 ### D5. `App.tsx` is still the integration point
 
-**Status (18 December 2026):** partly done. #269 (`2ff878d8`) added line budgets for large files, and #269, #272 and #280 moved AI range lookups, Gantt task selection, outline reveal, the WBS-Gantt link and rename wiring out of `App.tsx` (now 3,478 lines). #309 adds `app/use-active-document-model.ts`. It moves the Gantt parse, the per-kind documents and previews, the diagnostics analysis and the WBS–Gantt link models out of `App`, which drops `App.tsx` from 3,478 to 3,292 lines. #314 moves the Gantt selection state, the values derived from it and the debounced legend sync into `features/gantt/use-gantt-workspace-model.ts`, which takes `App.tsx` to 3,256 lines. Per-kind workspaces are not done: next, each kind gets its own `<Kind>Workspace`, from activity and use case to Gantt. #266 (`447e0eef`) drives the per-kind branches from a capability table.
+**Status (18 December 2026):** partly done. #269 (`2ff878d8`) added line budgets for large files, and #269, #272 and #280 moved AI range lookups, Gantt task selection, outline reveal, the WBS-Gantt link and rename wiring out of `App.tsx` (now 3,478 lines). #309 adds `app/use-active-document-model.ts`. It moves the Gantt parse, the per-kind documents and previews, the diagnostics analysis and the WBS–Gantt link models out of `App`, which drops `App.tsx` from 3,478 to 3,292 lines. #314 moves the Gantt selection state, the values derived from it and the debounced legend sync into `features/gantt/use-gantt-workspace-model.ts`, which takes `App.tsx` to 3,256 lines. #317–#320 give each diagram kind one grouped workspace value, so the shared components take one prop per kind instead of the loose per-kind props:
+
+- **#317:** activity and use case (`use-activity-workspace.ts`, `use-usecase-workspace.ts`); `App.tsx` 3,256 → 3,131 lines.
+- **#318:** class and sequence (`use-class-workspace.ts`, `use-sequence-workspace.ts`); 3,131 → 2,997 lines.
+- **#319:** WBS (`use-wbs-workspace.ts`); 2,997 → 2,962 lines.
+- **#320:** Gantt (`use-gantt-workspace.ts`, which wraps the #314 model); 2,962 → 2,786 lines. Seven shared components take one `gantt` prop instead of about 60. The pending WBS delete and relink state moved into the WBS value.
+
+Each hook takes the one controller `App` creates and returns `{ document, controller, actions, … }`. They are hooks rather than `<Kind>Workspace` components, so the lazily loaded previews and inspectors stay out of the main chunk (374.6 KiB gzip after #320). `App` still reads what its shared paths need from each controller: dismissing inspectors, the "inspector open" flags, stage selection and commands, source-highlight sync, the outline and the toolbar. The WBS–Gantt sync, link actions and link-derived values also stay in `App`, because they need the open tabs or both kinds at once.
+
+**Not done:** none of the shared components is memoised, and the grouped values are new objects on every render, so each `App` render still re-renders them. Memoising them, with stable grouped values, is the remaining step. #266 (`447e0eef`) drives the per-kind branches from a capability table.
 
 **Code-read.** 3,515 lines, 110 imports, 175 hook calls. The feature split landed; the next cut is the document-derived model (`useActiveDocumentModel`) and per-kind `<Kind>Workspace` so `App` stops owning per-kind props, which also unlocks P3's memoization.
 
@@ -339,9 +348,9 @@ Fix (S): in `lazyFeature`, catch the import rejection, retry once with a cache-b
 
 None of the 38 items is open. This is what is left:
 
-| Item | What is left                                                          | Effort |
-| ---- | --------------------------------------------------------------------- | ------ |
-| D5   | Next slices: one `<Kind>Workspace` per diagram kind                   | L      |
-| U3   | The header at phone widths was left as is on purpose (L6)             | —      |
-| D2   | Try un-skipping the WebKit baseline-variance drag test on CI          | S      |
-| P1   | Measure wasm and native memory before changing the 500-render recycle | S      |
+| Item | What is left                                                                | Effort |
+| ---- | --------------------------------------------------------------------------- | ------ |
+| D5   | Memoise the shared components and make the per-kind workspace values stable | M      |
+| U3   | The header at phone widths was left as is on purpose (L6)                   | —      |
+| D2   | Try un-skipping the WebKit baseline-variance drag test on CI                | S      |
+| P1   | Measure wasm and native memory before changing the 500-render recycle       | S      |
