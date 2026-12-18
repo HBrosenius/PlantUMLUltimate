@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { COMPACT_RIBBON_QUERY, TABLET_QUERY } from "./breakpoints";
 import { appIdentity } from "./app-identity";
 
 export type RibbonCategory = "Edit" | "Insert" | "Plan" | "View";
@@ -20,7 +21,7 @@ export function Ribbon({
 }) {
   const [category, setCategory] = useState<RibbonCategory>("Insert");
   const [collapsed, setCollapsed] = useState(
-    () => typeof window.matchMedia === "function" && window.matchMedia("(max-width: 850px)").matches,
+    () => typeof window.matchMedia === "function" && window.matchMedia(TABLET_QUERY).matches,
   );
   const id = useId();
   const tabs = useRef<HTMLDivElement>(null);
@@ -121,11 +122,11 @@ export function Ribbon({
 
 /** Groups become named dropdowns when the ribbon cannot fit their commands. */
 export function RibbonGroup({ label, children }: { label: string; children: ReactNode }) {
-  const [compact, setCompact] = useState(() => window.matchMedia("(max-width: 1100px)").matches);
+  const [compact, setCompact] = useState(() => window.matchMedia(COMPACT_RIBBON_QUERY).matches);
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    const media = window.matchMedia("(max-width: 1100px)");
+    const media = window.matchMedia(COMPACT_RIBBON_QUERY);
     const change = () => {
       setCompact(media.matches);
       setOpen(false);
