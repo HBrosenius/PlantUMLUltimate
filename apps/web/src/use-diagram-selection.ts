@@ -86,3 +86,5 @@ export function useDiagramSelection() {
   const dismissInspectorSelection = useCallback(() => dispatch({ type: "dismiss-inspector-selection" }), []);
   return { ...state, ...setters, resetTransientTabSelection, dismissInspectorSelection };
 }
+
+export type DiagramSelection = ReturnType<typeof useDiagramSelection>;

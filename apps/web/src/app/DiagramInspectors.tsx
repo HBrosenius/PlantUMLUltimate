@@ -7,12 +7,12 @@ import {
   setTasksCompletion,
   setTasksResource,
   deleteTasks,
-  type BulkTaskResult,
 } from "../gantt-bulk-operations";
 import type { UseCaseWorkspace } from "../features/usecase/use-usecase-workspace";
 import type { ActivityWorkspace } from "../features/activity/use-activity-workspace";
 import type { ClassWorkspace } from "../features/class/use-class-workspace";
 import type { SequenceWorkspace } from "../features/sequence/use-sequence-workspace";
+import type { GanttWorkspace } from "../features/gantt/use-gantt-workspace";
 import type { WbsWorkspace } from "../features/wbs/use-wbs-workspace";
 import type { ActivitySettings } from "../activity-settings";
 import type {} from "../../../../packages/diagram-class/src/operations";
@@ -74,20 +74,15 @@ export interface DiagramInspectorsProps {
   classDiagram: ClassWorkspace;
   sequence: SequenceWorkspace;
   wbs: WbsWorkspace;
+  gantt: GanttWorkspace;
   activityInspectorSettings: ActivitySettings;
-  applyBulkTaskChange: (verb: string, result: BulkTaskResult, keepSelection?: boolean) => void;
   classDialogKind: ClassDialogKind | undefined;
   classInspectorSettings: ClassSettings;
-  copySelectedTasks: () => void;
   diagramMulti: ReturnType<typeof useDiagramMultiSelection>;
   dismissAllInspectors: () => void;
-  duplicateSelectedTasks: () => void;
-  multipleTasksSelected: boolean;
   parseResult: DiagramParseResult<GanttDocument>;
   resourceNames: string[];
-  selectedTaskIds: string[];
   sequenceInspectorSettings: SequenceSettings;
-  setSelectedTaskId: (value: SetStateAction<string | undefined>) => void;
   setSelectionRequest: Dispatch<SetStateAction<{ from: number; to: number } | undefined>>;
   tabs: {
     documents: DocumentSnapshot[];
@@ -124,20 +119,15 @@ export function DiagramInspectors({
   classDiagram,
   sequence,
   wbs,
+  gantt,
   activityInspectorSettings,
-  applyBulkTaskChange,
   classDialogKind,
   classInspectorSettings,
-  copySelectedTasks,
   diagramMulti,
   dismissAllInspectors,
-  duplicateSelectedTasks,
-  multipleTasksSelected,
   parseResult,
   resourceNames,
-  selectedTaskIds,
   sequenceInspectorSettings,
-  setSelectedTaskId,
   setSelectionRequest,
   tabs,
   update,
@@ -146,6 +136,9 @@ export function DiagramInspectors({
   viewMode,
   workspace,
 }: DiagramInspectorsProps) {
+  const { setSelectedTaskId } = gantt.selection;
+  const { selectedTaskIds, multipleTasksSelected } = gantt.model;
+  const { applyBulkTaskChange, copySelectedTasks, duplicateSelectedTasks } = gantt.actions;
   return (
     <>
       {workspace.diagramKind === "usecase" && (

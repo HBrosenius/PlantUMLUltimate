@@ -111,3 +111,5 @@ export function useGanttWorkspaceModel<W extends { source: string }>({
     resourceOverAllocations,
   };
 }
+
+export type GanttWorkspaceModel = ReturnType<typeof useGanttWorkspaceModel>;

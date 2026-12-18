@@ -15,7 +15,7 @@ import { deleteGanttTaskKeepingDates } from "../gantt-delete";
 import { AddDependencyDialog } from "../AddDependencyDialog";
 import { GanttDialogs, type GanttDialogKind } from "../features/gantt/GanttDialogs";
 import { ProjectInspector } from "../ProjectInspector";
-import { parseProjectSettings, type ProjectSettings } from "../project-settings";
+import { parseProjectSettings } from "../project-settings";
 import {
   AddWbsNodeDialog,
   C4Panels,
@@ -39,14 +39,12 @@ import type { ActivityDialogKind } from "../features/activity/ActivityDialogs";
 import type { UseCaseWorkspace } from "../features/usecase/use-usecase-workspace";
 import type { ActivityWorkspace } from "../features/activity/use-activity-workspace";
 import type { SequenceWorkspace } from "../features/sequence/use-sequence-workspace";
+import type { GanttWorkspace } from "../features/gantt/use-gantt-workspace";
 import type { WbsWorkspace } from "../features/wbs/use-wbs-workspace";
-import type { AddSeparatorValue } from "../AddDividerDialog";
-import type { AddMilestoneValue } from "../AddMilestoneDialog";
 import type { DiagramKind } from "../model";
 import type {} from "../AddSequenceMessageDialog";
 import type {} from "../AddSequenceParticipantDialog";
 import type {} from "../../../../packages/diagram-sequence/src/index";
-import type { AddTaskValue } from "../AddTaskDialog";
 import type { WbsNode } from "../../../../packages/diagram-wbs/src/model";
 import type { C4Editor } from "../features/c4/use-c4-editor";
 import type { StateEditor } from "../features/state/use-state-editor";
@@ -74,13 +72,10 @@ export interface DiagramDialogsProps {
   activity: ActivityWorkspace;
   sequence: SequenceWorkspace;
   wbs: WbsWorkspace;
+  gantt: GanttWorkspace;
   activityDialogKind: ActivityDialogKind | undefined;
   useCase: UseCaseWorkspace;
-  addDivider: (value: AddSeparatorValue) => void;
-  addMilestone: (value: AddMilestoneValue) => void;
   addProjectDiagram: (kind: DiagramKind, name: string, initialSource?: string) => Promise<boolean>;
-  addTask: (value: AddTaskValue) => void;
-  applyProjectSettings: (value: ProjectSettings) => void;
   applyWbsRelink: (nodeId: string, documentId: string, targetTaskId: string, policy: "keep" | "delete") => void;
   closeDialog: (kind?: AppDialog["kind"]) => void;
   closeNewDocumentDialog: () => void;
@@ -105,12 +100,6 @@ export interface DiagramDialogsProps {
       before: { enabled: boolean; remainingDays: Record<string, number>; asOf?: string; timeZone?: string } | undefined;
       after: { enabled: boolean; remainingDays: Record<string, number>; asOf?: string; timeZone?: string };
     },
-  ) => boolean;
-  connectTasks: (
-    predecessorTaskId: string,
-    successorTaskId: string,
-    predecessorAnchor: "start" | "end",
-    successorAnchor: "start" | "end",
   ) => boolean;
   createDocument: (
     diagramKind: DiagramKind,
@@ -147,15 +136,11 @@ export interface DiagramDialogsProps {
   outlineMode: "find" | "dock" | undefined;
   outlineWide: boolean;
   parseResult: DiagramParseResult<GanttDocument>;
-  pendingGanttDeleteTaskId: string | undefined;
-  pendingWbsDeleteId: string | undefined;
-  pendingWbsRelink: { nodeId: string; documentId: string; targetTaskId: string } | undefined;
   portable: PortableProject | undefined;
   project: VirtualProject | undefined;
   projectInspectorOpen: boolean;
   restorePreviousFocus: (preferred?: HTMLElement | SVGElement) => void;
   revealOutlineEntry: (entry: DiagramOutlineEntry, showSource?: boolean) => void;
-  selectedTaskId: string | undefined;
   selectedWbsNodeLink:
     | {
         link: { wbsAlias: string; ganttAlias: string } | undefined;
@@ -176,14 +161,7 @@ export interface DiagramDialogsProps {
   openGitLabSettings: () => void;
   setOutlineMatches: Dispatch<SetStateAction<readonly DiagramOutlineEntry[]>>;
   setOutlineMode: Dispatch<SetStateAction<"find" | "dock" | undefined>>;
-  setPendingGanttDeleteTaskId: Dispatch<SetStateAction<string | undefined>>;
-  setPendingWbsDeleteId: Dispatch<SetStateAction<string | undefined>>;
-  setPendingWbsRelink: Dispatch<
-    SetStateAction<{ nodeId: string; documentId: string; targetTaskId: string } | undefined>
-  >;
   setProjectInspectorOpen: (value: SetStateAction<boolean>) => void;
-  setSelectedDependencyIndex: (value: SetStateAction<number | undefined>) => void;
-  setSelectedTaskId: (value: SetStateAction<string | undefined>) => void;
   setStarterDraft: Dispatch<SetStateAction<{ kind: DiagramKind; source: string; name: string } | undefined>>;
   singleFileProject: ReturnType<typeof useSingleFileProject>;
   starterDraft: { kind: DiagramKind; source: string; name: string } | undefined;
@@ -229,13 +207,10 @@ export function DiagramDialogs({
   activity,
   sequence,
   wbs,
+  gantt,
   activityDialogKind,
   useCase,
-  addDivider,
-  addMilestone,
   addProjectDiagram,
-  addTask,
-  applyProjectSettings,
   applyWbsRelink,
   closeDialog,
   closeNewDocumentDialog,
@@ -246,7 +221,6 @@ export function DiagramDialogs({
   commands,
   commitGeneratedSource,
   commitSource,
-  connectTasks,
   createDocument,
   diagramMulti,
   diagramOutlineEntries,
@@ -275,15 +249,11 @@ export function DiagramDialogs({
   outlineMode,
   outlineWide,
   parseResult,
-  pendingGanttDeleteTaskId,
-  pendingWbsDeleteId,
-  pendingWbsRelink,
   portable,
   project,
   projectInspectorOpen,
   restorePreviousFocus,
   revealOutlineEntry,
-  selectedTaskId,
   selectedWbsNodeLink,
   sequenceDialog,
   setInteractionMessage,
@@ -298,12 +268,7 @@ export function DiagramDialogs({
   openGitLabSettings,
   setOutlineMatches,
   setOutlineMode,
-  setPendingGanttDeleteTaskId,
-  setPendingWbsDeleteId,
-  setPendingWbsRelink,
   setProjectInspectorOpen,
-  setSelectedDependencyIndex,
-  setSelectedTaskId,
   setStarterDraft,
   singleFileProject,
   starterDraft,
@@ -314,6 +279,15 @@ export function DiagramDialogs({
   wbsGanttTargets,
   workspace,
 }: DiagramDialogsProps) {
+  const {
+    deleteNodeId: pendingWbsDeleteId,
+    setDeleteNodeId: setPendingWbsDeleteId,
+    relink: pendingWbsRelink,
+    setRelink: setPendingWbsRelink,
+  } = wbs.pending;
+  const { deleteTaskId: pendingGanttDeleteTaskId, setDeleteTaskId: setPendingGanttDeleteTaskId } = gantt.pending;
+  const { selectedTaskId, setSelectedTaskId, setSelectedDependencyIndex } = gantt.selection;
+  const { addTask, addMilestone, addDivider, connectTasks, applyProjectSettings } = gantt.actions;
   const { selectedNode: selectedWbsNode, selectedRelationship: selectedWbsRelationship } = wbs.controller;
   return (
     <>

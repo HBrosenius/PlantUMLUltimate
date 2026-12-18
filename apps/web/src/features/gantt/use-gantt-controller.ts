@@ -52,3 +52,5 @@ export function useGanttController(diagramKind: DiagramKind) {
     setScheduleMode,
   };
 }
+
+export type GanttController = ReturnType<typeof useGanttController>;

@@ -1,6 +1,5 @@
 import { hasWorkList } from "@plantuml-studio/review-core";
 import type { JiraDiagramStatus } from "@plantuml-studio/jira-integration";
-import type { ProjectSettings } from "../project-settings";
 import { FeatureErrorBoundary } from "../FeatureErrorBoundary";
 import { WorkspaceDiagramPane } from "./WorkspaceDiagramPane";
 import { MobileWorkList } from "../MobileWorkList";
@@ -9,14 +8,13 @@ import { GanttTaskTable } from "../GanttTaskTable";
 import { requestSidePanelChange } from "../side-panel-events";
 import { parseWbs, updateWbsNode } from "@plantuml-studio/diagram-wbs";
 
-import { type BulkTaskResult } from "../gantt-bulk-operations";
-
 import { StageView } from "../stage/StageView";
 import type { DocumentSnapshot, DocumentVersion, WorkspaceSession, WorkspaceSnapshot } from "../workspace-storage";
 import type { UseCaseWorkspace } from "../features/usecase/use-usecase-workspace";
 import type { ActivityWorkspace } from "../features/activity/use-activity-workspace";
 import type { ClassWorkspace } from "../features/class/use-class-workspace";
 import type { SequenceWorkspace } from "../features/sequence/use-sequence-workspace";
+import type { GanttWorkspace } from "../features/gantt/use-gantt-workspace";
 import type { WbsWorkspace } from "../features/wbs/use-wbs-workspace";
 import type { ParseResult, GanttDocument } from "../../../../packages/diagram-gantt/src/model";
 import type { ClassDocument } from "../../../../packages/diagram-class/src/model";
@@ -39,10 +37,8 @@ import type {
 } from "../../../../packages/diagram-sequence/src/index";
 import type { WbsDocument } from "../../../../packages/diagram-wbs/src/model";
 import type { ResolvedTaskDates } from "../gantt-schedule";
-import type { ResourceCapacity, ResourceOverAllocation } from "../ResourceWorkloadPanel";
+import type { ResourceCapacity } from "../ResourceWorkloadPanel";
 import type { RenderResult, ViewMode, RenderStatus, DiagramKind } from "../model";
-import type { GanttScheduleMode } from "../features/gantt/use-gantt-controller";
-import type { SchedulePreview } from "../SchedulePreviewDialog";
 import type { AddItem, DockAction, StageSelection } from "../stage/stage-selection";
 import { diagramFocusSelector } from "./diagram-focus";
 import type { C4Editor } from "../features/c4/use-c4-editor";
@@ -56,7 +52,7 @@ export interface WorkspaceMainProps {
   classDiagram: ClassWorkspace;
   sequence: SequenceWorkspace;
   wbs: WbsWorkspace;
-  applyBulkTaskChange: (verb: string, result: BulkTaskResult, keepSelection?: boolean) => void;
+  gantt: GanttWorkspace;
   baselineParseResult: ParseResult | undefined;
   baselineVersion: DocumentVersion | undefined;
   clearBaseline: () => void;
@@ -72,13 +68,6 @@ export interface WorkspaceMainProps {
     },
   ) => boolean;
   commitLinkedGanttSchedule: (nextSource: string, description: string) => boolean;
-  connectTasks: (
-    predecessorTaskId: string,
-    successorTaskId: string,
-    predecessorAnchor: "start" | "end",
-    successorAnchor: "start" | "end",
-  ) => boolean;
-  deleteDependency: () => void;
   diagramMulti: ReturnType<typeof useDiagramMultiSelection>;
   dismissAllInspectors: () => void;
   initialDiagramFit:
@@ -104,7 +93,6 @@ export interface WorkspaceMainProps {
   ) => Promise<void>;
   mobileListActive: boolean;
   mobileRevealActive: { documentId: string; kind: "gantt" | "wbs"; id: string; source: string } | undefined;
-  moveGanttTask: (taskId: string, days: number) => void;
   mindmap: MindmapEditor;
   c4: C4Editor;
   state: StateEditor;
@@ -113,7 +101,6 @@ export interface WorkspaceMainProps {
   openDiagramSymbolMenu: (target: Element, x: number, y: number) => boolean;
   openMember: (documentId: string) => void;
   openProjectInspector: () => void;
-  applyProjectSettings: (value: ProjectSettings) => void;
   openResourcePanel: () => void;
   openSourceBytes: number;
   openVersionHistory: () => Promise<void>;
@@ -156,40 +143,21 @@ export interface WorkspaceMainProps {
     visibleRange?: { from: number; to: number } | undefined;
     revealWithoutFocus?: boolean | undefined;
   }) => JSX.Element;
-  reorderDiagramDivider: (dividerIndex: number, beforeTaskId?: string) => void;
-  reorderGanttTask: (taskId: string, beforeTaskId?: string) => void;
   resize: (event: React.PointerEvent<HTMLDivElement>) => void;
-  resizeGanttTask: (taskId: string, days: number, calendarDays?: number) => void;
   resolvedTaskDates: Map<string, ResolvedTaskDates>;
   resourceCapacities: ResourceCapacity;
-  resourceFilter: string;
   resourceNames: string[];
-  resourceOverAllocations: ResourceOverAllocation[];
   resourceWarningsEnabled: boolean;
   result: RenderResult | undefined;
   retryRender: () => void;
-  scheduleMode: GanttScheduleMode;
-  schedulePreview: SchedulePreview | undefined;
   selectNormalViewMode: (mode: ViewMode) => void;
-  selectTask: (taskId: string) => void;
-  selectedDependencyIndex: number | undefined;
-  selectedTaskId: string | undefined;
-  selectedTaskIds: string[];
-  setFocusNoteTaskId: Dispatch<SetStateAction<string | undefined>>;
   setInteractionMessage: Dispatch<SetStateAction<string | undefined>>;
-  setLegendFocusColor: Dispatch<SetStateAction<string | undefined>>;
-  setLegendInspectorOpen: Dispatch<SetStateAction<boolean>>;
   setMobileDiagramDocument: Dispatch<SetStateAction<string | undefined>>;
   setMobileReveal: Dispatch<
     SetStateAction<{ documentId: string; kind: "gantt" | "wbs"; id: string; source: string } | undefined>
   >;
   setMobileSheetOpen: Dispatch<SetStateAction<boolean>>;
   setOutlineMode: Dispatch<SetStateAction<"find" | "dock" | undefined>>;
-  setResourceFilter: Dispatch<SetStateAction<string>>;
-  setSelectedDependencyIndex: (value: SetStateAction<number | undefined>) => void;
-  setSelectedDividerIndex: (value: SetStateAction<number | undefined>) => void;
-  setSelectedTaskId: (value: SetStateAction<string | undefined>) => void;
-  setSelectedVerticalSeparatorIndex: (value: SetStateAction<number | undefined>) => void;
   setSelectionRequest: Dispatch<SetStateAction<{ from: number; to: number } | undefined>>;
   setDocumentSettingsOpen: Dispatch<SetStateAction<boolean>>;
   setSettingsCategory: Dispatch<SetStateAction<string>>;
@@ -200,7 +168,6 @@ export interface WorkspaceMainProps {
   setTaskTableInspector: Dispatch<SetStateAction<boolean>>;
   setTaskTablePercent: Dispatch<SetStateAction<number>>;
   sideInspectorOpen: boolean;
-  sourceHighlightedTaskId: string | undefined;
   stageActive: boolean;
   stageAddItems: AddItem[];
   stageDockActions: DockAction[];
@@ -236,7 +203,6 @@ export interface WorkspaceMainProps {
   taskRowDrafts: Record<string, TaskRowDraft[]>;
   taskTablePercent: number;
   taskViewActive: boolean;
-  toggleTaskSelection: (taskId: string) => void;
   useCase: UseCaseWorkspace;
   update: <K extends keyof WorkspaceSnapshot>(key: K, value: WorkspaceSnapshot[K], source?: "auto") => void;
   updateLinkedSource: (
@@ -271,7 +237,7 @@ export function WorkspaceMain({
   classDiagram,
   sequence,
   wbs,
-  applyBulkTaskChange,
+  gantt,
   baselineParseResult,
   baselineVersion,
   clearBaseline,
@@ -280,8 +246,6 @@ export function WorkspaceMain({
   commandReadOnly,
   commitGeneratedSource,
   commitLinkedGanttSchedule,
-  connectTasks,
-  deleteDependency,
   diagramMulti,
   dismissAllInspectors,
   initialDiagramFit,
@@ -294,7 +258,6 @@ export function WorkspaceMain({
   mapProjectRename,
   mobileListActive,
   mobileRevealActive,
-  moveGanttTask,
   mindmap,
   c4,
   state,
@@ -303,7 +266,6 @@ export function WorkspaceMain({
   openDiagramSymbolMenu,
   openMember,
   openProjectInspector,
-  applyProjectSettings,
   openResourcePanel,
   openSourceBytes,
   openVersionHistory,
@@ -318,38 +280,19 @@ export function WorkspaceMain({
   rememberSelectedTask,
   remoteEditFlash,
   renderSourceEditor,
-  reorderDiagramDivider,
-  reorderGanttTask,
   resize,
-  resizeGanttTask,
   resolvedTaskDates,
   resourceCapacities,
-  resourceFilter,
   resourceNames,
-  resourceOverAllocations,
   resourceWarningsEnabled,
   result,
   retryRender,
-  scheduleMode,
-  schedulePreview,
   selectNormalViewMode,
-  selectTask,
-  selectedDependencyIndex,
-  selectedTaskId,
-  selectedTaskIds,
-  setFocusNoteTaskId,
   setInteractionMessage,
-  setLegendFocusColor,
-  setLegendInspectorOpen,
   setMobileDiagramDocument,
   setMobileReveal,
   setMobileSheetOpen,
   setOutlineMode,
-  setResourceFilter,
-  setSelectedDependencyIndex,
-  setSelectedDividerIndex,
-  setSelectedTaskId,
-  setSelectedVerticalSeparatorIndex,
   setSelectionRequest,
   setDocumentSettingsOpen,
   setSettingsCategory,
@@ -360,7 +303,6 @@ export function WorkspaceMain({
   setTaskTableInspector,
   setTaskTablePercent,
   sideInspectorOpen,
-  sourceHighlightedTaskId,
   stageActive,
   stageAddItems,
   stageDockActions,
@@ -374,7 +316,6 @@ export function WorkspaceMain({
   taskRowDrafts,
   taskTablePercent,
   taskViewActive,
-  toggleTaskSelection,
   update,
   useCase,
   updateLinkedSource,
@@ -385,6 +326,8 @@ export function WorkspaceMain({
   workspace,
   workspaceElement,
 }: WorkspaceMainProps) {
+  const { selectedTaskId, setSelectedTaskId } = gantt.selection;
+  const { selectTask } = gantt.actions;
   return (
     <>
       <main
@@ -571,7 +514,7 @@ export function WorkspaceMain({
             classDiagram={classDiagram}
             sequence={sequence}
             wbs={wbs}
-            applyBulkTaskChange={applyBulkTaskChange}
+            gantt={gantt}
             baselineParseResult={baselineParseResult}
             baselineVersion={baselineVersion}
             clearBaseline={clearBaseline}
@@ -579,8 +522,6 @@ export function WorkspaceMain({
             collaborationAppliesToActiveDiagram={collaborationAppliesToActiveDiagram}
             commandReadOnly={commandReadOnly}
             commitGeneratedSource={commitGeneratedSource}
-            connectTasks={connectTasks}
-            deleteDependency={deleteDependency}
             diagramMulti={diagramMulti}
             initialDiagramFit={initialDiagramFit}
             jiraDiagramStatuses={jiraDiagramStatuses}
@@ -588,14 +529,12 @@ export function WorkspaceMain({
             linkedWbs={linkedWbs}
             linkedWbsNodeIds={linkedWbsNodeIds}
             mobileRevealActive={mobileRevealActive}
-            moveGanttTask={moveGanttTask}
             mindmap={mindmap}
             c4={c4}
             state={state}
             openDateActionMenu={openDateActionMenu}
             openMember={openMember}
             openProjectInspector={openProjectInspector}
-            applyProjectSettings={applyProjectSettings}
             openResourcePanel={openResourcePanel}
             openSourceBytes={openSourceBytes}
             openVersionHistory={openVersionHistory}
@@ -607,44 +546,23 @@ export function WorkspaceMain({
             previewWbs={previewWbs}
             projectDiagramLinks={projectDiagramLinks}
             remoteEditFlash={remoteEditFlash}
-            reorderDiagramDivider={reorderDiagramDivider}
-            reorderGanttTask={reorderGanttTask}
-            resizeGanttTask={resizeGanttTask}
             resolvedTaskDates={resolvedTaskDates}
             resourceCapacities={resourceCapacities}
-            resourceFilter={resourceFilter}
             resourceNames={resourceNames}
-            resourceOverAllocations={resourceOverAllocations}
             resourceWarningsEnabled={resourceWarningsEnabled}
             result={result}
             retryRender={retryRender}
-            scheduleMode={scheduleMode}
-            schedulePreview={schedulePreview}
-            selectTask={selectTask}
-            selectedDependencyIndex={selectedDependencyIndex}
-            selectedTaskId={selectedTaskId}
-            selectedTaskIds={selectedTaskIds}
-            setFocusNoteTaskId={setFocusNoteTaskId}
             setInteractionMessage={setInteractionMessage}
-            setLegendFocusColor={setLegendFocusColor}
-            setLegendInspectorOpen={setLegendInspectorOpen}
             setMobileReveal={setMobileReveal}
-            setResourceFilter={setResourceFilter}
-            setSelectedDependencyIndex={setSelectedDependencyIndex}
-            setSelectedDividerIndex={setSelectedDividerIndex}
-            setSelectedTaskId={setSelectedTaskId}
-            setSelectedVerticalSeparatorIndex={setSelectedVerticalSeparatorIndex}
             setSelectionRequest={setSelectionRequest}
             setDocumentSettingsOpen={setDocumentSettingsOpen}
             setSettingsCategory={setSettingsCategory}
             setSettingsOpen={setSettingsOpen}
             setTaskTableInspector={setTaskTableInspector}
-            sourceHighlightedTaskId={sourceHighlightedTaskId}
             startInlineRename={startInlineRename}
             status={status}
             tabs={tabs}
             taskViewActive={taskViewActive}
-            toggleTaskSelection={toggleTaskSelection}
             update={update}
             useCase={useCase}
             viewMode={viewMode}
