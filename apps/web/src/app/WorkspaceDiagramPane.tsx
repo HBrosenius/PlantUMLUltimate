@@ -9,16 +9,17 @@ import { forecastToday } from "../forecast-date";
 import { prepareForecastApply } from "../gantt-apply-forecast";
 import {
   SequenceDiagramPreview,
-  UseCaseDiagramPreview,
   ClassDiagramPreview,
   ActivityDiagramPreview,
+  UseCaseDiagramPreview,
   MindmapDiagramPreview,
   C4DiagramPreview,
   StateDiagramPreview,
   WbsDiagramPreview,
 } from "./lazy-previews";
 import type { DocumentSnapshot, DocumentVersion, WorkspaceSession, WorkspaceSnapshot } from "../workspace-storage";
-import type { ActivityDocument } from "../../../../packages/diagram-activity/src/model";
+import type { UseCaseWorkspace } from "../features/usecase/use-usecase-workspace";
+import type { ActivityWorkspace } from "../features/activity/use-activity-workspace";
 import type { ParseResult, GanttDocument } from "../../../../packages/diagram-gantt/src/model";
 import type { ClassDocument, ClassRelationship } from "../../../../packages/diagram-class/src/model";
 import type { ActiveCollaboration, RemoteEditFlash } from "../use-collaboration-lifecycle";
@@ -48,18 +49,15 @@ import type { Dispatch, SetStateAction } from "react";
 import type { C4Editor } from "../features/c4/use-c4-editor";
 import type { StateEditor } from "../features/state/use-state-editor";
 import type { MindmapEditor } from "../features/mindmap/use-mindmap-editor";
-import type { UseCaseDocument } from "../../../../packages/diagram-usecase/src/model";
 
 export interface WorkspaceDiagramPaneProps {
   activeDocument: DocumentSnapshot;
-  activityDocument: ActivityDocument;
+  activity: ActivityWorkspace;
   applyBulkTaskChange: (verb: string, result: BulkTaskResult, keepSelection?: boolean) => void;
-  attachActivityNoteByDrag: (noteId: string, targetId: string) => void;
   baselineParseResult: ParseResult | undefined;
   baselineVersion: DocumentVersion | undefined;
   classDocument: ClassDocument;
   clearBaseline: () => void;
-  clearSelectedActivityObject: () => void;
   collaboration: ActiveCollaboration | undefined;
   collaborationAppliesToActiveDiagram: boolean;
   commandReadOnly: boolean;
@@ -71,7 +69,6 @@ export interface WorkspaceDiagramPaneProps {
       after: { enabled: boolean; remainingDays: Record<string, number>; asOf?: string; timeZone?: string };
     },
   ) => boolean;
-  connectActivityActionsByDrag: (fromId: string, toId: string) => void;
   connectTasks: (
     predecessorTaskId: string,
     successorTaskId: string,
@@ -80,7 +77,6 @@ export interface WorkspaceDiagramPaneProps {
   ) => boolean;
   createClassRelationshipByDrag: (from: string, to: string) => void;
   createSequenceMessageByDrag: (fromId: string, toId: string) => void;
-  createUseCaseRelationshipByDrag: (from: string, to: string) => void;
   createWbsRelationship: (fromId: string, toId: string) => void;
   deleteDependency: () => void;
   diagramMulti: {
@@ -115,7 +111,6 @@ export interface WorkspaceDiagramPaneProps {
   mobileRevealActive: { documentId: string; kind: "gantt" | "wbs"; id: string; source: string } | undefined;
   moveClassEntityByDrag: (id: string, packageId?: string) => void;
   moveGanttTask: (taskId: string, days: number) => void;
-  moveUseCaseElementByDrag: (elementId: string, packageId: string) => void;
   mindmap: MindmapEditor;
   c4: C4Editor;
   state: StateEditor;
@@ -162,17 +157,14 @@ export interface WorkspaceDiagramPaneProps {
   reconnectClassRelationshipByDrag: (id: string, endpoint: "from" | "to", targetId: string) => void;
   reconnectSequenceElement: (structureId: string, endpoint: number, participantId: string) => void;
   reconnectSequenceMessage: (messageId: string, endpoint: "from" | "to", participantId: string) => void;
-  reconnectUseCaseRelationshipByDrag: (relationshipId: string, endpoint: "from" | "to", targetId: string) => void;
   reconnectWbsArrow: (relationshipId: string, endpoint: "from" | "to", targetId: string) => void;
   remoteEditFlash: RemoteEditFlash | undefined;
-  reorderActivityActionByDrag: (id: string, targetId: string, placement: "before" | "after") => void;
   reorderClassEntityByDrag: (id: string, targetId: string, placement: "before" | "after") => void;
   reorderDiagramDivider: (dividerIndex: number, beforeTaskId?: string) => void;
   reorderGanttTask: (taskId: string, beforeTaskId?: string) => void;
   reorderSequenceMessage: (id: string, targetId: string, placement?: "before" | "after") => void;
   reorderSequenceParticipant: (id: string, targetId: string, placement?: "before" | "after") => void;
   reorderSequenceTimeline: (id: string, targetId: string, placement?: "before" | "after") => void;
-  reorderUseCaseElementByDrag: (elementId: string, targetId: string, placement: "before" | "after") => void;
   resizeGanttTask: (taskId: string, days: number, calendarDays?: number) => void;
   resolvedTaskDates: Map<string, ResolvedTaskDates>;
   resourceCapacities: ResourceCapacity;
@@ -184,17 +176,14 @@ export interface WorkspaceDiagramPaneProps {
   retryRender: () => void;
   scheduleMode: GanttScheduleMode;
   schedulePreview: SchedulePreview | undefined;
-  selectActivityObject: (id: string | undefined) => void;
   selectClassMember: (entityId: string, memberId: string) => void;
   selectClassObject: (id: string) => void;
   selectSequenceMessage: (id: string | undefined, reveal?: boolean) => void;
   selectSequenceParticipant: (id: string | undefined, reveal?: boolean) => void;
   selectSequenceStructure: (id: string | undefined, reveal?: boolean) => void;
   selectTask: (taskId: string) => void;
-  selectUseCaseObject: (id: string | undefined) => void;
   selectWbsNode: (id: string | undefined) => void;
   selectWbsRelationship: (id: string | undefined) => void;
-  selectedActivityObjectId: string | undefined;
   selectedClassObjectId: string | undefined;
   selectedClassRelationship: ClassRelationship | undefined;
   selectedDependencyIndex: number | undefined;
@@ -203,7 +192,6 @@ export interface WorkspaceDiagramPaneProps {
   selectedSequenceStructureId: string | undefined;
   selectedTaskId: string | undefined;
   selectedTaskIds: string[];
-  selectedUseCaseObjectId: string | undefined;
   selectedWbsNodeId: string | undefined;
   selectedWbsRelationshipId: string | undefined;
   sequenceDocument: SequenceDocument;
@@ -235,12 +223,10 @@ export interface WorkspaceDiagramPaneProps {
   setSettingsCategory: Dispatch<SetStateAction<string>>;
   setSettingsOpen: Dispatch<SetStateAction<boolean>>;
   setTaskTableInspector: Dispatch<SetStateAction<boolean>>;
-  sourceHighlightedActivityId: string | undefined;
   sourceHighlightedClassEntityId: string | undefined;
   sourceHighlightedClassMemberId: string | undefined;
   sourceHighlightedSequenceParticipantId: string | undefined;
   sourceHighlightedTaskId: string | undefined;
-  sourceHighlightedUseCaseId: string | undefined;
   sourceHighlightedWbsNodeId: string | undefined;
   startInlineRename: (id: string, anchor: Element) => boolean;
   status: RenderStatus;
@@ -269,8 +255,8 @@ export interface WorkspaceDiagramPaneProps {
   };
   taskViewActive: boolean;
   toggleTaskSelection: (taskId: string) => void;
+  useCase: UseCaseWorkspace;
   update: <K extends keyof WorkspaceSnapshot>(key: K, value: WorkspaceSnapshot[K], source?: "auto") => void;
-  useCaseDocument: UseCaseDocument;
   viewMode: ViewMode;
   wbsDependencyWarnings: Map<string, string>;
   wbsDocument: WbsDocument;
@@ -293,23 +279,19 @@ export interface WorkspaceDiagramPaneProps {
 
 export function WorkspaceDiagramPane({
   activeDocument,
-  activityDocument,
+  activity,
   applyBulkTaskChange,
-  attachActivityNoteByDrag,
   baselineParseResult,
   baselineVersion,
   classDocument,
   clearBaseline,
-  clearSelectedActivityObject,
   collaboration,
   collaborationAppliesToActiveDiagram,
   commandReadOnly,
   commitGeneratedSource,
-  connectActivityActionsByDrag,
   connectTasks,
   createClassRelationshipByDrag,
   createSequenceMessageByDrag,
-  createUseCaseRelationshipByDrag,
   createWbsRelationship,
   deleteDependency,
   diagramMulti,
@@ -323,7 +305,6 @@ export function WorkspaceDiagramPane({
   mobileRevealActive,
   moveClassEntityByDrag,
   moveGanttTask,
-  moveUseCaseElementByDrag,
   mindmap,
   c4,
   state,
@@ -345,17 +326,14 @@ export function WorkspaceDiagramPane({
   reconnectClassRelationshipByDrag,
   reconnectSequenceElement,
   reconnectSequenceMessage,
-  reconnectUseCaseRelationshipByDrag,
   reconnectWbsArrow,
   remoteEditFlash,
-  reorderActivityActionByDrag,
   reorderClassEntityByDrag,
   reorderDiagramDivider,
   reorderGanttTask,
   reorderSequenceMessage,
   reorderSequenceParticipant,
   reorderSequenceTimeline,
-  reorderUseCaseElementByDrag,
   resizeGanttTask,
   resolvedTaskDates,
   resourceCapacities,
@@ -367,17 +345,14 @@ export function WorkspaceDiagramPane({
   retryRender,
   scheduleMode,
   schedulePreview,
-  selectActivityObject,
   selectClassMember,
   selectClassObject,
   selectSequenceMessage,
   selectSequenceParticipant,
   selectSequenceStructure,
   selectTask,
-  selectUseCaseObject,
   selectWbsNode,
   selectWbsRelationship,
-  selectedActivityObjectId,
   selectedClassObjectId,
   selectedClassRelationship,
   selectedDependencyIndex,
@@ -386,7 +361,6 @@ export function WorkspaceDiagramPane({
   selectedSequenceStructureId,
   selectedTaskId,
   selectedTaskIds,
-  selectedUseCaseObjectId,
   selectedWbsNodeId,
   selectedWbsRelationshipId,
   sequenceDocument,
@@ -406,12 +380,10 @@ export function WorkspaceDiagramPane({
   setSettingsCategory,
   setSettingsOpen,
   setTaskTableInspector,
-  sourceHighlightedActivityId,
   sourceHighlightedClassEntityId,
   sourceHighlightedClassMemberId,
   sourceHighlightedSequenceParticipantId,
   sourceHighlightedTaskId,
-  sourceHighlightedUseCaseId,
   sourceHighlightedWbsNodeId,
   startInlineRename,
   status,
@@ -419,7 +391,7 @@ export function WorkspaceDiagramPane({
   taskViewActive,
   toggleTaskSelection,
   update,
-  useCaseDocument,
+  useCase,
   viewMode,
   wbsDependencyWarnings,
   wbsDocument,
@@ -644,19 +616,25 @@ export function WorkspaceDiagramPane({
             renderStatus={status}
             renderError={result?.error}
             onRenderRetry={retryRender}
-            document={useCaseDocument}
-            selectedId={diagramMulti.multiple ? undefined : (selectedUseCaseObjectId ?? sourceHighlightedUseCaseId)}
+            document={useCase.document}
+            selectedId={
+              diagramMulti.multiple
+                ? undefined
+                : (useCase.controller.selectedObjectId ?? useCase.controller.sourceHighlightedId)
+            }
             onSelect={(id) => {
-              selectUseCaseObject(id);
-              const object = [...useCaseDocument.elements, ...useCaseDocument.packages, ...useCaseDocument.notes].find(
-                (item) => item.id === id,
-              );
+              useCase.controller.selectObject(id);
+              const object = [
+                ...useCase.document.elements,
+                ...useCase.document.packages,
+                ...useCase.document.notes,
+              ].find((item) => item.id === id);
               if (object) setSelectionRequest({ ...object.sourceRange });
             }}
-            onRelationshipCreate={createUseCaseRelationshipByDrag}
-            onRelationshipReconnect={reconnectUseCaseRelationshipByDrag}
-            onMoveToPackage={moveUseCaseElementByDrag}
-            onReorder={reorderUseCaseElementByDrag}
+            onRelationshipCreate={useCase.actions.createUseCaseRelationshipByDrag}
+            onRelationshipReconnect={useCase.actions.reconnectUseCaseRelationshipByDrag}
+            onMoveToPackage={useCase.actions.moveUseCaseElementByDrag}
+            onReorder={useCase.actions.reorderUseCaseElementByDrag}
           />
         );
       case "class":
@@ -703,23 +681,27 @@ export function WorkspaceDiagramPane({
             renderStatus={status}
             renderError={result?.error}
             onRenderRetry={retryRender}
-            document={activityDocument}
-            selectedId={diagramMulti.multiple ? undefined : (sourceHighlightedActivityId ?? selectedActivityObjectId)}
+            document={activity.document}
+            selectedId={
+              diagramMulti.multiple
+                ? undefined
+                : (activity.controller.sourceHighlightedId ?? activity.controller.selectedObjectId)
+            }
             onSelect={(id) => {
-              selectActivityObject(id);
+              activity.controller.selectObject(id);
               const object = [
-                ...activityDocument.nodes,
-                ...activityDocument.controls,
-                ...activityDocument.partitions,
-                ...activityDocument.notes,
-                ...activityDocument.arrows,
+                ...activity.document.nodes,
+                ...activity.document.controls,
+                ...activity.document.partitions,
+                ...activity.document.notes,
+                ...activity.document.arrows,
               ].find((item) => item.id === id);
               if (object) setSelectionRequest({ ...object.sourceRange });
             }}
-            onBackgroundSelect={clearSelectedActivityObject}
-            onReorder={reorderActivityActionByDrag}
-            onConnect={connectActivityActionsByDrag}
-            onAttachNote={attachActivityNoteByDrag}
+            onBackgroundSelect={activity.controller.clearSelection}
+            onReorder={activity.actions.reorderActivityActionByDrag}
+            onConnect={activity.actions.connectActivityActionsByDrag}
+            onAttachNote={activity.actions.attachActivityNoteByDrag}
           />
         );
       case "mindmap":

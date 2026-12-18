@@ -27,8 +27,8 @@ import {
   WbsLinkedDeleteDialog,
   WbsRelationshipInspector,
   ActivityDialogs,
-  SequenceDialogs,
   UseCaseDialogs,
+  SequenceDialogs,
   LinkedWorkPreviewDialog,
   ProposeChangeDialog,
   ProposeNewFileDialog,
@@ -36,14 +36,8 @@ import {
 } from "./lazy-diagram-dialogs";
 import type { DocumentSnapshot, WorkspaceSession, WorkspaceSnapshot } from "../workspace-storage";
 import type { ActivityDialogKind } from "../features/activity/ActivityDialogs";
-import type { ActivityDocument } from "../../../../packages/diagram-activity/src/model";
-import type {
-  ActivityActionInput,
-  ActivityArrowInput,
-  ActivityNoteInput,
-  ActivityPartitionInput,
-  ActivityStructureInput,
-} from "../../../../packages/diagram-activity/src/operations";
+import type { UseCaseWorkspace } from "../features/usecase/use-usecase-workspace";
+import type { ActivityWorkspace } from "../features/activity/use-activity-workspace";
 import type { AddSeparatorValue } from "../AddDividerDialog";
 import type { AddMilestoneValue } from "../AddMilestoneDialog";
 import type { DiagramKind } from "../model";
@@ -51,12 +45,6 @@ import type { AddSequenceMessageValue } from "../AddSequenceMessageDialog";
 import type { AddSequenceParticipantValue } from "../AddSequenceParticipantDialog";
 import type { SequenceStructureInput } from "../../../../packages/diagram-sequence/src/index";
 import type { AddTaskValue } from "../AddTaskDialog";
-import type {
-  UseCaseElementInput,
-  UseCaseNoteInput,
-  UseCasePackageInput,
-  UseCaseRelationshipInput,
-} from "../../../../packages/diagram-usecase/src/operations";
 import type { WbsNodeInput, WbsNode, WbsRelationship, WbsDocument } from "../../../../packages/diagram-wbs/src/model";
 import type { WbsInsertPosition } from "../features/wbs/WbsDialogs";
 import type { C4Editor } from "../features/c4/use-c4-editor";
@@ -77,20 +65,14 @@ import type { VirtualProject } from "../projects/project-index";
 import type { SequenceDialog } from "../features/sequence/SequenceDialogs";
 import type { Dispatch, SetStateAction } from "react";
 import type { useSingleFileProject } from "../projects/use-single-file-project";
-import type { UseCaseDocument } from "../../../../packages/diagram-usecase/src/model";
 
 export interface DiagramDialogsProps {
   activeDocument: DocumentSnapshot;
   activeInLegacyProject: boolean;
   activeInSingleFileProject: boolean;
+  activity: ActivityWorkspace;
   activityDialogKind: ActivityDialogKind | undefined;
-  activityDocument: ActivityDocument;
-  addActivityAction: (value: ActivityActionInput) => void;
-  addActivityArrow: (value: ActivityArrowInput) => void;
-  addActivityNote: (value: ActivityNoteInput) => void;
-  addActivityPartition: (value: ActivityPartitionInput) => void;
-  addActivityStructure: (value: ActivityStructureInput) => void;
-  addActivityTerminal: (kind: "start" | "stop" | "end" | "detach" | "kill") => void;
+  useCase: UseCaseWorkspace;
   addDivider: (value: AddSeparatorValue) => void;
   addMilestone: (value: AddMilestoneValue) => void;
   addProjectDiagram: (kind: DiagramKind, name: string, initialSource?: string) => Promise<boolean>;
@@ -98,10 +80,6 @@ export interface DiagramDialogsProps {
   addSequenceParticipant: (value: AddSequenceParticipantValue) => void;
   addSequenceStructure: (value: SequenceStructureInput) => void;
   addTask: (value: AddTaskValue) => void;
-  addUseCaseElement: (value: UseCaseElementInput) => void;
-  addUseCaseNote: (value: UseCaseNoteInput) => void;
-  addUseCasePackage: (value: UseCasePackageInput) => void;
-  addUseCaseRelationship: (value: UseCaseRelationshipInput) => void;
   addWbsNode: (value: WbsNodeInput, position: WbsInsertPosition) => void;
   applyProjectSettings: (value: ProjectSettings) => void;
   applyWbsNode: (value: WbsNodeInput) => string | undefined;
@@ -251,7 +229,6 @@ export interface DiagramDialogsProps {
     kind: DiagramKind,
     description: string,
   ) => void;
-  useCaseDocument: UseCaseDocument;
   usingSingleFileProject: boolean;
   wbsDependencyWarnings: Map<string, string>;
   wbsDocument: WbsDocument;
@@ -264,14 +241,9 @@ export function DiagramDialogs({
   activeDocument,
   activeInLegacyProject,
   activeInSingleFileProject,
+  activity,
   activityDialogKind,
-  activityDocument,
-  addActivityAction,
-  addActivityArrow,
-  addActivityNote,
-  addActivityPartition,
-  addActivityStructure,
-  addActivityTerminal,
+  useCase,
   addDivider,
   addMilestone,
   addProjectDiagram,
@@ -279,10 +251,6 @@ export function DiagramDialogs({
   addSequenceParticipant,
   addSequenceStructure,
   addTask,
-  addUseCaseElement,
-  addUseCaseNote,
-  addUseCasePackage,
-  addUseCaseRelationship,
   addWbsNode,
   applyProjectSettings,
   applyWbsNode,
@@ -370,7 +338,6 @@ export function DiagramDialogs({
   starterDraft,
   tabs,
   updateLinkedSource,
-  useCaseDocument,
   usingSingleFileProject,
   wbsDependencyWarnings,
   wbsDocument,
@@ -789,13 +756,13 @@ export function DiagramDialogs({
       {workspace.diagramKind === "activity" && (
         <ActivityDialogs
           active={activityDialogKind}
-          document={activityDocument}
-          onAddAction={addActivityAction}
-          onAddPartition={addActivityPartition}
-          onAddNote={addActivityNote}
-          onAddStructure={addActivityStructure}
-          onAddTerminal={addActivityTerminal}
-          onAddArrow={addActivityArrow}
+          document={activity.document}
+          onAddAction={activity.actions.addActivityAction}
+          onAddPartition={activity.actions.addActivityPartition}
+          onAddNote={activity.actions.addActivityNote}
+          onAddStructure={activity.actions.addActivityStructure}
+          onAddTerminal={activity.actions.addActivityTerminal}
+          onAddArrow={activity.actions.addActivityArrow}
           onClose={() => closeDialog(dialog?.kind)}
         />
       )}
@@ -823,11 +790,11 @@ export function DiagramDialogs({
                     ? { kind: "note" }
                     : undefined
           }
-          elements={useCaseDocument.elements}
-          onAddElement={addUseCaseElement}
-          onAddRelationship={addUseCaseRelationship}
-          onAddPackage={addUseCasePackage}
-          onAddNote={addUseCaseNote}
+          elements={useCase.document.elements}
+          onAddElement={useCase.actions.addUseCaseElement}
+          onAddRelationship={useCase.actions.addUseCaseRelationship}
+          onAddPackage={useCase.actions.addUseCasePackage}
+          onAddNote={useCase.actions.addUseCaseNote}
           onClose={closeDialog}
         />
       )}

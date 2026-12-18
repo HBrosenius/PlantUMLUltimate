@@ -9,14 +9,8 @@ import {
   deleteTasks,
   type BulkTaskResult,
 } from "../gantt-bulk-operations";
-import type {
-  ActivityDocument,
-  ActivityNode,
-  ActivityArrow,
-  ActivityControl,
-  ActivityNote,
-  ActivityPartition,
-} from "../../../../packages/diagram-activity/src/model";
+import type { UseCaseWorkspace } from "../features/usecase/use-usecase-workspace";
+import type { ActivityWorkspace } from "../features/activity/use-activity-workspace";
 import type { ActivitySettings } from "../activity-settings";
 import type {
   ClassEntityInput,
@@ -25,13 +19,6 @@ import type {
   ClassPackageInput,
   ClassRelationshipInput,
 } from "../../../../packages/diagram-class/src/operations";
-import type {
-  ActivityActionInput,
-  ActivityArrowInput,
-  ActivityControlInput,
-  ActivityNoteInput,
-  ActivityPartitionInput,
-} from "../../../../packages/diagram-activity/src/operations";
 import type {
   ClassMember,
   ClassDocument,
@@ -51,24 +38,11 @@ import type {
   SequenceStructure,
   SequenceDocument,
 } from "../../../../packages/diagram-sequence/src/index";
-import type {
-  UseCaseElementInput,
-  UseCaseNoteInput,
-  UseCasePackageInput,
-  UseCaseRelationshipInput,
-} from "../../../../packages/diagram-usecase/src/operations";
 import type { UseCaseSettings } from "../usecase-settings";
 import type { ClassDialogKind } from "../features/class/ClassDialogs";
 import type { useDiagramMultiSelection } from "../use-diagram-multi-selection";
 import type { DiagramParseResult } from "../../../../packages/language-core/src/index";
 import type { GanttDocument } from "../../../../packages/diagram-gantt/src/model";
-import type {
-  UseCaseElement,
-  UseCaseNote,
-  UseCasePackage,
-  UseCaseRelationship,
-  UseCaseDocument,
-} from "../../../../packages/diagram-usecase/src/model";
 import type { Dispatch, SetStateAction, ComponentProps } from "react";
 import type { DocumentSnapshot, WorkspaceSession, WorkspaceSnapshot } from "../workspace-storage";
 import type { ViewMode } from "../model";
@@ -112,20 +86,13 @@ const SequenceInspectors = lazyFeature<
 );
 
 export interface DiagramInspectorsProps {
-  activityDocument: ActivityDocument;
+  activity: ActivityWorkspace;
   activityInspectorSettings: ActivitySettings;
-  activitySettingsOpen: boolean;
   addClassEntity: (value: ClassEntityInput) => void;
   addClassMember: (value: ClassMemberInput) => void;
   addClassNote: (value: ClassNoteInput) => void;
   addClassPackage: (value: ClassPackageInput) => void;
   addClassRelationship: (value: ClassRelationshipInput) => void;
-  applyActivityAction: (value: ActivityActionInput) => void;
-  applyActivityArrow: (value: ActivityArrowInput) => void;
-  applyActivityControl: (value: ActivityControlInput) => void;
-  applyActivityNote: (value: ActivityNoteInput) => void;
-  applyActivityPartition: (value: ActivityPartitionInput) => void;
-  applyActivitySettings: (value: ActivitySettings) => void;
   applyBulkTaskChange: (verb: string, result: BulkTaskResult, keepSelection?: boolean) => void;
   applyClassEntity: (value: ClassEntityInput) => void;
   applyClassMember: (member: ClassMember, value: ClassMemberInput) => boolean;
@@ -137,43 +104,25 @@ export interface DiagramInspectorsProps {
   applySequenceParticipant: (value: SequenceParticipantInspectorValue) => void;
   applySequenceSettings: (value: SequenceSettings) => void;
   applySequenceStructure: (value: SequenceStructureInput) => void;
-  applyUseCaseElement: (value: UseCaseElementInput) => void;
-  applyUseCaseNote: (value: UseCaseNoteInput) => void;
-  applyUseCasePackage: (value: UseCasePackageInput) => void;
-  applyUseCaseRelationship: (value: UseCaseRelationshipInput) => void;
-  applyUseCaseSettings: (value: UseCaseSettings) => void;
   classDialogKind: ClassDialogKind | undefined;
   classDocument: ClassDocument;
   classInspectorSettings: ClassSettings;
   classSettingsOpen: boolean;
-  clearSelectedActivityObject: () => void;
   clearSelectedClassObject: () => void;
-  clearSelectedUseCaseObject: () => void;
   clearSelectedWbsNode: () => void;
   clearSelectedWbsRelationship: () => void;
-  closeActivitySettings: () => void;
   closeClassDialog: (kind: ClassDialogKind) => void;
   closeClassSettings: () => void;
   closeSequenceSettings: () => void;
-  closeUseCaseSettings: () => void;
   copySelectedTasks: () => void;
   diagramMulti: ReturnType<typeof useDiagramMultiSelection>;
   dismissAllInspectors: () => void;
   duplicateSelectedTasks: () => void;
-  moveActivityActionPartition: (partitionId?: string) => void;
   moveClassMember: (member: ClassMember, direction: -1 | 1) => void;
-  moveSelectedActivityPartition: (parentId?: string) => void;
   moveSelectedClassEntity: (id?: string) => void;
   moveSelectedClassPackage: (parentId?: string) => void;
-  moveSelectedUseCaseElementToPackage: (packageId?: string) => void;
   multipleTasksSelected: boolean;
   parseResult: DiagramParseResult<GanttDocument>;
-  removeActivityAction: () => void;
-  removeActivityArrow: () => void;
-  removeActivityControl: () => void;
-  removeActivityNote: () => void;
-  removeActivityPartition: () => void;
-  removeActivityTerminal: () => void;
   removeClassEntity: () => void;
   removeClassMember: (member: ClassMember) => void;
   removeClassNote: () => void;
@@ -182,17 +131,7 @@ export interface DiagramInspectorsProps {
   removeSequenceMessage: () => void;
   removeSequenceParticipant: () => void;
   removeSequenceStructure: () => void;
-  removeUseCaseElement: () => void;
-  removeUseCaseNote: () => void;
-  removeUseCasePackage: () => void;
-  removeUseCaseRelationship: () => void;
   resourceNames: string[];
-  selectedActivityAction: ActivityNode | undefined;
-  selectedActivityArrow: ActivityArrow | undefined;
-  selectedActivityControl: ActivityControl | undefined;
-  selectedActivityNote: ActivityNote | undefined;
-  selectedActivityPartition: ActivityPartition | undefined;
-  selectedActivityTerminal: ActivityNode | undefined;
   selectedClassEntity: ClassEntity | undefined;
   selectedClassNote: ClassNote | undefined;
   selectedClassPackage: ClassPackage | undefined;
@@ -201,10 +140,6 @@ export interface DiagramInspectorsProps {
   selectedSequenceParticipant: SequenceParticipant | undefined;
   selectedSequenceStructure: SequenceStructure | undefined;
   selectedTaskIds: string[];
-  selectedUseCaseElement: UseCaseElement | undefined;
-  selectedUseCaseNote: UseCaseNote | undefined;
-  selectedUseCasePackage: UseCasePackage | undefined;
-  selectedUseCaseRelationship: UseCaseRelationship | undefined;
   sequenceInspectorSettings: SequenceSettings;
   sequenceMessageAnchors: string[];
   sequenceParticipantNames: string[];
@@ -238,28 +173,20 @@ export interface DiagramInspectorsProps {
     session: WorkspaceSession;
   };
   update: <K extends keyof WorkspaceSnapshot>(key: K, value: WorkspaceSnapshot[K]) => void;
-  useCaseDocument: UseCaseDocument;
+  useCase: UseCaseWorkspace;
   useCaseInspectorSettings: UseCaseSettings;
-  useCaseSettingsOpen: boolean;
   viewMode: ViewMode;
   workspace: WorkspaceSnapshot;
 }
 
 export function DiagramInspectors({
-  activityDocument,
+  activity,
   activityInspectorSettings,
-  activitySettingsOpen,
   addClassEntity,
   addClassMember,
   addClassNote,
   addClassPackage,
   addClassRelationship,
-  applyActivityAction,
-  applyActivityArrow,
-  applyActivityControl,
-  applyActivityNote,
-  applyActivityPartition,
-  applyActivitySettings,
   applyBulkTaskChange,
   applyClassEntity,
   applyClassMember,
@@ -271,43 +198,25 @@ export function DiagramInspectors({
   applySequenceParticipant,
   applySequenceSettings,
   applySequenceStructure,
-  applyUseCaseElement,
-  applyUseCaseNote,
-  applyUseCasePackage,
-  applyUseCaseRelationship,
-  applyUseCaseSettings,
   classDialogKind,
   classDocument,
   classInspectorSettings,
   classSettingsOpen,
-  clearSelectedActivityObject,
   clearSelectedClassObject,
-  clearSelectedUseCaseObject,
   clearSelectedWbsNode,
   clearSelectedWbsRelationship,
-  closeActivitySettings,
   closeClassDialog,
   closeClassSettings,
   closeSequenceSettings,
-  closeUseCaseSettings,
   copySelectedTasks,
   diagramMulti,
   dismissAllInspectors,
   duplicateSelectedTasks,
-  moveActivityActionPartition,
   moveClassMember,
-  moveSelectedActivityPartition,
   moveSelectedClassEntity,
   moveSelectedClassPackage,
-  moveSelectedUseCaseElementToPackage,
   multipleTasksSelected,
   parseResult,
-  removeActivityAction,
-  removeActivityArrow,
-  removeActivityControl,
-  removeActivityNote,
-  removeActivityPartition,
-  removeActivityTerminal,
   removeClassEntity,
   removeClassMember,
   removeClassNote,
@@ -316,17 +225,7 @@ export function DiagramInspectors({
   removeSequenceMessage,
   removeSequenceParticipant,
   removeSequenceStructure,
-  removeUseCaseElement,
-  removeUseCaseNote,
-  removeUseCasePackage,
-  removeUseCaseRelationship,
   resourceNames,
-  selectedActivityAction,
-  selectedActivityArrow,
-  selectedActivityControl,
-  selectedActivityNote,
-  selectedActivityPartition,
-  selectedActivityTerminal,
   selectedClassEntity,
   selectedClassNote,
   selectedClassPackage,
@@ -335,10 +234,6 @@ export function DiagramInspectors({
   selectedSequenceParticipant,
   selectedSequenceStructure,
   selectedTaskIds,
-  selectedUseCaseElement,
-  selectedUseCaseNote,
-  selectedUseCasePackage,
-  selectedUseCaseRelationship,
   sequenceInspectorSettings,
   sequenceMessageAnchors,
   sequenceParticipantNames,
@@ -350,9 +245,8 @@ export function DiagramInspectors({
   setSelectionRequest,
   tabs,
   update,
-  useCaseDocument,
+  useCase,
   useCaseInspectorSettings,
-  useCaseSettingsOpen,
   viewMode,
   workspace,
 }: DiagramInspectorsProps) {
@@ -360,26 +254,26 @@ export function DiagramInspectors({
     <>
       {workspace.diagramKind === "usecase" && (
         <UseCaseInspectors
-          settingsOpen={useCaseSettingsOpen}
+          settingsOpen={useCase.controller.settingsOpen}
           settings={useCaseInspectorSettings}
-          selectedElement={diagramMulti.multiple ? undefined : selectedUseCaseElement}
-          selectedRelationship={diagramMulti.multiple ? undefined : selectedUseCaseRelationship}
-          selectedPackage={diagramMulti.multiple ? undefined : selectedUseCasePackage}
-          selectedNote={diagramMulti.multiple ? undefined : selectedUseCaseNote}
-          elements={useCaseDocument.elements}
-          packages={useCaseDocument.packages}
-          onSettingsChange={applyUseCaseSettings}
-          onElementChange={applyUseCaseElement}
-          onElementDelete={removeUseCaseElement}
-          onElementPackageChange={moveSelectedUseCaseElementToPackage}
-          onRelationshipChange={applyUseCaseRelationship}
-          onRelationshipDelete={removeUseCaseRelationship}
-          onPackageChange={applyUseCasePackage}
-          onPackageDelete={removeUseCasePackage}
-          onNoteChange={applyUseCaseNote}
-          onNoteDelete={removeUseCaseNote}
-          onCloseSettings={closeUseCaseSettings}
-          onCloseSelection={clearSelectedUseCaseObject}
+          selectedElement={diagramMulti.multiple ? undefined : useCase.controller.selectedElement}
+          selectedRelationship={diagramMulti.multiple ? undefined : useCase.controller.selectedRelationship}
+          selectedPackage={diagramMulti.multiple ? undefined : useCase.controller.selectedPackage}
+          selectedNote={diagramMulti.multiple ? undefined : useCase.controller.selectedNote}
+          elements={useCase.document.elements}
+          packages={useCase.document.packages}
+          onSettingsChange={useCase.actions.applyUseCaseSettings}
+          onElementChange={useCase.actions.applyUseCaseElement}
+          onElementDelete={useCase.actions.removeUseCaseElement}
+          onElementPackageChange={useCase.actions.moveSelectedUseCaseElementToPackage}
+          onRelationshipChange={useCase.actions.applyUseCaseRelationship}
+          onRelationshipDelete={useCase.actions.removeUseCaseRelationship}
+          onPackageChange={useCase.actions.applyUseCasePackage}
+          onPackageDelete={useCase.actions.removeUseCasePackage}
+          onNoteChange={useCase.actions.applyUseCaseNote}
+          onNoteDelete={useCase.actions.removeUseCaseNote}
+          onCloseSettings={useCase.controller.closeSettings}
+          onCloseSelection={useCase.controller.clearSelection}
         />
       )}
       {usesClassModel(workspace.diagramKind) && (
@@ -417,31 +311,31 @@ export function DiagramInspectors({
       )}
       {workspace.diagramKind === "activity" && (
         <ActivityInspectors
-          settingsOpen={activitySettingsOpen}
+          settingsOpen={activity.controller.settingsOpen}
           settings={activityInspectorSettings}
-          document={activityDocument}
-          selectedAction={diagramMulti.multiple ? undefined : selectedActivityAction}
-          selectedControl={diagramMulti.multiple ? undefined : selectedActivityControl}
-          selectedTerminal={diagramMulti.multiple ? undefined : selectedActivityTerminal}
-          selectedArrow={diagramMulti.multiple ? undefined : selectedActivityArrow}
-          selectedPartition={diagramMulti.multiple ? undefined : selectedActivityPartition}
-          selectedNote={diagramMulti.multiple ? undefined : selectedActivityNote}
-          onSettingsChange={applyActivitySettings}
-          onActionChange={applyActivityAction}
-          onActionPartitionChange={moveActivityActionPartition}
-          onActionDelete={removeActivityAction}
-          onControlChange={applyActivityControl}
-          onControlDelete={removeActivityControl}
-          onTerminalDelete={removeActivityTerminal}
-          onArrowChange={applyActivityArrow}
-          onArrowDelete={removeActivityArrow}
-          onPartitionChange={applyActivityPartition}
-          onPartitionParentChange={moveSelectedActivityPartition}
-          onPartitionDelete={removeActivityPartition}
-          onNoteChange={applyActivityNote}
-          onNoteDelete={removeActivityNote}
-          onCloseSettings={closeActivitySettings}
-          onCloseSelection={clearSelectedActivityObject}
+          document={activity.document}
+          selectedAction={diagramMulti.multiple ? undefined : activity.controller.selectedAction}
+          selectedControl={diagramMulti.multiple ? undefined : activity.controller.selectedControl}
+          selectedTerminal={diagramMulti.multiple ? undefined : activity.controller.selectedTerminal}
+          selectedArrow={diagramMulti.multiple ? undefined : activity.controller.selectedArrow}
+          selectedPartition={diagramMulti.multiple ? undefined : activity.controller.selectedPartition}
+          selectedNote={diagramMulti.multiple ? undefined : activity.controller.selectedNote}
+          onSettingsChange={activity.actions.applyActivitySettings}
+          onActionChange={activity.actions.applyActivityAction}
+          onActionPartitionChange={activity.actions.moveActivityActionPartition}
+          onActionDelete={activity.actions.removeActivityAction}
+          onControlChange={activity.actions.applyActivityControl}
+          onControlDelete={activity.actions.removeActivityControl}
+          onTerminalDelete={activity.actions.removeActivityTerminal}
+          onArrowChange={activity.actions.applyActivityArrow}
+          onArrowDelete={activity.actions.removeActivityArrow}
+          onPartitionChange={activity.actions.applyActivityPartition}
+          onPartitionParentChange={activity.actions.moveSelectedActivityPartition}
+          onPartitionDelete={activity.actions.removeActivityPartition}
+          onNoteChange={activity.actions.applyActivityNote}
+          onNoteDelete={activity.actions.removeActivityNote}
+          onCloseSettings={activity.controller.closeSettings}
+          onCloseSelection={activity.controller.clearSelection}
         />
       )}
       {usesClassModel(workspace.diagramKind) && (
