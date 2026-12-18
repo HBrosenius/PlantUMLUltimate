@@ -141,3 +141,5 @@ export function useSequenceController(
     resetTransientSelection,
   };
 }
+
+export type SequenceController = ReturnType<typeof useSequenceController>;
