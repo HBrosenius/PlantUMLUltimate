@@ -13,6 +13,7 @@ import type { UseCaseWorkspace } from "../features/usecase/use-usecase-workspace
 import type { ActivityWorkspace } from "../features/activity/use-activity-workspace";
 import type { ClassWorkspace } from "../features/class/use-class-workspace";
 import type { SequenceWorkspace } from "../features/sequence/use-sequence-workspace";
+import type { WbsWorkspace } from "../features/wbs/use-wbs-workspace";
 import type { ActivitySettings } from "../activity-settings";
 import type {} from "../../../../packages/diagram-class/src/operations";
 import type {} from "../../../../packages/diagram-class/src/model";
@@ -72,12 +73,11 @@ export interface DiagramInspectorsProps {
   activity: ActivityWorkspace;
   classDiagram: ClassWorkspace;
   sequence: SequenceWorkspace;
+  wbs: WbsWorkspace;
   activityInspectorSettings: ActivitySettings;
   applyBulkTaskChange: (verb: string, result: BulkTaskResult, keepSelection?: boolean) => void;
   classDialogKind: ClassDialogKind | undefined;
   classInspectorSettings: ClassSettings;
-  clearSelectedWbsNode: () => void;
-  clearSelectedWbsRelationship: () => void;
   copySelectedTasks: () => void;
   diagramMulti: ReturnType<typeof useDiagramMultiSelection>;
   dismissAllInspectors: () => void;
@@ -123,12 +123,11 @@ export function DiagramInspectors({
   activity,
   classDiagram,
   sequence,
+  wbs,
   activityInspectorSettings,
   applyBulkTaskChange,
   classDialogKind,
   classInspectorSettings,
-  clearSelectedWbsNode,
-  clearSelectedWbsRelationship,
   copySelectedTasks,
   diagramMulti,
   dismissAllInspectors,
@@ -287,8 +286,8 @@ export function DiagramInspectors({
             onClose={() => {
               diagramMulti.clear();
               dismissAllInspectors();
-              clearSelectedWbsNode();
-              clearSelectedWbsRelationship();
+              wbs.controller.clearSelectedNode();
+              wbs.controller.clearSelectedRelationship();
             }}
           />
         </FeatureErrorBoundary>

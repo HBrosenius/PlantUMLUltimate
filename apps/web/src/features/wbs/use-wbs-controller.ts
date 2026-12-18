@@ -66,3 +66,5 @@ export function useWbsController(diagramKind: DiagramKind, document: WbsDocument
     selectFromSource,
   };
 }
+
+export type WbsController = ReturnType<typeof useWbsController>;

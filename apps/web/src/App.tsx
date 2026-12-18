@@ -74,7 +74,7 @@ import { useGanttWorkspaceModel } from "./features/gantt/use-gantt-workspace-mod
 import { useOutlineReveal } from "./features/documents/use-outline-reveal";
 import { projectWbsLinksFor } from "./features/wbs/project-wbs-links";
 import { useWbsGanttSync } from "./features/wbs/use-wbs-gantt-sync";
-import { useWbsActions } from "./features/wbs/use-wbs-actions";
+import { useWbsWorkspace } from "./features/wbs/use-wbs-workspace";
 import { useWbsGanttLinkActions } from "./features/wbs/use-wbs-gantt-link-actions";
 import { useWbsController } from "./features/wbs/use-wbs-controller";
 import { useC4Editor, useC4Selection } from "./features/c4/use-c4-editor";
@@ -512,10 +512,10 @@ export function App() {
         : svg,
     [workspace.diagramKind, jiraDiagramStatuses, jiraLinkedDetails, parseResult.document],
   );
+  const wbsController = useWbsController(workspace.diagramKind, wbsDocument);
   const {
     selectedNodeId: selectedWbsNodeId,
     selectedRelationshipId: selectedWbsRelationshipId,
-    sourceHighlightedNodeId: sourceHighlightedWbsNodeId,
     settingsOpen: wbsSettingsOpen,
     selectedNode: selectedWbsNode,
     selectedRelationship: selectedWbsRelationship,
@@ -528,7 +528,7 @@ export function App() {
     selectNode: selectWbsNode,
     selectRelationship: selectWbsRelationship,
     selectFromSource: selectWbsFromSource,
-  } = useWbsController(workspace.diagramKind, wbsDocument);
+  } = wbsController;
   const mindmapSelection = useMindmapSelection(workspace.diagramKind, workspace.source);
   const c4Selection = useC4Selection(workspace.diagramKind, workspace.source);
   const stateSelection = useStateSelection(workspace.diagramKind, workspace.source);
@@ -1516,29 +1516,15 @@ export function App() {
     workspace,
   });
 
-  const confirmWbsDelete = useCallback((message: string) => window.confirm(message), []);
-  const {
-    addWbsNode,
-    applyWbsNode,
-    removeWbsNode,
-    moveWbsNode,
-    createWbsRelationship,
-    applyWbsRelationshipColor,
-    reconnectWbsArrow,
-    removeWbsRelationship,
-    applyWbsSettings,
-  } = useWbsActions({
+  const wbs = useWbsWorkspace({
     source: workspace.source,
     document: wbsDocument,
-    selectedNode: selectedWbsNode,
-    selectedRelationship: selectedWbsRelationship,
+    controller: wbsController,
     commitSource,
-    confirmDelete: confirmWbsDelete,
-    closeAddNode: () => closeDialog("add-wbs-node"),
-    clearSelectedNode: clearSelectedWbsNode,
-    clearSelectedRelationship: clearSelectedWbsRelationship,
+    closeDialog,
     reportMessage: setInteractionMessage,
   });
+  const { addWbsNode, removeWbsNode, removeWbsRelationship } = wbs.actions;
   const mindmap = useMindmapEditor(mindmapSelection, {
     source: workspace.source,
     commitSource,
@@ -2451,6 +2437,7 @@ export function App() {
           activity={activity}
           classDiagram={classDiagram}
           sequence={sequence}
+          wbs={wbs}
           activeDocument={activeDocument}
           applyBulkTaskChange={applyBulkTaskChange}
           baselineParseResult={baselineParseResult}
@@ -2462,7 +2449,6 @@ export function App() {
           commitGeneratedSource={commitGeneratedSource}
           commitLinkedGanttSchedule={commitLinkedGanttSchedule}
           connectTasks={connectTasks}
-          createWbsRelationship={createWbsRelationship}
           deleteDependency={deleteDependency}
           diagramMulti={diagramMulti}
           dismissAllInspectors={dismissAllInspectors}
@@ -2480,7 +2466,6 @@ export function App() {
           mindmap={mindmap}
           c4={c4}
           state={state}
-          moveWbsNode={moveWbsNode}
           openClassMemberMenu={openClassMemberMenu}
           openDateActionMenu={openDateActionMenu}
           openDiagramSymbolMenu={openDiagramSymbolMenu}
@@ -2498,7 +2483,6 @@ export function App() {
           previewWbs={previewWbs}
           projectDiagramLinks={projectDiagramLinks}
           projectInspectorOpen={projectInspectorOpen}
-          reconnectWbsArrow={reconnectWbsArrow}
           rememberSelectedTask={rememberSelectedTask}
           remoteEditFlash={remoteEditFlash}
           renderSourceEditor={renderSourceEditor}
@@ -2518,13 +2502,9 @@ export function App() {
           schedulePreview={schedulePreview}
           selectNormalViewMode={selectNormalViewMode}
           selectTask={selectTask}
-          selectWbsNode={selectWbsNode}
-          selectWbsRelationship={selectWbsRelationship}
           selectedDependencyIndex={selectedDependencyIndex}
           selectedTaskId={selectedTaskId}
           selectedTaskIds={selectedTaskIds}
-          selectedWbsNodeId={selectedWbsNodeId}
-          selectedWbsRelationshipId={selectedWbsRelationshipId}
           setFocusNoteTaskId={setFocusNoteTaskId}
           setInteractionMessage={setInteractionMessage}
           setLegendFocusColor={setLegendFocusColor}
@@ -2549,7 +2529,6 @@ export function App() {
           setTaskTablePercent={setTaskTablePercent}
           sideInspectorOpen={sideInspectorOpen}
           sourceHighlightedTaskId={sourceHighlightedTaskId}
-          sourceHighlightedWbsNodeId={sourceHighlightedWbsNodeId}
           stageActive={stageActive}
           stageAddItems={stageAddItems}
           stageDockActions={stageDockActions}
@@ -2568,7 +2547,6 @@ export function App() {
           updateLinkedSource={updateLinkedSource}
           viewMode={viewMode}
           wbsDependencyWarnings={wbsDependencyWarnings}
-          wbsDocument={wbsDocument}
           wbsNodeCompletion={wbsNodeCompletion}
           wbsNodeSchedule={wbsNodeSchedule}
           workspace={workspace}
@@ -2620,6 +2598,7 @@ export function App() {
           useCase={useCase}
           activity={activity}
           sequence={sequence}
+          wbs={wbs}
           activeDocument={activeDocument}
           activeInLegacyProject={activeInLegacyProject}
           activeInSingleFileProject={activeInSingleFileProject}
@@ -2628,20 +2607,13 @@ export function App() {
           addMilestone={addMilestone}
           addProjectDiagram={addProjectDiagram}
           addTask={addTask}
-          addWbsNode={addWbsNode}
           mindmap={mindmap}
           c4={c4}
           state={state}
           applyProjectSettings={applyProjectSettings}
-          applyWbsNode={applyWbsNode}
-          applyWbsRelationshipColor={applyWbsRelationshipColor}
           applyWbsRelink={applyWbsRelink}
-          applyWbsSettings={applyWbsSettings}
-          clearSelectedWbsNode={clearSelectedWbsNode}
-          clearSelectedWbsRelationship={clearSelectedWbsRelationship}
           closeDialog={closeDialog}
           closeNewDocumentDialog={closeNewDocumentDialog}
-          closeWbsSettings={closeWbsSettings}
           closedDayFocus={closedDayFocus}
           collaboration={collaboration}
           collaborationAppliesToActiveDiagram={collaborationAppliesToActiveDiagram}
@@ -2689,14 +2661,10 @@ export function App() {
           portable={portable}
           project={project}
           projectInspectorOpen={projectInspectorOpen}
-          removeWbsNode={removeWbsNode}
-          removeWbsRelationship={removeWbsRelationship}
           restorePreviousFocus={restorePreviousFocus}
           revealOutlineEntry={revealOutlineEntry}
           selectedTaskId={selectedTaskId}
-          selectedWbsNode={selectedWbsNode}
           selectedWbsNodeLink={selectedWbsNodeLink}
-          selectedWbsRelationship={selectedWbsRelationship}
           sequenceDialog={sequenceDialog}
           setInteractionMessage={setInteractionMessage}
           setLinkedWorkPreview={setLinkedWorkPreview}
@@ -2721,9 +2689,7 @@ export function App() {
           updateLinkedSource={updateLinkedSource}
           usingSingleFileProject={usingSingleFileProject}
           wbsDependencyWarnings={wbsDependencyWarnings}
-          wbsDocument={wbsDocument}
           wbsGanttTargets={wbsGanttTargets}
-          wbsSettingsOpen={wbsSettingsOpen}
           workspace={workspace}
         />
         {snapshotDialogOpen && (
@@ -2831,12 +2797,11 @@ export function App() {
           activity={activity}
           classDiagram={classDiagram}
           sequence={sequence}
+          wbs={wbs}
           activityInspectorSettings={activityInspectorSettings}
           applyBulkTaskChange={applyBulkTaskChange}
           classDialogKind={classDialogKind}
           classInspectorSettings={classInspectorSettings}
-          clearSelectedWbsNode={clearSelectedWbsNode}
-          clearSelectedWbsRelationship={clearSelectedWbsRelationship}
           copySelectedTasks={copySelectedTasks}
           diagramMulti={diagramMulti}
           dismissAllInspectors={dismissAllInspectors}

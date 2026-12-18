@@ -39,6 +39,7 @@ import type { ActivityDialogKind } from "../features/activity/ActivityDialogs";
 import type { UseCaseWorkspace } from "../features/usecase/use-usecase-workspace";
 import type { ActivityWorkspace } from "../features/activity/use-activity-workspace";
 import type { SequenceWorkspace } from "../features/sequence/use-sequence-workspace";
+import type { WbsWorkspace } from "../features/wbs/use-wbs-workspace";
 import type { AddSeparatorValue } from "../AddDividerDialog";
 import type { AddMilestoneValue } from "../AddMilestoneDialog";
 import type { DiagramKind } from "../model";
@@ -46,8 +47,7 @@ import type {} from "../AddSequenceMessageDialog";
 import type {} from "../AddSequenceParticipantDialog";
 import type {} from "../../../../packages/diagram-sequence/src/index";
 import type { AddTaskValue } from "../AddTaskDialog";
-import type { WbsNodeInput, WbsNode, WbsRelationship, WbsDocument } from "../../../../packages/diagram-wbs/src/model";
-import type { WbsInsertPosition } from "../features/wbs/WbsDialogs";
+import type { WbsNode } from "../../../../packages/diagram-wbs/src/model";
 import type { C4Editor } from "../features/c4/use-c4-editor";
 import type { StateEditor } from "../features/state/use-state-editor";
 import type { MindmapEditor } from "../features/mindmap/use-mindmap-editor";
@@ -73,23 +73,17 @@ export interface DiagramDialogsProps {
   activeInSingleFileProject: boolean;
   activity: ActivityWorkspace;
   sequence: SequenceWorkspace;
+  wbs: WbsWorkspace;
   activityDialogKind: ActivityDialogKind | undefined;
   useCase: UseCaseWorkspace;
   addDivider: (value: AddSeparatorValue) => void;
   addMilestone: (value: AddMilestoneValue) => void;
   addProjectDiagram: (kind: DiagramKind, name: string, initialSource?: string) => Promise<boolean>;
   addTask: (value: AddTaskValue) => void;
-  addWbsNode: (value: WbsNodeInput, position: WbsInsertPosition) => void;
   applyProjectSettings: (value: ProjectSettings) => void;
-  applyWbsNode: (value: WbsNodeInput) => string | undefined;
-  applyWbsRelationshipColor: (color: string) => void;
   applyWbsRelink: (nodeId: string, documentId: string, targetTaskId: string, policy: "keep" | "delete") => void;
-  applyWbsSettings: (value: { title: string }) => void;
-  clearSelectedWbsNode: () => void;
-  clearSelectedWbsRelationship: () => void;
   closeDialog: (kind?: AppDialog["kind"]) => void;
   closeNewDocumentDialog: () => void;
-  closeWbsSettings: () => void;
   closedDayFocus: number;
   collaboration: ActiveCollaboration | undefined;
   collaborationAppliesToActiveDiagram: boolean;
@@ -159,12 +153,9 @@ export interface DiagramDialogsProps {
   portable: PortableProject | undefined;
   project: VirtualProject | undefined;
   projectInspectorOpen: boolean;
-  removeWbsNode: () => void;
-  removeWbsRelationship: () => void;
   restorePreviousFocus: (preferred?: HTMLElement | SVGElement) => void;
   revealOutlineEntry: (entry: DiagramOutlineEntry, showSource?: boolean) => void;
   selectedTaskId: string | undefined;
-  selectedWbsNode: WbsNode | undefined;
   selectedWbsNodeLink:
     | {
         link: { wbsAlias: string; ganttAlias: string } | undefined;
@@ -172,7 +163,6 @@ export interface DiagramDialogsProps {
         label: string | undefined;
       }
     | undefined;
-  selectedWbsRelationship: WbsRelationship | undefined;
   sequenceDialog: SequenceDialog | undefined;
   setInteractionMessage: Dispatch<SetStateAction<string | undefined>>;
   setLinkedWorkPreview: Dispatch<SetStateAction<LinkedWorkPreview | undefined>>;
@@ -228,9 +218,7 @@ export interface DiagramDialogsProps {
   ) => void;
   usingSingleFileProject: boolean;
   wbsDependencyWarnings: Map<string, string>;
-  wbsDocument: WbsDocument;
   wbsGanttTargets: { key: string; label: string }[];
-  wbsSettingsOpen: boolean;
   workspace: WorkspaceSnapshot;
 }
 
@@ -240,23 +228,17 @@ export function DiagramDialogs({
   activeInSingleFileProject,
   activity,
   sequence,
+  wbs,
   activityDialogKind,
   useCase,
   addDivider,
   addMilestone,
   addProjectDiagram,
   addTask,
-  addWbsNode,
   applyProjectSettings,
-  applyWbsNode,
-  applyWbsRelationshipColor,
   applyWbsRelink,
-  applyWbsSettings,
-  clearSelectedWbsNode,
-  clearSelectedWbsRelationship,
   closeDialog,
   closeNewDocumentDialog,
-  closeWbsSettings,
   closedDayFocus,
   collaboration,
   collaborationAppliesToActiveDiagram,
@@ -299,14 +281,10 @@ export function DiagramDialogs({
   portable,
   project,
   projectInspectorOpen,
-  removeWbsNode,
-  removeWbsRelationship,
   restorePreviousFocus,
   revealOutlineEntry,
   selectedTaskId,
-  selectedWbsNode,
   selectedWbsNodeLink,
-  selectedWbsRelationship,
   sequenceDialog,
   setInteractionMessage,
   setLinkedWorkPreview,
@@ -333,11 +311,10 @@ export function DiagramDialogs({
   updateLinkedSource,
   usingSingleFileProject,
   wbsDependencyWarnings,
-  wbsDocument,
   wbsGanttTargets,
-  wbsSettingsOpen,
   workspace,
 }: DiagramDialogsProps) {
+  const { selectedNode: selectedWbsNode, selectedRelationship: selectedWbsRelationship } = wbs.controller;
   return (
     <>
       {dialog?.kind === "command-palette" && (
@@ -524,13 +501,17 @@ export function DiagramDialogs({
       {dialog?.kind === "add-wbs-node" && (
         <AddWbsNodeDialog
           selected={selectedWbsNode}
-          hasRoot={wbsDocument.roots.length > 0}
-          onAdd={addWbsNode}
+          hasRoot={wbs.document.roots.length > 0}
+          onAdd={wbs.actions.addWbsNode}
           onClose={() => closeDialog("add-wbs-node")}
         />
       )}
-      {wbsSettingsOpen && (
-        <WbsSettingsInspector source={workspace.source} onApply={applyWbsSettings} onClose={closeWbsSettings} />
+      {wbs.controller.settingsOpen && (
+        <WbsSettingsInspector
+          source={workspace.source}
+          onApply={wbs.actions.applyWbsSettings}
+          onClose={wbs.controller.closeSettings}
+        />
       )}
       {selectedWbsNode && !diagramMulti.multiple && (
         <WbsNodeInspector
@@ -554,7 +535,7 @@ export function DiagramDialogs({
           }}
           onOpenLinkedTask={() => selectedWbsNode.alias && openLinkedGanttTask(selectedWbsNode.alias)}
           onApply={(value) => {
-            const updated = applyWbsNode(value);
+            const updated = wbs.actions.applyWbsNode(value);
             if (!updated) return;
             mapWbsProjectEdit(selectedWbsNode, updated);
             if (!linkedGantt || !selectedWbsNode.alias || value.label === selectedWbsNode.label) return;
@@ -573,22 +554,22 @@ export function DiagramDialogs({
               );
           }}
           onDelete={() => {
-            const affected = wbsDocument.nodes.filter(
+            const affected = wbs.document.nodes.filter(
               (node) =>
                 node.sourceRange.from >= selectedWbsNode.sourceRange.from &&
                 node.sourceRange.to <= selectedWbsNode.subtreeRange.to,
             );
             if (linkedGantt?.wbsGanttLinks?.some((link) => affected.some((node) => node.alias === link.wbsAlias)))
               setPendingWbsDeleteId(selectedWbsNode.id);
-            else removeWbsNode();
+            else wbs.actions.removeWbsNode();
           }}
           onAddChild={() => openDialog({ kind: "add-wbs-node" })}
-          onClose={clearSelectedWbsNode}
+          onClose={wbs.controller.clearSelectedNode}
         />
       )}
       {pendingWbsRelink &&
         (() => {
-          const node = wbsDocument.nodes.find((item) => item.id === pendingWbsRelink.nodeId);
+          const node = wbs.document.nodes.find((item) => item.id === pendingWbsRelink.nodeId);
           const document = tabs.documents.find((item) => item.id === pendingWbsRelink.documentId);
           const parsed = document ? parseGantt(document.source).document : undefined;
           const oldLink = document?.wbsGanttLinks?.find((link) => link.wbsAlias === node?.alias);
@@ -610,9 +591,9 @@ export function DiagramDialogs({
         })()}
       {pendingWbsDeleteId &&
         (() => {
-          const node = wbsDocument.nodes.find((item) => item.id === pendingWbsDeleteId);
+          const node = wbs.document.nodes.find((item) => item.id === pendingWbsDeleteId);
           if (!node || !linkedGantt) return null;
-          const subtree = wbsDocument.nodes.filter(
+          const subtree = wbs.document.nodes.filter(
             (item) => item.sourceRange.from >= node.sourceRange.from && item.sourceRange.to <= node.subtreeRange.to,
           );
           const affected =
@@ -626,7 +607,7 @@ export function DiagramDialogs({
               onChoose={(policy) => {
                 const deletion = applicationWbsAdapter.applyVisualOperation(
                   { kind: "delete-node", nodeId: node.id },
-                  wbsDocument,
+                  wbs.document,
                   workspace.source,
                 );
                 if (deletion.unavailableReason) {
@@ -648,8 +629,8 @@ export function DiagramDialogs({
                   wbsGanttLinks: converted.links,
                   wbsGanttDependencies: converted.dependencies,
                 });
-                clearSelectedWbsNode();
-                clearSelectedWbsRelationship();
+                wbs.controller.clearSelectedNode();
+                wbs.controller.clearSelectedRelationship();
                 setPendingWbsDeleteId(undefined);
                 setInteractionMessage(
                   policy === "keep"
@@ -666,10 +647,10 @@ export function DiagramDialogs({
           const link = activeDocument.wbsGanttLinks?.find(
             (item) => item.ganttAlias.toLowerCase() === pendingGanttDeleteTaskId,
           );
-          const wbs = linkedWbs && parseWbs(linkedWbs.source);
-          const node = wbs?.nodes.find((item) => item.alias === link?.wbsAlias);
-          if (!task || !link || !linkedWbs || !wbs || !node) return null;
-          const subtree = wbs.nodes.filter(
+          const linkedDocument = linkedWbs && parseWbs(linkedWbs.source);
+          const node = linkedDocument?.nodes.find((item) => item.alias === link?.wbsAlias);
+          if (!task || !link || !linkedWbs || !linkedDocument || !node) return null;
+          const subtree = linkedDocument.nodes.filter(
             (item) => item.sourceRange.from >= node.sourceRange.from && item.sourceRange.to <= node.subtreeRange.to,
           );
           const affected =
@@ -704,7 +685,7 @@ export function DiagramDialogs({
                 } else {
                   const deletion = applicationWbsAdapter.applyVisualOperation(
                     { kind: "delete-node", nodeId: node.id },
-                    wbs,
+                    linkedDocument,
                     linkedWbs.source,
                   );
                   if (deletion.unavailableReason) return setInteractionMessage(deletion.unavailableReason);
@@ -735,15 +716,15 @@ export function DiagramDialogs({
         <WbsRelationshipInspector
           key={selectedWbsRelationship.id}
           relationship={selectedWbsRelationship}
-          document={wbsDocument}
+          document={wbs.document}
           dependencyStatus={
             linkedGantt
               ? (wbsDependencyWarnings.get(selectedWbsRelationship.id) ?? "Linked to a Gantt dependency.")
               : undefined
           }
-          onApply={applyWbsRelationshipColor}
-          onDelete={removeWbsRelationship}
-          onClose={clearSelectedWbsRelationship}
+          onApply={wbs.actions.applyWbsRelationshipColor}
+          onDelete={wbs.actions.removeWbsRelationship}
+          onClose={wbs.controller.clearSelectedRelationship}
         />
       )}
       {workspace.diagramKind === "activity" && (
