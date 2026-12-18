@@ -38,12 +38,13 @@ import type { DocumentSnapshot, WorkspaceSession, WorkspaceSnapshot } from "../w
 import type { ActivityDialogKind } from "../features/activity/ActivityDialogs";
 import type { UseCaseWorkspace } from "../features/usecase/use-usecase-workspace";
 import type { ActivityWorkspace } from "../features/activity/use-activity-workspace";
+import type { SequenceWorkspace } from "../features/sequence/use-sequence-workspace";
 import type { AddSeparatorValue } from "../AddDividerDialog";
 import type { AddMilestoneValue } from "../AddMilestoneDialog";
 import type { DiagramKind } from "../model";
-import type { AddSequenceMessageValue } from "../AddSequenceMessageDialog";
-import type { AddSequenceParticipantValue } from "../AddSequenceParticipantDialog";
-import type { SequenceStructureInput } from "../../../../packages/diagram-sequence/src/index";
+import type {} from "../AddSequenceMessageDialog";
+import type {} from "../AddSequenceParticipantDialog";
+import type {} from "../../../../packages/diagram-sequence/src/index";
 import type { AddTaskValue } from "../AddTaskDialog";
 import type { WbsNodeInput, WbsNode, WbsRelationship, WbsDocument } from "../../../../packages/diagram-wbs/src/model";
 import type { WbsInsertPosition } from "../features/wbs/WbsDialogs";
@@ -71,14 +72,12 @@ export interface DiagramDialogsProps {
   activeInLegacyProject: boolean;
   activeInSingleFileProject: boolean;
   activity: ActivityWorkspace;
+  sequence: SequenceWorkspace;
   activityDialogKind: ActivityDialogKind | undefined;
   useCase: UseCaseWorkspace;
   addDivider: (value: AddSeparatorValue) => void;
   addMilestone: (value: AddMilestoneValue) => void;
   addProjectDiagram: (kind: DiagramKind, name: string, initialSource?: string) => Promise<boolean>;
-  addSequenceMessage: (value: AddSequenceMessageValue) => void;
-  addSequenceParticipant: (value: AddSequenceParticipantValue) => void;
-  addSequenceStructure: (value: SequenceStructureInput) => void;
   addTask: (value: AddTaskValue) => void;
   addWbsNode: (value: WbsNodeInput, position: WbsInsertPosition) => void;
   applyProjectSettings: (value: ProjectSettings) => void;
@@ -175,8 +174,6 @@ export interface DiagramDialogsProps {
     | undefined;
   selectedWbsRelationship: WbsRelationship | undefined;
   sequenceDialog: SequenceDialog | undefined;
-  sequenceMessageAnchors: string[];
-  sequenceParticipantNames: string[];
   setInteractionMessage: Dispatch<SetStateAction<string | undefined>>;
   setLinkedWorkPreview: Dispatch<SetStateAction<LinkedWorkPreview | undefined>>;
   setOpenWorkOpen: Dispatch<SetStateAction<boolean>>;
@@ -242,14 +239,12 @@ export function DiagramDialogs({
   activeInLegacyProject,
   activeInSingleFileProject,
   activity,
+  sequence,
   activityDialogKind,
   useCase,
   addDivider,
   addMilestone,
   addProjectDiagram,
-  addSequenceMessage,
-  addSequenceParticipant,
-  addSequenceStructure,
   addTask,
   addWbsNode,
   applyProjectSettings,
@@ -313,8 +308,6 @@ export function DiagramDialogs({
   selectedWbsNodeLink,
   selectedWbsRelationship,
   sequenceDialog,
-  sequenceMessageAnchors,
-  sequenceParticipantNames,
   setInteractionMessage,
   setLinkedWorkPreview,
   setOpenWorkOpen,
@@ -769,11 +762,11 @@ export function DiagramDialogs({
       {workspace.diagramKind === "sequence" && (
         <SequenceDialogs
           active={sequenceDialog}
-          participants={sequenceParticipantNames}
-          anchors={sequenceMessageAnchors}
-          onAddParticipant={addSequenceParticipant}
-          onAddMessage={addSequenceMessage}
-          onAddStructure={addSequenceStructure}
+          participants={sequence.participantNames}
+          anchors={sequence.messageAnchors}
+          onAddParticipant={sequence.actions.addSequenceParticipant}
+          onAddMessage={sequence.actions.addSequenceMessage}
+          onAddStructure={sequence.actions.addSequenceStructure}
           onClose={() => closeDialog(dialog?.kind)}
         />
       )}

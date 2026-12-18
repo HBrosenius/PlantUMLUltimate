@@ -83,8 +83,7 @@ import { useMindmapEditor, useMindmapSelection } from "./features/mindmap/use-mi
 import { parseActivitySettings } from "./activity-settings";
 import { useActivityWorkspace } from "./features/activity/use-activity-workspace";
 import { useActivityController } from "./features/activity/use-activity-controller";
-import type { ClassDialogKind } from "./features/class/ClassDialogs";
-import { useClassActions } from "./features/class/use-class-actions";
+import { useClassWorkspace } from "./features/class/use-class-workspace";
 import { useClassController } from "./features/class/use-class-controller";
 import { parseClassSettings } from "./class-settings";
 
@@ -99,7 +98,7 @@ import { synchronizeLegend } from "./legend";
 
 import { projectElementForEdit } from "./projects/project-edit-mapping";
 
-import { useSequenceActions } from "./features/sequence/use-sequence-actions";
+import { useSequenceWorkspace } from "./features/sequence/use-sequence-workspace";
 import { useSequenceController } from "./features/sequence/use-sequence-controller";
 import { parseSequenceSettings } from "./sequence-settings";
 import { parseUseCaseSettings } from "./usecase-settings";
@@ -688,10 +687,9 @@ export function App() {
     dismissInspector: dismissActivityInspector,
   } = activityController;
   const revealClassSource = useCallback((range: { from: number; to: number }) => setSelectionRequest({ ...range }), []);
+  const classController = useClassController(workspace.diagramKind, classDocument, revealClassSource);
   const {
     selectedObjectId: selectedClassObjectId,
-    sourceHighlightedEntityId: sourceHighlightedClassEntityId,
-    sourceHighlightedMemberId: sourceHighlightedClassMemberId,
     settingsOpen: classSettingsOpen,
     selectedEntity: selectedClassEntity,
     selectedRelationship: selectedClassRelationship,
@@ -699,40 +697,39 @@ export function App() {
     selectedNote: selectedClassNote,
     setSelectedObjectId: setSelectedClassObjectId,
     setSourceHighlightedEntityId: setSourceHighlightedClassEntityId,
-    clearSelection: clearSelectedClassObject,
-    closeSettings: closeClassSettings,
     openSettingsFromToolbar: openClassSettingsFromToolbar,
     selectObject: selectClassObject,
-    selectMember: selectClassMember,
     selectFromSource: selectClassFromSource,
     dismissInspector: dismissClassInspector,
-  } = useClassController(workspace.diagramKind, classDocument, revealClassSource);
+  } = classController;
   const revealSequenceSource = useCallback(
     (range: { from: number; to: number }) => setSelectionRequest({ ...range }),
     [],
+  );
+  const sequenceController = useSequenceController(
+    workspace.diagramKind,
+    sequenceDocument,
+    sequenceStructures,
+    revealSequenceSource,
   );
   const {
     selectedParticipantId: selectedSequenceParticipantId,
     selectedMessageId: selectedSequenceMessageId,
     selectedStructureId: selectedSequenceStructureId,
-    sourceHighlightedParticipantId: sourceHighlightedSequenceParticipantId,
     settingsOpen: sequenceSettingsOpen,
     selectedParticipant: selectedSequenceParticipant,
     selectedMessage: selectedSequenceMessage,
     selectedStructure: selectedSequenceStructure,
     setSourceHighlightedParticipantId: setSourceHighlightedSequenceParticipantId,
-    setSelectedParticipantId: setSelectedSequenceParticipantId,
     setSelectedMessageId: setSelectedSequenceMessageId,
-    setSelectedStructureId: setSelectedSequenceStructureId,
     selectParticipant: selectSequenceParticipant,
     selectMessage: selectSequenceMessage,
     selectStructure: selectSequenceStructure,
     clearSelection: clearSequenceSelection,
-    closeSettings: closeSequenceSettings,
     openSettings: openSequenceSettings,
     dismissInspector: dismissSequenceInspector,
     resetTransientSelection: resetTransientSequenceSelection,
-  } = useSequenceController(workspace.diagramKind, sequenceDocument, sequenceStructures, revealSequenceSource);
+  } = sequenceController;
   const useCaseController = useUseCaseController(workspace.diagramKind, useCaseDocument);
   const {
     selectedObjectId: selectedUseCaseObjectId,
@@ -747,15 +744,6 @@ export function App() {
     selectFromSource: selectUseCaseFromSource,
     dismissInspector: dismissUseCaseInspector,
   } = useCaseController;
-  const sequenceParticipantNames = [
-    ...new Set([
-      ...sequenceDocument.participants.map((participant) => participant.alias ?? participant.label),
-      ...sequenceDocument.creations.map((creation) => creation.participant),
-    ]),
-  ];
-  const sequenceMessageAnchors = sequenceDocument.messages.flatMap((message) =>
-    message.anchor ? [message.anchor] : [],
-  );
   const activeDiagnostics = diagramAnalysis.diagnostics;
   const activeQuickFixes = diagramAnalysis.quickFixes;
   const preservedSyntaxFor = (kind: DiagramKind) => {
@@ -1583,45 +1571,18 @@ export function App() {
   });
   const { removeUseCaseElement, removeUseCaseNote, removeUseCasePackage, removeUseCaseRelationship } = useCase.actions;
 
-  const closeClassDialog = useCallback((kind: ClassDialogKind) => closeDialog(`add-class-${kind}`), [closeDialog]);
-  const {
-    createClassRelationshipByDrag,
-    reconnectClassRelationshipByDrag,
-    moveClassEntityByDrag,
-    reorderClassEntityByDrag,
-    addClassEntity,
-    applyClassEntity,
-    removeClassEntity,
-    addClassMember,
-    applyClassMember,
-    removeClassMember,
-    moveClassMember,
-    addClassRelationship,
-    applyClassRelationship,
-    removeClassRelationship,
-    addClassPackage,
-    applyClassPackage,
-    removeClassPackage,
-    moveSelectedClassPackage,
-    moveSelectedClassEntity,
-    applyClassSettings,
-    addClassNote,
-    applyClassNote,
-    removeClassNote,
-  } = useClassActions({
-    componentMode: workspace.diagramKind === "component",
+  const classDiagram = useClassWorkspace({
+    diagramKind: workspace.diagramKind,
     source: workspace.source,
     document: classDocument,
-    selectedEntity: selectedClassEntity,
-    selectedRelationship: selectedClassRelationship,
-    selectedPackage: selectedClassPackage,
-    selectedNote: selectedClassNote,
+    controller: classController,
     commitSource,
     mapProjectRename,
-    closeDialog: closeClassDialog,
-    selectObject: setSelectedClassObjectId,
+    closeDialog,
     reportMessage: setInteractionMessage,
   });
+  const { addClassMember, removeClassEntity, removeClassNote, removeClassPackage, removeClassRelationship } =
+    classDiagram.actions;
 
   const activity = useActivityWorkspace({
     source: workspace.source,
@@ -1640,45 +1601,23 @@ export function App() {
     removeActivityTerminal,
   } = activity.actions;
 
-  const closeSequenceDialog = useCallback(
-    (kind: "participant" | "message" | "structure") => closeDialog(`add-sequence-${kind}`),
-    [closeDialog],
-  );
-  const confirmSequenceDelete = useCallback((message: string) => window.confirm(message), []);
-  const {
-    addSequenceParticipant,
-    addSequenceMessage,
-    addSequenceStructure,
-    applySequenceParticipant,
-    removeSequenceParticipant,
-    applySequenceMessage,
-    removeSequenceMessage,
-    applySequenceStructure,
-    removeSequenceStructure,
-    reorderSequenceParticipant,
-    reorderSequenceMessage,
-    reorderSequenceTimeline,
-    reconnectSequenceElement,
-    reconnectSequenceMessage,
-    externalizeSequenceMessage,
-    createSequenceMessageByDrag,
-    applySequenceSettings,
-  } = useSequenceActions({
+  const sequence = useSequenceWorkspace({
     source: workspace.source,
     document: sequenceDocument,
     structures: sequenceStructures,
-    selectedParticipant: selectedSequenceParticipant,
-    selectedMessage: selectedSequenceMessage,
-    selectedStructure: selectedSequenceStructure,
+    controller: sequenceController,
     commitSource,
     mapProjectRename,
-    confirmDelete: confirmSequenceDelete,
-    closeDialog: closeSequenceDialog,
-    selectParticipant: setSelectedSequenceParticipantId,
-    selectMessage: setSelectedSequenceMessageId,
-    selectStructure: setSelectedSequenceStructureId,
+    closeDialog,
     reportMessage: setInteractionMessage,
   });
+  const {
+    removeSequenceMessage,
+    removeSequenceParticipant,
+    removeSequenceStructure,
+    reorderSequenceMessage,
+    reorderSequenceParticipant,
+  } = sequence.actions;
   const closeGanttTaskDialog = useCallback((kind: "task" | "milestone") => closeDialog(`add-${kind}`), [closeDialog]);
   const confirmGanttTaskDelete = useCallback((message: string) => window.confirm(message), []);
   const { addTask, addMilestone, deleteSelectedTask, duplicateTaskOccurrence } = useGanttTaskActions({
@@ -2510,11 +2449,12 @@ export function App() {
         <WorkspaceMain
           useCase={useCase}
           activity={activity}
+          classDiagram={classDiagram}
+          sequence={sequence}
           activeDocument={activeDocument}
           applyBulkTaskChange={applyBulkTaskChange}
           baselineParseResult={baselineParseResult}
           baselineVersion={baselineVersion}
-          classDocument={classDocument}
           clearBaseline={clearBaseline}
           collaboration={collaboration}
           collaborationAppliesToActiveDiagram={collaborationAppliesToActiveDiagram}
@@ -2522,14 +2462,10 @@ export function App() {
           commitGeneratedSource={commitGeneratedSource}
           commitLinkedGanttSchedule={commitLinkedGanttSchedule}
           connectTasks={connectTasks}
-          createClassRelationshipByDrag={createClassRelationshipByDrag}
-          createSequenceMessageByDrag={createSequenceMessageByDrag}
           createWbsRelationship={createWbsRelationship}
           deleteDependency={deleteDependency}
           diagramMulti={diagramMulti}
           dismissAllInspectors={dismissAllInspectors}
-          dismissClassInspector={dismissClassInspector}
-          externalizeSequenceMessage={externalizeSequenceMessage}
           initialDiagramFit={initialDiagramFit}
           jiraDiagramStatuses={jiraDiagramStatuses}
           lastDiagramFocus={lastDiagramFocus}
@@ -2540,7 +2476,6 @@ export function App() {
           mapProjectRename={mapProjectRename}
           mobileListActive={mobileListActive}
           mobileRevealActive={mobileRevealActive}
-          moveClassEntityByDrag={moveClassEntityByDrag}
           moveGanttTask={moveGanttTask}
           mindmap={mindmap}
           c4={c4}
@@ -2563,19 +2498,12 @@ export function App() {
           previewWbs={previewWbs}
           projectDiagramLinks={projectDiagramLinks}
           projectInspectorOpen={projectInspectorOpen}
-          reconnectClassRelationshipByDrag={reconnectClassRelationshipByDrag}
-          reconnectSequenceElement={reconnectSequenceElement}
-          reconnectSequenceMessage={reconnectSequenceMessage}
           reconnectWbsArrow={reconnectWbsArrow}
           rememberSelectedTask={rememberSelectedTask}
           remoteEditFlash={remoteEditFlash}
           renderSourceEditor={renderSourceEditor}
-          reorderClassEntityByDrag={reorderClassEntityByDrag}
           reorderDiagramDivider={reorderDiagramDivider}
           reorderGanttTask={reorderGanttTask}
-          reorderSequenceMessage={reorderSequenceMessage}
-          reorderSequenceParticipant={reorderSequenceParticipant}
-          reorderSequenceTimeline={reorderSequenceTimeline}
           resize={resize}
           resizeGanttTask={resizeGanttTask}
           resolvedTaskDates={resolvedTaskDates}
@@ -2588,27 +2516,15 @@ export function App() {
           retryRender={retryRender}
           scheduleMode={scheduleMode}
           schedulePreview={schedulePreview}
-          selectClassMember={selectClassMember}
-          selectClassObject={selectClassObject}
           selectNormalViewMode={selectNormalViewMode}
-          selectSequenceMessage={selectSequenceMessage}
-          selectSequenceParticipant={selectSequenceParticipant}
-          selectSequenceStructure={selectSequenceStructure}
           selectTask={selectTask}
           selectWbsNode={selectWbsNode}
           selectWbsRelationship={selectWbsRelationship}
-          selectedClassObjectId={selectedClassObjectId}
-          selectedClassRelationship={selectedClassRelationship}
           selectedDependencyIndex={selectedDependencyIndex}
-          selectedSequenceMessageId={selectedSequenceMessageId}
-          selectedSequenceParticipantId={selectedSequenceParticipantId}
-          selectedSequenceStructureId={selectedSequenceStructureId}
           selectedTaskId={selectedTaskId}
           selectedTaskIds={selectedTaskIds}
           selectedWbsNodeId={selectedWbsNodeId}
           selectedWbsRelationshipId={selectedWbsRelationshipId}
-          sequenceDocument={sequenceDocument}
-          sequenceStructures={sequenceStructures}
           setFocusNoteTaskId={setFocusNoteTaskId}
           setInteractionMessage={setInteractionMessage}
           setLegendFocusColor={setLegendFocusColor}
@@ -2632,9 +2548,6 @@ export function App() {
           setTaskTableInspector={setTaskTableInspector}
           setTaskTablePercent={setTaskTablePercent}
           sideInspectorOpen={sideInspectorOpen}
-          sourceHighlightedClassEntityId={sourceHighlightedClassEntityId}
-          sourceHighlightedClassMemberId={sourceHighlightedClassMemberId}
-          sourceHighlightedSequenceParticipantId={sourceHighlightedSequenceParticipantId}
           sourceHighlightedTaskId={sourceHighlightedTaskId}
           sourceHighlightedWbsNodeId={sourceHighlightedWbsNodeId}
           stageActive={stageActive}
@@ -2706,6 +2619,7 @@ export function App() {
         <DiagramDialogs
           useCase={useCase}
           activity={activity}
+          sequence={sequence}
           activeDocument={activeDocument}
           activeInLegacyProject={activeInLegacyProject}
           activeInSingleFileProject={activeInSingleFileProject}
@@ -2713,9 +2627,6 @@ export function App() {
           addDivider={addDivider}
           addMilestone={addMilestone}
           addProjectDiagram={addProjectDiagram}
-          addSequenceMessage={addSequenceMessage}
-          addSequenceParticipant={addSequenceParticipant}
-          addSequenceStructure={addSequenceStructure}
           addTask={addTask}
           addWbsNode={addWbsNode}
           mindmap={mindmap}
@@ -2787,8 +2698,6 @@ export function App() {
           selectedWbsNodeLink={selectedWbsNodeLink}
           selectedWbsRelationship={selectedWbsRelationship}
           sequenceDialog={sequenceDialog}
-          sequenceMessageAnchors={sequenceMessageAnchors}
-          sequenceParticipantNames={sequenceParticipantNames}
           setInteractionMessage={setInteractionMessage}
           setLinkedWorkPreview={setLinkedWorkPreview}
           setOpenWorkOpen={setOpenWorkOpen}
@@ -2920,66 +2829,23 @@ export function App() {
         <DiagramInspectors
           useCase={useCase}
           activity={activity}
+          classDiagram={classDiagram}
+          sequence={sequence}
           activityInspectorSettings={activityInspectorSettings}
-          addClassEntity={addClassEntity}
-          addClassMember={addClassMember}
-          addClassNote={addClassNote}
-          addClassPackage={addClassPackage}
-          addClassRelationship={addClassRelationship}
           applyBulkTaskChange={applyBulkTaskChange}
-          applyClassEntity={applyClassEntity}
-          applyClassMember={applyClassMember}
-          applyClassNote={applyClassNote}
-          applyClassPackage={applyClassPackage}
-          applyClassRelationship={applyClassRelationship}
-          applyClassSettings={applyClassSettings}
-          applySequenceMessage={applySequenceMessage}
-          applySequenceParticipant={applySequenceParticipant}
-          applySequenceSettings={applySequenceSettings}
-          applySequenceStructure={applySequenceStructure}
           classDialogKind={classDialogKind}
-          classDocument={classDocument}
           classInspectorSettings={classInspectorSettings}
-          classSettingsOpen={classSettingsOpen}
-          clearSelectedClassObject={clearSelectedClassObject}
           clearSelectedWbsNode={clearSelectedWbsNode}
           clearSelectedWbsRelationship={clearSelectedWbsRelationship}
-          closeClassDialog={closeClassDialog}
-          closeClassSettings={closeClassSettings}
-          closeSequenceSettings={closeSequenceSettings}
           copySelectedTasks={copySelectedTasks}
           diagramMulti={diagramMulti}
           dismissAllInspectors={dismissAllInspectors}
           duplicateSelectedTasks={duplicateSelectedTasks}
-          moveClassMember={moveClassMember}
-          moveSelectedClassEntity={moveSelectedClassEntity}
-          moveSelectedClassPackage={moveSelectedClassPackage}
           multipleTasksSelected={multipleTasksSelected}
           parseResult={parseResult}
-          removeClassEntity={removeClassEntity}
-          removeClassMember={removeClassMember}
-          removeClassNote={removeClassNote}
-          removeClassPackage={removeClassPackage}
-          removeClassRelationship={removeClassRelationship}
-          removeSequenceMessage={removeSequenceMessage}
-          removeSequenceParticipant={removeSequenceParticipant}
-          removeSequenceStructure={removeSequenceStructure}
           resourceNames={resourceNames}
-          selectedClassEntity={selectedClassEntity}
-          selectedClassNote={selectedClassNote}
-          selectedClassPackage={selectedClassPackage}
-          selectedClassRelationship={selectedClassRelationship}
-          selectedSequenceMessage={selectedSequenceMessage}
-          selectedSequenceParticipant={selectedSequenceParticipant}
-          selectedSequenceStructure={selectedSequenceStructure}
           selectedTaskIds={selectedTaskIds}
           sequenceInspectorSettings={sequenceInspectorSettings}
-          sequenceMessageAnchors={sequenceMessageAnchors}
-          sequenceParticipantNames={sequenceParticipantNames}
-          sequenceSettingsOpen={sequenceSettingsOpen}
-          setSelectedSequenceMessageId={setSelectedSequenceMessageId}
-          setSelectedSequenceParticipantId={setSelectedSequenceParticipantId}
-          setSelectedSequenceStructureId={setSelectedSequenceStructureId}
           setSelectedTaskId={setSelectedTaskId}
           setSelectionRequest={setSelectionRequest}
           tabs={tabs}

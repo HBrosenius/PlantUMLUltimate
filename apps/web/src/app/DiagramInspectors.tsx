@@ -11,33 +11,16 @@ import {
 } from "../gantt-bulk-operations";
 import type { UseCaseWorkspace } from "../features/usecase/use-usecase-workspace";
 import type { ActivityWorkspace } from "../features/activity/use-activity-workspace";
+import type { ClassWorkspace } from "../features/class/use-class-workspace";
+import type { SequenceWorkspace } from "../features/sequence/use-sequence-workspace";
 import type { ActivitySettings } from "../activity-settings";
-import type {
-  ClassEntityInput,
-  ClassMemberInput,
-  ClassNoteInput,
-  ClassPackageInput,
-  ClassRelationshipInput,
-} from "../../../../packages/diagram-class/src/operations";
-import type {
-  ClassMember,
-  ClassDocument,
-  ClassEntity,
-  ClassNote,
-  ClassPackage,
-  ClassRelationship,
-} from "../../../../packages/diagram-class/src/model";
+import type {} from "../../../../packages/diagram-class/src/operations";
+import type {} from "../../../../packages/diagram-class/src/model";
 import type { ClassSettings } from "../class-settings";
-import type { SequenceMessageInspectorValue } from "../SequenceMessageInspector";
-import type { SequenceParticipantInspectorValue } from "../SequenceParticipantInspector";
+import type {} from "../SequenceMessageInspector";
+import type {} from "../SequenceParticipantInspector";
 import type { SequenceSettings } from "../sequence-settings";
-import type {
-  SequenceStructureInput,
-  SequenceMessage,
-  SequenceParticipant,
-  SequenceStructure,
-  SequenceDocument,
-} from "../../../../packages/diagram-sequence/src/index";
+import type {} from "../../../../packages/diagram-sequence/src/index";
 import type { UseCaseSettings } from "../usecase-settings";
 import type { ClassDialogKind } from "../features/class/ClassDialogs";
 import type { useDiagramMultiSelection } from "../use-diagram-multi-selection";
@@ -87,66 +70,23 @@ const SequenceInspectors = lazyFeature<
 
 export interface DiagramInspectorsProps {
   activity: ActivityWorkspace;
+  classDiagram: ClassWorkspace;
+  sequence: SequenceWorkspace;
   activityInspectorSettings: ActivitySettings;
-  addClassEntity: (value: ClassEntityInput) => void;
-  addClassMember: (value: ClassMemberInput) => void;
-  addClassNote: (value: ClassNoteInput) => void;
-  addClassPackage: (value: ClassPackageInput) => void;
-  addClassRelationship: (value: ClassRelationshipInput) => void;
   applyBulkTaskChange: (verb: string, result: BulkTaskResult, keepSelection?: boolean) => void;
-  applyClassEntity: (value: ClassEntityInput) => void;
-  applyClassMember: (member: ClassMember, value: ClassMemberInput) => boolean;
-  applyClassNote: (value: ClassNoteInput) => void;
-  applyClassPackage: (value: ClassPackageInput) => void;
-  applyClassRelationship: (value: ClassRelationshipInput) => void;
-  applyClassSettings: (value: ClassSettings) => void;
-  applySequenceMessage: (value: SequenceMessageInspectorValue) => void;
-  applySequenceParticipant: (value: SequenceParticipantInspectorValue) => void;
-  applySequenceSettings: (value: SequenceSettings) => void;
-  applySequenceStructure: (value: SequenceStructureInput) => void;
   classDialogKind: ClassDialogKind | undefined;
-  classDocument: ClassDocument;
   classInspectorSettings: ClassSettings;
-  classSettingsOpen: boolean;
-  clearSelectedClassObject: () => void;
   clearSelectedWbsNode: () => void;
   clearSelectedWbsRelationship: () => void;
-  closeClassDialog: (kind: ClassDialogKind) => void;
-  closeClassSettings: () => void;
-  closeSequenceSettings: () => void;
   copySelectedTasks: () => void;
   diagramMulti: ReturnType<typeof useDiagramMultiSelection>;
   dismissAllInspectors: () => void;
   duplicateSelectedTasks: () => void;
-  moveClassMember: (member: ClassMember, direction: -1 | 1) => void;
-  moveSelectedClassEntity: (id?: string) => void;
-  moveSelectedClassPackage: (parentId?: string) => void;
   multipleTasksSelected: boolean;
   parseResult: DiagramParseResult<GanttDocument>;
-  removeClassEntity: () => void;
-  removeClassMember: (member: ClassMember) => void;
-  removeClassNote: () => void;
-  removeClassPackage: () => void;
-  removeClassRelationship: () => void;
-  removeSequenceMessage: () => void;
-  removeSequenceParticipant: () => void;
-  removeSequenceStructure: () => void;
   resourceNames: string[];
-  selectedClassEntity: ClassEntity | undefined;
-  selectedClassNote: ClassNote | undefined;
-  selectedClassPackage: ClassPackage | undefined;
-  selectedClassRelationship: ClassRelationship | undefined;
-  selectedSequenceMessage: SequenceMessage | undefined;
-  selectedSequenceParticipant: SequenceParticipant | undefined;
-  selectedSequenceStructure: SequenceStructure | undefined;
   selectedTaskIds: string[];
   sequenceInspectorSettings: SequenceSettings;
-  sequenceMessageAnchors: string[];
-  sequenceParticipantNames: string[];
-  sequenceSettingsOpen: boolean;
-  setSelectedSequenceMessageId: (id: string | undefined, updatedDocument?: SequenceDocument) => void;
-  setSelectedSequenceParticipantId: Dispatch<SetStateAction<string | undefined>>;
-  setSelectedSequenceStructureId: Dispatch<SetStateAction<string | undefined>>;
   setSelectedTaskId: (value: SetStateAction<string | undefined>) => void;
   setSelectionRequest: Dispatch<SetStateAction<{ from: number; to: number } | undefined>>;
   tabs: {
@@ -181,66 +121,23 @@ export interface DiagramInspectorsProps {
 
 export function DiagramInspectors({
   activity,
+  classDiagram,
+  sequence,
   activityInspectorSettings,
-  addClassEntity,
-  addClassMember,
-  addClassNote,
-  addClassPackage,
-  addClassRelationship,
   applyBulkTaskChange,
-  applyClassEntity,
-  applyClassMember,
-  applyClassNote,
-  applyClassPackage,
-  applyClassRelationship,
-  applyClassSettings,
-  applySequenceMessage,
-  applySequenceParticipant,
-  applySequenceSettings,
-  applySequenceStructure,
   classDialogKind,
-  classDocument,
   classInspectorSettings,
-  classSettingsOpen,
-  clearSelectedClassObject,
   clearSelectedWbsNode,
   clearSelectedWbsRelationship,
-  closeClassDialog,
-  closeClassSettings,
-  closeSequenceSettings,
   copySelectedTasks,
   diagramMulti,
   dismissAllInspectors,
   duplicateSelectedTasks,
-  moveClassMember,
-  moveSelectedClassEntity,
-  moveSelectedClassPackage,
   multipleTasksSelected,
   parseResult,
-  removeClassEntity,
-  removeClassMember,
-  removeClassNote,
-  removeClassPackage,
-  removeClassRelationship,
-  removeSequenceMessage,
-  removeSequenceParticipant,
-  removeSequenceStructure,
   resourceNames,
-  selectedClassEntity,
-  selectedClassNote,
-  selectedClassPackage,
-  selectedClassRelationship,
-  selectedSequenceMessage,
-  selectedSequenceParticipant,
-  selectedSequenceStructure,
   selectedTaskIds,
   sequenceInspectorSettings,
-  sequenceMessageAnchors,
-  sequenceParticipantNames,
-  sequenceSettingsOpen,
-  setSelectedSequenceMessageId,
-  setSelectedSequenceParticipantId,
-  setSelectedSequenceStructureId,
   setSelectedTaskId,
   setSelectionRequest,
   tabs,
@@ -279,34 +176,34 @@ export function DiagramInspectors({
       {usesClassModel(workspace.diagramKind) && (
         <ClassInspectors
           componentMode={workspace.diagramKind === "component"}
-          settingsOpen={classSettingsOpen}
+          settingsOpen={classDiagram.controller.settingsOpen}
           settings={classInspectorSettings}
-          document={classDocument}
-          selectedEntity={diagramMulti.multiple ? undefined : selectedClassEntity}
-          selectedRelationship={diagramMulti.multiple ? undefined : selectedClassRelationship}
-          selectedPackage={diagramMulti.multiple ? undefined : selectedClassPackage}
-          selectedNote={diagramMulti.multiple ? undefined : selectedClassNote}
-          onSettingsChange={applyClassSettings}
-          onEntityChange={applyClassEntity}
-          onEntityPackageChange={moveSelectedClassEntity}
-          onEntityDelete={removeClassEntity}
-          onMemberAdd={addClassMember}
-          onMemberChange={applyClassMember}
-          onMemberDelete={removeClassMember}
-          onMemberMove={moveClassMember}
+          document={classDiagram.document}
+          selectedEntity={diagramMulti.multiple ? undefined : classDiagram.controller.selectedEntity}
+          selectedRelationship={diagramMulti.multiple ? undefined : classDiagram.controller.selectedRelationship}
+          selectedPackage={diagramMulti.multiple ? undefined : classDiagram.controller.selectedPackage}
+          selectedNote={diagramMulti.multiple ? undefined : classDiagram.controller.selectedNote}
+          onSettingsChange={classDiagram.actions.applyClassSettings}
+          onEntityChange={classDiagram.actions.applyClassEntity}
+          onEntityPackageChange={classDiagram.actions.moveSelectedClassEntity}
+          onEntityDelete={classDiagram.actions.removeClassEntity}
+          onMemberAdd={classDiagram.actions.addClassMember}
+          onMemberChange={classDiagram.actions.applyClassMember}
+          onMemberDelete={classDiagram.actions.removeClassMember}
+          onMemberMove={classDiagram.actions.moveClassMember}
           onMemberReveal={(member) => {
             if (viewMode === "diagram") update("viewMode", "split");
             setSelectionRequest({ ...member.sourceRange });
           }}
-          onRelationshipChange={applyClassRelationship}
-          onRelationshipDelete={removeClassRelationship}
-          onPackageChange={applyClassPackage}
-          onPackageParentChange={moveSelectedClassPackage}
-          onPackageDelete={removeClassPackage}
-          onNoteChange={applyClassNote}
-          onNoteDelete={removeClassNote}
-          onCloseSettings={closeClassSettings}
-          onCloseSelection={clearSelectedClassObject}
+          onRelationshipChange={classDiagram.actions.applyClassRelationship}
+          onRelationshipDelete={classDiagram.actions.removeClassRelationship}
+          onPackageChange={classDiagram.actions.applyClassPackage}
+          onPackageParentChange={classDiagram.actions.moveSelectedClassPackage}
+          onPackageDelete={classDiagram.actions.removeClassPackage}
+          onNoteChange={classDiagram.actions.applyClassNote}
+          onNoteDelete={classDiagram.actions.removeClassNote}
+          onCloseSettings={classDiagram.controller.closeSettings}
+          onCloseSelection={classDiagram.controller.clearSelection}
         />
       )}
       {workspace.diagramKind === "activity" && (
@@ -342,34 +239,34 @@ export function DiagramInspectors({
         <ClassDialogs
           componentMode={workspace.diagramKind === "component"}
           active={classDialogKind}
-          document={classDocument}
-          onAddEntity={addClassEntity}
-          onAddRelationship={addClassRelationship}
-          onAddPackage={addClassPackage}
-          onAddNote={addClassNote}
-          onClose={() => classDialogKind && closeClassDialog(classDialogKind)}
+          document={classDiagram.document}
+          onAddEntity={classDiagram.actions.addClassEntity}
+          onAddRelationship={classDiagram.actions.addClassRelationship}
+          onAddPackage={classDiagram.actions.addClassPackage}
+          onAddNote={classDiagram.actions.addClassNote}
+          onClose={() => classDialogKind && classDiagram.closeDialog(classDialogKind)}
         />
       )}
       {workspace.diagramKind === "sequence" && (
         <SequenceInspectors
-          settingsOpen={sequenceSettingsOpen}
+          settingsOpen={sequence.controller.settingsOpen}
           settings={sequenceInspectorSettings}
-          selectedParticipant={diagramMulti.multiple ? undefined : selectedSequenceParticipant}
-          selectedMessage={diagramMulti.multiple ? undefined : selectedSequenceMessage}
-          selectedStructure={diagramMulti.multiple ? undefined : selectedSequenceStructure}
-          participants={sequenceParticipantNames}
-          anchors={sequenceMessageAnchors}
-          onSettingsApply={applySequenceSettings}
-          onParticipantApply={applySequenceParticipant}
-          onParticipantDelete={removeSequenceParticipant}
-          onMessageApply={applySequenceMessage}
-          onMessageDelete={removeSequenceMessage}
-          onStructureApply={applySequenceStructure}
-          onStructureDelete={removeSequenceStructure}
-          onCloseSettings={closeSequenceSettings}
-          onCloseParticipant={() => setSelectedSequenceParticipantId(undefined)}
-          onCloseMessage={() => setSelectedSequenceMessageId(undefined)}
-          onCloseStructure={() => setSelectedSequenceStructureId(undefined)}
+          selectedParticipant={diagramMulti.multiple ? undefined : sequence.controller.selectedParticipant}
+          selectedMessage={diagramMulti.multiple ? undefined : sequence.controller.selectedMessage}
+          selectedStructure={diagramMulti.multiple ? undefined : sequence.controller.selectedStructure}
+          participants={sequence.participantNames}
+          anchors={sequence.messageAnchors}
+          onSettingsApply={sequence.actions.applySequenceSettings}
+          onParticipantApply={sequence.actions.applySequenceParticipant}
+          onParticipantDelete={sequence.actions.removeSequenceParticipant}
+          onMessageApply={sequence.actions.applySequenceMessage}
+          onMessageDelete={sequence.actions.removeSequenceMessage}
+          onStructureApply={sequence.actions.applySequenceStructure}
+          onStructureDelete={sequence.actions.removeSequenceStructure}
+          onCloseSettings={sequence.controller.closeSettings}
+          onCloseParticipant={() => sequence.controller.setSelectedParticipantId(undefined)}
+          onCloseMessage={() => sequence.controller.setSelectedMessageId(undefined)}
+          onCloseStructure={() => sequence.controller.setSelectedStructureId(undefined)}
         />
       )}
       {diagramMulti.multiple && (

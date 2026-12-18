@@ -98,3 +98,5 @@ export function useClassController(
     dismissInspector,
   };
 }
+
+export type ClassController = ReturnType<typeof useClassController>;
