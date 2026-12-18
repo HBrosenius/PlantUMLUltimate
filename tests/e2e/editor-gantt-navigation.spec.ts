@@ -296,8 +296,7 @@ test.describe(() => {
   // and the bottom-pinned baseline report / over-allocation alert would cover the bars being dragged.
   test.use({ viewport: { width: 1280, height: 1000 } });
 
-  test("clears baseline variance when a moved task returns to its original dates", async ({ page, browserName }) => {
-    test.skip(browserName === "webkit", "WebKit automation does not preserve SVG pointer coordinates for task drags");
+  test("clears baseline variance when a moved task returns to its original dates", async ({ page }) => {
     await setSource(
       page,
       "@startgantt\nProject starts 2026-10-01\n[Frontend] starts 2026-10-02\n[Frontend] lasts 10 days\n@endgantt",
