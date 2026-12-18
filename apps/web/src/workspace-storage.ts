@@ -1,4 +1,5 @@
 import { normalizeGitOrigin, type GitOrigin } from "./features/git/git-origin";
+import { withSafeAuthorColor } from "./safe-css-color";
 import { MAX_DIAGRAM_ZOOM, MIN_DIAGRAM_ZOOM } from "./diagram-zoom";
 import { applySourceEdits, parseGantt, type SourceEdit } from "@plantuml-studio/diagram-gantt";
 import { normalizeDiagramKind } from "@plantuml-studio/review-core";
@@ -648,7 +649,7 @@ export async function loadDocumentVersions(historyId: string): Promise<DocumentV
     request.onerror = () => reject(request.error);
   });
   database.close();
-  return result.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return result.map(withSafeAuthorColor).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export async function createDocumentVersion(
@@ -1362,7 +1363,6 @@ export async function removePersistedDocument(documentId: string): Promise<void>
 export function discardMemoryOnlyHistory(historyId: string): void {
   memoryOnlyHistories.delete(historyId);
 }
-
 export async function disableMemoryOnlyHistory(historyId: string): Promise<void> {
   const versions = memoryOnlyHistories.get(historyId);
   if (!versions) return;
