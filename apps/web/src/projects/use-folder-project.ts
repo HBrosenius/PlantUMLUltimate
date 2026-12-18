@@ -620,6 +620,7 @@ export function useFolderProject({
     return convertLegacyProject(current, current.nativeDocuments);
   }, []);
 
+  const isProjectMemberTab = useCallback((id: string) => [...tabsByMember.current.values()].includes(id), []);
   return {
     fileSaveState,
     project,
@@ -635,7 +636,7 @@ export function useFolderProject({
     updateElements,
     applyRenameMappings,
     convertCurrentProject,
-    isProjectMemberTab: (id: string) => [...tabsByMember.current.values()].includes(id),
+    isProjectMemberTab,
     closeProject: () => {
       setProject(undefined);
       void forgetFolderProject();

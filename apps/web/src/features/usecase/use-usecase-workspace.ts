@@ -1,7 +1,8 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import type { UseCaseDocument } from "@plantuml-studio/diagram-usecase";
 import type { UseCaseController } from "./use-usecase-controller";
 import { useUseCaseActions } from "./use-usecase-actions";
+import { useStableActions, useShallowStable } from "../../use-stable-value";
 
 type UseCaseDialogKind = "element" | "relationship" | "package" | "note";
 
@@ -24,29 +25,32 @@ const confirmDelete = (message: string) => window.confirm(message);
 export function useUseCaseWorkspace({
   source,
   document,
-  controller,
+  controller: liveController,
   commitSource,
   closeDialog,
   reportMessage,
 }: UseCaseWorkspaceInputs) {
+  const controller = useShallowStable(liveController);
   const closeUseCaseDialog = useCallback(
     (kind: UseCaseDialogKind) => closeDialog(`add-usecase-${kind}`),
     [closeDialog],
   );
-  const actions = useUseCaseActions({
-    source,
-    document,
-    selectedElement: controller.selectedElement,
-    selectedRelationship: controller.selectedRelationship,
-    selectedPackage: controller.selectedPackage,
-    selectedNote: controller.selectedNote,
-    commitSource,
-    confirmDelete,
-    closeDialog: closeUseCaseDialog,
-    selectObject: controller.selectObject,
-    reportMessage,
-  });
-  return { document, controller, actions };
+  const actions = useStableActions(
+    useUseCaseActions({
+      source,
+      document,
+      selectedElement: controller.selectedElement,
+      selectedRelationship: controller.selectedRelationship,
+      selectedPackage: controller.selectedPackage,
+      selectedNote: controller.selectedNote,
+      commitSource,
+      confirmDelete,
+      closeDialog: closeUseCaseDialog,
+      selectObject: controller.selectObject,
+      reportMessage,
+    }),
+  );
+  return useMemo(() => ({ document, controller, actions }), [document, controller, actions]);
 }
 
 export type UseCaseWorkspace = ReturnType<typeof useUseCaseWorkspace>;

@@ -33,7 +33,12 @@ export interface buildPresentationDataInputs {
   };
 }
 
+const NO_DOCUMENTS: PresentationDocument[] = [];
+const NO_CONNECTIONS: { from: string; to: string }[] = [];
+
 export function buildPresentationData({ portable, presentationOpen, tabLabels, tabs }: buildPresentationDataInputs) {
+  // Closed, the review needs neither list; shared empties keep the memoised overlays from re-rendering.
+  if (!presentationOpen) return { presentationDocuments: NO_DOCUMENTS, presentationConnections: NO_CONNECTIONS };
   const presentationDocuments: PresentationDocument[] = presentationOpen
     ? tabs.documents.map((item) => ({
         id: item.historyId,

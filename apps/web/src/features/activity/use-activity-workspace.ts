@@ -1,8 +1,9 @@
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import type { ActivityDocument } from "@plantuml-studio/diagram-activity";
 import type { ActivityDialogKind } from "./ActivityDialogs";
 import type { ActivityController } from "./use-activity-controller";
 import { useActivityActions } from "./use-activity-actions";
+import { useStableActions, useShallowStable } from "../../use-stable-value";
 
 export interface ActivityWorkspaceInputs {
   source: string;
@@ -21,30 +22,33 @@ export interface ActivityWorkspaceInputs {
 export function useActivityWorkspace({
   source,
   document,
-  controller,
+  controller: liveController,
   commitSource,
   closeDialog,
   reportMessage,
 }: ActivityWorkspaceInputs) {
+  const controller = useShallowStable(liveController);
   const closeActivityDialog = useCallback(
     (kind: ActivityDialogKind) => closeDialog(`add-activity-${kind}`),
     [closeDialog],
   );
-  const actions = useActivityActions({
-    source,
-    document,
-    selectedAction: controller.selectedAction,
-    selectedTerminal: controller.selectedTerminal,
-    selectedPartition: controller.selectedPartition,
-    selectedNote: controller.selectedNote,
-    selectedControl: controller.selectedControl,
-    selectedArrow: controller.selectedArrow,
-    commitSource,
-    closeDialog: closeActivityDialog,
-    clearSelection: controller.clearSelection,
-    reportMessage,
-  });
-  return { document, controller, actions };
+  const actions = useStableActions(
+    useActivityActions({
+      source,
+      document,
+      selectedAction: controller.selectedAction,
+      selectedTerminal: controller.selectedTerminal,
+      selectedPartition: controller.selectedPartition,
+      selectedNote: controller.selectedNote,
+      selectedControl: controller.selectedControl,
+      selectedArrow: controller.selectedArrow,
+      commitSource,
+      closeDialog: closeActivityDialog,
+      clearSelection: controller.clearSelection,
+      reportMessage,
+    }),
+  );
+  return useMemo(() => ({ document, controller, actions }), [document, controller, actions]);
 }
 
 export type ActivityWorkspace = ReturnType<typeof useActivityWorkspace>;

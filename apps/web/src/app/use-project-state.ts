@@ -164,14 +164,16 @@ export function useProjectState({
   const project = singleFileProject.project ?? legacyProject;
   const openMember = usingSingleFileProject ? singleFileProject.openMember : openLegacyMember;
   const addProjectDiagram = usingSingleFileProject ? singleFileProject.addProjectDiagram : addLegacyProjectDiagram;
-  const isProjectMemberTab = usingSingleFileProject
-    ? (id: string) =>
-        tabs.documents.some(
-          (document) =>
-            document.id === id &&
-            document.historyId.startsWith(`project-history-${singleFileProject.portableProject!.projectId}-`),
-        )
-    : isLegacyProjectMemberTab;
+  const portableProjectId = singleFileProject.portableProject?.projectId;
+  const isProjectMemberTab = useCallback(
+    (id: string) =>
+      usingSingleFileProject
+        ? tabs.documents.some(
+            (document) => document.id === id && document.historyId.startsWith(`project-history-${portableProjectId}-`),
+          )
+        : isLegacyProjectMemberTab(id),
+    [usingSingleFileProject, tabs.documents, portableProjectId, isLegacyProjectMemberTab],
+  );
   const portable = singleFileProject.portableProject;
   const linkedWorkContext = useRef({ portable, collaboration });
   linkedWorkContext.current = { portable, collaboration };
@@ -182,63 +184,71 @@ export function useProjectState({
   const existingProjectGantt = portable?.diagrams.find(
     (diagram) => diagram.wbsGantt?.wbsDiagramId === portableWbsDiagramId,
   );
-  const projectWbsGanttLinks: WbsGanttProjectLink[] = portable
-    ? portable.diagrams.flatMap((gantt) => {
-        const connection = gantt.wbsGantt;
-        const wbs = portable.diagrams.find((item) => item.id === connection?.wbsDiagramId);
-        if (!connection || !wbs) return [];
-        const wbsTab = tabs.documents.find(
-          (item) => item.historyId === embeddedMemberHistoryId(portable.projectId, wbs.id),
-        );
-        const ganttTab = tabs.documents.find(
-          (item) => item.historyId === embeddedMemberHistoryId(portable.projectId, gantt.id),
-        );
-        const nodes = new Map(
-          parseWbs(wbsTab?.source ?? wbs.document.current.source)
-            .nodes.filter((node) => node.alias)
-            .map((node) => [node.alias!, node]),
-        );
-        const tasks = parseGantt(ganttTab?.source ?? gantt.document.current.source).document.symbols.tasks;
-        return (ganttTab?.wbsGanttLinks ?? connection.links).flatMap((link) => {
-          const node = nodes.get(link.wbsAlias);
-          const task = tasks.get(link.ganttAlias.toLowerCase());
+  const projectWbsGanttLinks = useMemo<WbsGanttProjectLink[]>(
+    () =>
+      portable
+        ? portable.diagrams.flatMap((gantt) => {
+            const connection = gantt.wbsGantt;
+            const wbs = portable.diagrams.find((item) => item.id === connection?.wbsDiagramId);
+            if (!connection || !wbs) return [];
+            const wbsTab = tabs.documents.find(
+              (item) => item.historyId === embeddedMemberHistoryId(portable.projectId, wbs.id),
+            );
+            const ganttTab = tabs.documents.find(
+              (item) => item.historyId === embeddedMemberHistoryId(portable.projectId, gantt.id),
+            );
+            const nodes = new Map(
+              parseWbs(wbsTab?.source ?? wbs.document.current.source)
+                .nodes.filter((node) => node.alias)
+                .map((node) => [node.alias!, node]),
+            );
+            const tasks = parseGantt(ganttTab?.source ?? gantt.document.current.source).document.symbols.tasks;
+            return (ganttTab?.wbsGanttLinks ?? connection.links).flatMap((link) => {
+              const node = nodes.get(link.wbsAlias);
+              const task = tasks.get(link.ganttAlias.toLowerCase());
 
-          return [
-            {
-              id: `${gantt.id}:${link.wbsAlias}:${link.ganttAlias}`,
-              missingWbsNode: !node,
-              missingGanttTask: !task,
-              wbsLabel: node?.label ?? `${link.wbsAlias} (missing)`,
-              ganttLabel: task?.label ?? `${link.ganttAlias} (missing)`,
-              wbsDiagramName: wbs.name,
-              ganttDiagramName: gantt.name,
-              wbsDocumentId: wbs.id,
-              ganttDocumentId: gantt.id,
-              wbsNodeId: node?.id ?? link.wbsAlias,
-              ganttTaskId: task?.id ?? link.ganttAlias.toLowerCase(),
-            },
-          ];
-        });
-      })
-    : [];
-  const projectWbsGanttMissing: WbsGanttMissingItem[] = portable
-    ? portable.diagrams.flatMap((gantt) => {
-        const connection = gantt.wbsGantt;
-        const wbs = portable.diagrams.find((item) => item.id === connection?.wbsDiagramId);
-        if (!connection || !wbs) return [];
-        const wbsTab = tabs.documents.find(
-          (item) => item.historyId === embeddedMemberHistoryId(portable.projectId, wbs.id),
-        );
-        const ganttTab = tabs.documents.find(
-          (item) => item.historyId === embeddedMemberHistoryId(portable.projectId, gantt.id),
-        );
-        return collectMissingWbsGanttItems(
-          { id: wbs.id, name: wbs.name, source: wbsTab?.source ?? wbs.document.current.source },
-          { id: gantt.id, name: gantt.name, source: ganttTab?.source ?? gantt.document.current.source },
-          ganttTab?.wbsGanttLinks ?? connection.links,
-        );
-      })
-    : [];
+              return [
+                {
+                  id: `${gantt.id}:${link.wbsAlias}:${link.ganttAlias}`,
+                  missingWbsNode: !node,
+                  missingGanttTask: !task,
+                  wbsLabel: node?.label ?? `${link.wbsAlias} (missing)`,
+                  ganttLabel: task?.label ?? `${link.ganttAlias} (missing)`,
+                  wbsDiagramName: wbs.name,
+                  ganttDiagramName: gantt.name,
+                  wbsDocumentId: wbs.id,
+                  ganttDocumentId: gantt.id,
+                  wbsNodeId: node?.id ?? link.wbsAlias,
+                  ganttTaskId: task?.id ?? link.ganttAlias.toLowerCase(),
+                },
+              ];
+            });
+          })
+        : [],
+    [portable, tabs.documents],
+  );
+  const projectWbsGanttMissing = useMemo<WbsGanttMissingItem[]>(
+    () =>
+      portable
+        ? portable.diagrams.flatMap((gantt) => {
+            const connection = gantt.wbsGantt;
+            const wbs = portable.diagrams.find((item) => item.id === connection?.wbsDiagramId);
+            if (!connection || !wbs) return [];
+            const wbsTab = tabs.documents.find(
+              (item) => item.historyId === embeddedMemberHistoryId(portable.projectId, wbs.id),
+            );
+            const ganttTab = tabs.documents.find(
+              (item) => item.historyId === embeddedMemberHistoryId(portable.projectId, gantt.id),
+            );
+            return collectMissingWbsGanttItems(
+              { id: wbs.id, name: wbs.name, source: wbsTab?.source ?? wbs.document.current.source },
+              { id: gantt.id, name: gantt.name, source: ganttTab?.source ?? gantt.document.current.source },
+              ganttTab?.wbsGanttLinks ?? connection.links,
+            );
+          })
+        : [],
+    [portable, tabs.documents],
+  );
   const { addMissingProjectItem } = createAddMissingProjectItem({
     linkedWorkContext,
     portable,
@@ -250,29 +260,34 @@ export function useProjectState({
     tabsRef,
     updateLinkedSource,
   });
-  const projectWbsGanttIssues: (WbsGanttIssue & { documentId: string })[] = project
-    ? tabs.documents.flatMap((gantt) => {
-        if (gantt.diagramKind !== "gantt" || !gantt.linkedWbsDocumentId || !isProjectMemberTab(gantt.id)) return [];
-        const wbs = tabs.documents.find(
-          (item) => item.id === gantt.linkedWbsDocumentId && item.diagramKind === "wbs" && isProjectMemberTab(item.id),
-        );
-        if (!wbs)
-          return [
-            {
-              message: `Linked WBS diagram for ${gantt.fileName} is missing.`,
-              diagram: "gantt" as const,
-              kind: "document" as const,
-              documentId: gantt.id,
-            },
-          ];
-        return collectWbsGanttIssues(
-          wbs.source,
-          gantt.source,
-          gantt.wbsGanttLinks ?? [],
-          gantt.wbsGanttDependencies ?? [],
-        ).map((issue) => ({ ...issue, documentId: issue.diagram === "wbs" ? wbs.id : gantt.id }));
-      })
-    : [];
+  const projectWbsGanttIssues = useMemo<(WbsGanttIssue & { documentId: string })[]>(
+    () =>
+      project
+        ? tabs.documents.flatMap((gantt) => {
+            if (gantt.diagramKind !== "gantt" || !gantt.linkedWbsDocumentId || !isProjectMemberTab(gantt.id)) return [];
+            const wbs = tabs.documents.find(
+              (item) =>
+                item.id === gantt.linkedWbsDocumentId && item.diagramKind === "wbs" && isProjectMemberTab(item.id),
+            );
+            if (!wbs)
+              return [
+                {
+                  message: `Linked WBS diagram for ${gantt.fileName} is missing.`,
+                  diagram: "gantt" as const,
+                  kind: "document" as const,
+                  documentId: gantt.id,
+                },
+              ];
+            return collectWbsGanttIssues(
+              wbs.source,
+              gantt.source,
+              gantt.wbsGanttLinks ?? [],
+              gantt.wbsGanttDependencies ?? [],
+            ).map((issue) => ({ ...issue, documentId: issue.diagram === "wbs" ? wbs.id : gantt.id }));
+          })
+        : [],
+    [project, tabs.documents, isProjectMemberTab],
+  );
   const updateLinks = usingSingleFileProject ? singleFileProject.updateLinks : updateLegacyLinks;
   const updateElements = usingSingleFileProject ? singleFileProject.updateElements : updateLegacyElements;
   const applyActiveProjectRenameMappings = usingSingleFileProject

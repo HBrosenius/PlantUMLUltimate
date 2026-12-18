@@ -2,12 +2,21 @@ import type { useProjectState } from "../../app/use-project-state";
 
 type Project = ReturnType<typeof useProjectState>["project"];
 
+/** Shared by every call without links, so a memoised menu does not see a new empty array on each render. */
+const NO_LINKS: never[] = [];
+
 /**
- * The other project diagrams linked ("relates") to the WBS node declared at `nodeFrom` in the
+ * The other project diagrams linked ("relates") to the WBS node `node` declared in the
  * active document, each with where it is declared.
  */
-export function projectWbsLinksFor(project: Project, historyId: string, fileName: string, nodeFrom: number) {
-  if (!project) return [];
+export function projectWbsLinksFor(
+  project: Project,
+  historyId: string,
+  fileName: string,
+  node: { sourceRange: { from: number } } | undefined,
+) {
+  if (!project || !node) return NO_LINKS;
+  const nodeFrom = node.sourceRange.from;
   const historyPrefix = `project-history-${project.manifest.projectId}-`;
   const memberId = historyId.startsWith(historyPrefix)
     ? historyId.slice(historyPrefix.length)
@@ -21,7 +30,7 @@ export function projectWbsLinksFor(project: Project, historyId: string, fileName
       resolution.declaration.from === nodeFrom
     );
   });
-  if (!element) return [];
+  if (!element) return NO_LINKS;
   return project.manifest.links.flatMap((link) => {
     if (link.kind !== "relates" || (link.from !== element.id && link.to !== element.id)) return [];
     const target = project.manifest.elements.find(

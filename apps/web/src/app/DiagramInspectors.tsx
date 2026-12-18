@@ -1,3 +1,4 @@
+import { memoStable } from "../memo-stable";
 import { usesClassModel } from "@plantuml-studio/review-core";
 import { BulkDiagramInspector } from "../BulkDiagramInspector";
 import { BulkTaskInspector } from "../BulkTaskInspector";
@@ -114,7 +115,7 @@ export interface DiagramInspectorsProps {
   workspace: WorkspaceSnapshot;
 }
 
-export function DiagramInspectors({
+export const DiagramInspectors = memoStable(function DiagramInspectors({
   activity,
   classDiagram,
   sequence,
@@ -309,4 +310,4 @@ export function DiagramInspectors({
       )}
     </>
   );
-}
+});

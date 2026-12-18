@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ResourceCapacity } from "./ResourceWorkloadPanel";
 import { savePreference } from "./browser-preferences";
+import { useShallowStable } from "./use-stable-value";
 
 const STORAGE_KEY = "plantuml-studio.resource-capacities-by-document";
 
 export function useResourceCapacities(
   documentId: string,
-  initial: ResourceCapacity = {},
+  initialCapacities: ResourceCapacity = {},
   memoryOnly = false,
   onChange?: (capacities: ResourceCapacity) => void,
 ) {
+  // Callers pass a fresh `{}` for a document without capacities; keep one identity while the content is the same.
+  const initial = useShallowStable(initialCapacities);
   const [byDocument, setByDocument] = useState<Record<string, ResourceCapacity>>(() => {
     try {
       return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");

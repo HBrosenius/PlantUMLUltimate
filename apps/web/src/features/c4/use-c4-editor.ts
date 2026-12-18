@@ -6,6 +6,7 @@ import type { AppDialog } from "../../use-app-dialog";
 import { c4SelectionFromKey, type C4Selection } from "./c4-forms";
 import { useC4Actions } from "./use-c4-actions";
 import { useC4Controller } from "./use-c4-controller";
+import { useStableActions } from "../../use-stable-value";
 
 const EMPTY_C4_DOCUMENT: C4Document = parseC4("");
 
@@ -131,7 +132,7 @@ export function useC4Editor(
   );
   const openAddRelationship = useCallback(() => openDialog({ kind: "add-c4-relationship" }), [openDialog]);
 
-  return {
+  return useStableActions({
     ...selection,
     ...actions,
     source,
@@ -145,7 +146,7 @@ export function useC4Editor(
     openAddElement,
     openAddBoundary,
     openAddRelationship,
-  };
+  });
 }
 
 export type C4Editor = ReturnType<typeof useC4Editor>;

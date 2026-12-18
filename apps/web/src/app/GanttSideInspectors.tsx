@@ -1,3 +1,4 @@
+import { memoStable } from "../memo-stable";
 import type { GanttWorkspace } from "../features/gantt/use-gantt-workspace";
 import { GanttInspectors } from "../features/gantt/GanttInspectors";
 import { parseWbs, updateWbsNode } from "@plantuml-studio/diagram-wbs";
@@ -94,7 +95,7 @@ export interface GanttSideInspectorsProps {
   workspace: WorkspaceSnapshot;
 }
 
-export function GanttSideInspectors({
+export const GanttSideInspectors = memoStable(function GanttSideInspectors({
   gantt,
   activeDocument,
   applyLegendInspector,
@@ -390,4 +391,4 @@ export function GanttSideInspectors({
       )}
     </>
   );
-}
+});

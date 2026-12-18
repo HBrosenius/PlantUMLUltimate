@@ -1,6 +1,7 @@
 import { formatSourceUnavailableReason, supportsFormatSource, usesClassModel } from "@plantuml-studio/review-core";
 import type { DiagramKind } from "../model";
 import { useMemo, type Dispatch, type SetStateAction } from "react";
+import { useStableList } from "../use-stable-value";
 import { diagramAcceptsIcons } from "../icon-picker";
 import { aiEditSupports } from "../features/ai-edits/use-ai-edit-launcher";
 import type { Command } from "@plantuml-studio/editor-core";
@@ -725,5 +726,6 @@ export function useAppCommands({
     workspace.diagramKind,
   ]);
 
-  return { commands };
+  // The palette items close over the current state; stable items let the dialogs that receive them skip renders.
+  return { commands: useStableList(commands) };
 }
