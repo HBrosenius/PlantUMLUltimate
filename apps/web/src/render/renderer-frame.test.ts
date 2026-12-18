@@ -79,20 +79,20 @@ it("keeps one worker across many renders instead of recycling every 20", async (
 
 it("recycles the worker only after many renders and a long idle period", async () => {
   const frame = await boot();
-  for (let id = 1; id <= 500; id += 1) await render(frame, id);
+  for (let id = 1; id <= 5000; id += 1) await render(frame, id);
   // Still the same worker while idle time has not elapsed, and a new request cancels the recycle.
   await vi.advanceTimersByTimeAsync(19_000);
   expect(FakeWorker.instances).toHaveLength(1);
-  await render(frame, 501);
+  await render(frame, 5001);
   await vi.advanceTimersByTimeAsync(19_000);
   expect(FakeWorker.instances).toHaveLength(1);
   await vi.advanceTimersByTimeAsync(2_000);
   expect(FakeWorker.instances).toHaveLength(2);
   expect(FakeWorker.instances[0]!.terminated).toBe(true);
   // The replacement is booted eagerly and serves the next request.
-  await render(frame, 502);
+  await render(frame, 5002);
   expect(FakeWorker.instances).toHaveLength(2);
-  expect(frame.sent.at(-1)).toMatchObject({ type: "result", requestId: 502 });
+  expect(frame.sent.at(-1)).toMatchObject({ type: "result", requestId: 5002 });
 });
 
 it("replaces the worker after an engine failure but not after a recoverable syntax error", async () => {

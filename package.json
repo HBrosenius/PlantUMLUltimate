@@ -27,6 +27,7 @@
     "bench:browser": "npm run build && node benchmarks/browser.mjs",
     "bench:responsiveness": "npm run build && node benchmarks/responsiveness.mjs",
     "bench:render": "node benchmarks/rendering.mjs",
+    "bench:memory": "npm run build && node benchmarks/renderer-memory.mjs",
     "build:collaboration": "npm --workspace @plantuml-studio/collaboration-worker run build",
     "build:integration": "npm --workspace @plantuml-studio/integration-worker run build",
     "check:file-size": "node scripts/check-file-size.mjs",
