@@ -17,6 +17,7 @@ import type { UseCaseWorkspace } from "../features/usecase/use-usecase-workspace
 import type { ActivityWorkspace } from "../features/activity/use-activity-workspace";
 import type { ClassWorkspace } from "../features/class/use-class-workspace";
 import type { SequenceWorkspace } from "../features/sequence/use-sequence-workspace";
+import type { WbsWorkspace } from "../features/wbs/use-wbs-workspace";
 import type { ParseResult, GanttDocument } from "../../../../packages/diagram-gantt/src/model";
 import type { ClassDocument } from "../../../../packages/diagram-class/src/model";
 import type { ActiveCollaboration, RemoteEditFlash } from "../use-collaboration-lifecycle";
@@ -54,6 +55,7 @@ export interface WorkspaceMainProps {
   activity: ActivityWorkspace;
   classDiagram: ClassWorkspace;
   sequence: SequenceWorkspace;
+  wbs: WbsWorkspace;
   applyBulkTaskChange: (verb: string, result: BulkTaskResult, keepSelection?: boolean) => void;
   baselineParseResult: ParseResult | undefined;
   baselineVersion: DocumentVersion | undefined;
@@ -76,7 +78,6 @@ export interface WorkspaceMainProps {
     predecessorAnchor: "start" | "end",
     successorAnchor: "start" | "end",
   ) => boolean;
-  createWbsRelationship: (fromId: string, toId: string) => void;
   deleteDependency: () => void;
   diagramMulti: ReturnType<typeof useDiagramMultiSelection>;
   dismissAllInspectors: () => void;
@@ -107,7 +108,6 @@ export interface WorkspaceMainProps {
   mindmap: MindmapEditor;
   c4: C4Editor;
   state: StateEditor;
-  moveWbsNode: (nodeId: string, parentId?: string, beforeId?: string, side?: "left" | "right") => void;
   openClassMemberMenu: (target: Element, x: number, y: number) => boolean;
   openDateActionMenu: (date: string) => void;
   openDiagramSymbolMenu: (target: Element, x: number, y: number) => boolean;
@@ -150,7 +150,6 @@ export interface WorkspaceMainProps {
   previewWbs: WbsDocument | undefined;
   projectDiagramLinks: Map<string, { documentId: string; path: string; label: string; relationship: string }[]>;
   projectInspectorOpen: boolean;
-  reconnectWbsArrow: (relationshipId: string, endpoint: "from" | "to", targetId: string) => void;
   rememberSelectedTask: (taskId: string | undefined) => void;
   remoteEditFlash: RemoteEditFlash | undefined;
   renderSourceEditor: (lens?: {
@@ -173,13 +172,9 @@ export interface WorkspaceMainProps {
   schedulePreview: SchedulePreview | undefined;
   selectNormalViewMode: (mode: ViewMode) => void;
   selectTask: (taskId: string) => void;
-  selectWbsNode: (id: string | undefined) => void;
-  selectWbsRelationship: (id: string | undefined) => void;
   selectedDependencyIndex: number | undefined;
   selectedTaskId: string | undefined;
   selectedTaskIds: string[];
-  selectedWbsNodeId: string | undefined;
-  selectedWbsRelationshipId: string | undefined;
   setFocusNoteTaskId: Dispatch<SetStateAction<string | undefined>>;
   setInteractionMessage: Dispatch<SetStateAction<string | undefined>>;
   setLegendFocusColor: Dispatch<SetStateAction<string | undefined>>;
@@ -206,7 +201,6 @@ export interface WorkspaceMainProps {
   setTaskTablePercent: Dispatch<SetStateAction<number>>;
   sideInspectorOpen: boolean;
   sourceHighlightedTaskId: string | undefined;
-  sourceHighlightedWbsNodeId: string | undefined;
   stageActive: boolean;
   stageAddItems: AddItem[];
   stageDockActions: DockAction[];
@@ -253,7 +247,6 @@ export interface WorkspaceMainProps {
   ) => void;
   viewMode: ViewMode;
   wbsDependencyWarnings: Map<string, string>;
-  wbsDocument: WbsDocument;
   wbsNodeCompletion: Map<string, number>;
   wbsNodeSchedule: Map<
     string,
@@ -277,6 +270,7 @@ export function WorkspaceMain({
   activity,
   classDiagram,
   sequence,
+  wbs,
   applyBulkTaskChange,
   baselineParseResult,
   baselineVersion,
@@ -287,7 +281,6 @@ export function WorkspaceMain({
   commitGeneratedSource,
   commitLinkedGanttSchedule,
   connectTasks,
-  createWbsRelationship,
   deleteDependency,
   diagramMulti,
   dismissAllInspectors,
@@ -305,7 +298,6 @@ export function WorkspaceMain({
   mindmap,
   c4,
   state,
-  moveWbsNode,
   openClassMemberMenu,
   openDateActionMenu,
   openDiagramSymbolMenu,
@@ -323,7 +315,6 @@ export function WorkspaceMain({
   previewWbs,
   projectDiagramLinks,
   projectInspectorOpen,
-  reconnectWbsArrow,
   rememberSelectedTask,
   remoteEditFlash,
   renderSourceEditor,
@@ -343,13 +334,9 @@ export function WorkspaceMain({
   schedulePreview,
   selectNormalViewMode,
   selectTask,
-  selectWbsNode,
-  selectWbsRelationship,
   selectedDependencyIndex,
   selectedTaskId,
   selectedTaskIds,
-  selectedWbsNodeId,
-  selectedWbsRelationshipId,
   setFocusNoteTaskId,
   setInteractionMessage,
   setLegendFocusColor,
@@ -374,7 +361,6 @@ export function WorkspaceMain({
   setTaskTablePercent,
   sideInspectorOpen,
   sourceHighlightedTaskId,
-  sourceHighlightedWbsNodeId,
   stageActive,
   stageAddItems,
   stageDockActions,
@@ -394,7 +380,6 @@ export function WorkspaceMain({
   updateLinkedSource,
   viewMode,
   wbsDependencyWarnings,
-  wbsDocument,
   wbsNodeCompletion,
   wbsNodeSchedule,
   workspace,
@@ -585,6 +570,7 @@ export function WorkspaceMain({
             activity={activity}
             classDiagram={classDiagram}
             sequence={sequence}
+            wbs={wbs}
             applyBulkTaskChange={applyBulkTaskChange}
             baselineParseResult={baselineParseResult}
             baselineVersion={baselineVersion}
@@ -594,7 +580,6 @@ export function WorkspaceMain({
             commandReadOnly={commandReadOnly}
             commitGeneratedSource={commitGeneratedSource}
             connectTasks={connectTasks}
-            createWbsRelationship={createWbsRelationship}
             deleteDependency={deleteDependency}
             diagramMulti={diagramMulti}
             initialDiagramFit={initialDiagramFit}
@@ -607,7 +592,6 @@ export function WorkspaceMain({
             mindmap={mindmap}
             c4={c4}
             state={state}
-            moveWbsNode={moveWbsNode}
             openDateActionMenu={openDateActionMenu}
             openMember={openMember}
             openProjectInspector={openProjectInspector}
@@ -622,7 +606,6 @@ export function WorkspaceMain({
             previewSvg={previewSvg}
             previewWbs={previewWbs}
             projectDiagramLinks={projectDiagramLinks}
-            reconnectWbsArrow={reconnectWbsArrow}
             remoteEditFlash={remoteEditFlash}
             reorderDiagramDivider={reorderDiagramDivider}
             reorderGanttTask={reorderGanttTask}
@@ -638,13 +621,9 @@ export function WorkspaceMain({
             scheduleMode={scheduleMode}
             schedulePreview={schedulePreview}
             selectTask={selectTask}
-            selectWbsNode={selectWbsNode}
-            selectWbsRelationship={selectWbsRelationship}
             selectedDependencyIndex={selectedDependencyIndex}
             selectedTaskId={selectedTaskId}
             selectedTaskIds={selectedTaskIds}
-            selectedWbsNodeId={selectedWbsNodeId}
-            selectedWbsRelationshipId={selectedWbsRelationshipId}
             setFocusNoteTaskId={setFocusNoteTaskId}
             setInteractionMessage={setInteractionMessage}
             setLegendFocusColor={setLegendFocusColor}
@@ -661,7 +640,6 @@ export function WorkspaceMain({
             setSettingsOpen={setSettingsOpen}
             setTaskTableInspector={setTaskTableInspector}
             sourceHighlightedTaskId={sourceHighlightedTaskId}
-            sourceHighlightedWbsNodeId={sourceHighlightedWbsNodeId}
             startInlineRename={startInlineRename}
             status={status}
             tabs={tabs}
@@ -671,7 +649,6 @@ export function WorkspaceMain({
             useCase={useCase}
             viewMode={viewMode}
             wbsDependencyWarnings={wbsDependencyWarnings}
-            wbsDocument={wbsDocument}
             wbsNodeCompletion={wbsNodeCompletion}
             wbsNodeSchedule={wbsNodeSchedule}
             workspace={workspace}

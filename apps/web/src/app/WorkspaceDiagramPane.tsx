@@ -22,6 +22,7 @@ import type { UseCaseWorkspace } from "../features/usecase/use-usecase-workspace
 import type { ActivityWorkspace } from "../features/activity/use-activity-workspace";
 import type { ClassWorkspace } from "../features/class/use-class-workspace";
 import type { SequenceWorkspace } from "../features/sequence/use-sequence-workspace";
+import type { WbsWorkspace } from "../features/wbs/use-wbs-workspace";
 import type { ParseResult, GanttDocument } from "../../../../packages/diagram-gantt/src/model";
 import type { ClassDocument } from "../../../../packages/diagram-class/src/model";
 import type { ActiveCollaboration, RemoteEditFlash } from "../use-collaboration-lifecycle";
@@ -56,6 +57,7 @@ export interface WorkspaceDiagramPaneProps {
   activity: ActivityWorkspace;
   classDiagram: ClassWorkspace;
   sequence: SequenceWorkspace;
+  wbs: WbsWorkspace;
   applyBulkTaskChange: (verb: string, result: BulkTaskResult, keepSelection?: boolean) => void;
   baselineParseResult: ParseResult | undefined;
   baselineVersion: DocumentVersion | undefined;
@@ -77,7 +79,6 @@ export interface WorkspaceDiagramPaneProps {
     predecessorAnchor: "start" | "end",
     successorAnchor: "start" | "end",
   ) => boolean;
-  createWbsRelationship: (fromId: string, toId: string) => void;
   deleteDependency: () => void;
   diagramMulti: {
     selected: DiagramBulkItem[];
@@ -111,7 +112,6 @@ export interface WorkspaceDiagramPaneProps {
   mindmap: MindmapEditor;
   c4: C4Editor;
   state: StateEditor;
-  moveWbsNode: (nodeId: string, parentId?: string, beforeId?: string, side?: "left" | "right") => void;
   openDateActionMenu: (date: string) => void;
   openMember: (documentId: string) => void;
   openProjectInspector: () => void;
@@ -151,7 +151,6 @@ export interface WorkspaceDiagramPaneProps {
   previewSvg: string | undefined;
   previewWbs: WbsDocument | undefined;
   projectDiagramLinks: Map<string, { documentId: string; path: string; label: string; relationship: string }[]>;
-  reconnectWbsArrow: (relationshipId: string, endpoint: "from" | "to", targetId: string) => void;
   remoteEditFlash: RemoteEditFlash | undefined;
   reorderDiagramDivider: (dividerIndex: number, beforeTaskId?: string) => void;
   reorderGanttTask: (taskId: string, beforeTaskId?: string) => void;
@@ -167,13 +166,9 @@ export interface WorkspaceDiagramPaneProps {
   scheduleMode: GanttScheduleMode;
   schedulePreview: SchedulePreview | undefined;
   selectTask: (taskId: string) => void;
-  selectWbsNode: (id: string | undefined) => void;
-  selectWbsRelationship: (id: string | undefined) => void;
   selectedDependencyIndex: number | undefined;
   selectedTaskId: string | undefined;
   selectedTaskIds: string[];
-  selectedWbsNodeId: string | undefined;
-  selectedWbsRelationshipId: string | undefined;
   setFocusNoteTaskId: Dispatch<SetStateAction<string | undefined>>;
   setInteractionMessage: Dispatch<SetStateAction<string | undefined>>;
   setLegendFocusColor: Dispatch<SetStateAction<string | undefined>>;
@@ -192,7 +187,6 @@ export interface WorkspaceDiagramPaneProps {
   setSettingsOpen: Dispatch<SetStateAction<boolean>>;
   setTaskTableInspector: Dispatch<SetStateAction<boolean>>;
   sourceHighlightedTaskId: string | undefined;
-  sourceHighlightedWbsNodeId: string | undefined;
   startInlineRename: (id: string, anchor: Element) => boolean;
   status: RenderStatus;
   tabs: {
@@ -224,7 +218,6 @@ export interface WorkspaceDiagramPaneProps {
   update: <K extends keyof WorkspaceSnapshot>(key: K, value: WorkspaceSnapshot[K], source?: "auto") => void;
   viewMode: ViewMode;
   wbsDependencyWarnings: Map<string, string>;
-  wbsDocument: WbsDocument;
   wbsNodeCompletion: Map<string, number>;
   wbsNodeSchedule: Map<
     string,
@@ -247,6 +240,7 @@ export function WorkspaceDiagramPane({
   activity,
   classDiagram,
   sequence,
+  wbs,
   applyBulkTaskChange,
   baselineParseResult,
   baselineVersion,
@@ -256,7 +250,6 @@ export function WorkspaceDiagramPane({
   commandReadOnly,
   commitGeneratedSource,
   connectTasks,
-  createWbsRelationship,
   deleteDependency,
   diagramMulti,
   initialDiagramFit,
@@ -269,7 +262,6 @@ export function WorkspaceDiagramPane({
   mindmap,
   c4,
   state,
-  moveWbsNode,
   openDateActionMenu,
   openMember,
   openProjectInspector,
@@ -284,7 +276,6 @@ export function WorkspaceDiagramPane({
   previewSvg,
   previewWbs,
   projectDiagramLinks,
-  reconnectWbsArrow,
   remoteEditFlash,
   reorderDiagramDivider,
   reorderGanttTask,
@@ -300,13 +291,9 @@ export function WorkspaceDiagramPane({
   scheduleMode,
   schedulePreview,
   selectTask,
-  selectWbsNode,
-  selectWbsRelationship,
   selectedDependencyIndex,
   selectedTaskId,
   selectedTaskIds,
-  selectedWbsNodeId,
-  selectedWbsRelationshipId,
   setFocusNoteTaskId,
   setInteractionMessage,
   setLegendFocusColor,
@@ -323,7 +310,6 @@ export function WorkspaceDiagramPane({
   setSettingsOpen,
   setTaskTableInspector,
   sourceHighlightedTaskId,
-  sourceHighlightedWbsNodeId,
   startInlineRename,
   status,
   tabs,
@@ -333,7 +319,6 @@ export function WorkspaceDiagramPane({
   useCase,
   viewMode,
   wbsDependencyWarnings,
-  wbsDocument,
   wbsNodeCompletion,
   wbsNodeSchedule,
   workspace,
@@ -733,7 +718,7 @@ export function WorkspaceDiagramPane({
             geometryDocument={previewWbs}
             initialFit={initialDiagramFit}
             svg={previewSvg}
-            document={wbsDocument}
+            document={wbs.document}
             dependencyWarnings={wbsDependencyWarnings}
             nodeCompletion={wbsNodeCompletion}
             nodeSchedule={wbsNodeSchedule}
@@ -743,9 +728,9 @@ export function WorkspaceDiagramPane({
                 ? undefined
                 : mobileRevealActive?.kind === "wbs"
                   ? mobileRevealActive.id
-                  : (sourceHighlightedWbsNodeId ?? selectedWbsNodeId)
+                  : (wbs.controller.sourceHighlightedNodeId ?? wbs.controller.selectedNodeId)
             }
-            selectedRelationshipId={diagramMulti.multiple ? undefined : selectedWbsRelationshipId}
+            selectedRelationshipId={diagramMulti.multiple ? undefined : wbs.controller.selectedRelationshipId}
             zoom={workspace.zoom}
             renderStatus={status}
             renderError={result?.error}
@@ -753,18 +738,18 @@ export function WorkspaceDiagramPane({
             onZoomChange={(zoom, source) => update("zoom", zoom, source)}
             onSelect={(id) => {
               setMobileReveal(undefined);
-              selectWbsNode(id);
-              const node = wbsDocument.nodes.find((item) => item.id === id);
+              wbs.controller.selectNode(id);
+              const node = wbs.document.nodes.find((item) => item.id === id);
               if (node) setSelectionRequest({ ...node.sourceRange });
             }}
             onRelationshipSelect={(id) => {
-              selectWbsRelationship(id);
-              const relationship = wbsDocument.relationships.find((item) => item.id === id);
+              wbs.controller.selectRelationship(id);
+              const relationship = wbs.document.relationships.find((item) => item.id === id);
               if (relationship) setSelectionRequest({ ...relationship.sourceRange });
             }}
-            onMove={moveWbsNode}
-            onRelationshipCreate={createWbsRelationship}
-            onRelationshipReconnect={reconnectWbsArrow}
+            onMove={wbs.actions.moveWbsNode}
+            onRelationshipCreate={wbs.actions.createWbsRelationship}
+            onRelationshipReconnect={wbs.actions.reconnectWbsArrow}
           />
         );
     }
