@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useDialogFocus } from "./use-dialog-focus";
 import { importedDiagramKind } from "./import-source";
 import { looksLikeDiagramLink } from "./render/diagram-link-hint";
@@ -10,6 +10,8 @@ import {
   type OpenDestination,
 } from "./recent-files";
 import { openDocumentFile, readDocumentBytes, readDocumentFile, type OpenedFileBytes } from "./file-service";
+
+const MermaidOpenOffer = lazy(() => import("./MermaidOpenOffer"));
 
 export function OpenWorkDialog({
   onOpen,
@@ -26,6 +28,7 @@ export function OpenWorkDialog({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [recovery, setRecovery] = useState<RecentFile>();
+  const [mermaidName, setMermaidName] = useState("mermaid");
   const [linkService, setLinkService] = useState<string>();
   useDialogFocus(dialog, () => {
     if (!busy) onClose();
@@ -57,7 +60,16 @@ export function OpenWorkDialog({
     try {
       const file = await operation();
       if (!file) return;
-      if (file.kind === "legacy") importedDiagramKind(file.source ?? "");
+      if (file.kind === "legacy") {
+        try {
+          importedDiagramKind(file.source ?? "");
+        } catch (failure) {
+          if (!(await import("./mermaid-import")).isMermaidFile(file)) throw failure;
+          // Mermaid is offered for conversion below instead of being rejected as invalid PlantUML.
+          setMermaidName(file.fileName);
+          return setSource(file.source ?? "");
+        }
+      }
       if (await onOpen(file, target)) onClose();
       else
         setError(
@@ -197,8 +209,8 @@ export function OpenWorkDialog({
             onDrop={(event) => {
               event.preventDefault();
               const files = [...event.dataTransfer.files];
-              if (files.length !== 1 || !/\.(puml|pumlu|plantuml)$/i.test(files[0]!.name)) {
-                setError("Drop one .puml, .plantuml or .pumlu file.");
+              if (files.length !== 1 || !/\.(puml|pumlu|plantuml|mmd|mermaid)$/i.test(files[0]!.name)) {
+                setError("Drop one .puml, .plantuml, .pumlu or Mermaid (.mmd) file.");
                 return;
               }
               void attempt(() => readDocumentFile(files[0]!));
@@ -233,6 +245,19 @@ export function OpenWorkDialog({
               spellCheck={false}
             />
           </label>
+          {source.trim() && (
+            <Suspense fallback={null}>
+              <MermaidOpenOffer
+                source={source}
+                fileName={mermaidName}
+                busy={busy}
+                onBusy={setBusy}
+                onOpen={(file) => onOpen(file, destination)}
+                onProblem={setError}
+                onDone={onClose}
+              />
+            </Suspense>
+          )}
           <p role="status">
             {linkService &&
               `Detected a ${linkService} link. Its diagram was decoded in your browser; the link was not fetched or sent anywhere. `}
