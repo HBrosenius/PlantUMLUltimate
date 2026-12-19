@@ -64,6 +64,7 @@ describe("mindmap kind detection and normalisation", () => {
       activity: "uml",
       c4: "uml",
       state: "uml",
+      plantuml: "uml",
     };
     for (const [kind, suffix] of Object.entries(expected)) expect(diagramTagSuffix(kind as DiagramKind)).toBe(suffix);
     expect(() => diagramTagSuffix("unknown" as DiagramKind)).toThrow(/Unknown diagram kind/);

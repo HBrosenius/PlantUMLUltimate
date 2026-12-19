@@ -137,7 +137,7 @@ it("preloads the engine, worker and sprite assets the first preview fetches, and
   const { rendererPreloadTags } = await import("./vite.config");
   const tags = rendererPreloadTags([
     "index.html",
-    "assets/index-BnPOM0C2.js",
+    "assets/app-BnPOM0C2.js",
     "assets/viz-global-C_AyN6D9.js",
     "assets/plantuml-CFsHeI4p.js",
     "assets/canonical.worker-xFjzgWzh.js",
@@ -156,11 +156,18 @@ it("preloads the engine, worker and sprite assets the first preview fetches, and
   }
 });
 
+it("refuses to build when another chunk is named like a preloaded one", async () => {
+  const { rendererPreloadTags } = await import("./vite.config");
+  expect(() =>
+    rendererPreloadTags(["assets/plantuml-CFsHeI4p.js", "assets/plantuml-url-Dq3x9_ab.js", "openiconic.js"]),
+  ).toThrow(/plantuml-url-Dq3x9_ab\.js: rename the chunk/);
+});
+
 const builtFiles = [
   "/index.html",
   "/openiconic.js",
   "/manifest-local.webmanifest",
-  "/assets/index-BnPOM0C2.js",
+  "/assets/app-BnPOM0C2.js",
   "/assets/index-DXrovz_A.css",
   "/assets/react-vendor-BuQOX7bh.js",
   "/assets/editor-vendor-BZQ8Wimo.js",
@@ -183,7 +190,7 @@ it("precaches only the shell: the entry, its vendor chunks, styles, icons and th
     "/favicon.svg",
     "/icon-192.png",
     "/icon-maskable-512.png",
-    "assets/index-BnPOM0C2.js",
+    "assets/app-BnPOM0C2.js",
     "/assets/index-DXrovz_A.css",
     "/assets/react-vendor-BuQOX7bh.js",
     "/assets/editor-vendor-BZQ8Wimo.js",
@@ -196,6 +203,7 @@ it("precaches only the shell: the entry, its vendor chunks, styles, icons and th
     "/assets/canonical.worker-xFjzgWzh.js",
     "/assets/puml-theme-aws-orange-DpbTvCcX.js",
     "/assets/SettingsDialog-BlgTOKtg.js",
+    "/assets/index-CqW5O0Yp.js",
     "/assets/collaboration-session-gCu5KRwx.js",
     "/openiconic.js",
     "/manifest-local.webmanifest",
@@ -213,7 +221,7 @@ it("generates a service worker that parses and names its cache from every built 
   // A deploy that changes any file, even one that is not precached, must install a new cache.
   expect(name(serviceWorkerSource([...builtFiles, "/assets/ReportsDialog-Cplo3CPT.js"]))).not.toBe(name(source));
   expect(name(serviceWorkerSource([...builtFiles].reverse()))).toBe(name(source));
-  expect(source).toContain('"/assets/index-BnPOM0C2.js"');
+  expect(source).toContain('"/assets/app-BnPOM0C2.js"');
   expect(source.match(/const SHELL = (\[.*\]);/)![1]).not.toContain("plantuml-CFsHeI4p");
 });
 
@@ -293,7 +301,7 @@ it("installs only the shell, storing the HTML for both / and /index.html", async
   expect(worker.fetched).toContain("/");
   expect(worker.fetched.every((path) => isShellAsset(path))).toBe(true);
   expect(worker.stored).toEqual(
-    expect.arrayContaining(["/", "/index.html", "/assets/index-BnPOM0C2.js", "/theme-init.js"]),
+    expect.arrayContaining(["/", "/index.html", "/assets/app-BnPOM0C2.js", "/theme-init.js"]),
   );
   expect(worker.stored.some((path) => path.includes("plantuml-") || path.includes("Dialog"))).toBe(false);
 });
@@ -343,7 +351,7 @@ it("stores renderer assets the page reports from the HTTP cache, ignoring unknow
   const before = worker.fetched.length;
   await worker.message({
     type: "CACHE_ASSETS",
-    paths: ["/assets/plantuml-CFsHeI4p.js", "/openiconic.js", "/assets/index-BnPOM0C2.js", "/evil.js", 42],
+    paths: ["/assets/plantuml-CFsHeI4p.js", "/openiconic.js", "/assets/app-BnPOM0C2.js", "/evil.js", 42],
   });
   const reported = worker.fetched.slice(before);
   expect(reported).toEqual(["/assets/plantuml-CFsHeI4p.js", "/openiconic.js"]);

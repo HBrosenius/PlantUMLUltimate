@@ -54,7 +54,8 @@ function skipped(read: Extract<ReadResult, { state: "skipped" }>): FileReview {
   return { status: "not-reviewed", reason: "skipped", message: read.reason };
 }
 
-function compare(
+/** The review of one file whose before and after sources are both known. Exported for the unit tests. */
+export function compare(
   before: string,
   after: string,
   beforeKind: DiagramKind | undefined,

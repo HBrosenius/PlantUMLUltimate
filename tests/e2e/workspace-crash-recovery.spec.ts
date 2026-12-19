@@ -99,7 +99,7 @@ for (const damaged of ["null", '{"recoverySavedAt":9007199254740991,"documents":
     await page.reload();
     await expect(page.locator(".cm-content")).toBeVisible();
     expect(await readEditorSource(page)).toBe(first);
-    await page.getByRole("button", { name: /^Browser storage:/ }).click();
+    await page.getByRole("button", { name: /Browser storage:/ }).click();
     await expect(page.getByRole("region", { name: "Browser autosave details" })).toContainText(
       "Another saved copy was restored",
     );
@@ -114,7 +114,7 @@ test("explains how to recover when every stored copy is damaged", async ({ page 
     }
   }, key);
   await page.goto("/");
-  const storage = page.getByRole("button", { name: /^Browser storage:/ });
+  const storage = page.getByRole("button", { name: /Browser storage:/ });
   await expect(storage).toContainText("Autosave unavailable");
   await page
     .getByRole("dialog", { name: "Choose a diagram type" })

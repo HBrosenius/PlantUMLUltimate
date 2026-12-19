@@ -91,7 +91,7 @@ const html = (label: string) => {
 
 describe("service worker navigation", () => {
   // A hashed entry chunk, which the install fetches as part of the shell.
-  const files = ["/assets/index-abcd1234.js"];
+  const files = ["/assets/app-abcd1234.js"];
 
   it("serves the cached shell without waiting for the network and checks for a new worker in the background", async () => {
     let calls = 0;
@@ -135,12 +135,12 @@ describe("service worker navigation", () => {
     await worker.dispatch("install");
     expect(modes.has("/index.html")).toBe(false);
     expect(modes.get("/")).toBe("reload");
-    expect(modes.get("/assets/index-abcd1234.js")).toBe("force-cache");
+    expect(modes.get("/assets/app-abcd1234.js")).toBe("force-cache");
   });
 });
 
 describe("service worker runtime caching", () => {
-  const files = ["/assets/index-abcd1234.js", "/assets/dialog-wxyz5678.js"];
+  const files = ["/assets/app-abcd1234.js", "/assets/dialog-wxyz5678.js"];
   const subresource = (worker: ReturnType<typeof startWorker>, path: string) =>
     worker.dispatch("fetch", { request: { method: "GET", mode: "cors", url: `https://app.test${path}` } });
 

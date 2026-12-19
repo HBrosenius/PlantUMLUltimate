@@ -161,7 +161,9 @@ export function useIncludeEnvironment(inputs: IncludeEnvironmentInputs): void {
       },
       addDiagram(name) {
         const { activeTab, addProjectDiagram, notify } = latest.current;
-        const kind: DiagramKind = detectDiagramKind(activeTab.source) ?? activeTab.diagramKind;
+        // A source with nothing the editors recognise (such as a bare include file) keeps the tab's own kind.
+        const detected = detectDiagramKind(activeTab.source);
+        const kind: DiagramKind = detected && detected !== "plantuml" ? detected : activeTab.diagramKind;
         void addProjectDiagram(kind, name, starterBody).then((added) => {
           if (added) notify(`Added ${name} to the document. Include it by name; save the document to keep it.`);
         });

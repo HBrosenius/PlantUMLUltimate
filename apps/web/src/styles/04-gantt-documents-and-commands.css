@@ -709,7 +709,7 @@ textarea:focus-visible,
   text-align: left;
 }
 .command-list button.selected {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: white;
 }
 .command-list button:disabled {

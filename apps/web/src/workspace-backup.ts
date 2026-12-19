@@ -22,6 +22,7 @@ const DIAGRAM_KINDS = new Set([
   "mindmap",
   "c4",
   "state",
+  "plantuml",
 ]);
 
 function validVersion(value: unknown, historyIds: ReadonlySet<string>): value is DocumentVersion {

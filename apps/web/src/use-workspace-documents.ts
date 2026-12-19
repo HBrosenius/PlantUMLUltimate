@@ -12,7 +12,7 @@ import {
   DEFAULT_WBS_SOURCE,
   type DiagramKind,
 } from "./model";
-import { setPlantUmlTheme } from "@plantuml-studio/review-core";
+import { DIAGRAM_CAPABILITIES, setPlantUmlTheme } from "@plantuml-studio/review-core";
 import { c4StarterSource } from "./c4-starters";
 import { exampleFileName, type StarterExample } from "./starter-examples";
 import { parseWorkspaceBackupBundle, prepareWorkspaceRestore, serializeWorkspaceBackup } from "./workspace-backup";
@@ -51,6 +51,9 @@ type Options = {
   notifySuccess?: (message: string, context?: { documentId: string; source: string }) => void;
 };
 
+/** Only reached by code that must name a source for every kind: the chooser does not offer the generic kind. */
+const DEFAULT_PLANTUML_SOURCE = '@startuml\nrobust "Web" as W\n@0\nW is Idle\n@100\nW is Busy\n@enduml\n';
+
 export function starterSource(diagramKind: DiagramKind): string {
   switch (diagramKind) {
     case "gantt":
@@ -73,6 +76,8 @@ export function starterSource(diagramKind: DiagramKind): string {
       return c4StarterSource("container");
     case "state":
       return DEFAULT_STATE_SOURCE;
+    case "plantuml":
+      return DEFAULT_PLANTUML_SOURCE;
     default: {
       const unreachable: never = diagramKind;
       throw new Error(`Unknown diagram kind: ${String(unreachable)}`);
@@ -81,11 +86,7 @@ export function starterSource(diagramKind: DiagramKind): string {
 }
 
 export function diagramKindDisplayName(diagramKind: DiagramKind): string {
-  if (diagramKind === "usecase") return "Use Case";
-  if (diagramKind === "wbs") return "WBS";
-  if (diagramKind === "mindmap") return "Mindmap";
-  if (diagramKind === "state") return "State";
-  return `${diagramKind[0]!.toUpperCase()}${diagramKind.slice(1)}`;
+  return DIAGRAM_CAPABILITIES[diagramKind].label;
 }
 
 export function useWorkspaceDocuments({

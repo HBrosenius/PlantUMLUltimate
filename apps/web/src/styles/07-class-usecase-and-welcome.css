@@ -547,7 +547,7 @@
 }
 .highlight-date-dialog .dialog-actions button.danger {
   border-color: var(--status-error);
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 .date-action-menu {
   width: min(280px, calc(100vw - 32px));
@@ -566,7 +566,7 @@
 }
 .date-action-menu-actions button.danger {
   border-color: var(--status-error);
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 .schedule-preview p {
   color: var(--text);
@@ -594,7 +594,7 @@
   padding: 8px;
   border-radius: 4px;
   background: rgb(220 38 38 / 10%);
-  color: var(--status-error) !important;
+  color: var(--status-error-text) !important;
   font-size: 12px;
 }
 .gantt-apply-forecast-dialog {

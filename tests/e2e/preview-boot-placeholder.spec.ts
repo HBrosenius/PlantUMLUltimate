@@ -49,7 +49,7 @@ for (const [kind, source] of Object.entries(kinds)) {
     const placeholder = page.getByTestId("preview-boot-placeholder");
     await expect(placeholder).toBeVisible({ timeout: 20_000 });
     // The existing polite notice carries the message; the placeholder adds no live region of its own.
-    await expect(page.locator(".render-notice.rendering[role='status']")).toContainText("Starting the diagram engine");
+    await expect(page.locator(".render-notice.rendering[role='status']")).toContainText("Loading the diagram engine");
     await expect(placeholder).toHaveAttribute("aria-hidden", "true");
     await expect(page.locator(".diagram svg")).toHaveCount(0);
     release();

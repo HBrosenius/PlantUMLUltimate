@@ -43,6 +43,11 @@ export const StateDiagramPreview = lazyFeature<
   "the state preview",
 );
 
+export const PlantUmlPreview = lazyFeature<ComponentProps<typeof import("../PlantUmlPreview").PlantUmlPreview>>(
+  () => import("../PlantUmlPreview").then((module) => ({ default: module.PlantUmlPreview })),
+  "the PlantUML preview",
+);
+
 export const C4DiagramPreview = lazyFeature<ComponentProps<typeof import("../C4DiagramPreview").C4DiagramPreview>>(
   () => import("../C4DiagramPreview").then((module) => ({ default: module.C4DiagramPreview })),
   "the C4 preview",

@@ -35,7 +35,7 @@ import {
   type WritableFileHandle,
 } from "../file-service";
 import { liveProjectFromSharedDocument, sharedDocumentFromProject, type SharedDocument } from "../shared-document";
-import { detectDiagramKind } from "@plantuml-studio/review-core";
+import { detectDiagramKind, redetectDiagramKind } from "@plantuml-studio/review-core";
 import { starterSource } from "../use-workspace-documents";
 import type { DocumentSnapshot } from "../workspace-storage";
 import type { DiagramKind } from "../model";
@@ -91,7 +91,7 @@ function immediateIndex(project: PortableProject, previous?: VirtualProject): Vi
     for (const id of new Set([documentsByElement.get(link.from), documentsByElement.get(link.to)]))
       if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
   const members: IndexedProjectMember[] = project.diagrams.map((diagram) => {
-    const diagramKind = detectDiagramKind(diagram.document.current.source);
+    const diagramKind = redetectDiagramKind(diagram.document.current.diagramKind, diagram.document.current.source);
     const old = oldMembers.get(diagram.id);
     return {
       documentId: diagram.id,

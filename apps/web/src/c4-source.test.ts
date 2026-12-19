@@ -71,7 +71,7 @@ describe("C4 detection", () => {
     expect(detectDiagramKind('@startuml\ncomponent "Container" as C\n@enduml')).toBe("component");
     expect(detectDiagramKind("@startuml\nclass Container\n@enduml")).toBe("class");
     expect(detectDiagramKind("@startuml\nAlice -> Bob\n@enduml")).toBe("sequence");
-    expect(detectDiagramKind("@startuml\n!include <awslib/AWSCommon>\n@enduml")).toBeUndefined();
+    expect(detectDiagramKind("@startuml\n!include <awslib/AWSCommon>\n@enduml")).toBe("plantuml");
     expect(isC4Source("Rel(a, b, 'x')")).toBe(false);
   });
 });

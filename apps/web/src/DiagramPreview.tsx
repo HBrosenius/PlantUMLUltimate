@@ -1,5 +1,5 @@
 import type { JiraDiagramStatus } from "@plantuml-studio/jira-integration";
-import { PreviewRenderNotice } from "./render/PreviewRenderNotice";
+import { PreviewRenderNotice, previewRootProps } from "./render/PreviewRenderNotice";
 import { jiraDateDrift } from "@plantuml-studio/jira-integration";
 import { decorateJiraLinkMarkersInDocument, jiraMarkersFrom } from "./render/jira-link-marker";
 import { storageGet, storageSet } from "./safe-storage";
@@ -48,7 +48,7 @@ import { measurePreviewPhase, recordPreviewPhase } from "./render/preview-perfor
 import { browserForecastTimeZone, forecastToday } from "./forecast-date";
 import { prepareForecastApply, type ForecastApplyReview } from "./gantt-apply-forecast";
 import { GanttApplyForecastDialog } from "./GanttApplyForecastDialog";
-import { dividerDropAtY, measureTaskRows, taskIdAtY } from "./gantt-drag-rows";
+import { dividerDropAtY, measureTaskRows, motionSafeBehavior, taskIdAtY } from "./gantt-drag-rows";
 import {
   createFrameCoalescer,
   createLayoutSnapshot,
@@ -723,7 +723,7 @@ export function DiagramPreview({
     const svgRect = svg.getBoundingClientRect();
     const x =
       svgRect.left - viewport.getBoundingClientRect().left + (Number(bar.getAttribute("x")) + delta * dayWidth) * scale;
-    viewport.scrollBy({ left: x - viewport.clientWidth / 2, behavior: "smooth" });
+    viewport.scrollBy({ left: x - viewport.clientWidth / 2, behavior: motionSafeBehavior() });
     onInteractionMessage("Centered the timeline on today");
   };
   const adjacentTask = (direction: -1 | 1) => {
@@ -1344,7 +1344,7 @@ export function DiagramPreview({
 
   return (
     <section
-      className="preview gantt-preview"
+      {...previewRootProps("gantt-preview")}
       ref={previewRef}
       aria-label="Diagram preview"
       data-render-status={renderStatus}

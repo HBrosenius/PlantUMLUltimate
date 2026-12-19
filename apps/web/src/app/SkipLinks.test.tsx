@@ -14,6 +14,14 @@ describe("PageHeadingAndSkipLinks", () => {
     expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Skip to editor", "Skip to diagram"]);
   });
 
+  it("puts the links in a navigation landmark and targets ids the page provides", () => {
+    render(<PageHeadingAndSkipLinks title="App" />);
+    const nav = screen.getByRole("navigation", { name: "Skip links" });
+    expect(nav.querySelectorAll("a")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "Skip to editor" }).getAttribute("href")).toBe("#editor");
+    expect(screen.getByRole("link", { name: "Skip to diagram" }).getAttribute("href")).toBe("#diagram");
+  });
+
   it("moves focus to the editor and the diagram", () => {
     render(
       <>
