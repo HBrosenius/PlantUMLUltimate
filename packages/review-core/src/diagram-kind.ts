@@ -20,7 +20,7 @@ const SEQUENCE_STATEMENT =
 // names cannot end in `.`, a leading `o`/`x` only decorates an arrow after a space, the arrow head takes every `o`/`x`
 // next to it, and spaces between parts are matched once.
 const SEQUENCE_MESSAGE =
-  /^[ \t]*(?:"[^"\n]+"|[\w$:]+(?:\.+[\w$:]+)*|\[|\?)[ \t]*(?:(?:<|(?<![\w$:])[ox])[ox<]*[-.\\/]+(?:\([^)\n]*\))?[ox>]*|[-.\\/]+(?:\([^)\n]*\))?[ox>]+)[ \t]*(?:(?:"[^"\n]+"|\]|\?|(?:(?<=\s)|(?![ox.]))[\w.$:]+)[ \t]*)?(?:(?:--|\+\+|\*\*|!!)[ \t]*)*(?::|$)/im;
+  /^[ \t]*(?:"[^"\n]+"|[\w$:]+(?:\.+[\w$:]+)*|\[|\?)[ \t]*(?:(?:<|(?<![\w$:])[ox])[ox<]*[-.\\/]+(?:\([^)\n]*\))?[ox>]*|[-.\\/]+(?:\([^)\n]*\))?[ox>]+)(?:[ \t]*(?:"[^"\n]+"|\]|\?|(?:(?<=\s)|(?![ox.]))[\w.$:]+))?(?:--|\+\+|\*\*|!!|[ \t])*(?::|$)/im;
 const USECASE_DECLARATION = /^\s*(?:usecase\/?\b|\([^\n)]+\)\/?(?:\s+as\s+\S+)?\s*$)/im;
 // An arrow is matched from the start of its run of `-`/`.` and a use case name holds no parentheses, so a line of
 // dashes or brackets is scanned once.
