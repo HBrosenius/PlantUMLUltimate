@@ -216,7 +216,7 @@ export function OpenWorkDialog({
                 setLinkService(undefined);
                 if (!looksLikeDiagramLink(text)) return;
                 // A pasted plantuml.com, PlantText or Kroki link is decoded here; it is never fetched.
-                void import("./render/plantuml-url")
+                void import("./render/diagram-link-decode")
                   .then((module) => module.decodeDiagramLink(text))
                   .then(
                     (link) => {

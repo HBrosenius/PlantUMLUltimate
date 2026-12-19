@@ -1,7 +1,7 @@
 import { deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { deflateRaw } from "./deflate";
-import { decodeDiagramLink, diagramLinkService, MAX_DECODED_BYTES } from "./plantuml-url";
+import { decodeDiagramLink, diagramLinkService, MAX_DECODED_BYTES } from "./diagram-link-decode";
 
 const ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
 /** PlantUML's own encoder: pads the last group with zero bytes, so output length is a multiple of 4. */

@@ -26,7 +26,7 @@ export function PasteLinkOffer({ onOpen }: { onOpen(file: OpenedFileBytes): Prom
   if (!link) return null;
   const open = async () => {
     try {
-      const decoded = await (await import("./render/plantuml-url")).decodeDiagramLink(link);
+      const decoded = await (await import("./render/diagram-link-decode")).decodeDiagramLink(link);
       if (!decoded) return setLink(undefined);
       const source = decoded.source;
       if (
