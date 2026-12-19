@@ -9,7 +9,7 @@ import { FileSaveStatus, type FileSaveState } from "../FileSaveStatus";
 import { HistoryMenu } from "../HistoryMenu";
 import { AddMenu } from "../AddMenu";
 import { GitOriginLabel } from "../features/git/GitOriginLabel";
-import { useStableHandlers, useStableList } from "../use-stable-handlers";
+import { useIdenticalList, useStableHandlers } from "../use-stable-handlers";
 
 /** A stable empty list so the memoised history menu is not re-rendered by a fresh [] each time. */
 const NO_HISTORY_STEPS: readonly string[] = [];
@@ -286,8 +286,8 @@ export function RibbonChrome({
     onStateExitPoint: () => openDialog({ kind: "add-state-node", nodeKind: "exitPoint" }),
     onIcon: () => openDialog({ kind: "insert-icon" }),
   });
-  const undoSteps = useStableList(commandReadOnly ? NO_HISTORY_STEPS : activeHistory.undoDescriptions);
-  const redoSteps = useStableList(commandReadOnly ? NO_HISTORY_STEPS : activeHistory.redoDescriptions);
+  const undoSteps = useIdenticalList(commandReadOnly ? NO_HISTORY_STEPS : activeHistory.undoDescriptions);
+  const redoSteps = useIdenticalList(commandReadOnly ? NO_HISTORY_STEPS : activeHistory.redoDescriptions);
   const historyHandlers = useStableHandlers({ onUndo: undo, onRedo: redo });
   const statusHandlers = useStableHandlers({ onRetrySave: () => void saveCurrentDocument() });
   const fileMenuHandlers = useStableHandlers({

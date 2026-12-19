@@ -419,12 +419,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .file-save-indicator.is-warning {
   color: var(--warning);
 }
-.action-count {
-  margin-left: 6px;
-  padding-inline: 5px;
-  border-radius: 8px;
-  background: var(--bg);
-}
 .action-menu .application-menu-panel {
   max-width: calc(100vw - 24px);
   left: auto;
@@ -755,15 +749,6 @@ textarea:focus-visible {
   color: var(--accent);
   font-weight: 600;
   box-shadow: inset 0 -2px var(--accent);
-}
-.workspace-hint {
-  display: contents;
-  color: var(--muted);
-  font-size: 12px;
-}
-.workspace-hint button {
-  min-width: 32px;
-  flex-shrink: 0;
 }
 @media (max-width: 600px) {
   .application-menu-panel {
