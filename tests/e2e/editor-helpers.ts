@@ -34,6 +34,16 @@ export async function readEditorSource(page: Page) {
   });
 }
 
+/** The text selected in the source editor, whether or not the editor has focus. */
+export async function readEditorSelection(page: Page) {
+  return page.evaluate(async () => {
+    const modulePath = "/node_modules/.vite/deps/@codemirror_view.js";
+    const { EditorView } = await import(modulePath);
+    const state = EditorView.findFromDOM(document.querySelector(".cm-editor"))?.state;
+    return state?.sliceDoc(state.selection.main.from, state.selection.main.to) ?? "";
+  });
+}
+
 export async function fillSource(page: Page, value: string, _visibleText?: string) {
   value = value.replace(/\r\n?/g, "\n");
   const editor = page.locator(".cm-content");

@@ -1,6 +1,7 @@
 import { createFrameCoalescer } from "./pointer-drag";
 import { previewInteractionGuard } from "./preview-interaction-guard";
 import { PreviewRenderNotice } from "./render/PreviewRenderNotice";
+import { diagramSummaryName, useDiagramSvgName } from "./render/diagram-svg-name";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { WbsDocument } from "@plantuml-studio/diagram-wbs";
 import type { RenderStatus } from "./model";
@@ -99,6 +100,7 @@ export function WbsDiagramPreview({
   const displayed = geometryDocument ?? document;
   const navigation = useDiagramNavigation(zoom, onZoomChange, { svg, initialFit });
   const root = useRef<HTMLDivElement>(null);
+  useDiagramSvgName(root, diagramSummaryName("WBS diagram", displayed.nodes.length, displayed.relationships.length));
   const drag = useRef<
     | {
         id: string;
@@ -392,7 +394,10 @@ export function WbsDiagramPreview({
       hit.dataset.wbsRelationshipId = relationship.id;
       hit.setAttribute("tabindex", "0");
       hit.setAttribute("role", "button");
-      hit.setAttribute("aria-label", `Select WBS arrow from ${relationship.from} to ${relationship.to}`);
+      hit.setAttribute(
+        "aria-label",
+        `Select WBS arrow from ${from?.label ?? relationship.from} to ${to?.label ?? relationship.to}`,
+      );
       svgRoot.append(hit);
       const warning = stableWarnings.get(relationship.id);
       if (warning) {

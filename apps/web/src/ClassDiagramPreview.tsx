@@ -1,6 +1,7 @@
 import { previewInteractionGuard } from "./preview-interaction-guard";
 import { preserveDiagramLinkHitAreas } from "./render/link-hit-areas";
 import { PreviewRenderNotice, previewRootProps } from "./render/PreviewRenderNotice";
+import { diagramSummaryName, useDiagramSvgName } from "./render/diagram-svg-name";
 import {
   useMemo,
   useEffect,
@@ -75,6 +76,14 @@ export function ClassDiagramPreview({
   const navigation = useDiagramNavigation(zoom, onZoomChange, { svg, initialFit });
   const svgMarkup = useMemo(() => ({ __html: svg ?? "" }), [svg]);
   const root = useRef<HTMLDivElement>(null);
+  useDiagramSvgName(
+    root,
+    diagramSummaryName(
+      diagramKind === "component" ? "Component diagram" : "Class diagram",
+      document.entities.length + document.packages.length + document.notes.length,
+      document.relationships.length,
+    ),
+  );
   const relationshipEndpoints = useRef(new Map<string, { start: DOMPoint; end: DOMPoint; firstIsFrom: boolean }>());
   const renderObserver = useRef<MutationObserver | undefined>(undefined);
   const [renderRevision, setRenderRevision] = useState(0);
@@ -169,6 +178,7 @@ export function ClassDiagramPreview({
     const packagesByText = indexByText(geometry.packages, (item) => [item.label, item.alias]);
     const notesByText = indexByText(geometry.notes, (item) => [item.text, ...item.text.split("\n")]);
     const relationshipsByPair = relationshipsByEndpoints(geometry);
+    const endpointName = (id: string) => geometry.entities.find((item) => item.id === id)?.label ?? id;
     for (const text of rendered.querySelectorAll<SVGTextElement>("text")) {
       const value = text.textContent?.trim() ?? "";
       const key = norm(value);
@@ -191,9 +201,6 @@ export function ClassDiagramPreview({
         attrs(group, {
           "data-class-hit-id": entity.id,
           "data-class-hit-type": "entity",
-          tabindex: 0,
-          role: "button",
-          "aria-label": `Select ${entity.kind} ${entity.label}`,
         });
       }
       const b = text.getBBox(),
@@ -227,9 +234,8 @@ export function ClassDiagramPreview({
         cx: entityBox ? entityBox.x + entityBox.width : b.x + b.width + 6,
         cy: entityBox ? entityBox.y : b.y + b.height / 2,
         r: diagramKind === "component" ? 10 : 8,
-        role: "button",
-        tabindex: 0,
-        "aria-label": `Connect from ${entity.label}`,
+        // Pointer-only: Enter on it does nothing. Keyboard users connect by pressing C on the element.
+        "aria-hidden": "true",
       });
       rendered.append(h);
       const moveHandle = documentNode("rect");
@@ -256,9 +262,6 @@ export function ClassDiagramPreview({
       attrs(group, {
         "data-class-hit-id": pkg.id,
         "data-class-hit-type": "package",
-        tabindex: 0,
-        role: "button",
-        "aria-label": `Select package ${pkg.label}`,
       });
       const drop = boundary.cloneNode(false) as SVGGraphicsElement;
       drop.setAttribute("class", "class-package-drop-hit");
@@ -271,18 +274,20 @@ export function ClassDiagramPreview({
         b = entityMap.get(group.getAttribute("data-entity-2") ?? "") ?? norm(group.getAttribute("data-entity-2") ?? "");
       const relation = relationshipsByPair.get(endpointKey(a, b));
       if (!relation) continue;
-      for (const path of group.querySelectorAll("path")) {
+      const relationshipName = `Select ${relation.kind} relationship from ${endpointName(relation.from)} to ${endpointName(relation.to)}`;
+      // A relationship drawn with several paths (line and arrowhead) is still one tab stop.
+      group.querySelectorAll("path").forEach((path, index) => {
         const hit = path.cloneNode(false) as SVGPathElement;
         hit.removeAttribute("fill");
         hit.setAttribute("class", "class-relationship-hit");
         attrs(hit, {
           "data-class-object-id": relation.id,
-          tabindex: 0,
-          role: "button",
-          "aria-label": `Select ${relation.kind} relationship`,
+          ...(index === 0
+            ? { tabindex: 0, role: "button", "aria-label": relationshipName }
+            : { "aria-hidden": "true" }),
         });
         group.append(hit);
-      }
+      });
       const path = group.querySelector<SVGPathElement>("path");
       if (path) {
         const length = path.getTotalLength(),

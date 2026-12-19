@@ -1,4 +1,5 @@
 import { PreviewRenderNotice, previewRootProps } from "./render/PreviewRenderNotice";
+import { diagramSummaryName, useDiagramSvgName } from "./render/diagram-svg-name";
 import { preserveDiagramLinkHitAreas } from "./render/link-hit-areas";
 import {
   useEffect,
@@ -81,6 +82,7 @@ export function C4DiagramPreview({
   const navigation = useDiagramNavigation(zoom, onZoomChange, { svg, initialFit });
   const svgMarkup = useMemo(() => ({ __html: svg ?? "" }), [svg]);
   const root = useRef<HTMLDivElement>(null);
+  useDiagramSvgName(root, diagramSummaryName("C4 diagram", document.elements.length, document.relationships.length));
   // The lookup from drawn shapes to source items depends on the picture and the source only, so it is built
   // once per render and reused while the selection changes.
   const canvas = useRef<{ svg: string | undefined; document: C4Document; model: C4Canvas } | undefined>(undefined);
@@ -468,16 +470,20 @@ function decorateLink(
   document: C4Document,
 ) {
   const paths = [...shape.group.querySelectorAll<SVGPathElement>("path")];
-  for (const path of paths) {
+  for (const [index, path] of paths.entries()) {
     const hit = path.cloneNode(false) as SVGPathElement;
     hit.removeAttribute("fill");
     hit.setAttribute("class", `c4-relationship-hit${selected ? " c4-selected-object" : ""}`);
     hit.setAttribute("data-c4-object-id", shape.key);
     hit.setAttribute("data-c4-object-type", "relationship");
     hit.setAttribute("data-c4-editable", String(shape.editable));
-    hit.setAttribute("tabindex", "0");
-    hit.setAttribute("role", "button");
-    hit.setAttribute("aria-label", `Select ${shape.title}`);
+    // A link drawn with several paths (line and arrowhead) is still one tab stop.
+    if (index > 0) hit.setAttribute("aria-hidden", "true");
+    else {
+      hit.setAttribute("tabindex", "0");
+      hit.setAttribute("role", "button");
+      hit.setAttribute("aria-label", `Select ${shape.title}`);
+    }
     shape.group.append(hit);
   }
   const path = paths[0];

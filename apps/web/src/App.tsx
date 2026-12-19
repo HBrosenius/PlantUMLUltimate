@@ -1585,8 +1585,7 @@ export function App() {
   const reviewApplyContext = useRef({ documentId: tabs.activeId, source: workspace.source, readOnly: commandReadOnly });
   reviewApplyContext.current = { documentId: tabs.activeId, source: workspace.source, readOnly: commandReadOnly };
   const { aiEdit, askAi, askAiAboutSymbol, closeAiEdit } = useAiRangeActions({
-    kind: workspace.diagramKind,
-    source: workspace.source,
+    document: { id: tabs.activeId, kind: workspace.diagramKind, source: workspace.source },
     readOnly: commandReadOnly,
     ranges: {
       selectedTask,

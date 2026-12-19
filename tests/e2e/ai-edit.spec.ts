@@ -212,12 +212,13 @@ test("cancels a request in flight", async ({ page }) => {
   expect(await readEditorSource(page)).toBe(ORIGINAL);
 });
 
-test("points to Settings when the assistant is off", async ({ page }) => {
+test("offers the copy-prompt path, and no Send, when the assistant is off", async ({ page }) => {
   const requests = await mockAnthropic(page, [answer(WITH_TIMEOUT)]);
   await askFromPalette(page);
-  const settings = page.getByRole("dialog", { name: "Settings", exact: true });
-  await expect(settings.getByText(/The AI assistant can propose changes/)).toBeVisible();
-  await expect(aiDialog(page)).toHaveCount(0);
+  const dialog = aiDialog(page);
+  await expect(dialog.getByRole("button", { name: "Copy prompt" })).toBeVisible();
+  await expect(dialog.getByText(/add your own API key in Settings/)).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Send", exact: true })).toHaveCount(0);
   expect(requests).toHaveLength(0);
 });
 

@@ -1,6 +1,6 @@
-import type { JiraDiagramStatus } from "@plantuml-studio/jira-integration";
 import { PreviewRenderNotice, previewRootProps } from "./render/PreviewRenderNotice";
-import { jiraDateDrift } from "@plantuml-studio/jira-integration";
+import { useDiagramSvgSummary } from "./render/diagram-svg-name";
+import { jiraDateDrift, type JiraDiagramStatus } from "@plantuml-studio/jira-integration";
 import { decorateJiraLinkMarkersInDocument, jiraMarkersFrom } from "./render/jira-link-marker";
 import { storageGet, storageSet } from "./safe-storage";
 import {
@@ -41,6 +41,7 @@ import { appendDiagramLinkIcon } from "./render/diagram-link-icon";
 import { calculateProgressForecast, hasDelayedForecastTask } from "./gantt-progress-forecast";
 import { GanttForecastView } from "./app/lazy-panels";
 import { addGanttForecastOverlayToDocument } from "./render/gantt-forecast-overlay";
+import { markGanttSelection, moveDateStripFocus } from "./render/gantt-date-strip";
 import { parseSvgDocument, reuseEqualSvg, type SvgInput } from "./render/svg-document";
 import { applyTaskMarkers } from "./render/task-markers";
 import { sanitizeSvgFragment } from "./render/sanitize-svg";
@@ -251,14 +252,11 @@ export function DiagramPreview({
   const [gestureHintDismissed, setGestureHintDismissed] = useState(readGestureHintDismissed);
   const dismissGestureHint = useCallback(() => {
     setGestureHintDismissed(true);
-    try {
-      localStorage.setItem(GESTURE_HINT_KEY, "1");
-    } catch {
-      /* The tip simply returns next session. */
-    }
+    storageSet(GESTURE_HINT_KEY, "1"); // Without storage the tip simply returns next session.
   }, []);
   const navigation = useDiagramNavigation(zoom, onZoomChange, { svg, initialFit });
   const viewportRef = navigation.viewportRef;
+  useDiagramSvgSummary(viewportRef, ".diagram-svg-host > svg", "Gantt diagram", tasks.length, dependencies.length);
   const feedbackRef = useRef<HTMLOutputElement>(null);
   const pointerTaskIdRef = useRef<string | undefined>(undefined);
   const hoverCloseTimerRef = useRef<number | undefined>(undefined);
@@ -1635,6 +1633,7 @@ export function DiagramPreview({
               if (from && from !== to) scheduleTaskHoverClose();
             }}
             onKeyDown={(event) => {
+              if (moveDateStripFocus(event)) return;
               const date = (event.target as Element)
                 .closest("[data-timeline-date]")
                 ?.getAttribute("data-timeline-date");
@@ -2346,17 +2345,7 @@ const MemoizedSvgMarkup = memo(function SvgMarkup({
   useLayoutEffect(() => {
     const root = host.current;
     if (!root) return;
-    // Toggle selection markers on the live elements. Forecast marks carry their own
-    // data-selected state from the overlay and are deliberately left alone here.
-    root
-      .querySelectorAll("[data-task-id][data-selected], [data-dependency-index][data-selected]")
-      .forEach((element) => element.removeAttribute("data-selected"));
-    for (const taskId of selectedTaskIds)
-      root.querySelector(`[data-task-id="${CSS.escape(taskId)}"]`)?.setAttribute("data-selected", "true");
-    if (selectedDependencyIndex !== undefined)
-      root
-        .querySelector(`[data-dependency-index="${CSS.escape(String(selectedDependencyIndex))}"]`)
-        ?.setAttribute("data-selected", "true");
+    markGanttSelection(root, selectedTaskIds, selectedDependencyIndex);
   }, [sanitizedSvg, selectedTaskIds, selectedDependencyIndex]);
   return <div ref={host} className="diagram-svg-host" />;
 });

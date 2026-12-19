@@ -1,4 +1,5 @@
 import { PreviewRenderNotice, previewRootProps } from "./render/PreviewRenderNotice";
+import { diagramSummaryName, useDiagramSvgName } from "./render/diagram-svg-name";
 import { preserveDiagramLinkHitAreas } from "./render/link-hit-areas";
 import {
   useMemo,
@@ -53,6 +54,14 @@ export function UseCaseDiagramPreview({
   const navigation = useDiagramNavigation(zoom, onZoomChange, { svg, initialFit });
   const svgMarkup = useMemo(() => ({ __html: svg ?? "" }), [svg]);
   const root = useRef<HTMLDivElement>(null);
+  useDiagramSvgName(
+    root,
+    diagramSummaryName(
+      "Use case diagram",
+      document.elements.length + document.packages.length + document.notes.length,
+      document.relationships.length,
+    ),
+  );
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
   const drag = useRef<
@@ -173,7 +182,10 @@ export function UseCaseDiagramPreview({
       );
       if (!relationship) continue;
       const relationshipPaths = [...group.querySelectorAll<SVGPathElement>("path")];
-      for (const path of relationshipPaths) {
+      const nameOf = (id: string) =>
+        [...document.elements, ...document.packages].find((item) => item.id === id)?.label ?? id;
+      const relationshipName = `Select ${relationship.kind} relationship from ${nameOf(relationship.from)} to ${nameOf(relationship.to)}`;
+      for (const [index, path] of relationshipPaths.entries()) {
         const hit = path.cloneNode(false) as SVGPathElement;
         hit.removeAttribute("fill");
         hit.setAttribute(
@@ -182,9 +194,13 @@ export function UseCaseDiagramPreview({
         );
         hit.setAttribute("data-usecase-object-id", relationship.id);
         hit.setAttribute("data-usecase-object-type", "relationship");
-        hit.setAttribute("tabindex", "0");
-        hit.setAttribute("role", "button");
-        hit.setAttribute("aria-label", `Select ${relationship.kind} relationship`);
+        // A relationship drawn with several paths (line and arrowhead) is still one tab stop.
+        if (index > 0) hit.setAttribute("aria-hidden", "true");
+        else {
+          hit.setAttribute("tabindex", "0");
+          hit.setAttribute("role", "button");
+          hit.setAttribute("aria-label", relationshipName);
+        }
         hit.addEventListener("click", (event) => {
           event.stopPropagation();
           onSelectRef.current(relationship.id);
