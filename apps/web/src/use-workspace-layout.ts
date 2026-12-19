@@ -15,7 +15,7 @@ export function useWorkspaceLayout(workspace: RefObject<HTMLElement | null>, rea
     const observer = new ResizeObserver(measure);
     for (const target of app.querySelectorAll(".toolbar, .statusbar")) observer.observe(target);
     window.addEventListener("resize", measure);
-    // On short viewports the page scrolls (styles/25-short-viewport.css), which moves the workspace under the panels.
+    // On short viewports the page scrolls (styles/26-short-viewport.css), which moves the workspace under the panels.
     window.addEventListener("scroll", measure, { passive: true });
     measure();
     return () => {
