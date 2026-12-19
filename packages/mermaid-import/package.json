@@ -1,0 +1,20 @@
+{
+  "name": "@plantuml-studio/mermaid-import",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/mermaid-converter.ts",
+    "./detect": "./src/detect.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@plantuml-studio/diagram-gantt": "*",
+    "@plantuml-studio/diagram-sequence": "*",
+    "typescript": "^5.9.2",
+    "vitest": "^4.1.11"
+  }
+}

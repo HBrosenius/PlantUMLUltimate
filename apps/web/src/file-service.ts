@@ -131,6 +131,10 @@ const pickerTypes = [
     description: "PlantUML source",
     accept: { "text/plain": [".puml", ".plantuml"] },
   },
+  {
+    description: "Mermaid source (converted on open)",
+    accept: { "text/plain": [".mmd", ".mermaid"] },
+  },
 ];
 
 function cancelled(error: unknown): boolean {
@@ -158,7 +162,7 @@ function fallbackDocumentUpload(): Promise<OpenedFileBytes | undefined> {
   return new Promise((resolve, reject) => {
     const input = document.createElement("input");
     input.type = "file";
-    input.accept = ".pumlu,.puml,.plantuml,application/octet-stream,text/plain";
+    input.accept = ".pumlu,.puml,.plantuml,.mmd,.mermaid,application/octet-stream,text/plain";
     input.oncancel = () => resolve(undefined);
     input.onchange = () => {
       const file = input.files?.[0];
