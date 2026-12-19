@@ -96,11 +96,7 @@ export function MobileWorkList({
         {kind === "gantt"
           ? matchingTasks.slice(0, limit).map((task) => (
               <li key={task.id}>
-                <button
-                  className="mobile-work-item"
-                  onClick={(event) => open(task.id, event.currentTarget)}
-                  aria-label={`Open task ${task.label}`}
-                >
+                <button className="mobile-work-item" onClick={(event) => open(task.id, event.currentTarget)}>
                   <strong>{task.label}</strong>
                   <span>
                     {task.milestone

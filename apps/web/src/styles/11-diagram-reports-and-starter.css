@@ -106,14 +106,14 @@
   align-items: center;
 }
 .reports-dialog footer button.primary {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: white;
-  border-color: var(--accent);
+  border-color: var(--accent-fill);
   font-weight: 600;
 }
 .reports-dialog footer button.primary:hover:not(:disabled) {
   filter: brightness(0.95);
-  background: var(--accent);
+  background: var(--accent-fill);
 }
 .reports-dialog footer p {
   flex-basis: 100%;

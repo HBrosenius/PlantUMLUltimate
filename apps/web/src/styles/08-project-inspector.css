@@ -201,9 +201,9 @@
 .project-add-diagram,
 .project-create-link {
   padding: 6px 8px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--accent-fill);
   border-radius: 5px;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: white;
   font: inherit;
   font-size: 12px;

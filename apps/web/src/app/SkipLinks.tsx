@@ -22,12 +22,14 @@ export function PageHeadingAndSkipLinks({ title }: { title: string }) {
   };
   return (
     <>
-      <a className="skip-link" href="#editor" onClick={skip(EDITOR)}>
-        Skip to editor
-      </a>
-      <a className="skip-link skip-link-diagram" href="#diagram" onClick={skip(DIAGRAM)}>
-        Skip to diagram
-      </a>
+      <nav aria-label="Skip links" className="skip-links">
+        <a className="skip-link" href="#editor" onClick={skip(EDITOR)}>
+          Skip to editor
+        </a>
+        <a className="skip-link skip-link-diagram" href="#diagram" onClick={skip(DIAGRAM)}>
+          Skip to diagram
+        </a>
+      </nav>
       <h1 className="visually-hidden">{title}</h1>
     </>
   );

@@ -604,7 +604,12 @@ export function WbsDiagramPreview({
     svg,
   ]);
   return (
-    <section className="preview wbs-preview" aria-label="WBS diagram preview" data-render-status={renderStatus}>
+    <section
+      id="diagram"
+      className="preview wbs-preview"
+      aria-label="WBS diagram preview"
+      data-render-status={renderStatus}
+    >
       <PreviewToolbar
         zoom={zoom}
         onZoomChange={onZoomChange}
