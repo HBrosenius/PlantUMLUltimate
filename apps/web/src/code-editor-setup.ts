@@ -51,3 +51,15 @@ export const codeEditorSetup: Extension = [
     ...lintKeymap,
   ]),
 ];
+
+/** The editor's keyboard-trap hint (Tab indents, so Escape must come first). */
+export const EDITOR_ESCAPE_HINT = "Tab indents. Esc then Tab leaves the editor.";
+
+/** Attributes on the CodeMirror content element. */
+export const EDITOR_CONTENT_ATTRIBUTES = {
+  "aria-label": "PlantUML source editor",
+  "aria-description": EDITOR_ESCAPE_HINT,
+};
+
+/** Props for the editor host: its name and a tooltip carrying the hint. */
+export const EDITOR_HOST_PROPS = { "aria-label": "PlantUML source editor", title: EDITOR_ESCAPE_HINT } as const;

@@ -336,8 +336,8 @@
   color: inherit;
 }
 .dialog-actions button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
   color: white;
 }
 .scenario-backdrop {
@@ -493,7 +493,7 @@
 }
 .scenario-task-error {
   margin: 0;
-  color: var(--status-error);
+  color: var(--status-error-text);
   font-size: 12px;
 }
 .scenario-view-switch {
@@ -576,7 +576,7 @@
   font-size: 12px;
 }
 .scenario-render-error {
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 .scenario-review {
   display: grid;
@@ -711,7 +711,7 @@
 }
 .scenario-discard-confirmation button.danger {
   border-color: var(--status-error);
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 .scenario-actions > :first-child {
   margin-right: auto;

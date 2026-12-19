@@ -1,4 +1,4 @@
-import { PreviewRenderNotice } from "./render/PreviewRenderNotice";
+import { PreviewRenderNotice, previewRootProps } from "./render/PreviewRenderNotice";
 import { preserveDiagramLinkHitAreas } from "./render/link-hit-areas";
 import {
   useMemo,
@@ -405,7 +405,7 @@ export function UseCaseDiagramPreview({
 
   return (
     <section
-      className="preview usecase-preview"
+      {...previewRootProps("usecase-preview")}
       aria-label="Use Case diagram preview"
       data-render-status={renderStatus}
       data-keyboard-connecting={Boolean(keyboardConnectFrom)}

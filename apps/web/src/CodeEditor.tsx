@@ -38,7 +38,7 @@ import { indentWithTab, isolateHistory } from "@codemirror/commands";
 import { forceLinting, linter, lintGutter, type Diagnostic } from "@codemirror/lint";
 import { includeEditorDiagnostics, includeAtLine } from "./render/include-editor";
 import { includeActions, useActiveIncludes } from "./render/include-state";
-import { codeEditorSetup } from "./code-editor-setup";
+import { codeEditorSetup, EDITOR_CONTENT_ATTRIBUTES, EDITOR_HOST_PROPS } from "./code-editor-setup";
 import type { DiagramKind } from "./model";
 import { FormatSourceButton } from "./FormatSourceButton";
 import {
@@ -549,7 +549,7 @@ export function CodeEditor({
           // Escape editor scroll clipping while inheriting the app's theme variables.
           tooltips({ parent: host.current.closest<HTMLElement>(".app") ?? host.current.ownerDocument.body }),
           preferenceCompartment.current.of(editorPreferenceExtensions(loadEditorPreferences())),
-          EditorView.contentAttributes.of({ "aria-label": "PlantUML source editor" }),
+          EditorView.contentAttributes.of(EDITOR_CONTENT_ATTRIBUTES),
           EditorView.domEventHandlers({
             mousedown: (event, currentView) => {
               // Ctrl/Cmd-click on an include line opens the diagram it includes.
@@ -1387,7 +1387,7 @@ export function CodeEditor({
       : null;
 
   return (
-    <section className="editor-pane" aria-label="Code editor section">
+    <section id="editor" className="editor-pane" aria-label="Code editor section">
       {batchContent}
       <div className="editor-actions">
         {/* Error navigation only appears while the source has errors; the status bar covers the no-issues state. */}
@@ -1440,7 +1440,7 @@ export function CodeEditor({
           {copyState === "copied" ? "Copied!" : copyState === "failed" ? "Copy failed" : "Copy code"}
         </button>
       </div>
-      <div className="editor-host" ref={host} aria-label="PlantUML source editor" data-inspector-trigger />
+      <div className="editor-host" ref={host} {...EDITOR_HOST_PROPS} data-inspector-trigger />
       {fixFeedback &&
         renderRepair(
           <div className="source-fix-feedback">
