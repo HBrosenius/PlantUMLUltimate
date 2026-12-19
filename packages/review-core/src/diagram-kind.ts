@@ -146,6 +146,23 @@ function detectsAsOtherFamily(source: string): boolean {
   return hasGenericFamilySignal(source) && detectDiagramKind(source) === "plantuml";
 }
 
+/**
+ * Re-detects a document that already has a kind, after its source changed (collaboration, external reload). One of
+ * the ten editor kinds wins as in `detectDiagramKind`; `"plantuml"` replaces the current kind only on decisive
+ * evidence, so a diagram trimmed to a title keeps its tools. Without a current kind the old fallback applies.
+ */
+export function redetectDiagramKind(
+  current: DiagramKind | undefined,
+  source: string,
+  fallback?: DiagramKind,
+): DiagramKind {
+  const detected = detectDiagramKind(source);
+  if (detected === undefined) return current ?? fallback ?? "gantt";
+  if (detected !== "plantuml") return detected;
+  if (current === "plantuml" || detectsAsOtherFamily(source)) return "plantuml";
+  return current ?? "plantuml";
+}
+
 export function reclassifyStoredKind<T extends string>(kind: T, source: string): T | "state" | "plantuml" {
   if (
     (kind === "sequence" || kind === "gantt") &&

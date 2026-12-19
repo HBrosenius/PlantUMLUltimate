@@ -5,6 +5,7 @@ import {
   hasStateTransitionSignal,
   normalizeDiagramKind,
   reclassifyStoredKind,
+  redetectDiagramKind,
 } from "./diagram-kind";
 import activityExamples from "../../../tests/fixtures/official-plantuml/activity.json";
 import classExamples from "../../../tests/fixtures/official-plantuml/class.json";
@@ -279,5 +280,25 @@ describe("generic PlantUML detection", () => {
     expect(reclassifyStoredKind("gantt", "@startgantt\n[A] lasts 1 day\n@endgantt")).toBe("gantt");
     expect(reclassifyStoredKind("sequence", "@startuml\nA -> B\n@enduml")).toBe("sequence");
     expect(reclassifyStoredKind("class", '@startuml\nrobust "W" as W\n@enduml')).toBe("class");
+  });
+});
+
+describe("redetectDiagramKind", () => {
+  const titleOnly = "@startuml\ntitle X\n@enduml";
+  it("keeps the current kind when the source loses its evidence", () => {
+    expect(redetectDiagramKind("sequence", titleOnly)).toBe("sequence");
+    expect(redetectDiagramKind("class", "@startuml\nskinparam monochrome true\n@enduml")).toBe("class");
+    expect(redetectDiagramKind("sequence", "@startuml\n@enduml")).toBe("sequence");
+    expect(redetectDiagramKind("plantuml", titleOnly)).toBe("plantuml");
+  });
+  it("switches on an editor kind or decisive generic evidence", () => {
+    expect(redetectDiagramKind("sequence", "@startuml\nclass A\n@enduml")).toBe("class");
+    expect(redetectDiagramKind("sequence", '@startuml\nrobust "W" as W\n@0\nW is Idle\n@enduml')).toBe("plantuml");
+    expect(redetectDiagramKind("class", "@startjson\n{}\n@endjson")).toBe("plantuml");
+  });
+  it("falls back as before without a current kind", () => {
+    expect(redetectDiagramKind(undefined, "@startuml\n@enduml")).toBe("gantt");
+    expect(redetectDiagramKind(undefined, "@startuml\n@enduml", "state")).toBe("state");
+    expect(redetectDiagramKind(undefined, titleOnly)).toBe("plantuml");
   });
 });
