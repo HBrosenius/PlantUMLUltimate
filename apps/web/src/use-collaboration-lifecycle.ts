@@ -13,7 +13,7 @@ import {
   type CollaborationParticipant,
   type CollaborationRole,
 } from "./collaboration";
-import { detectDiagramKind } from "@plantuml-studio/review-core";
+import { redetectDiagramKind } from "@plantuml-studio/review-core";
 import type { DiagramKind } from "./model";
 import type { DocumentVersionOverride, RecordDocumentVersion } from "./use-document-versions";
 import type { DocumentSnapshot, WorkspaceSnapshot } from "./workspace-storage";
@@ -262,18 +262,23 @@ export function useCollaborationLifecycle({
               cursor: resolveCursor(documentId, collaborationDocument.cursor),
               selection: { anchor: 0, head: 0 },
             },
-            (source) => tabs.updateDocumentSource(documentId, source, detectDiagramKind(source) ?? "gantt"),
+            (source) =>
+              tabs.updateDocumentSource(
+                documentId,
+                source,
+                redetectDiagramKind(collaborationDocument.diagramKind, source),
+              ),
             (connection) => setCollaboration((current) => (current ? { ...current, connection } : current)),
             (participants) => setCollaboration((current) => (current ? { ...current, participants } : current)),
             (participant, source, range) => {
               scheduleVersion(participant, source, {
                 historyId: collaborationDocument.historyId,
                 fileName: collaborationDocument.fileName,
-                diagramKind: detectDiagramKind(source) ?? collaborationDocument.diagramKind,
+                diagramKind: redetectDiagramKind(collaborationDocument.diagramKind, source),
               });
               if (participant.id === participantId) return;
               window.clearTimeout(remoteEditFlashTimer.current);
-              const diagramKind = detectDiagramKind(source) ?? collaborationDocument.diagramKind;
+              const diagramKind = redetectDiagramKind(collaborationDocument.diagramKind, source);
               const editPosition = Math.min(range.from, Math.max(0, source.length - 1));
               const taskId =
                 diagramKind === "gantt"

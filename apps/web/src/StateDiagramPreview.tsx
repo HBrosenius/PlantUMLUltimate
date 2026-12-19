@@ -9,7 +9,7 @@ import {
   type PointerEvent,
 } from "react";
 import type { StateDocument } from "@plantuml-studio/diagram-state";
-import { PreviewRenderNotice } from "./render/PreviewRenderNotice";
+import { PreviewRenderNotice, previewRootProps } from "./render/PreviewRenderNotice";
 import { preserveDiagramLinkHitAreas } from "./render/link-hit-areas";
 import type { RenderStatus } from "./model";
 import { useDiagramNavigation, type InitialDiagramFit } from "./useDiagramNavigation";
@@ -433,7 +433,7 @@ export function StateDiagramPreview({
 
   return (
     <section
-      className="preview state-preview"
+      {...previewRootProps("state-preview")}
       aria-label="State diagram preview"
       data-render-status={renderStatus}
       data-keyboard-connecting={Boolean(keyboardConnectFrom)}

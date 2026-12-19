@@ -5,6 +5,7 @@ import { braceIssues } from "./diagram-brace-issues";
 import { boundaryIssues } from "./diagram-boundary-issues";
 import { quoteIssues } from "./diagram-quote-issues";
 import { syntaxRepairs } from "./diagram-syntax-repairs";
+import { hasKindDiagnostics } from "@plantuml-studio/review-core";
 import type { Diagnostic } from "@codemirror/lint";
 import type { DiagramKind } from "./model";
 import { ganttDiagnostics, ganttQuickFixes } from "./gantt-language";
@@ -55,6 +56,8 @@ const languageDiagnostics = (kind: DiagramKind, source: string, parse = parseGan
       return c4Diagnostics(source);
     case "state":
       return stateDiagnostics(source);
+    case "plantuml":
+      return [];
     default: {
       const unreachable: never = kind;
       throw new Error(`Unknown diagram kind: ${String(unreachable)}`);
@@ -83,6 +86,8 @@ function quickFixesForKind(kind: DiagramKind, source: string, parse: typeof pars
       return c4QuickFixes(source);
     case "state":
       return stateQuickFixes(source);
+    case "plantuml":
+      return [];
     default: {
       const unreachable: never = kind;
       throw new Error(`Unknown diagram kind: ${String(unreachable)}`);
@@ -284,6 +289,7 @@ export function analyzeDiagram(
   source: string,
   initialParse?: ReturnType<typeof parseGantt>,
 ): DiagramAnalysis {
+  if (!hasKindDiagnostics(kind)) return { kind, source, diagnostics: [], quickFixes: [] };
   let parsed = initialParse;
   let alternate: { source: string; parsed: ReturnType<typeof parseGantt> } | undefined;
   const parse: typeof parseGantt = (text) => {

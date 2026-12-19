@@ -4,6 +4,7 @@ import { opensNoteBlock } from "./block-repair-safety";
 
 const common = ["skinparam", "title", "header", "footer", "legend", "caption"];
 const keywords: Record<DiagramKind, string[]> = {
+  plantuml: [],
   sequence: [], // Sequence also exposes keyword diagnostics through its standalone language API.
   class: ["class", "interface", "enum", "annotation", "abstract", "package", "namespace"],
   component: [

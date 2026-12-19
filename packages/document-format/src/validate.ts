@@ -28,6 +28,7 @@ const DIAGRAM_KINDS = new Set<PortableDiagramKind>([
   "mindmap",
   "c4",
   "state",
+  "plantuml",
 ]);
 const VERSION_REASONS = new Set<PortableVersionReason>([
   "opened",

@@ -118,6 +118,9 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   --text: #20242b;
   --muted: #667085;
   --accent: #2563eb;
+  /* Fill behind white text: stays #2563eb (5.17:1) in dark, where --accent is the lighter #60a5fa. */
+  --accent-fill: #2563eb;
+  --status-error-text: var(--status-error);
   --warning: #9a3412;
   --danger: #b42318;
   --success: #2f855a;
@@ -308,6 +311,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   --text: #e7eaf0;
   --muted: #9ba3b2;
   --accent: #60a5fa;
+  --status-error-text: #f87171;
   --warning: #fdba74;
   --danger: #fda29b;
   --success: #4ade80;
@@ -339,6 +343,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     --text: #e7eaf0;
     --muted: #9ba3b2;
     --accent: #60a5fa;
+    --status-error-text: #f87171;
     --warning: #fdba74;
     --danger: #fda29b;
     --success: #4ade80;
@@ -418,12 +423,6 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 .file-save-indicator.is-warning {
   color: var(--warning);
-}
-.action-count {
-  margin-left: 6px;
-  padding-inline: 5px;
-  border-radius: 8px;
-  background: var(--bg);
 }
 .action-menu .application-menu-panel {
   max-width: calc(100vw - 24px);
@@ -755,15 +754,6 @@ textarea:focus-visible {
   color: var(--accent);
   font-weight: 600;
   box-shadow: inset 0 -2px var(--accent);
-}
-.workspace-hint {
-  display: contents;
-  color: var(--muted);
-  font-size: 12px;
-}
-.workspace-hint button {
-  min-width: 32px;
-  flex-shrink: 0;
 }
 @media (max-width: 600px) {
   .application-menu-panel {

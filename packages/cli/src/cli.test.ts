@@ -385,7 +385,7 @@ describe("check: Sequence and C4 syntax", () => {
   });
 
   it("still says so for a file whose kind is unknown", async () => {
-    repo.write("docs/data.puml", "@startjson\n{}\n@endjson\n");
+    repo.write("docs/data.puml", "not a diagram\n");
     try {
       const outcome = await cli(repo.root, "check", "docs/data.puml");
       expect(outcome.stdout).toContain("Syntax diagnostics are not available for: unknown diagram kind (1).");

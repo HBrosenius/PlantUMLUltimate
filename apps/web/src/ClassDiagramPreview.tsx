@@ -1,6 +1,6 @@
 import { previewInteractionGuard } from "./preview-interaction-guard";
 import { preserveDiagramLinkHitAreas } from "./render/link-hit-areas";
-import { PreviewRenderNotice } from "./render/PreviewRenderNotice";
+import { PreviewRenderNotice, previewRootProps } from "./render/PreviewRenderNotice";
 import {
   useMemo,
   useEffect,
@@ -489,7 +489,7 @@ export function ClassDiagramPreview({
   };
   return (
     <section
-      className="preview class-preview"
+      {...previewRootProps("class-preview")}
       data-render-status={renderStatus}
       aria-label={`${diagramKind === "component" ? "Component" : "Class"} diagram preview`}
     >

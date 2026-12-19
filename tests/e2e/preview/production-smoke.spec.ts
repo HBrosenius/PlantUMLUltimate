@@ -35,7 +35,7 @@ test("paints the static app-shell outline before the main chunk runs, then repla
   // Hold the entry chunk back: whatever is on screen now came from index.html alone.
   let release!: () => void;
   const held = new Promise<void>((resolve) => (release = resolve));
-  await page.route(/\/assets\/index-[^/]+\.js$/, async (route) => {
+  await page.route(/\/assets\/app-[^/]+\.js$/, async (route) => {
     await held;
     await route.continue();
   });
@@ -70,7 +70,7 @@ test("preloads the engine, worker and sprites, and the engine is fetched once", 
 test("serves split vendor chunks and defers dialog chunks until they are opened", async ({ page }) => {
   await prepareEditor(page);
   const loaded = await resourceNames(page);
-  for (const chunk of ["index", "react-vendor", "editor-vendor", "diagram-engines"])
+  for (const chunk of ["app", "react-vendor", "editor-vendor", "diagram-engines"])
     expect(
       loaded.some((name) => new RegExp(`^/assets/${chunk}-[\\w-]+\\.js$`).test(name)),
       chunk,

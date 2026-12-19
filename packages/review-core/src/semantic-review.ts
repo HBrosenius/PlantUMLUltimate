@@ -3,6 +3,7 @@ import {
   c4Reviewer,
   classReviewer,
   componentReviewer,
+  lineReviewer,
   mindmapReviewer,
   stateReviewer,
   usecaseReviewer,
@@ -73,6 +74,8 @@ function reviewerFor(kind: DiagramKind, context: KindReviewContext): KindReviewe
       return usecaseReviewer(context);
     case "activity":
       return activityReviewer(context);
+    case "plantuml":
+      return lineReviewer(context);
   }
 }
 

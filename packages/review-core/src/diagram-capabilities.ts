@@ -25,6 +25,11 @@ export interface DiagramCapabilities {
   treeMarkers: boolean;
   /** "Save as personal starter" accepts this kind. */
   personalStarter: boolean;
+  /**
+   * The editor runs this kind's own syntax diagnostics and quick fixes. Off for the generic PlantUML kind, where
+   * only the rendering engine's errors are shown (the checks would guess at syntax they do not know).
+   */
+  kindDiagnostics: boolean;
   /** "Format source" can normalise this kind's source (everything but Activity today). */
   formatSource: boolean;
 }
@@ -42,6 +47,7 @@ function row(label: string, overrides: Partial<Omit<DiagramCapabilities, "label"
     classModel: false,
     treeMarkers: false,
     personalStarter: false,
+    kindDiagnostics: true,
     formatSource: true,
     ...overrides,
   };
@@ -59,6 +65,14 @@ export const DIAGRAM_CAPABILITIES: Readonly<Record<DiagramKind, DiagramCapabilit
   usecase: row("Use Case", { aiEdit: true, personalStarter: true }),
   activity: row("Activity", { aiEdit: true, personalStarter: true, formatSource: false }),
   component: row("Component", { aiEdit: true, classModel: true, personalStarter: true }),
+  // Any other PlantUML document (Timing, Object, Deployment, ER, JSON, YAML, Salt...): source editing, rendering,
+  // engine diagnostics, export, history and line-level review only.
+  plantuml: row("PlantUML", {
+    semanticReview: false,
+    symbolRename: false,
+    kindDiagnostics: false,
+    formatSource: false,
+  }),
 };
 
 /** Every kind, in the table's display order. */
@@ -73,6 +87,7 @@ export const DIAGRAM_KIND_ORDER: readonly DiagramKind[] = [
   "usecase",
   "activity",
   "component",
+  "plantuml",
 ];
 
 export const hasSemanticReview = (kind: DiagramKind): boolean => DIAGRAM_CAPABILITIES[kind].semanticReview;
@@ -82,6 +97,7 @@ export const usesClassModel = (kind: DiagramKind): kind is "class" | "component"
   DIAGRAM_CAPABILITIES[kind].classModel;
 export const hasTreeMarkers = (kind: DiagramKind): kind is "wbs" | "mindmap" => DIAGRAM_CAPABILITIES[kind].treeMarkers;
 export const supportsPersonalStarter = (kind: DiagramKind): boolean => DIAGRAM_CAPABILITIES[kind].personalStarter;
+export const hasKindDiagnostics = (kind: DiagramKind): boolean => DIAGRAM_CAPABILITIES[kind].kindDiagnostics;
 export const supportsFormatSource = (kind: DiagramKind): boolean => DIAGRAM_CAPABILITIES[kind].formatSource;
 /** Why "Format source" is unavailable for this kind, or undefined when it applies. */
 export const formatSourceUnavailableReason = (kind: DiagramKind): string | undefined =>

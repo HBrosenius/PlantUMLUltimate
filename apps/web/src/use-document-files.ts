@@ -10,7 +10,7 @@ import {
   type MutableRefObject,
   type SetStateAction,
 } from "react";
-import { detectDiagramKind, reclassifyStoredKind } from "@plantuml-studio/review-core";
+import { redetectDiagramKind, reclassifyStoredKind } from "@plantuml-studio/review-core";
 import {
   decodeDocument,
   encodeDocument,
@@ -609,7 +609,7 @@ export function useDocumentFiles({
         tabs.replaceDocumentFromFile(documentId, {
           source: external.source,
           fileName: handle.name,
-          diagramKind: detectDiagramKind(external.source) ?? "gantt",
+          diagramKind: redetectDiagramKind(tabs.getDocument(documentId)?.diagramKind, external.source),
         });
         fileSnapshots.current.set(documentId, external);
         setInteractionMessage(`Reloaded external changes from ${handle.name}`);
@@ -721,7 +721,10 @@ export function useDocumentFiles({
       tabs.replaceDocumentFromFile(externalConflict.documentId, {
         source: externalConflict.external.source,
         fileName: externalConflict.fileName,
-        diagramKind: detectDiagramKind(externalConflict.external.source) ?? "gantt",
+        diagramKind: redetectDiagramKind(
+          tabs.getDocument(externalConflict.documentId)?.diagramKind,
+          externalConflict.external.source,
+        ),
       });
       fileSnapshots.current.set(externalConflict.documentId, externalConflict.external);
       externalCheckSnoozedUntil.current.delete(externalConflict.documentId);
@@ -742,7 +745,10 @@ export function useDocumentFiles({
 
   const openExternalConflictCopy = useCallback(async () => {
     if (!externalConflict) return;
-    const diagramKind = detectDiagramKind(externalConflict.external.source) ?? "gantt";
+    const diagramKind = redetectDiagramKind(
+      tabs.getDocument(externalConflict.documentId)?.diagramKind,
+      externalConflict.external.source,
+    );
     const historyId = `history-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const fileName = `External copy of ${externalConflict.fileName}`;
     tabs.addDocument({
@@ -779,7 +785,11 @@ export function useDocumentFiles({
         });
         tabs.replaceDocumentFromFile(
           externalConflict.documentId,
-          { source, fileName: externalConflict.fileName, diagramKind: detectDiagramKind(source) ?? "gantt" },
+          {
+            source,
+            fileName: externalConflict.fileName,
+            diagramKind: redetectDiagramKind(tabs.getDocument(externalConflict.documentId)?.diagramKind, source),
+          },
           true,
         );
         fileSnapshots.current.set(externalConflict.documentId, externalConflict.external);

@@ -32,6 +32,9 @@ function reviewerFromModel<Model>(
   };
 }
 
+/** The generic PlantUML kind has no model: every hunk is a line-level change. */
+export const lineReviewer: KindReviewerFactory = () => reviewerFromModel<never>(undefined, () => undefined);
+
 export const c4Reviewer: KindReviewerFactory = ({ leftSource, rightSource }) =>
   reviewerFromModel(buildC4Review(leftSource, rightSource), (model, hunk) =>
     describeC4Hunk(model, hunk.startLeft, hunk.deleteCount, hunk.startRight, hunk.replacement.length),

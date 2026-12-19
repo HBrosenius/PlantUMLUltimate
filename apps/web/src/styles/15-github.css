@@ -99,7 +99,7 @@
   text-decoration: none;
 }
 .github-origin a.github-pr-badge:hover {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: white;
 }
 .github-proposal-done p {
@@ -112,9 +112,9 @@
   display: inline-flex;
   align-items: center;
   padding: 6px 14px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--accent-fill);
   border-radius: 6px;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: white;
   font-weight: 600;
   text-decoration: none;
@@ -123,8 +123,8 @@
   filter: brightness(0.95);
 }
 .github-open-dialog footer button.primary {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
   color: white;
   font-weight: 600;
 }

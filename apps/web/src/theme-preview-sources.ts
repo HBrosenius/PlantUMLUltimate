@@ -44,4 +44,5 @@ export const THEME_PREVIEW_SOURCES: Record<DiagramKind, string> = {
     "Web --> Db : Reads and writes",
     "@enduml",
   ].join("\n"),
+  plantuml: ["@startuml", 'robust "Web" as W', "@0", "W is Idle", "@100", "W is Busy", "@enduml"].join("\n"),
 };

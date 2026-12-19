@@ -225,8 +225,8 @@
   white-space: nowrap;
 }
 .jira-conflict-actions button.selected {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
   color: #fff;
 }
 .jira-removals {
@@ -466,7 +466,7 @@
 }
 
 .problem-severity.error {
-  color: var(--status-error);
+  color: var(--status-error-text);
 }
 
 .problem-severity.warning {
@@ -595,8 +595,8 @@
   width: 100%;
 }
 .version-create button {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
   color: white;
 }
 .version-list {
@@ -732,7 +732,7 @@
   border-left: 0;
 }
 .version-view-switch button[aria-pressed="true"] {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: white;
 }
 .version-edit-controls,

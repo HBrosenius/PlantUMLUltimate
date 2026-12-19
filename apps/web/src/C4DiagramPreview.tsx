@@ -1,4 +1,4 @@
-import { PreviewRenderNotice } from "./render/PreviewRenderNotice";
+import { PreviewRenderNotice, previewRootProps } from "./render/PreviewRenderNotice";
 import { preserveDiagramLinkHitAreas } from "./render/link-hit-areas";
 import {
   useEffect,
@@ -365,7 +365,7 @@ export function C4DiagramPreview({
 
   return (
     <section
-      className="preview c4-preview"
+      {...previewRootProps("c4-preview")}
       aria-label="C4 diagram preview"
       data-render-status={renderStatus}
       data-keyboard-connecting={Boolean(keyboardConnectFrom)}
