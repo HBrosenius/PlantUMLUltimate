@@ -134,9 +134,6 @@
   border-bottom: 0;
   flex-shrink: 0;
 }
-.workspace-navigation .workspace-hint {
-  margin: 0;
-}
 .workspace-navigation .workspace-toolbar nav {
   margin: 0;
 }
@@ -219,9 +216,6 @@
 }
 .workspace-navigation .document-tabs button {
   align-self: stretch;
-}
-.ribbon-panel .workspace-hint-content {
-  max-width: 480px;
 }
 
 /* Keep editor and canvas overlays below ribbon menus without lifting dialogs. */
@@ -380,6 +374,12 @@
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+/* The landmark is out of flow so it adds no grid row to the app shell; the links position themselves. */
+.skip-links {
+  position: fixed;
+  top: 0;
+  left: 0;
 }
 .skip-link {
   position: fixed;

@@ -17,7 +17,7 @@ test("touch check-in stages progress/resources, fits a reduced viewport and supp
   await expect(list).toBeVisible();
   await expect(page.locator(".cm-editor")).toHaveCount(0);
   if (info.project.name === "chromium") await auditScreenshot(page, "docs/audits/2026-10-10-a33/task-list-phone.png");
-  await list.getByRole("button", { name: "Open task Build" }).tap();
+  await list.getByRole("button", { name: /^Build/ }).tap();
   const sheet = page.getByRole("dialog", { name: "Task: Build" });
   await sheet.getByLabel("Progress (%)").fill("150");
   await expect(sheet.getByRole("button", { name: "Apply check-in" })).toBeDisabled();
@@ -47,17 +47,17 @@ test("touch check-in stages progress/resources, fits a reduced viewport and supp
   expect(await readEditorSource(page)).toBe(edited);
   await page.getByRole("button", { name: "Task list", exact: true }).tap();
   await list.getByLabel("Task scope").selectOption("unassigned");
-  await expect(list.getByRole("button", { name: "Open task Build" })).toHaveCount(0);
-  await expect(list.getByRole("button", { name: "Open task Test" })).toBeVisible();
+  await expect(list.getByRole("button", { name: /^Build/ })).toHaveCount(0);
+  await expect(list.getByRole("button", { name: /^Test/ })).toBeVisible();
 });
 test("cancels check-in, reveals a task without opening its inspector and restores desktop layout", async ({ page }) => {
   const list = await phone(page);
-  await list.getByRole("button", { name: "Open task Build" }).tap();
+  await list.getByRole("button", { name: /^Build/ }).tap();
   let sheet = page.getByRole("dialog", { name: "Task: Build" });
   await sheet.getByLabel("Progress (%)").fill("90");
   await sheet.getByRole("button", { name: "Cancel" }).tap();
-  await expect(list.getByRole("button", { name: "Open task Build" })).toBeFocused();
-  await list.getByRole("button", { name: "Open task Build" }).tap();
+  await expect(list.getByRole("button", { name: /^Build/ })).toBeFocused();
+  await list.getByRole("button", { name: /^Build/ }).tap();
   sheet = page.getByRole("dialog", { name: "Task: Build" });
   await sheet.getByRole("button", { name: "View on diagram" }).tap();
   await expect(page.locator(".diagram svg")).toBeVisible();
@@ -110,7 +110,7 @@ test("supports dark appearance and keyboard navigation in the phone sheet", asyn
   await settings.getByRole("button", { name: "Appearance", exact: true }).tap();
   await settings.getByLabel("Theme", { exact: true }).selectOption("dark");
   await settings.getByRole("button", { name: "Apply", exact: true }).tap();
-  await list.getByRole("button", { name: "Open task Build" }).focus();
+  await list.getByRole("button", { name: /^Build/ }).focus();
   await page.keyboard.press("Enter");
   const sheet = page.getByRole("dialog", { name: "Task: Build" });
   await expect(sheet).toBeVisible();
@@ -123,13 +123,13 @@ test("supports dark appearance and keyboard navigation in the phone sheet", asyn
   await expect(sheet.getByRole("button", { name: "Cancel" })).toBeFocused();
   if (info.project.name === "chromium") await auditScreenshot(page, "docs/audits/2026-10-10-a33/check-in-dark.png");
   await page.keyboard.press("Escape");
-  await expect(list.getByRole("button", { name: "Open task Build" })).toBeFocused();
+  await expect(list.getByRole("button", { name: /^Build/ })).toBeFocused();
 });
 
 test("keeps sheet actions inside a zoomed visual viewport", async ({ page, context, browserName }) => {
   test.skip(browserName !== "chromium", "CDP page-scale control is Chromium-only");
   const list = await phone(page);
-  await list.getByRole("button", { name: "Open task Build" }).tap();
+  await list.getByRole("button", { name: /^Build/ }).tap();
   const sheet = page.getByRole("dialog", { name: "Task: Build" });
   const cdp = await context.newCDPSession(page);
   await cdp.send("Emulation.setPageScaleFactor", { pageScaleFactor: 1.25 });

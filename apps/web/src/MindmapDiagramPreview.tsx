@@ -322,7 +322,12 @@ export function MindmapDiagramPreview({
     }
   };
   return (
-    <section className="preview mindmap-preview" aria-label="Mindmap diagram preview" data-render-status={renderStatus}>
+    <section
+      id="diagram"
+      className="preview mindmap-preview"
+      aria-label="Mindmap diagram preview"
+      data-render-status={renderStatus}
+    >
       <PreviewToolbar
         zoom={zoom}
         onZoomChange={onZoomChange}

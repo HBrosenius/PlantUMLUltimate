@@ -1,4 +1,4 @@
-import { PreviewRenderNotice } from "./render/PreviewRenderNotice";
+import { PreviewRenderNotice, previewRootProps } from "./render/PreviewRenderNotice";
 import { useMemo, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type PointerEvent } from "react";
 import type { ActivityDocument } from "@plantuml-studio/diagram-activity";
 import type { RenderStatus } from "./model";
@@ -229,7 +229,7 @@ export function ActivityDiagramPreview({
   }, [document]);
   return (
     <section
-      className="preview activity-preview"
+      {...previewRootProps("activity-preview")}
       aria-label="Activity diagram preview"
       data-render-status={renderStatus}
     >

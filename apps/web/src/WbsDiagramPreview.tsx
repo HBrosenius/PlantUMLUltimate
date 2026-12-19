@@ -13,6 +13,7 @@ import {
   type TreeNodeHitTargetOptions,
 } from "./tree-preview/use-tree-node-hit-targets";
 import { PreviewToolbar } from "./PreviewToolbar";
+import { useStableMap, useStableSet } from "./use-stable-value";
 
 const WBS_HIT_TARGET_OPTIONS: TreeNodeHitTargetOptions = {
   attribute: "data-wbs-node-id",
@@ -23,21 +24,6 @@ const WBS_HIT_TARGET_OPTIONS: TreeNodeHitTargetOptions = {
   ariaLabel: (node) => `Select WBS node ${node.label}`,
 };
 
-function useStableMap<T>(value: ReadonlyMap<string, T>) {
-  const previous = useRef(value);
-  if (
-    previous.current.size !== value.size ||
-    [...value].some(([key, item]) => !previous.current.has(key) || previous.current.get(key) !== item)
-  )
-    previous.current = value;
-  return previous.current;
-}
-function useStableSet(value: ReadonlySet<string>) {
-  const previous = useRef(value);
-  if (previous.current.size !== value.size || [...value].some((item) => !previous.current.has(item)))
-    previous.current = value;
-  return previous.current;
-}
 interface Props {
   svg: string | undefined;
   document: WbsDocument;
@@ -604,7 +590,12 @@ export function WbsDiagramPreview({
     svg,
   ]);
   return (
-    <section className="preview wbs-preview" aria-label="WBS diagram preview" data-render-status={renderStatus}>
+    <section
+      id="diagram"
+      className="preview wbs-preview"
+      aria-label="WBS diagram preview"
+      data-render-status={renderStatus}
+    >
       <PreviewToolbar
         zoom={zoom}
         onZoomChange={onZoomChange}

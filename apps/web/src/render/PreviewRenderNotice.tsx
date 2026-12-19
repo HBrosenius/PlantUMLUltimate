@@ -47,7 +47,7 @@ export function PreviewRenderNotice({
               ? "Still rendering preview…"
               : hasPreview
                 ? "Rendering updated preview…"
-                : "Starting the diagram engine…"}
+                : "Loading the diagram engine…"}
       </strong>
       {syntax ? (
         <>
@@ -86,14 +86,26 @@ export function PreviewRenderNotice({
           </button>
         </>
       ) : (
-        <span>
-          {download.active && download.loadedBytes > 0
-            ? `Downloading the local renderer (${formatMegabytes(download.loadedBytes)}). You can keep editing.`
-            : slow
+        <>
+          <span>
+            {slow
               ? "This is taking longer than usual. You can keep editing while rendering continues."
               : "You can keep editing while the preview updates."}
-        </span>
+          </span>
+          {!hasPreview && (
+            // Decorative: the byte count changes several times a second, so it stays out of the live region.
+            <span className="render-notice-download" aria-hidden="true">
+              <span className="render-notice-bar" />
+              {download.active && download.loadedBytes > 0 && (
+                <span>Downloading the local renderer ({formatMegabytes(download.loadedBytes)})</span>
+              )}
+            </span>
+          )}
+        </>
       )}
     </div>
   );
 }
+
+/** Props for each diagram preview root: the `#diagram` skip-link target, plus its classes. */
+export const previewRootProps = (kindClass: string) => ({ id: "diagram", className: `preview ${kindClass}` }) as const;

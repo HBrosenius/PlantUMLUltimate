@@ -24,6 +24,11 @@ test("the page has one heading and skip links that appear on focus and move focu
 
   await page.keyboard.press("Enter");
   await expect(page.locator(".cm-content")).toBeFocused();
+
+  // The hrefs resolve to real ids, and the links sit in a navigation landmark.
+  await expect(page.locator("#editor")).toHaveCount(1);
+  await expect(page.locator("#diagram")).toHaveCount(1);
+  await expect(page.getByRole("navigation", { name: "Skip links" }).getByRole("link")).toHaveCount(2);
 });
 
 test("the open document tab is exposed with aria-current and a 24px close target", async ({ page }) => {

@@ -402,7 +402,7 @@ export function decorateCanonicalGanttDocument(
       item.text.setAttribute("data-timeline-header", "top");
       item.text.setAttribute("role", "button");
       item.text.setAttribute("tabindex", "0");
-      item.text.setAttribute("aria-label", `Highlight ${date}`);
+      item.text.setAttribute("aria-label", `${item.text.textContent?.trim() ?? ""}, highlight ${date}`);
       if (calendar && !isWorkingDate(date, calendar)) item.text.setAttribute("data-closed-date", "true");
       previousDay = item.day;
     }
@@ -421,7 +421,7 @@ export function decorateCanonicalGanttDocument(
     item.text.setAttribute("data-timeline-header", "bottom");
     item.text.setAttribute("role", "button");
     item.text.setAttribute("tabindex", "0");
-    item.text.setAttribute("aria-label", `Highlight ${date}`);
+    item.text.setAttribute("aria-label", `${item.text.textContent?.trim() ?? ""}, highlight ${date}`);
     if (calendar && !isWorkingDate(date, calendar)) item.text.setAttribute("data-closed-date", "true");
   }
 

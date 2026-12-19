@@ -183,6 +183,12 @@ describe("Gantt timeline month boundaries", () => {
         element.getAttribute("data-timeline-date"),
       ),
     ).toEqual(dates);
+    // WCAG 2.5.3: the accessible name starts with the visible day number.
+    for (const element of result.querySelectorAll("[data-timeline-date]")) {
+      expect(element.getAttribute("aria-label")).toBe(
+        `${element.textContent?.trim()}, highlight ${element.getAttribute("data-timeline-date")}`,
+      );
+    }
   });
 });
 
