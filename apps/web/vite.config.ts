@@ -284,6 +284,12 @@ export function rendererPreloadTags(
 ): Array<{ tag: "link"; attrs: Record<string, string>; injectTo: "head" }> {
   // Graphviz (1.4 MB) is left out: only Class, Use Case, Activity and Component diagrams need it.
   const wanted = [/^assets\/plantuml-[\w-]+\.js$/, /^assets\/canonical\.worker-[\w-]+\.js$/, /^openiconic\.js$/];
+  for (const pattern of wanted) {
+    const matches = fileNames.filter((name) => pattern.test(name));
+    // A lazy chunk whose name starts like the engine's (`plantuml-url-*.js`) would be preloaded on every visit.
+    if (matches.length > 1)
+      throw new Error(`Renderer preload ${pattern} matches ${matches.join(", ")}: rename the chunk`);
+  }
   return fileNames
     .filter((name) => wanted.some((pattern) => pattern.test(name)))
     .sort()

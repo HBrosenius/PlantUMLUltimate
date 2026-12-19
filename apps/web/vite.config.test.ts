@@ -156,6 +156,13 @@ it("preloads the engine, worker and sprite assets the first preview fetches, and
   }
 });
 
+it("refuses to build when another chunk is named like a preloaded one", async () => {
+  const { rendererPreloadTags } = await import("./vite.config");
+  expect(() =>
+    rendererPreloadTags(["assets/plantuml-CFsHeI4p.js", "assets/plantuml-url-Dq3x9_ab.js", "openiconic.js"]),
+  ).toThrow(/plantuml-url-Dq3x9_ab\.js: rename the chunk/);
+});
+
 const builtFiles = [
   "/index.html",
   "/openiconic.js",

@@ -1,4 +1,5 @@
 import { docText, isStaleEcho } from "./doc-text";
+import { focusEditorOrInspector } from "./keyboard-selection-focus";
 import { colorOrFallback } from "./safe-css-color";
 import { useEditorPreferences, editorPreferenceExtensions, loadEditorPreferences } from "./editor-preferences";
 import { repairCategory, type RepairCategory, remainingRepairSummary } from "./remaining-repair-summary";
@@ -715,9 +716,8 @@ export function CodeEditor({
     } finally {
       synchronizingValue.current = false;
     }
-    // The update listener above skips synchronized changes, so recompute quick fixes here.
-    // Otherwise a kind switch (which runs first, against the previous document) leaves stale fixes
-    // behind — e.g. "Add @startwbs" on a freshly created, valid WBS document.
+    // The update listener above skips synchronized changes, so recompute quick fixes here. Otherwise a kind switch
+    // (which runs first, against the previous document) leaves stale fixes, e.g. "Add @startwbs" on a valid WBS.
     setErrorAnnouncement("");
     setCursorPosition(editor.state.selection.main.head);
     refreshFixes(kindRef.current, value);
@@ -736,7 +736,7 @@ export function CodeEditor({
       selection: { anchor: from, head: to },
       effects: EditorView.scrollIntoView(from, { y: "center" }),
     });
-    if (!revealWithoutFocus) editor.focus();
+    if (!revealWithoutFocus) focusEditorOrInspector(editor);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedRange]);
 

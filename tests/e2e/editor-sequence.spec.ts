@@ -1,4 +1,5 @@
 import {
+  readEditorSelection,
   clickPreviewMenuItem,
   openRibbonGroup,
   pointInText,
@@ -364,7 +365,8 @@ test("creates a Sequence tab with diagram-specific tools", async ({ page, browse
   await renderedOrders.focus();
   await renderedOrders.press("Enter");
   await expect(page.locator(".cm-selectionBackground").first()).toBeVisible();
-  await expect.poll(() => page.evaluate(() => window.getSelection()?.toString() ?? "")).toContain("database Orders");
+  // Keyboard selection reveals the source range without taking focus from the inspector, so read the editor state.
+  await expect.poll(() => readEditorSelection(page)).toContain("database Orders");
   const participantInspector = page.getByRole("complementary", { name: "Participant inspector" });
   await expect(participantInspector).toBeVisible();
   await expect(participantInspector.getByRole("combobox", { name: "Participant kind" })).toContainText("Database");
@@ -399,9 +401,7 @@ test("creates a Sequence tab with diagram-specific tools", async ({ page, browse
   await renderedRequest.focus();
   await renderedRequest.press("Enter");
   await expect(page.locator(".cm-selectionBackground").first()).toBeVisible();
-  await expect
-    .poll(() => page.evaluate(() => window.getSelection()?.toString() ?? ""))
-    .toContain("User -> System: Request");
+  await expect.poll(() => readEditorSelection(page)).toContain("User -> System: Request");
   await expect(page.locator(".sequence-selected-message-line")).toHaveCount(1);
   await expect(page.locator(".sequence-selected-message-head")).toBeVisible();
   await expect(page.locator('[data-sequence-message-id="message-0"][data-sequence-message-endpoint]')).toHaveCount(2);
