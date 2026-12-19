@@ -396,7 +396,7 @@ test("creates a Sequence tab with diagram-specific tools", async ({ page, browse
   await edgeMessage.getByRole("button", { name: "Add message" }).click();
   await expect(page.locator(".cm-content")).toContainText("User -[#red]>]: Boundary event");
 
-  const renderedRequest = page.locator('[data-sequence-drag-hit][aria-label="Drag message Request"]');
+  const renderedRequest = page.locator('[data-sequence-drag-hit][aria-label^="Drag message Request"]');
   await waitForDiagramRender(page);
   await renderedRequest.focus();
   await renderedRequest.press("Enter");
@@ -420,7 +420,7 @@ test("creates a Sequence tab with diagram-specific tools", async ({ page, browse
   await messageInspector.getByLabel("Message text").press("Tab");
   await expect(page.locator(".cm-content")).toContainText("User -->> System ++: Create request");
   await expect(page.locator(".sequence-diagram").locator("..")).not.toHaveClass(/stale-preview/);
-  const renderedCreateRequest = page.locator('[data-sequence-drag-hit][aria-label="Drag message Create request"]');
+  const renderedCreateRequest = page.locator('[data-sequence-drag-hit][aria-label^="Drag message Create request"]');
   await renderedCreateRequest.focus();
   await renderedCreateRequest.press("Enter");
 
@@ -481,7 +481,7 @@ test("creates a Sequence tab with diagram-specific tools", async ({ page, browse
   await standardMessage.getByLabel("Message", { exact: true }).fill("New message");
   await standardMessage.getByRole("button", { name: "Add message" }).click();
   await expect(page.locator(".cm-content")).toContainText("User -> Orders: New message");
-  const renderedNewMessage = page.locator('[data-sequence-drag-hit][aria-label="Drag message New message"]');
+  const renderedNewMessage = page.locator('[data-sequence-drag-hit][aria-label^="Drag message New message"]');
   await expect(renderedNewMessage).toHaveCount(1);
   await renderedNewMessage.click();
   await expect(page.getByRole("complementary", { name: "Message inspector" })).toBeVisible();
@@ -492,7 +492,7 @@ test("creates a Sequence tab with diagram-specific tools", async ({ page, browse
   await unlabelledMessage.getByLabel("From", { exact: true }).fill("User");
   await unlabelledMessage.getByLabel("To", { exact: true }).fill("Orders");
   await unlabelledMessage.getByRole("button", { name: "Add message" }).click();
-  const renderedUnlabelledMessage = page.locator('[data-sequence-drag-hit][aria-label="Drag message unlabelled"]');
+  const renderedUnlabelledMessage = page.locator('[data-sequence-drag-hit][aria-label^="Drag message unlabelled"]');
   await expect(renderedUnlabelledMessage).toHaveCount(1);
   await renderedUnlabelledMessage.click();
   await expect(page.getByText("Message: (unlabelled)", { exact: true })).toBeVisible();
@@ -976,7 +976,7 @@ test("keeps Sequence inspector edits on the selected message after preceding sou
   const original =
     "@startuml\nparticipant Alice\nparticipant Bob\nAlice -> Bob: First\nBob -> Alice: Selected\n@enduml";
   await setSource(page, original);
-  await page.locator('[data-sequence-drag-hit][aria-label="Drag message Selected"]').click();
+  await page.locator('[data-sequence-drag-hit][aria-label^="Drag message Selected"]').click();
   const inspector = page.getByRole("complementary", { name: "Message inspector" });
   await expect(inspector.getByLabel("Message text")).toHaveValue("Selected");
   // Preserve the selected message's mapped source selection while inserting above
@@ -988,7 +988,7 @@ test("keeps Sequence inspector edits on the selected message after preceding sou
     const from = view.state.doc.toString().indexOf("Alice -> Bob: First");
     view.dispatch({ changes: { from, insert: "Alice -> Bob: Inserted\n" } });
   });
-  await expect(page.locator('[data-sequence-drag-hit][aria-label="Drag message Inserted"]')).toBeAttached();
+  await expect(page.locator('[data-sequence-drag-hit][aria-label^="Drag message Inserted"]')).toBeAttached();
   await expect(inspector.getByLabel("Message text")).toHaveValue("Selected");
   await inspector.getByLabel("Message text").fill("Edited selection");
   await inspector.getByLabel("Message text").press("Tab");

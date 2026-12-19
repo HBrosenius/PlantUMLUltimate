@@ -1,6 +1,7 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import type { RenderStatus } from "./model";
 import { PreviewRenderNotice } from "./render/PreviewRenderNotice";
+import { useDiagramSvgName } from "./render/diagram-svg-name";
 import { PreviewToolbar } from "./PreviewToolbar";
 import { useDiagramNavigation, type InitialDiagramFit } from "./useDiagramNavigation";
 
@@ -26,6 +27,8 @@ export function PlantUmlPreview({
 }: Props) {
   const navigation = useDiagramNavigation(zoom, onZoomChange, { svg, initialFit });
   const svgMarkup = useMemo(() => ({ __html: svg ?? "" }), [svg]);
+  const root = useRef<HTMLDivElement>(null);
+  useDiagramSvgName(root, "PlantUML diagram");
   return (
     <section
       className="preview plantuml-preview"
@@ -41,6 +44,7 @@ export function PlantUmlPreview({
       >
         {svg ? (
           <div
+            ref={root}
             className="diagram plantuml-diagram"
             style={{ transform: `scale(${zoom})`, transformOrigin: "top left" }}
             dangerouslySetInnerHTML={svgMarkup}

@@ -1,6 +1,6 @@
-import type { JiraDiagramStatus } from "@plantuml-studio/jira-integration";
 import { PreviewRenderNotice, previewRootProps } from "./render/PreviewRenderNotice";
-import { jiraDateDrift } from "@plantuml-studio/jira-integration";
+import { useDiagramSvgSummary } from "./render/diagram-svg-name";
+import { jiraDateDrift, type JiraDiagramStatus } from "@plantuml-studio/jira-integration";
 import { decorateJiraLinkMarkersInDocument, jiraMarkersFrom } from "./render/jira-link-marker";
 import { storageGet, storageSet } from "./safe-storage";
 import {
@@ -252,14 +252,11 @@ export function DiagramPreview({
   const [gestureHintDismissed, setGestureHintDismissed] = useState(readGestureHintDismissed);
   const dismissGestureHint = useCallback(() => {
     setGestureHintDismissed(true);
-    try {
-      localStorage.setItem(GESTURE_HINT_KEY, "1");
-    } catch {
-      /* The tip simply returns next session. */
-    }
+    storageSet(GESTURE_HINT_KEY, "1"); // Without storage the tip simply returns next session.
   }, []);
   const navigation = useDiagramNavigation(zoom, onZoomChange, { svg, initialFit });
   const viewportRef = navigation.viewportRef;
+  useDiagramSvgSummary(viewportRef, ".diagram-svg-host > svg", "Gantt diagram", tasks.length, dependencies.length);
   const feedbackRef = useRef<HTMLOutputElement>(null);
   const pointerTaskIdRef = useRef<string | undefined>(undefined);
   const hoverCloseTimerRef = useRef<number | undefined>(undefined);
