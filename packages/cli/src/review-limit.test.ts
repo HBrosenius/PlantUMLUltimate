@@ -1,10 +1,22 @@
-import { afterAll, expect, it } from "vitest";
+import { afterAll, expect, it, vi } from "vitest";
 import { createFixtureRepo } from "./fixture-repo";
 import { MAX_REVIEWED_FILES } from "./model";
 import { runReview } from "./review";
 
+// Reviewing 200 real files takes about 3 s alone and exceeds the 5 s default
+// under a parallel run, so the cap is lowered for the behaviour test; the real
+// value is pinned separately below.
+vi.mock("./model", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./model")>()),
+  MAX_REVIEWED_FILES: 8,
+}));
+
 const repo = createFixtureRepo();
 afterAll(() => repo.dispose());
+
+it("keeps the production cap at 200 files", async () => {
+  expect((await vi.importActual<typeof import("./model")>("./model")).MAX_REVIEWED_FILES).toBe(200);
+});
 
 it("reviews the first files in path order and lists the rest as not reviewed", async () => {
   const total = MAX_REVIEWED_FILES + 5;
@@ -20,7 +32,14 @@ it("reviews the first files in path order and lists the rest as not reviewed", a
   expect(many).toHaveLength(total);
   expect(many.filter((file) => file.review.status === "reviewed")).toHaveLength(MAX_REVIEWED_FILES);
   const omitted = many.filter((file) => file.review.status === "not-reviewed");
-  expect(omitted.map((file) => file.path)).toEqual([name(200), name(201), name(202), name(203), name(204)]);
-  expect(omitted[0]!.review).toMatchObject({ reason: "skipped", message: expect.stringContaining("more than 200") });
-  expect(result.findings.filter((finding) => finding.message.includes("more than 200"))).toHaveLength(5);
+  expect(omitted.map((file) => file.path)).toEqual(
+    Array.from({ length: 5 }, (_, offset) => name(MAX_REVIEWED_FILES + offset)),
+  );
+  expect(omitted[0]!.review).toMatchObject({
+    reason: "skipped",
+    message: expect.stringContaining(`more than ${MAX_REVIEWED_FILES}`),
+  });
+  expect(result.findings.filter((finding) => finding.message.includes(`more than ${MAX_REVIEWED_FILES}`))).toHaveLength(
+    5,
+  );
 });

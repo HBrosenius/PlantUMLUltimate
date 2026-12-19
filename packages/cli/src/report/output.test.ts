@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -11,7 +11,7 @@ let repo: string;
 let outside: string;
 
 beforeAll(() => {
-  base = mkdtempSync(join(tmpdir(), "pu-out-"));
+  base = mkdtempSync(join(realpathSync(tmpdir()), "pu-out-"));
   repo = join(base, "repo");
   outside = join(base, "elsewhere");
   mkdirSync(join(repo, "docs"), { recursive: true });
