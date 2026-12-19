@@ -25,8 +25,10 @@ describe("the capability table", () => {
   });
 
   it("pins what each kind can do today", () => {
-    expect(kindsWith("semanticReview")).toEqual(DIAGRAM_KIND_ORDER);
-    expect(kindsWith("symbolRename")).toEqual(DIAGRAM_KIND_ORDER);
+    const withEditors = DIAGRAM_KIND_ORDER.filter((kind) => kind !== "plantuml");
+    expect(kindsWith("semanticReview")).toEqual(withEditors);
+    expect(kindsWith("symbolRename")).toEqual(withEditors);
+    expect(kindsWith("kindDiagnostics")).toEqual(withEditors);
     expect(kindsWith("aiEdit")).toEqual([
       "sequence",
       "gantt",
@@ -49,10 +51,12 @@ describe("the capability table", () => {
     expect(kindsWith("workList")).toEqual(["gantt", "wbs"]);
     expect(kindsWith("classModel")).toEqual(["class", "component"]);
     expect(kindsWith("treeMarkers")).toEqual(["mindmap", "wbs"]);
-    expect(kindsWith("personalStarter")).toEqual(DIAGRAM_KIND_ORDER);
-    expect(kindsWith("formatSource")).toEqual(DIAGRAM_KIND_ORDER.filter((kind) => kind !== "activity"));
+    expect(kindsWith("personalStarter")).toEqual(DIAGRAM_KIND_ORDER.filter((kind) => kind !== "plantuml"));
+    expect(kindsWith("formatSource")).toEqual(
+      DIAGRAM_KIND_ORDER.filter((kind) => kind !== "activity" && kind !== "plantuml"),
+    );
     for (const kind of DIAGRAM_KIND_ORDER) {
-      expect(supportsFormatSource(kind), kind).toBe(kind !== "activity");
+      expect(supportsFormatSource(kind), kind).toBe(kind !== "activity" && kind !== "plantuml");
       const caps = DIAGRAM_CAPABILITIES[kind];
       expect(hasWorkList(kind), kind).toBe(caps.workList);
       expect(usesClassModel(kind), kind).toBe(caps.classModel);

@@ -25,6 +25,7 @@ const markers: Record<DiagramKind, [string, string]> = {
   activity: ["@startuml", "@enduml"],
   c4: ["@startuml", "@enduml"],
   state: ["@startuml", "@enduml"],
+  plantuml: ["@startuml", "@enduml"],
 };
 
 const escaped = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

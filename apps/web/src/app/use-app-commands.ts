@@ -396,6 +396,7 @@ export function useAppCommands({
         case "gantt":
         case "mindmap":
         case "wbs":
+        case "plantuml":
           return undefined;
       }
     };

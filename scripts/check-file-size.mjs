@@ -12,7 +12,7 @@ export const DEFAULT_MAX_LINES = 1000;
 
 /** Line budgets (newline count, like `wc -l`) for the files that are over the default today. Lower them, do not raise them. */
 export const FILE_BUDGETS = {
-  "apps/web/src/App.tsx": 2784,
+  "apps/web/src/App.tsx": 2783,
   "apps/web/src/DiagramPreview.tsx": 2589,
   "apps/web/src/CodeEditor.tsx": 1531,
   "apps/web/src/SequenceDiagramPreview.tsx": 1425,
