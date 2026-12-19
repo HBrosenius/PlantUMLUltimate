@@ -1,0 +1,117 @@
+import { expect, test, type Page } from "./coverage";
+import { prepareEditor, readEditorSource } from "./editor-helpers";
+
+const SEQUENCE = `sequenceDiagram
+    participant A as Alice
+    participant B as Bob
+    A->>+B: Hello
+    B-->>-A: Hi back
+    Note over A,B: Done`;
+const GANTT = `gantt
+    title Release plan
+    dateFormat YYYY-MM-DD
+    axisFormat %m/%d
+    section Build
+    Design :done, d1, 2026-03-02, 5d
+    Build  :after d1, 10d`;
+const FLOWCHART = "flowchart TD\n    A[Start] --> B{Ok?}\n    B -->|yes| C[Done]";
+
+const tabs = (page: Page) => page.locator(".document-tab > button:first-child");
+
+async function openWork(page: Page) {
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Open", exact: true }).hover();
+  await page
+    .getByRole("menu", { name: "Open", exact: true })
+    .getByRole("menuitem", { name: "Recent files & import…", exact: true })
+    .click();
+  return page.getByRole("dialog", { name: "Open existing work" });
+}
+
+async function pasteIntoEmptyEditor(page: Page, text: string) {
+  const editor = page.locator(".cm-content").first();
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("Delete");
+  await editor.evaluate((element, value) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", value);
+    const event = new ClipboardEvent("paste", { bubbles: true, cancelable: true });
+    // Firefox ignores clipboardData in the constructor.
+    Object.defineProperty(event, "clipboardData", { value: data });
+    element.dispatchEvent(event);
+  }, text);
+}
+
+test("offers to convert a Mermaid sequence pasted into an empty editor", async ({ page }) => {
+  await prepareEditor(page);
+  const count = await tabs(page).count();
+  await pasteIntoEmptyEditor(page, SEQUENCE);
+  const offer = page.getByTestId("mermaid-offer");
+  await expect(offer).toContainText("Mermaid sequence diagram");
+  await expect(offer).toContainText("not exact");
+  // The paste is untouched and nothing converted until the user asks.
+  await expect.poll(() => readEditorSource(page)).toContain("sequenceDiagram");
+  await expect(tabs(page)).toHaveCount(count);
+  await offer.getByRole("button", { name: "Convert from Mermaid" }).click();
+  await expect(tabs(page)).toHaveCount(count + 1);
+  await expect.poll(() => readEditorSource(page)).toContain('participant A as "Alice"');
+  await expect.poll(() => readEditorSource(page)).toContain("A -> B : Hello");
+  await expect(page.locator(".statusbar")).toContainText("Sequence");
+  await expect(
+    page
+      .getByRole("region", { name: /Sequence diagram preview/ })
+      .locator("svg, .sequence-lifeline")
+      .first(),
+  ).toBeVisible({
+    timeout: 30_000,
+  });
+  const report = page.getByTestId("mermaid-report");
+  await expect(report).toContainText("Sequence diagram");
+  await expect(report).toContainText("not exact");
+  await expect(report).toContainText("Nothing was reported as left out");
+  await report.getByRole("button", { name: "Dismiss" }).click();
+  await expect(report).toBeHidden();
+});
+
+test("converts a dropped .mmd Gantt from the Open dialog and lists what was left out", async ({ page }) => {
+  await prepareEditor(page);
+  const count = await tabs(page).count();
+  const dialog = await openWork(page);
+  await dialog.getByRole("region", { name: "Drop PlantUML files" }).evaluate((element, text) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([text], "plan.mmd"));
+    element.dispatchEvent(new DragEvent("drop", { bubbles: true, dataTransfer: transfer }));
+  }, GANTT);
+  await expect(dialog.locator("textarea")).toHaveValue(GANTT);
+  await expect(dialog).toContainText("This is a Mermaid Gantt chart, not PlantUML");
+  await dialog.getByRole("button", { name: "Convert from Mermaid" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(tabs(page)).toHaveCount(count + 1);
+  await expect(page.locator(".document-tab > button.active")).toContainText("plan");
+  await expect.poll(() => readEditorSource(page)).toContain("@startgantt");
+  await expect.poll(() => readEditorSource(page)).toContain("[Design] is 100% completed");
+  await expect(page.locator(".statusbar")).toContainText("Gantt");
+  const report = page.getByTestId("mermaid-report");
+  await expect(report).toContainText("Gantt chart");
+  await expect(report).toContainText("Line 4");
+  await expect(report).toContainText("axisFormat");
+  await expect(report).toContainText("not exact");
+});
+
+test("names an unsupported Mermaid kind and says only Sequence and Gantt convert", async ({ page }) => {
+  await prepareEditor(page);
+  const count = await tabs(page).count();
+  const dialog = await openWork(page);
+  await dialog.getByLabel("PlantUML source", { exact: true }).fill(FLOWCHART);
+  await expect(dialog).toContainText("This is a Mermaid flowchart");
+  await expect(dialog).toContainText("Only Sequence diagrams and Gantt charts convert from Mermaid today.");
+  await expect(dialog.getByRole("button", { name: "Convert from Mermaid" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await pasteIntoEmptyEditor(page, FLOWCHART);
+  const offer = page.getByTestId("mermaid-offer");
+  await expect(offer).toContainText("Mermaid flowchart");
+  await expect(offer).toContainText("Only Sequence diagrams and Gantt charts convert from Mermaid today.");
+  await expect(offer.getByRole("button", { name: "Convert from Mermaid" })).toHaveCount(0);
+  await expect(tabs(page)).toHaveCount(count);
+});

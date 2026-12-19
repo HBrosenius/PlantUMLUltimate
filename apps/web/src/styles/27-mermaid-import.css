@@ -1,0 +1,25 @@
+/* K2: the offer to convert pasted Mermaid, and the report of what the conversion left out. */
+.mermaid-import-panel {
+  position: fixed;
+  inset-inline: 12px;
+  bottom: 40px;
+  z-index: var(--z-top);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 560px;
+  max-height: 50vh;
+  margin-inline: auto;
+  padding: 8px 12px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+}
+.mermaid-import-panel ul {
+  margin: 0;
+  padding-inline-start: 20px;
+}

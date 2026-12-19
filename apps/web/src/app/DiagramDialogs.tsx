@@ -2,6 +2,7 @@ import { memoStable } from "../memo-stable";
 import { CommandPalette } from "../CommandPalette";
 import { DiagramOutlineDialog, DiagramOutlinePanel } from "../DiagramOutlineDialog";
 import { SaveStarterDialog } from "../PersonalStarters";
+import { MermaidImportHost } from "../MermaidImportHost";
 import { OpenWorkDialog } from "../OpenWorkDialog";
 import { originProvider } from "../features/git/git-origin";
 import { OpenFromGitDialog } from "../features/git/OpenFromGitDialog";
@@ -792,6 +793,7 @@ export const DiagramDialogs = memoStable(function DiagramDialogs({
           onClose={() => setLinkedWorkPreview(undefined)}
         />
       )}
+      <MermaidImportHost onOpen={importDocumentFile} />
     </>
   );
 });
