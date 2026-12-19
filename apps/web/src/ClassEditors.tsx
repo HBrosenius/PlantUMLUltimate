@@ -358,7 +358,7 @@ export function ClassEntityInspector({
         <fieldset>
           <legend>Placement</legend>
           <label>
-            Package
+            Move to {componentMode ? "container" : "package"}
             <select value={entity.packageId ?? ""} onChange={(e) => onPackageChange(e.target.value || undefined)}>
               <option value="">Outside {componentMode ? "containers" : "packages"}</option>
               {packages.map((p) => (
