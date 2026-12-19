@@ -168,8 +168,11 @@ const SHELL_PATHS = new Set([
 ]);
 // The entry chunk, its stylesheet and the vendor chunks it imports statically: with these and the HTML the
 // editor starts offline. Vite's content hashes are 8 characters of [A-Za-z0-9_-].
+// The entry is emitted as `app-<hash>.js` (see `entryFileNames`) because Vite also names lazy chunks
+// `index-<hash>.js`; a pattern on `index` would precache seven of them. Its stylesheet keeps the chunk
+// name `index`; no lazy chunk has CSS of its own.
 const SHELL_ASSET =
-  /^\/assets\/(?:(?:index|react-vendor|editor-vendor|diagram-engines)-[\w-]{8}\.js|index-[\w-]{8}\.css)$/;
+  /^\/assets\/(?:(?:app|react-vendor|editor-vendor|diagram-engines)-[\w-]{8}\.js|index-[\w-]{8}\.css)$/;
 
 /**
  * Whether the service worker fetches a built file when it installs. Everything else (the 7 MB engine,
@@ -423,6 +426,7 @@ export default defineConfig(({ command }) => {
       chunkSizeWarningLimit: 7_500,
       rollupOptions: {
         output: {
+          entryFileNames: "assets/app-[hash].js",
           manualChunks(id) {
             if (!id.includes("node_modules") && !id.includes("/packages/")) return undefined;
             if (/node_modules\/(?:react|react-dom|scheduler)\//.test(id)) return "react-vendor";

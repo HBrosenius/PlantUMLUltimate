@@ -390,6 +390,22 @@ it("pre-warms the renderer while no preview is wanted and renders the first requ
   expect(document.querySelectorAll('iframe[title="Local PlantUML renderer"]')).toHaveLength(1);
 });
 
+it("starts the Graphviz download with the engine only for a prewarmed Graphviz document", async () => {
+  vi.mocked(loadRendererAssets).mockClear();
+  const native = renderHook(() => useRenderer(source("First"), false, "native", "A", { prewarm: true }));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(200);
+  });
+  expect(vi.mocked(loadRendererAssets).mock.calls.every(([engine]) => engine === "native")).toBe(true);
+  native.unmount();
+  vi.mocked(loadRendererAssets).mockClear();
+  renderHook(() => useRenderer(source("First"), false, "graphviz", "A", { prewarm: true }));
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(200);
+  });
+  expect(loadRendererAssets).toHaveBeenCalledWith("graphviz");
+});
+
 it("keeps a failed warm-up silent until a preview is wanted", async () => {
   const hook = renderHook(({ enabled }) => useRenderer(source("First"), enabled, "native", "A", { prewarm: true }), {
     initialProps: { enabled: false },

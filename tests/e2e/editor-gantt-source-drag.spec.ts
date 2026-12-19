@@ -87,7 +87,7 @@ test("replaces the preview after pasting the large weekend-aware project", async
   await expect(page.locator(".document-tab > button.active .dirty-dot.visible")).toBeVisible();
   // The paste can land before the new document's first render: the notice then says the engine is starting.
   await expect(page.locator(".render-notice.rendering")).toContainText(
-    /Rendering updated preview|Starting the diagram engine/,
+    /Rendering updated preview|Loading the diagram engine/,
   );
   await expect(page.locator(".diagram svg")).toContainText("Unified End To End Testing", { timeout: 20_000 });
   await expect(page.locator(".diagram svg")).not.toContainText("Architecture");
