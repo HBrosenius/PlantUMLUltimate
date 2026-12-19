@@ -15,10 +15,13 @@ export function useWorkspaceLayout(workspace: RefObject<HTMLElement | null>, rea
     const observer = new ResizeObserver(measure);
     for (const target of app.querySelectorAll(".toolbar, .statusbar")) observer.observe(target);
     window.addEventListener("resize", measure);
+    // On short viewports the page scrolls (styles/26-short-viewport.css), which moves the workspace under the panels.
+    window.addEventListener("scroll", measure, { passive: true });
     measure();
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure);
     };
   }, [workspace, ready]);
 }

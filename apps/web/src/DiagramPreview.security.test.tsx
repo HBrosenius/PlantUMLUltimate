@@ -269,6 +269,12 @@ it("installs the same markup from the decoration chain as sanitising the string 
   const installed = view.container.querySelector(".diagram-svg-host svg")!;
   const direct = document.createElement("div");
   direct.append(sanitizeSvg.sanitizeSvgFragment(HOSTILE_SVG));
-  expect(installed.outerHTML).toBe(direct.querySelector("svg")!.outerHTML);
+  // The preview names the SVG as a group; nothing else differs.
+  expect(installed.getAttribute("role")).toBe("group");
+  expect(installed.getAttribute("aria-label")).toMatch(/^Gantt diagram, /);
+  const same = installed.cloneNode(true) as SVGElement;
+  same.removeAttribute("role");
+  same.removeAttribute("aria-label");
+  expect(same.outerHTML).toBe(direct.querySelector("svg")!.outerHTML);
   expect(installed.outerHTML).not.toMatch(UNSAFE);
 });

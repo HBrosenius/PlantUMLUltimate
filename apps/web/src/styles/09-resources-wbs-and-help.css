@@ -243,7 +243,7 @@
   background: color-mix(in srgb, var(--bg) 55%, var(--panel));
   color: var(--muted);
   cursor: default;
-  opacity: 0.72;
+  /* No opacity: dimming --muted text took it to 2.85:1 (WCAG 1.4.3); the muted tint already marks it as derived. */
 }
 .symbol-references-panel header > div {
   display: grid;

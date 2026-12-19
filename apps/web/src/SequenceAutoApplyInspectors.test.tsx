@@ -49,6 +49,30 @@ describe("SequenceParticipantInspector", () => {
     expect(h.onClose).not.toHaveBeenCalled();
   });
 
+  it("offers Move left and Move right as the keyboard alternative to dragging, disabled at the ends", () => {
+    const h = { ...handlers(), onMove: vi.fn() };
+    const { rerender } = render(
+      <SequenceParticipantInspector
+        participant={document.participants[0]!}
+        canMove={{ left: false, right: true }}
+        {...h}
+      />,
+    );
+    expect((screen.getByRole("button", { name: "Move left" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Move right" }));
+    expect(h.onMove).toHaveBeenCalledWith(1);
+    rerender(
+      <SequenceParticipantInspector
+        participant={document.participants[1]!}
+        canMove={{ left: true, right: false }}
+        {...h}
+      />,
+    );
+    expect((screen.getByRole("button", { name: "Move right" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Move left" }));
+    expect(h.onMove).toHaveBeenLastCalledWith(-1);
+  });
+
   it("holds back an empty name and says why", () => {
     const h = handlers();
     render(<SequenceParticipantInspector participant={document.participants[0]!} {...h} />);

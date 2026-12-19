@@ -724,6 +724,10 @@ textarea:focus-visible,
 .command-list small {
   opacity: 0.7;
 }
+/* White on the selected row's accent fill is 5.17:1; the dimmed hint dropped to 3.34:1 (WCAG 1.4.3). */
+.command-list button.selected small {
+  opacity: 1;
+}
 .command-list kbd {
   overflow-wrap: anywhere;
   min-width: 0;

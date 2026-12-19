@@ -1,0 +1,27 @@
+/*
+ * Short viewports (WCAG 1.4.10 reflow: 400 % zoom on a laptop is about 320x200 CSS px, 200 % is 640x400).
+ * The ribbon, file line and toolbar alone are taller than that, which left the workspace at 0 px with the page
+ * unable to scroll. Below 500px of height the page scrolls instead: the chrome keeps its full controls and
+ * the workspace is as tall as the viewport (at least 300px), reached by scrolling the page. (Height breakpoint; the width breakpoints
+ * in chunk 01 stay as they are, and portrait phones are taller than this.)
+ */
+@media (max-height: 500px) {
+  html,
+  body,
+  #root {
+    height: auto;
+    min-height: 100%;
+  }
+  html {
+    overflow-y: auto;
+  }
+  body,
+  #root {
+    overflow: visible;
+  }
+  .app {
+    height: auto;
+    min-height: 100dvh;
+    grid-template-rows: auto auto minmax(0, max(300px, 100dvh)) auto;
+  }
+}

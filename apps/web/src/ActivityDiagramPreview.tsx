@@ -1,4 +1,5 @@
 import { PreviewRenderNotice, previewRootProps } from "./render/PreviewRenderNotice";
+import { diagramSummaryName, useDiagramSvgName } from "./render/diagram-svg-name";
 import { useMemo, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type PointerEvent } from "react";
 import type { ActivityDocument } from "@plantuml-studio/diagram-activity";
 import type { RenderStatus } from "./model";
@@ -42,6 +43,15 @@ export function ActivityDiagramPreview({
   const navigation = useDiagramNavigation(zoom, onZoomChange, { svg, initialFit });
   const svgMarkup = useMemo(() => ({ __html: svg ?? "" }), [svg]);
   const root = useRef<HTMLDivElement>(null);
+  useDiagramSvgName(
+    root,
+    diagramSummaryName(
+      "Activity diagram",
+      document.nodes.length +
+        document.notes.length +
+        document.controls.filter((item) => !item.kind.startsWith("end")).length,
+    ),
+  );
   const drag = useRef<
     { id: string; kind: "move" | "connect"; pointerId: number; x: number; y: number; line?: SVGLineElement } | undefined
   >(undefined);
@@ -67,6 +77,7 @@ export function ActivityDiagramPreview({
       ...document.notes,
       ...document.arrows.filter((item) => item.label),
     ];
+    const focusable = new Set<string>();
     for (const text of rendered.querySelectorAll<SVGTextElement>("text")) {
       const value = text.textContent?.trim() ?? "";
       const object = candidates.find(
@@ -97,12 +108,17 @@ export function ActivityDiagramPreview({
       hit.setAttribute("width", String(Math.max(34, box.width + 18)));
       hit.setAttribute("height", String(Math.max(26, box.height + 14)));
       hit.setAttribute("rx", "7");
-      hit.setAttribute("role", "button");
-      hit.setAttribute("tabindex", "0");
-      hit.setAttribute(
-        "aria-label",
-        `Select ${"text" in object ? "note" : "kind" in object ? object.kind : "item"} ${activityText(object)[0] ?? ""}`,
-      );
+      // One object can own several texts (an if's condition and its branch label): one tab stop for the object.
+      if (focusable.has(object.id)) hit.setAttribute("aria-hidden", "true");
+      else {
+        focusable.add(object.id);
+        hit.setAttribute("role", "button");
+        hit.setAttribute("tabindex", "0");
+        hit.setAttribute(
+          "aria-label",
+          `Select ${"text" in object ? "note" : "kind" in object ? object.kind : "arrow"} ${activityText(object)[0] ?? ""}`,
+        );
+      }
       rendered.append(hit);
       if ("kind" in object && object.kind === "action") {
         const connect = window.document.createElementNS("http://www.w3.org/2000/svg", "circle");

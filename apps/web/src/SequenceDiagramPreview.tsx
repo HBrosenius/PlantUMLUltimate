@@ -2,6 +2,8 @@ import { createPortal } from "react-dom";
 import { previewInteractionGuard } from "./preview-interaction-guard";
 import { preserveDiagramLinkHitAreas } from "./render/link-hit-areas";
 import { PreviewRenderNotice, previewRootProps } from "./render/PreviewRenderNotice";
+import { diagramSummaryName, useDiagramSvgName } from "./render/diagram-svg-name";
+import { addDragHitTarget, demoteRepeatedParticipantStops, sequenceMessageName } from "./sequence-drag-hit";
 import { useEffect, useMemo, useLayoutEffect, useRef, useState } from "react";
 import { requestAiEditDialog } from "./features/ai-edits/ai-edit-bridge";
 import type { RenderStatus } from "./model";
@@ -82,6 +84,7 @@ export function SequenceDiagramPreview({
   const navigation = useDiagramNavigation(zoom, onZoomChange, { svg, initialFit });
   const svgMarkup = useMemo(() => ({ __html: svg ?? "" }), [svg]);
   const diagramRef = useRef<HTMLDivElement>(null);
+  useDiagramSvgName(diagramRef, diagramSummaryName("Sequence diagram", participants.length, messages.length));
   const dragRef = useRef<
     | {
         kind: "participant" | "message" | "message-endpoint" | "structure" | "structure-endpoint";
@@ -161,7 +164,10 @@ export function SequenceDiagramPreview({
         const message = messages[index]!;
         group.setAttribute("data-sequence-message-id", message.id);
         group.setAttribute("data-draggable", "true");
-        group.setAttribute("aria-label", `Drag message ${message.label || "unlabelled"} vertically to reorder`);
+        group.setAttribute(
+          "aria-label",
+          `Drag message ${sequenceMessageName(message, participants)} vertically to reorder`,
+        );
       });
     }
     for (const text of root.querySelectorAll<SVGTextElement>("text")) {
@@ -197,8 +203,9 @@ export function SequenceDiagramPreview({
         if (message) {
           text.setAttribute("data-sequence-message-id", message.id);
           text.setAttribute("data-draggable", "true");
-          text.setAttribute("aria-label", `Drag message ${message.label || "unlabelled"} vertically to reorder`);
-          addDragHitTarget(text, "data-sequence-message-id", message.id, `Drag message ${message.label}`, 18, 11, true);
+          const name = sequenceMessageName(message, participants);
+          text.setAttribute("aria-label", `Drag message ${name} vertically to reorder`);
+          addDragHitTarget(text, "data-sequence-message-id", message.id, `Drag message ${name}`, 18, 11, true);
         } else {
           const structure = structures.find((item) =>
             structureTextTokens(item).some((token) => token && (content === token || content.includes(token))),
@@ -227,7 +234,7 @@ export function SequenceDiagramPreview({
           group,
           "data-sequence-message-id",
           message.id,
-          `Drag message ${message.label || "unlabelled"}`,
+          `Drag message ${sequenceMessageName(message, participants)}`,
           18,
           11,
           true,
@@ -235,6 +242,7 @@ export function SequenceDiagramPreview({
       });
     }
     addStructureTimelineGrips(root, structures, undefined);
+    demoteRepeatedParticipantStops(root);
     preserveDiagramLinkHitAreas(root, "rect[data-sequence-drag-hit][data-draggable]");
   }, [svg, geometry]);
   useLayoutEffect(() => {
@@ -1386,40 +1394,4 @@ function OrderList({
       </div>
     </section>
   );
-}
-
-function addDragHitTarget(
-  element: SVGGraphicsElement,
-  attribute: "data-sequence-participant-id" | "data-sequence-message-id" | "data-sequence-structure-id",
-  id: string,
-  label: string,
-  horizontalPadding: number,
-  verticalPadding: number,
-  fullRow: boolean,
-) {
-  try {
-    const box = element.getBBox();
-    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    const svg = element.ownerSVGElement;
-    const viewBox = svg?.viewBox.baseVal;
-    rect.setAttribute("x", String(fullRow && viewBox?.width ? viewBox.x : box.x - horizontalPadding));
-    rect.setAttribute("y", String(box.y - verticalPadding));
-    rect.setAttribute(
-      "width",
-      String(fullRow && viewBox?.width ? viewBox.width : Math.max(52, box.width + horizontalPadding * 2)),
-    );
-    rect.setAttribute("height", String(Math.max(24, box.height + verticalPadding * 2)));
-    rect.setAttribute("data-sequence-drag-hit", "true");
-    rect.setAttribute(attribute, id);
-    rect.setAttribute("data-draggable", "true");
-    rect.setAttribute("aria-label", label);
-    rect.setAttribute("tabindex", "0");
-    rect.setAttribute("role", "button");
-    const transform = element.getAttribute("transform");
-    if (transform) rect.setAttribute("transform", transform);
-    // Appending makes the transparent target the topmost SVG hit surface while leaving the diagram visible.
-    (svg ?? element.parentElement)?.appendChild(rect);
-  } catch {
-    // Some SVG implementations cannot measure text until after first paint; the text itself remains draggable.
-  }
 }
