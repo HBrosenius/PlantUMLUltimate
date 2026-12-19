@@ -4,7 +4,7 @@ import { ReviewPanel } from "../../ReviewPanel";
 import { useDialogFocus } from "../../use-dialog-focus";
 import { applyReviewGroups } from "@plantuml-studio/review-core";
 import type { DiagramKind } from "../../model";
-import { getAiAssistantState, getAiKey, subscribeAiAssistant } from "./ai-settings";
+import { getAiAssistantState, getAiKey, isAiAssistantReady, subscribeAiAssistant } from "./ai-settings";
 import { instructionWithAnswers, runAiEdit, type AiEditOutcome, type AiEditPhase } from "./ai-edit-session";
 import { estimateCostUsd, findAiModel, hasPrice, type AiUsage } from "./models";
 import { AI_PROVIDERS } from "./providers";
@@ -13,6 +13,8 @@ import { requestAiEdit } from "./provider";
 import { linkWarningsByGroup } from "./added-links";
 import { reviewProposal } from "./proposal-checks";
 import { useProposalRenderCheck } from "./use-proposal-render-check";
+import { checkPastedReply } from "./copy-prompt";
+import { CopyPromptPanel } from "./CopyPromptPanel";
 import { WhatWillBeSent } from "./WhatWillBeSent";
 
 type View =
@@ -46,6 +48,7 @@ export function AiEditDialog({
   source,
   selection: range,
   readOnly,
+  create,
   onApply,
   onClose,
 }: {
@@ -55,6 +58,8 @@ export function AiEditDialog({
   /** Character range of the selection in `source` when the dialog opened. */
   selection?: { from: number; to: number } | undefined;
   readOnly: boolean;
+  /** Drafts a new diagram into the empty starter, with the description as the instruction. */
+  create?: { description: string } | undefined;
   onApply(source: string, expectedSource: string): Promise<boolean>;
   onClose(): void;
 }) {
@@ -64,8 +69,8 @@ export function AiEditDialog({
   liveSource.current = source;
   const [opened] = useState(source);
   const selection = useMemo<AiSelection | undefined>(
-    () => (range && range.to > range.from ? selectionFromOffsets(opened, range.from, range.to) : undefined),
-    [opened, range],
+    () => (!create && range && range.to > range.from ? selectionFromOffsets(opened, range.from, range.to) : undefined),
+    [opened, range, create],
   );
   const selectedText = useMemo(() => {
     if (!selection) return "";
@@ -79,7 +84,9 @@ export function AiEditDialog({
   const modelLabel = findAiModel(settings.provider, settings.model)?.label ?? settings.model;
 
   const [view, setView] = useState<View>({ name: "compose" });
-  const [instruction, setInstruction] = useState("");
+  const [instruction, setInstruction] = useState(create?.description ?? "");
+  const [reply, setReply] = useState("");
+  const [via, setVia] = useState<"provider" | "paste">("provider");
   const [answers, setAnswers] = useState<string[]>([]);
   const [usage, setUsage] = useState<AiUsage | undefined>();
   const [selectedGroups, setSelectedGroups] = useState<Set<string>>(new Set());
@@ -93,29 +100,11 @@ export function AiEditDialog({
   });
   useEffect(() => () => abort.current?.abort(), []);
 
-  const request: AiEditRequest = { kind, source: opened, selection, instruction };
+  const mode = create ? "create" : "edit";
+  const request: AiEditRequest = { kind, source: opened, selection, instruction, mode };
+  const keyReady = isAiAssistantReady(settings);
 
-  const start = async (text: string, retryProblems?: readonly string[]) => {
-    abort.current?.abort();
-    const controller = new AbortController();
-    abort.current = controller;
-    setView({ name: "working", phase: "drafting", received: 0 });
-    setConfirmed(false);
-    const outcome = await runAiEdit({
-      request: { kind, source: opened, selection, instruction: text, previousProblems: retryProblems },
-      provider: getAiAssistantState().provider,
-      apiKey: getAiKey(),
-      model: getAiAssistantState().model,
-      getCurrentSource: () => liveSource.current,
-      signal: controller.signal,
-      onPhase: (phase) => setView((current) => (current.name === "working" ? { ...current, phase } : current)),
-      onProgress: (progress) =>
-        setView((current) =>
-          current.name === "working" ? { ...current, received: progress.receivedCharacters } : current,
-        ),
-      send: requestAiEdit,
-    });
-    if (controller.signal.aborted && outcome.type !== "cancelled") return;
+  const showOutcome = (outcome: AiEditOutcome) => {
     setUsage(outcome.usage);
     if (outcome.type === "cancelled") setView({ name: "compose" });
     else if (outcome.type === "questions") {
@@ -130,7 +119,42 @@ export function AiEditDialog({
     }
   };
 
-  const canSend = instruction.trim().length > 0 && !readOnly;
+  /** A pasted reply goes through the same checks and review as a provider's answer. */
+  const checkReply = () => {
+    abort.current?.abort();
+    setVia("paste");
+    setConfirmed(false);
+    showOutcome(
+      checkPastedReply({ request: { ...request, instruction }, reply, getCurrentSource: () => liveSource.current }),
+    );
+  };
+
+  const start = async (text: string, retryProblems?: readonly string[]) => {
+    abort.current?.abort();
+    const controller = new AbortController();
+    abort.current = controller;
+    setView({ name: "working", phase: "drafting", received: 0 });
+    setVia("provider");
+    setConfirmed(false);
+    const outcome = await runAiEdit({
+      request: { kind, source: opened, selection, instruction: text, mode, previousProblems: retryProblems },
+      provider: getAiAssistantState().provider,
+      apiKey: getAiKey(),
+      model: getAiAssistantState().model,
+      getCurrentSource: () => liveSource.current,
+      signal: controller.signal,
+      onPhase: (phase) => setView((current) => (current.name === "working" ? { ...current, phase } : current)),
+      onProgress: (progress) =>
+        setView((current) =>
+          current.name === "working" ? { ...current, received: progress.receivedCharacters } : current,
+        ),
+      send: requestAiEdit,
+    });
+    if (controller.signal.aborted && outcome.type !== "cancelled") return;
+    showOutcome(outcome);
+  };
+
+  const canSend = instruction.trim().length > 0 && !readOnly && keyReady;
   const working = view.name === "working";
 
   return (
@@ -140,17 +164,21 @@ export function AiEditDialog({
         className="ai-edit-dialog document-settings-dialog"
         role="dialog"
         aria-modal="true"
-        aria-label="Ask AI to change the selection"
+        aria-label={create ? "Draft a diagram with AI" : "Ask AI to change the selection"}
       >
         <header>
-          <h2>Ask AI to change the selection</h2>
+          <h2>{create ? "Draft a diagram with AI" : "Ask AI to change the selection"}</h2>
           <p>
             Proposals are checked and shown for review. Nothing changes until you press Apply, and Apply is one undo
             step.
           </p>
         </header>
 
-        {(view.name === "compose" || view.name === "working" || view.name === "failed") && (
+        {create && (view.name === "compose" || view.name === "working" || view.name === "failed") && (
+          <p>The draft replaces the empty starter only after you review it.</p>
+        )}
+
+        {!create && (view.name === "compose" || view.name === "working" || view.name === "failed") && (
           <section aria-label="Selection">
             <strong>{selection ? `Selected lines ${selection.startLine}–${selection.endLine}` : "No selection"}</strong>
             <pre className="ai-selection-preview">
@@ -162,19 +190,50 @@ export function AiEditDialog({
         {(view.name === "compose" || view.name === "failed") && (
           <>
             <label>
-              Instruction
+              {create ? "Description" : "Instruction"}
               <textarea
                 value={instruction}
                 rows={3}
                 maxLength={6000}
-                placeholder="For example: add a timeout path to this call"
+                placeholder={
+                  create
+                    ? "For example: users sign in, then an admin approves"
+                    : "For example: add a timeout path to this call"
+                }
                 onChange={(event) => setInstruction(event.target.value)}
               />
             </label>
-            <WhatWillBeSent request={request} model={settings.model} provider={settings.provider} />
-            <p>
-              Model: {providerLabel}, {modelLabel}. Change it in Settings → AI assistant.
-            </p>
+            {keyReady ? (
+              <>
+                <WhatWillBeSent request={request} model={settings.model} provider={settings.provider} />
+                <p>
+                  Model: {providerLabel}, {modelLabel}. Change it in Settings → AI assistant.
+                </p>
+                <details className="ai-copy-secondary">
+                  <summary>Use your own assistant instead</summary>
+                  <CopyPromptPanel
+                    request={request}
+                    reply={reply}
+                    onReplyChange={setReply}
+                    onCheck={checkReply}
+                    canCheck={!readOnly}
+                    create={Boolean(create)}
+                  />
+                </details>
+              </>
+            ) : (
+              <>
+                <CopyPromptPanel
+                  request={request}
+                  reply={reply}
+                  onReplyChange={setReply}
+                  onCheck={checkReply}
+                  canCheck={!readOnly}
+                  create={Boolean(create)}
+                />
+                <p>To send it straight from here instead, add your own API key in Settings → AI assistant.</p>
+              </>
+            )}
             {readOnly && <p role="alert">This document is read-only.</p>}
           </>
         )}
@@ -272,9 +331,11 @@ export function AiEditDialog({
               <button type="button" onClick={onClose}>
                 Close
               </button>
-              <button type="button" disabled={!canSend} onClick={() => void start(instruction)}>
-                Send
-              </button>
+              {keyReady && (
+                <button type="button" disabled={!canSend} onClick={() => void start(instruction)}>
+                  Send
+                </button>
+              )}
             </>
           )}
           {view.name === "failed" && (
@@ -285,9 +346,11 @@ export function AiEditDialog({
               <button type="button" onClick={() => setView({ name: "compose" })}>
                 Edit instruction
               </button>
-              <button type="button" disabled={!canSend} onClick={() => void start(instruction, view.problems)}>
-                Try again
-              </button>
+              {keyReady && via === "provider" && (
+                <button type="button" disabled={!canSend} onClick={() => void start(instruction, view.problems)}>
+                  Try again
+                </button>
+              )}
             </>
           )}
           {view.name === "questions" && (
@@ -300,10 +363,11 @@ export function AiEditDialog({
                 onClick={() => {
                   const next = instructionWithAnswers(instruction, view.questions, answers);
                   setInstruction(next);
-                  void start(next);
+                  if (via === "paste") setView({ name: "compose" });
+                  else void start(next);
                 }}
               >
-                Send answers
+                {via === "paste" ? "Update prompt" : "Send answers"}
               </button>
             </>
           )}
