@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { useStableActions } from "./use-stable-value";
 
 type Handler = (...args: never[]) => unknown;
 
@@ -9,30 +10,16 @@ type Handler = (...args: never[]) => unknown;
  * `App` creates most command handlers inline, so `React.memo` on the menus and status components it
  * feeds could never skip a render. Passing them through here keeps their props stable without the
  * stale-closure risk of a dependency list. A key whose value is `undefined` stays `undefined`
- * (components use that to hide a command), so presence can still change.
+ * (components use that to hide a command), so presence can still change. It shares the latest-handler policy of
+ * `useStableActions` (set while rendering and in an insertion effect), and the returned object keeps its identity
+ * until a handler appears or disappears.
  */
 export function useStableHandlers<T extends Record<string, Handler | undefined>>(handlers: T): T {
-  const latest = useRef(handlers);
-  latest.current = handlers;
-  const wrappers = useRef(new Map<string, Handler>());
-  const stable: Record<string, Handler | undefined> = {};
-  for (const key of Object.keys(handlers)) {
-    if (!handlers[key]) {
-      stable[key] = undefined;
-      continue;
-    }
-    let wrapper = wrappers.current.get(key);
-    if (!wrapper) {
-      wrapper = ((...args: never[]) => latest.current[key]?.(...args)) as Handler;
-      wrappers.current.set(key, wrapper);
-    }
-    stable[key] = wrapper;
-  }
-  return stable as T;
+  return useStableActions(handlers);
 }
 
 /** Returns the previous array while the new one has the same items, so a memoised child can skip rendering. */
-export function useStableList<T extends readonly unknown[]>(list: T): T {
+export function useIdenticalList<T extends readonly unknown[]>(list: T): T {
   const previous = useRef(list);
   const same = previous.current.length === list.length && previous.current.every((item, index) => item === list[index]);
   if (!same) previous.current = list;

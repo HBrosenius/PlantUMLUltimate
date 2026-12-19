@@ -202,20 +202,6 @@
   }
 }
 
-.workspace-hint-content {
-  position: static;
-  flex: 1 0 100%;
-  box-sizing: border-box;
-  display: flex;
-  align-items: flex-start;
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--panel);
-  white-space: normal;
-}
-
 .task-dialog.new-document-dialog > header {
   top: 0;
 }

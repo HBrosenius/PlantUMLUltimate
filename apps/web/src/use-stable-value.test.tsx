@@ -3,7 +3,7 @@ import { memo, useLayoutEffect } from "react";
 import { render, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { memoStable } from "./memo-stable";
-import { useShallowStable, useStableActions, useStableList } from "./use-stable-value";
+import { useShallowStable, useStableActions, useStableList, useStableMap, useStableSet } from "./use-stable-value";
 
 describe("useStableActions", () => {
   it("keeps function identities and calls the latest closure", () => {
@@ -102,5 +102,28 @@ describe("memoStable", () => {
     expect(picked).toEqual(["second"]);
     rerender(<Child label="b" onPick={() => "third"} />);
     expect(renders).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("useStableMap and useStableSet", () => {
+  it("keep the previous map while keys and values are unchanged", () => {
+    const item = {};
+    const { result, rerender } = renderHook(({ m }) => useStableMap(m), {
+      initialProps: { m: new Map([["a", item]]) },
+    });
+    const first = result.current;
+    rerender({ m: new Map([["a", item]]) });
+    expect(result.current).toBe(first);
+    rerender({ m: new Map([["a", {}]]) });
+    expect(result.current).not.toBe(first);
+  });
+
+  it("keep the previous set while members are unchanged", () => {
+    const { result, rerender } = renderHook(({ s }) => useStableSet(s), { initialProps: { s: new Set(["a", "b"]) } });
+    const first = result.current;
+    rerender({ s: new Set(["b", "a"]) });
+    expect(result.current).toBe(first);
+    rerender({ s: new Set(["a"]) });
+    expect(result.current).not.toBe(first);
   });
 });

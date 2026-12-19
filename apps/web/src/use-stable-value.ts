@@ -101,3 +101,22 @@ export function useShallowStable<T extends object>(value: T): T {
   if (!same) previous.current = value;
   return previous.current;
 }
+
+/** Returns the previous map while the new one has the same keys and identical values. */
+export function useStableMap<T>(value: ReadonlyMap<string, T>): ReadonlyMap<string, T> {
+  const previous = useRef(value);
+  if (
+    previous.current.size !== value.size ||
+    [...value].some(([key, item]) => !previous.current.has(key) || previous.current.get(key) !== item)
+  )
+    previous.current = value;
+  return previous.current;
+}
+
+/** Returns the previous set while the new one has the same members. */
+export function useStableSet(value: ReadonlySet<string>): ReadonlySet<string> {
+  const previous = useRef(value);
+  if (previous.current.size !== value.size || [...value].some((item) => !previous.current.has(item)))
+    previous.current = value;
+  return previous.current;
+}

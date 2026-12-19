@@ -2,7 +2,7 @@
 import { memo } from "react";
 import { cleanup, render, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { useStableHandlers, useStableList } from "./use-stable-handlers";
+import { useStableHandlers, useIdenticalList } from "./use-stable-handlers";
 
 afterEach(cleanup);
 
@@ -58,7 +58,7 @@ it("lets a memoised component skip renders even though the parent recreates its 
 });
 
 it("keeps a list's identity while its items are unchanged", () => {
-  const { result, rerender } = renderHook(({ items }) => useStableList(items), {
+  const { result, rerender } = renderHook(({ items }) => useIdenticalList(items), {
     initialProps: { items: ["a", "b"] as readonly string[] },
   });
   const first = result.current;
