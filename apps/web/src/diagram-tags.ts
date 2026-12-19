@@ -17,6 +17,7 @@ export function diagramTagSuffix(kind: DiagramKind): "gantt" | "wbs" | "mindmap"
     case "activity":
     case "c4":
     case "state":
+    case "plantuml":
       return "uml";
     default: {
       const unreachable: never = kind;

@@ -159,3 +159,125 @@ describe("diagram kind detection", () => {
     expect(normalizeDiagramKind("wbs", "@startwbs\n@endwbs")).toBe("wbs");
   });
 });
+
+describe("generic PlantUML detection", () => {
+  const uml = (body: string) => `@startuml\n${body}\n@enduml`;
+
+  it("treats every non-uml family as the generic kind", () => {
+    for (const family of [
+      "json",
+      "yaml",
+      "salt",
+      "ditaa",
+      "ebnf",
+      "regex",
+      "creole",
+      "chen",
+      "files",
+      "nwdiag",
+      "wire",
+      "chronology",
+      "chart",
+      "math",
+      "latex",
+      "dot",
+      "board",
+      "git",
+      "flow",
+    ]) {
+      expect(detectDiagramKind(`@start${family}\nbody\n@end${family}`), family).toBe("plantuml");
+    }
+    expect(detectDiagramKind('@startjson\n{"a": [1, 2]}\n@endjson')).toBe("plantuml");
+    expect(detectDiagramKind("  @startyaml\nfruit: Apple\n@endyaml")).toBe("plantuml");
+  });
+
+  it("keeps the dedicated families when their tag comes first", () => {
+    expect(detectDiagramKind("@startgantt\n[A] lasts 2 days\n@endgantt")).toBe("gantt");
+    expect(detectDiagramKind("@startwbs\n* A\n@endwbs")).toBe("wbs");
+    expect(detectDiagramKind("@startmindmap\n* A\n@endmindmap")).toBe("mindmap");
+  });
+
+  it("detects Timing diagrams", () => {
+    expect(detectDiagramKind(uml('robust "Web" as W\n@0\nW is Idle\n@100\nW is Busy'))).toBe("plantuml");
+    expect(detectDiagramKind(uml('concise "Signal" as S\nS is low\n@+10\nS is high'))).toBe("plantuml");
+    expect(detectDiagramKind(uml('clock clk with period 50\nbinary "Enable" as EN\n@0\nEN is 0'))).toBe("plantuml");
+    expect(detectDiagramKind(uml('analog "Voltage" as V\n@0\nV is 0'))).toBe("plantuml");
+    expect(detectDiagramKind(uml("robust WB\n@0\nWB is Idle"))).toBe("plantuml");
+  });
+
+  it("detects Object, Map and deployment shapes that no editor owns", () => {
+    expect(detectDiagramKind(uml('object user {\n  name = "Dummy"\n}\nobject order\nuser --> order'))).toBe("plantuml");
+    expect(detectDiagramKind(uml("map CapitalCity {\n UK => London\n}"))).toBe("plantuml");
+    expect(detectDiagramKind(uml('storage "Disk" as D\nagent "Agent" as A\nA --> D'))).toBe("plantuml");
+    expect(detectDiagramKind(uml('card "Card"\nframe "Frame"'))).toBe("plantuml");
+  });
+
+  it("detects ER, Archimate, Network and Salt documents", () => {
+    expect(
+      detectDiagramKind(
+        uml("entity User {\n  * id : int\n  name : text\n}\nentity Order {\n  * id : int\n}\nUser ||--o{ Order"),
+      ),
+    ).toBe("plantuml");
+    expect(detectDiagramKind(uml("User }o--|| Order : places"))).toBe("plantuml");
+    expect(
+      detectDiagramKind(
+        uml('!include <archimate/Archimate>\narchimate #Technology "Server" as srv <<technology-node>>'),
+      ),
+    ).toBe("plantuml");
+    expect(detectDiagramKind(uml('nwdiag {\n  network dmz {\n    web01 [address = "10.0.0.1"];\n  }\n}'))).toBe(
+      "plantuml",
+    );
+    expect(detectDiagramKind(uml('salt\n{\n  Login | "MyName"\n  [Cancel] | [  OK  ]\n}'))).toBe("plantuml");
+    expect(detectDiagramKind(uml('json J {\n  "a": 1\n}'))).toBe("plantuml");
+  });
+
+  it("calls any other non-empty document with no sequence evidence generic", () => {
+    expect(detectDiagramKind(uml("title Just a title\nskinparam monochrome true"))).toBe("plantuml");
+    expect(detectDiagramKind(uml("!include <awslib/AWSCommon>"))).toBe("plantuml");
+    expect(detectDiagramKind(uml("!include shared.iuml"))).toBe("plantuml");
+  });
+
+  it("leaves an empty document undetected, as before", () => {
+    expect(detectDiagramKind("@startuml\n@enduml")).toBeUndefined();
+    expect(detectDiagramKind("@startuml\n' only a comment\n\n@enduml")).toBeUndefined();
+    expect(detectDiagramKind("no diagram here")).toBeUndefined();
+    expect(detectDiagramKind("")).toBeUndefined();
+  });
+
+  it("does not take Sequence diagrams for the generic kind", () => {
+    expect(detectDiagramKind("@startuml\nA -> B: hi\n@enduml")).toBe("sequence");
+    expect(detectDiagramKind(uml("Alice -> Bob"))).toBe("sequence");
+    expect(detectDiagramKind(uml("Alice ->> Bob: async\nBob --> Alice: reply"))).toBe("sequence");
+    expect(detectDiagramKind(uml("autonumber\nA -> B: one\nB -> C: two"))).toBe("sequence");
+    expect(detectDiagramKind(uml("participant A\nparticipant B"))).toBe("sequence");
+    expect(detectDiagramKind(uml("database DB\nqueue Q\nA -> DB: write"))).toBe("sequence");
+    expect(detectDiagramKind(uml("entity Gateway\nA -> Gateway: call"))).toBe("sequence");
+    expect(detectDiagramKind(uml("actor User\nUser -> System: go\nalt ok\nSystem -> User: yes\nend"))).toBe("sequence");
+    expect(detectDiagramKind(uml("clock -> bob: tick"))).toBe("sequence");
+    expect(detectDiagramKind(uml("participant clock\nclock -> bob: tick"))).toBe("sequence");
+    expect(detectDiagramKind(uml("Alice -o Bob\nBob -x Alice"))).toBe("sequence");
+  });
+
+  it("keeps the ten kinds when they also contain generic-looking lines", () => {
+    expect(detectDiagramKind(uml("class Order\nobject order1\norder1 --> Order"))).toBe("class");
+    expect(detectDiagramKind(uml('component Web\nnode Host\nstorage "Disk"'))).toBe("component");
+    expect(detectDiagramKind(uml('state A\n[*] --> A\njson J {\n  "a": 1\n}'))).toBe("state");
+    expect(detectDiagramKind(uml("start\n:Work;\nstop"))).toBe("activity");
+    expect(detectDiagramKind(uml('Person(u, "User")\nobject x'))).toBe("c4");
+    expect(detectDiagramKind(uml("actor User\nusecase Login\nUser --> Login"))).toBe("usecase");
+  });
+
+  it("normalises a stored generic kind and moves only decisive stored Sequence documents", () => {
+    expect(normalizeDiagramKind("plantuml", "@startjson\n{}\n@endjson")).toBe("plantuml");
+    expect(normalizeDiagramKind(undefined, "@startjson\n{}\n@endjson")).toBe("plantuml");
+    expect(reclassifyStoredKind("sequence", '@startuml\nrobust "W" as W\n@0\nW is Idle\n@enduml')).toBe("plantuml");
+    expect(reclassifyStoredKind("sequence", "@startjson\n{}\n@endjson")).toBe("plantuml");
+    expect(reclassifyStoredKind("gantt", "@startjson\n{}\n@endjson")).toBe("plantuml");
+    // A Sequence diagram emptied while editing, or with a title only, keeps its tools.
+    expect(reclassifyStoredKind("sequence", "@startuml\n@enduml")).toBe("sequence");
+    expect(reclassifyStoredKind("sequence", "@startuml\ntitle Draft\n@enduml")).toBe("sequence");
+    expect(reclassifyStoredKind("gantt", "@startgantt\n[A] lasts 1 day\n@endgantt")).toBe("gantt");
+    expect(reclassifyStoredKind("sequence", "@startuml\nA -> B\n@enduml")).toBe("sequence");
+    expect(reclassifyStoredKind("class", '@startuml\nrobust "W" as W\n@enduml')).toBe("class");
+  });
+});

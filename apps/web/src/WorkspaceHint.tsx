@@ -22,6 +22,7 @@ function hintObject(kind: DiagramKind): string {
     case "mindmap":
     case "class":
     case "component":
+    case "plantuml":
       return "object";
   }
 }

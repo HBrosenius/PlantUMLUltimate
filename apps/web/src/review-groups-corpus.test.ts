@@ -10,6 +10,9 @@ import type { StarterExample } from "./starter-examples";
  * change what Version history or project review show without this test failing.
  */
 
+// The generic PlantUML kind has no starters or examples, so it has no row in this snapshot.
+const KINDS = DIAGRAM_KIND_ORDER.filter((kind) => kind !== "plantuml");
+
 const ADDED_LINE: Record<DiagramKind, string> = {
   sequence: "Alice -> Bob : extra message",
   gantt: "[Extra task] lasts 2 days",
@@ -21,6 +24,7 @@ const ADDED_LINE: Record<DiagramKind, string> = {
   usecase: "actor Zed",
   activity: ":Extra step;",
   component: "component Zed",
+  plantuml: "object Zed",
 };
 
 const isStructural = (line: string) => /^\s*@(start|end)/i.test(line) || !line.trim();
@@ -122,10 +126,10 @@ describe("buildReviewGroups over every starter and example", () => {
   afterAll(() => vi.useRealTimers());
 
   it("covers all ten kinds", () => {
-    expect([...new Set(examples.map((example) => example.kind))].sort()).toEqual([...DIAGRAM_KIND_ORDER].sort());
+    expect([...new Set(examples.map((example) => example.kind))].sort()).toEqual([...KINDS].sort());
   });
 
-  for (const kind of DIAGRAM_KIND_ORDER) {
+  for (const kind of KINDS) {
     it(`gives the same groups for ${kind} as before the per-kind split`, () => {
       const subjects = examples.filter((example) => example.kind === kind);
       expect(subjects.length).toBeGreaterThan(0);

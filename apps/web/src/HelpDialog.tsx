@@ -25,6 +25,7 @@ const names: Record<DiagramKind, string> = {
   activity: "Activity",
   c4: "C4",
   state: "State",
+  plantuml: "PlantUML",
 };
 const topics: Topic[] = [
   {

@@ -112,6 +112,14 @@ describe("validateDocument", () => {
     expect(validateDocument(value).versions[0]?.diagramKind).toBe("state");
   });
 
+  it("accepts generic PlantUML documents in current state and history", () => {
+    const value = validDocument();
+    value.current.diagramKind = "plantuml";
+    value.versions[0]!.diagramKind = "plantuml";
+    expect(validateDocument(value).current.diagramKind).toBe("plantuml");
+    expect(validateDocument(value).versions[0]?.diagramKind).toBe("plantuml");
+  });
+
   it("accepts the complete v1 schema and preserves sequence ties ordered by ID", () => {
     const value = validDocument();
     value.versions.push({

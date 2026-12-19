@@ -27,11 +27,12 @@ const bodies: Record<DiagramKind, string> = {
   mindmap: "* Root\n** Child",
   c4: '!include <C4/C4_Context>\nPerson(user, "User")',
   state: "[*] --> Idle",
+  plantuml: "",
 };
 const statements: Array<[DiagramKind, string]> = [
-  // Mindmap has no repairable keywords, and the pinned renderer audit (liveAudit) predates it.
+  // The generic PlantUML kind runs no keyword repairs. Mindmap has no repairable keywords, and the pinned renderer audit (liveAudit) predates it.
   ...Object.keys(bodies)
-    .filter((kind) => kind !== "mindmap" && kind !== "c4" && kind !== "state")
+    .filter((kind) => kind !== "mindmap" && kind !== "c4" && kind !== "state" && kind !== "plantuml")
     .map((kind) => [kind as DiagramKind, "skinparam backgroundColor white"] as [DiagramKind, string]),
   ["class", "class Customer"],
   ["class", "interface Customer"],

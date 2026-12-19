@@ -15,6 +15,7 @@ import {
   MindmapDiagramPreview,
   C4DiagramPreview,
   StateDiagramPreview,
+  PlantUmlPreview,
   WbsDiagramPreview,
 } from "./lazy-previews";
 import type { DocumentSnapshot, DocumentVersion, WorkspaceSession, WorkspaceSnapshot } from "../workspace-storage";
@@ -725,6 +726,18 @@ export const WorkspaceDiagramPane = memoStable(function WorkspaceDiagramPane({
             onMove={wbs.actions.moveWbsNode}
             onRelationshipCreate={wbs.actions.createWbsRelationship}
             onRelationshipReconnect={wbs.actions.reconnectWbsArrow}
+          />
+        );
+      case "plantuml":
+        return (
+          <PlantUmlPreview
+            initialFit={initialDiagramFit}
+            svg={previewSvg}
+            zoom={workspace.zoom}
+            renderStatus={status}
+            renderError={result?.error}
+            onRenderRetry={retryRender}
+            onZoomChange={(zoom, source) => update("zoom", zoom, source)}
           />
         );
     }
