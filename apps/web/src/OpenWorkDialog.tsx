@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useDialogFocus } from "./use-dialog-focus";
 import { importedDiagramKind } from "./import-source";
+import { looksLikeDiagramLink } from "./render/diagram-link-hint";
 import {
   loadRecentFiles,
   readRecentHandle,
@@ -25,6 +26,7 @@ export function OpenWorkDialog({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [recovery, setRecovery] = useState<RecentFile>();
+  const [linkService, setLinkService] = useState<string>();
   useDialogFocus(dialog, () => {
     if (!busy) onClose();
   });
@@ -208,16 +210,35 @@ export function OpenWorkDialog({
             PlantUML source
             <textarea
               value={source}
-              onChange={(event) => setSource(event.target.value)}
+              onChange={(event) => {
+                const text = event.target.value;
+                setSource(text);
+                setLinkService(undefined);
+                if (!looksLikeDiagramLink(text)) return;
+                // A pasted plantuml.com, PlantText or Kroki link is decoded here; it is never fetched.
+                void import("./render/plantuml-url")
+                  .then((module) => module.decodeDiagramLink(text))
+                  .then(
+                    (link) => {
+                      if (!link) return;
+                      setSource((current) => (current === text ? link.source : current));
+                      setLinkService(link.service);
+                    },
+                    (failure: unknown) =>
+                      setError(failure instanceof Error ? failure.message : "Could not decode link."),
+                  );
+              }}
               disabled={busy}
               rows={8}
               spellCheck={false}
             />
           </label>
           <p role="status">
+            {linkService &&
+              `Detected a ${linkService} link. Its diagram was decoded in your browser; the link was not fetched or sent anywhere. `}
             {detected
               ? `Detected ${detected} diagram`
-              : "Paste a complete diagram, including its @start and @end lines."}
+              : "Paste a complete diagram, including its @start and @end lines, or a plantuml.com, PlantText or Kroki link."}
           </p>
         </section>
         <footer>
