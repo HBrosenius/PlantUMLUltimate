@@ -16,11 +16,15 @@ export type DiagramKind =
 const SEQUENCE_DECLARATION = /^\s*(?:participant|actor|boundary|control|entity|database|collections|queue)\b/im;
 const SEQUENCE_STATEMENT =
   /^\s*(?:activate|deactivate|destroy|autoactivate|return|create\s+(?:participant|actor|boundary|control|entity|database|collections|queue)|alt|else|opt|loop|par|break|critical|group|partition|ref\s+over|note\s+(?:left|right|over|across)|hnote\b|rnote\b|==|\.\.\.|\|\|\d*\|\|)\b/im;
+// No two neighbouring parts may match the same characters, or a crafted line (a shared document) takes quadratic time:
+// names cannot end in `.`, a leading `o`/`x` only decorates an arrow after a space, the arrow head takes every `o`/`x`
+// next to it, and whitespace other than line breaks (`[^\S\n\r\u2028\u2029]`) is matched once.
 const SEQUENCE_MESSAGE =
-  /^\s*(?:"[^"]+"|[\w.$:]+|\[|\?)[ \t]*(?:[ox<]?<?[-.\\/]+(?:\([^)]*\))?[ox>]+|[ox<]+[-.\\/]+(?:\([^)]*\))?>?)[ \t]*(?:"[^"]+"|[\w.$:]+|\]|\?)?(?:\s*(?:--|\+\+|\*\*|!!))*\s*(?::|$)/im;
+  /^[^\S\n\r\u2028\u2029]*(?:"[^"\n]+"|[\w$:]+(?:\.+[\w$:]+)*|\[|\?)[ \t]*(?:(?:<|(?<![\w$:])[ox])[ox<]*[-.\\/]+(?:\([^)\n]*\))?[ox>]*|[-.\\/]+(?:\([^)\n]*\))?[ox>]+)[^\S\n\r\u2028\u2029]*(?:(?:"[^"\n]+"|\]|\?|(?:(?<=\s)|(?![ox.]))[\w.$:]+)[^\S\n\r\u2028\u2029]*)?(?:(?:--|\+\+|\*\*|!!)[^\S\n\r\u2028\u2029]*)*(?::|$)/im;
 const USECASE_DECLARATION = /^\s*(?:usecase\/?\b|\([^\n)]+\)\/?(?:\s+as\s+\S+)?\s*$)/im;
-const USECASE_RELATION =
-  /(?:<<\s*(?:include|extend)\s*>>|\([^\n)]+\)\s*(?:<?[-.]+|[-.]+>?)|(?:<?[-.]+|[-.]+>?)\s*\([^\n)]+\))/im;
+// An arrow is matched from the start of its run of `-`/`.` and a use case name holds no parentheses, so a line of
+// dashes or brackets is scanned once.
+const USECASE_RELATION = /<<\s*(?:include|extend)\s*>>|\([^\n()]+\)\s*<?[-.]|(?<![-.])[-.]+>?\s*\([^\n()]+\)/im;
 const CLASS_DECLARATION = /^\s*(?:abstract\s+class|abstract|class|interface|enum|annotation)\b/im;
 const COMPONENT_DECLARATION = /^\s*(?:component|cloud|node|artifact|file|folder)\b/im;
 // Rectangles group both use cases and components, so they only indicate a component diagram
