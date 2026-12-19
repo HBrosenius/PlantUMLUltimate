@@ -178,6 +178,8 @@ function collectOccurrences(context: ProviderContext): SemanticSymbolOccurrence[
       return collectC4SymbolOccurrences(context.source);
     case "state":
       return collectStateSymbolOccurrences(context.source, parseState(context.source));
+    case "plantuml":
+      return [];
     default: {
       const unreachable: never = context.diagramKind;
       throw new Error(`Unknown diagram kind: ${String(unreachable)}`);

@@ -1,16 +1,30 @@
 import { isC4Source } from "@plantuml-studio/diagram-c4";
 
 export type DiagramKind =
-  "gantt" | "sequence" | "usecase" | "class" | "component" | "activity" | "wbs" | "mindmap" | "c4" | "state";
+  | "gantt"
+  | "sequence"
+  | "usecase"
+  | "class"
+  | "component"
+  | "activity"
+  | "wbs"
+  | "mindmap"
+  | "c4"
+  | "state"
+  | "plantuml";
 
 const SEQUENCE_DECLARATION = /^\s*(?:participant|actor|boundary|control|entity|database|collections|queue)\b/im;
 const SEQUENCE_STATEMENT =
   /^\s*(?:activate|deactivate|destroy|autoactivate|return|create\s+(?:participant|actor|boundary|control|entity|database|collections|queue)|alt|else|opt|loop|par|break|critical|group|partition|ref\s+over|note\s+(?:left|right|over|across)|hnote\b|rnote\b|==|\.\.\.|\|\|\d*\|\|)\b/im;
+// No two neighbouring parts may match the same characters, or a crafted line (a shared document) takes quadratic time:
+// names cannot end in `.`, a leading `o`/`x` only decorates an arrow after a space, the arrow head takes every `o`/`x`
+// next to it, spaces between parts are matched once, and an activation suffix (`++`, `--`...) ends the check.
 const SEQUENCE_MESSAGE =
-  /^\s*(?:"[^"]+"|[\w.$:]+|\[|\?)[ \t]*(?:[ox<]?<?[-.\\/]+(?:\([^)]*\))?[ox>]+|[ox<]+[-.\\/]+(?:\([^)]*\))?>?)[ \t]*(?:"[^"]+"|[\w.$:]+|\]|\?)?(?:\s*(?:--|\+\+|\*\*|!!))*\s*(?::|$)/im;
+  /^[ \t]*(?:"[^"\n]+"|[\w$:]+(?:\.+[\w$:]+)*|\[|\?)[ \t]*(?:(?:<|(?<![\w$:])[ox])[ox<]*[-.\\/]+(?:\([^)\n]*\))?[ox>]*|[-.\\/]+(?:\([^)\n]*\))?[ox>]+)(?:[ \t]*(?:"[^"\n]+"|\]|\?|(?:(?<=\s)|(?![ox.]))[\w.$:]+))?[ \t]*(?::|$|--|\+\+|\*\*|!!)/im;
 const USECASE_DECLARATION = /^\s*(?:usecase\/?\b|\([^\n)]+\)\/?(?:\s+as\s+\S+)?\s*$)/im;
-const USECASE_RELATION =
-  /(?:<<\s*(?:include|extend)\s*>>|\([^\n)]+\)\s*(?:<?[-.]+|[-.]+>?)|(?:<?[-.]+|[-.]+>?)\s*\([^\n)]+\))/im;
+// An arrow is matched from the start of its run of `-`/`.` and a use case name holds no parentheses, so a line of
+// dashes or brackets is scanned once.
+const USECASE_RELATION = /<<\s*(?:include|extend)\s*>>|\([^\n()]+\)\s*<?[-.]|(?<![-.])[-.]+>?\s*\([^\n()]+\)/im;
 const CLASS_DECLARATION = /^\s*(?:abstract\s+class|abstract|class|interface|enum|annotation)\b/im;
 const COMPONENT_DECLARATION = /^\s*(?:component|cloud|node|artifact|file|folder)\b/im;
 // Rectangles group both use cases and components, so they only indicate a component diagram
@@ -43,17 +57,59 @@ export function hasStateTransitionSignal(source: string): boolean {
   return false;
 }
 
+// Families the app has no editor for. Tier A is decisive wherever it appears in an `@startuml` document; tier B only
+// counts once none of the ten kinds claimed the source (a class diagram may also declare `object`s, any diagram may
+// embed `json` or `salt` blocks).
+const TIMING_DECLARATION =
+  /^[ \t]*(?:robust|concise|clock|binary|analog)[ \t]+(?:"[^"\n]+"|[\w.]+)(?:[ \t]+(?:as|with)\b|[ \t]*$)/im;
+const TIMING_MARKER = /^[ \t]*@[ \t]*[+-]?\d/m;
+const ARCHIMATE_DECLARATION = /^[ \t]*archimate\b|!include\s+<archimate\//im;
+const NWDIAG_BLOCK = /^[ \t]*(?:nwdiag|network)[ \t]*\{|^[ \t]*(?:nwdiag|network)[ \t]+\S+[ \t]*\{/im;
+const SALT_BLOCK = /^[ \t]*salt\b/im;
+const DATA_BLOCK = /^[ \t]*(?:json|yaml)[ \t]+(?:"[^"\n]+"|[\w.]+)[ \t]*(?:\{|$)/im;
+const ER_ENTITY =
+  /^[ \t]*entity[ \t]+(?:"[^"\n]+"|[\w.]+)(?:[ \t]+as[ \t]+\w+)?[ \t]*(?:<<[^>\n]*>>[ \t]*)?(?:#\w+[ \t]*)?\{/im;
+const CROWS_FOOT = /(?:\|\||\|o|o\||\}o|\}\|)[ \t]*[-.]{2}|[-.]{2}[ \t]*(?:\|\||o\||\|o|o\{|\|\{)/;
+const OBJECT_DECLARATION = /^[ \t]*(?:object|map)[ \t]+(?:"[^"\n]+"|[\w.]+)/im;
+// Deployment shapes that are neither component nor sequence declarations. `rectangle` is handled by the chain below.
+const DEPLOYMENT_DECLARATION = /^[ \t]*(?:storage|frame|card|agent|stack|hexagon)[ \t]+(?:"[^"\n]+"|[\w.]+)/im;
+
+/** Strong evidence of a PlantUML family without its own editor (Timing, Archimate, Network, ER). */
+function hasGenericFamilySignal(source: string): boolean {
+  return (
+    TIMING_DECLARATION.test(source) ||
+    TIMING_MARKER.test(source) ||
+    ARCHIMATE_DECLARATION.test(source) ||
+    NWDIAG_BLOCK.test(source) ||
+    ER_ENTITY.test(source) ||
+    CROWS_FOOT.test(source)
+  );
+}
+
+/** A document with no statement beyond the `@start`/`@end` lines, comments and blanks. */
+function isEmptyBody(source: string): boolean {
+  return source.split("\n").every((line) => {
+    const text = line.trim();
+    return !text || text.startsWith("'") || /^@(?:start|end)\w+\b/i.test(text);
+  });
+}
+
 function hasStateDeclaration(source: string): boolean {
   return source.split("\n").some((line) => STATE_DECLARATION.test(line));
 }
 
+/**
+ * The kind of a PlantUML document: one of the ten with an editor, `"plantuml"` for any other family (`@startjson`,
+ * `@startsalt`, Timing, Object, Archimate, ER... inside `@startuml`), or undefined when there is no `@start` line.
+ */
 export function detectDiagramKind(source: string): DiagramKind | undefined {
   if (/^\s*@startgantt\b/im.test(source)) return "gantt";
   if (/^\s*@startwbs\b/im.test(source)) return "wbs";
   if (/^\s*@startmindmap\b/im.test(source)) return "mindmap";
-  if (!/^\s*@startuml\b/im.test(source)) return undefined;
+  if (!/^\s*@startuml\b/im.test(source)) return /^\s*@start[a-z][a-z0-9]*\b/im.test(source) ? "plantuml" : undefined;
   // C4 first: its macros (`Component(...)`) would otherwise read as component declarations.
   if (isC4Source(source)) return "c4";
+  if (hasGenericFamilySignal(source)) return "plantuml";
   // State before activity. `[*]` transitions are decisive; `state X` lines only count when nothing else claims them.
   if (hasStateTransitionSignal(source)) return "state";
   if (
@@ -68,23 +124,60 @@ export function detectDiagramKind(source: string): DiagramKind | undefined {
   if (CLASS_DECLARATION.test(source)) return "class";
   if (USECASE_DECLARATION.test(source) || USECASE_RELATION.test(source)) return "usecase";
   if (RECTANGLE_DECLARATION.test(source)) return "component";
+  if (
+    OBJECT_DECLARATION.test(source) ||
+    DEPLOYMENT_DECLARATION.test(source) ||
+    SALT_BLOCK.test(source) ||
+    DATA_BLOCK.test(source)
+  )
+    return "plantuml";
   if (SEQUENCE_DECLARATION.test(source) || SEQUENCE_STATEMENT.test(source) || SEQUENCE_MESSAGE.test(source)) {
     return "sequence";
   }
-  return undefined;
+  // No sequence evidence: an empty document stays undetected (callers treat it as a blank Sequence), anything else
+  // is a family without an editor.
+  return isEmptyBody(source) ? undefined : "plantuml";
 }
 
 /**
  * State diagrams saved before State existed were stored as Sequence (`A --> B` reads as a message) or Gantt
  * (the fallback). Only the strong `[*]` transition signal moves them, so no other stored kind is second-guessed.
  */
-export function reclassifyStoredKind<T extends string>(kind: T, source: string): T | "state" {
+function detectsAsOtherFamily(source: string): boolean {
+  const start = /^\s*@start([a-z][a-z0-9]*)\b/im.exec(source)?.[1]?.toLowerCase();
+  if (!start || start === "gantt") return false;
+  if (start !== "uml") return start !== "wbs" && start !== "mindmap";
+  return hasGenericFamilySignal(source) && detectDiagramKind(source) === "plantuml";
+}
+
+/**
+ * Re-detects a document that already has a kind, after its source changed (collaboration, external reload). One of
+ * the ten editor kinds wins as in `detectDiagramKind`; `"plantuml"` replaces the current kind only on decisive
+ * evidence, so a diagram trimmed to a title keeps its tools. Without a current kind the old fallback applies.
+ */
+export function redetectDiagramKind(
+  current: DiagramKind | undefined,
+  source: string,
+  fallback?: DiagramKind,
+): DiagramKind {
+  const detected = detectDiagramKind(source);
+  if (detected === undefined) return current ?? fallback ?? "gantt";
+  if (detected !== "plantuml") return detected;
+  if (current === "plantuml" || detectsAsOtherFamily(source)) return "plantuml";
+  return current ?? "plantuml";
+}
+
+export function reclassifyStoredKind<T extends string>(kind: T, source: string): T | "state" | "plantuml" {
   if (
     (kind === "sequence" || kind === "gantt") &&
     hasStateTransitionSignal(source) &&
     detectDiagramKind(source) === "state"
   )
     return "state";
+  // Timing, JSON and the like were stored as Sequence before the generic kind existed. Only decisive evidence moves
+  // them: a Sequence diagram that was emptied while editing must keep its tools.
+  if ((kind === "sequence" || kind === "gantt") && /^\s*@start/im.test(source) && detectsAsOtherFamily(source))
+    return "plantuml";
   return kind;
 }
 
@@ -100,7 +193,8 @@ export function normalizeDiagramKind(value: unknown, source: string): DiagramKin
     value === "activity" ||
     value === "wbs" ||
     value === "mindmap" ||
-    value === "c4"
+    value === "c4" ||
+    value === "plantuml"
   )
     return value;
   return detectDiagramKind(source) ?? "gantt";

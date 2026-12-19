@@ -21,6 +21,11 @@ import { plantUmlC4HighlightStyle, plantUmlC4Mode } from "./plantuml-c4-mode";
 import { c4Completions } from "./c4-language";
 import { plantUmlStateHighlightStyle, plantUmlStateMode } from "./plantuml-state-mode";
 import { stateCompletions } from "./state-language";
+import {
+  plantUmlGenericCompletions,
+  plantUmlGenericHighlightStyle,
+  plantUmlGenericMode,
+} from "./plantuml-generic-mode";
 import { withIconIncludeCompletions } from "./icon-include-completion";
 import type { DiagramKind } from "./model";
 import { withManualErrorGuidance } from "./manual-error-guidance";
@@ -60,6 +65,12 @@ function languageSupport(kind: DiagramKind) {
       return { mode: plantUmlC4Mode, highlights: plantUmlC4HighlightStyle, completions: c4Completions };
     case "state":
       return { mode: plantUmlStateMode, highlights: plantUmlStateHighlightStyle, completions: stateCompletions };
+    case "plantuml":
+      return {
+        mode: plantUmlGenericMode,
+        highlights: plantUmlGenericHighlightStyle,
+        completions: plantUmlGenericCompletions,
+      };
     default: {
       const unreachable: never = kind;
       throw new Error(`Unknown diagram kind: ${String(unreachable)}`);

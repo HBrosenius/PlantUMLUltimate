@@ -57,6 +57,8 @@ export function selectedAiRange(kind: DiagramKind, context: AiRangeContext): AiS
         context.sequence.messages.find((item) => item.id === context.sequence.selectedMessageId) ??
         context.sequence.participants.find((item) => item.id === context.sequence.selectedParticipantId)
       )?.sourceRange;
+    case "plantuml":
+      return undefined;
   }
 }
 
@@ -82,5 +84,7 @@ export function symbolAiRange(kind: DiagramKind, key: string, context: AiRangeCo
       return activityAiEditRange(context.activityDocument, key);
     case "sequence":
       return context.sequence.participants.find((item) => item.id === key || item.alias === key)?.sourceRange;
+    case "plantuml":
+      return undefined;
   }
 }

@@ -15,6 +15,7 @@ const KINDS: Record<DiagramKind, true> = {
   mindmap: true,
   c4: true,
   state: true,
+  plantuml: true,
 };
 
 const wrap = (body: string) => `@startuml\n${body}\n@enduml`;
@@ -22,10 +23,21 @@ const pick = (before: string, groups: ReviewGroup[], ...indexes: number[]) =>
   applyReviewGroups(before, groups, new Set(indexes.map((index) => groups[index]!.id)));
 
 describe("hasSemanticReview", () => {
-  it("is true for every diagram kind, so Version history opens on the review groups", () => {
+  it("is true for every kind with an editor, so Version history opens on the review groups", () => {
     for (const kind of Object.keys(KINDS) as DiagramKind[]) {
-      expect(hasSemanticReview(kind), kind).toBe(true);
+      expect(hasSemanticReview(kind), kind).toBe(kind !== "plantuml");
     }
+  });
+
+  it("gives the generic PlantUML kind line-level groups that apply on their own", () => {
+    const before = '@startuml\nrobust "Web" as W\n@0\nW is Idle\n@100\nW is Busy\n@enduml';
+    const after = before.replace("Idle", "Ready").replace("Busy", "Loaded");
+    const groups = buildReviewGroups(before, after, "plantuml");
+    expect(groups).toHaveLength(2);
+    expect(groups.every((group) => group.confidence === "unclassified")).toBe(true);
+    expect(groups.every((group) => group.leftTargets.length === 0 && group.rightTargets.length === 0)).toBe(true);
+    expect(pick(before, groups, 0)).toBe(before.replace("Idle", "Ready"));
+    expect(pick(before, groups, 0, 1)).toBe(after);
   });
 });
 

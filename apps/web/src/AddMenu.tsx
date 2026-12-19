@@ -545,7 +545,7 @@ function AddMenuView({
               <span>Mindmap node…</span>
               <kbd aria-hidden="true">{optionShortcut("N")}</kbd>
             </button>
-          ) : (
+          ) : diagramKind === "wbs" ? (
             <button
               aria-keyshortcuts="Alt+N"
               role={inline ? undefined : "menuitem"}
@@ -555,6 +555,10 @@ function AddMenuView({
             >
               <span>WBS node…</span>
               <kbd aria-hidden="true">{optionShortcut("N")}</kbd>
+            </button>
+          ) : (
+            <button role={inline ? undefined : "menuitem"} disabled title="Edit this diagram in the source">
+              <span>No insert tools for this diagram</span>
             </button>
           )}
           {diagramAcceptsIcons(diagramKind) && (

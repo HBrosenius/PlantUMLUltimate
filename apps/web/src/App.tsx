@@ -743,8 +743,7 @@ export function App() {
         return parseMindmap(workspace.source).unknown;
       case "state":
         return parseState(workspace.source).unknown;
-      case "sequence":
-      case "c4":
+      default:
         return [];
     }
   };

@@ -1,0 +1,62 @@
+import { useMemo } from "react";
+import type { RenderStatus } from "./model";
+import { PreviewRenderNotice } from "./render/PreviewRenderNotice";
+import { PreviewToolbar } from "./PreviewToolbar";
+import { useDiagramNavigation, type InitialDiagramFit } from "./useDiagramNavigation";
+
+interface Props {
+  svg?: string | undefined;
+  initialFit?: InitialDiagramFit | undefined;
+  zoom: number;
+  onZoomChange(zoom: number, source?: "auto"): void;
+  renderStatus: RenderStatus;
+  renderError?: string | undefined;
+  onRenderRetry(): void;
+}
+
+/** The picture for a PlantUML document with no dedicated kind: the engine's output with zoom and fit, nothing to edit. */
+export function PlantUmlPreview({
+  svg,
+  initialFit,
+  zoom,
+  onZoomChange,
+  renderStatus,
+  renderError,
+  onRenderRetry,
+}: Props) {
+  const navigation = useDiagramNavigation(zoom, onZoomChange, { svg, initialFit });
+  const svgMarkup = useMemo(() => ({ __html: svg ?? "" }), [svg]);
+  return (
+    <section
+      className="preview plantuml-preview"
+      aria-label="PlantUML diagram preview"
+      data-render-status={renderStatus}
+    >
+      <PreviewToolbar zoom={zoom} onZoomChange={onZoomChange} onFit={navigation.fit} askAi={false} />
+      <div
+        className={`preview-viewport${renderStatus !== "idle" && svg ? " stale-preview" : ""}`}
+        ref={navigation.viewportRef}
+        onPointerDown={navigation.onPointerDown}
+        onAuxClick={navigation.onAuxClick}
+      >
+        {svg ? (
+          <div
+            className="diagram plantuml-diagram"
+            style={{ transform: `scale(${zoom})`, transformOrigin: "top left" }}
+            dangerouslySetInnerHTML={svgMarkup}
+          />
+        ) : renderError ? null : (
+          <div className="render-placeholder">
+            {renderStatus === "rendering" ? "Rendering diagram…" : "Enter PlantUML source to render a preview."}
+          </div>
+        )}
+      </div>
+      <PreviewRenderNotice
+        status={renderStatus}
+        error={renderError}
+        hasPreview={Boolean(svg)}
+        onRetry={onRenderRetry}
+      />
+    </section>
+  );
+}

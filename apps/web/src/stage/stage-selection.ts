@@ -460,4 +460,5 @@ export const DIAGRAM_NOUN: Record<DiagramKind, string> = {
   mindmap: "Mindmap",
   c4: "C4",
   state: "State",
+  plantuml: "PlantUML",
 };

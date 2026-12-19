@@ -19,6 +19,7 @@ const SOURCES: Record<DiagramKind, string> = {
   mindmap: "@startmindmap\n* Root\n** Child\n@endmindmap",
   c4: '@startuml\nPerson(u, "User")\n@enduml',
   state: "@startuml\n[*] --> Idle\n@enduml",
+  plantuml: '@startuml\nrobust "Web" as W\n@0\nW is Idle\n@enduml',
 };
 
 function document(id: string, kind: DiagramKind, source: string, extra: Partial<DocumentSnapshot> = {}) {

@@ -11,6 +11,7 @@ import {
   buildReviewGroups,
   createReviewReport,
   detectDiagramKind,
+  redetectDiagramKind,
   diffVersionSources,
   createUnifiedPatch,
   hasSemanticReview,
@@ -235,7 +236,7 @@ export function VersionHistoryDialog({
     }
     try {
       const source = await file.text();
-      const importedKind = detectDiagramKind(source);
+      const importedKind = detectDiagramKind(source) && redetectDiagramKind(diagramKind, source);
       if (!importedKind) {
         setImportError("This file does not contain a recognized PlantUML diagram.");
         return undefined;
