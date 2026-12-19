@@ -4,7 +4,7 @@ Baseline: local `main` at `5010ed39` (2026-11-19). `origin/main` as last fetched
 
 This audit follows `improvement-audit-2026-10-14.md` (in the Claude project) and `docs/archive/audit-2026-10-26.md`. Section 1 records which of the October items were delivered since; everything after that is new or still open. Line references are against `5010ed39`.
 
-**Status (18 December 2026, fifth pass):** of the 38 items, 34 are done, 1 partly done (U3), 2 were closed by a decision (L6, L1), 1 needs no action (S3) and none are open. The second pass recorded the fixes in #299–#309. The third pass recorded #311, #312, #314 and #315: the new finding S5 is fixed, U6 is done, and D5 has its second slice. The fourth pass records #317–#320, which give every diagram kind its own workspace value, and #322 memoises the shared components, which finishes D5. #323 removes the last D2 skip candidate, the WebKit baseline-variance drag test; it passes 30 of 30 repeated runs locally, and D2 is done once CI confirms it. #324 measures wasm and native memory for P1 and raises the renderer recycle to 5,000 renders. Each item has a **Status** line below, and [What is still open](#what-is-still-open-18-december-2026) at the end lists the open work. The baseline above predates #113 (`fd2477e8`, merged 20 November), which had already fixed P2, R5 and R6 and part of P3, P4 and L5.
+**Status (19 December 2026, sixth pass):** of the 38 items, 35 are done, 1 partly done (U3), 2 were closed by a decision (L6, L1), 1 needs no action (S3) and none are open. The second pass recorded the fixes in #299–#309. The third pass recorded #311, #312, #314 and #315: the new finding S5 is fixed, U6 is done, and D5 has its second slice. The fourth pass records #317–#320, which give every diagram kind its own workspace value. The fifth pass records #322, which memoises the shared components and finishes D5, #323, which removes the last D2 skip candidate, and #324, which measures wasm and native memory for P1 and raises the renderer recycle to 5,000 renders. The sixth pass records that the un-skipped WebKit test passed on CI, so D2 is done too. Nothing is left to do: U3 stays as it is on purpose, and this audit is closed. Each item has a **Status** line below, and [What is still open](#what-is-still-open-19-december-2026) at the end lists what remains. The baseline above predates #113 (`fd2477e8`, merged 20 November), which had already fixed P2, R5 and R6 and part of P3, P4 and L5.
 
 ## Method
 
@@ -283,7 +283,7 @@ Fix (S): in `lazyFeature`, catch the import rejection, retry once with a cache-b
 
 ### D2. Skipped and timing-based tests
 
-**Status (17 December 2026):** done in #306.
+**Status (19 December 2026):** done in #306 and #323.
 
 - **Waits.** 8 of the 10 `waitForTimeout` calls now wait for state instead. The other 2 stay, with comments, because they check that something does _not_ happen.
 - **Skips.** The Firefox milestone hit-area test is back on. The other 28 skips are deliberate and carry reasons:
@@ -291,7 +291,7 @@ Fix (S): in `lazyFeature`, catch the import rejection, retry once with a cache-b
   - Tests that need the production preview server (`PWA_E2E`).
   - The opt-in sprite benchmark.
   - Chromium-only browser features.
-- **WebKit baseline-variance drag test.** It passed locally with its skip removed, so #323 (18 December 2026) removes the skip. Locally it passes 30 of 30 repeated runs on WebKit, and the whole `editor-gantt-navigation` spec passes on Chromium, Firefox and WebKit (11 of 11 each). The CI result is still to be seen. If it fails on CI, put the skip back with a reason.
+- **WebKit baseline-variance drag test.** It passed locally with its skip removed, so #323 (18 December 2026) removes the skip. Locally it passes 30 of 30 repeated runs on WebKit, and the whole `editor-gantt-navigation` spec passes on Chromium, Firefox and WebKit (11 of 11 each). It also passed on CI's WebKit shard for #323, so it stays on.
 
 **Code-read.** 26 `test.skip`/`test.fixme` across the suites and 5 `waitForTimeout` calls in e2e. Fix (S): triage the skips into "delete", "fix" and "document why"; replace the waits with state assertions.
 
@@ -349,11 +349,10 @@ Measured on the dev server in Chromium, typing a 28-character line at the end of
 - Firefox and WebKit were not re-tested.
 - Anything in the deployed build that is not in `5010ed39` (R7) was observed, not read.
 
-## What is still open (18 December 2026)
+## What is still open (19 December 2026)
 
-None of the 38 items is open. This is what is left:
+None of the 38 items is open, and this audit is closed. The only item still partly done is U3, which stays as it is on purpose:
 
-| Item | What is left                                                                     | Effort |
-| ---- | -------------------------------------------------------------------------------- | ------ |
-| U3   | The header at phone widths was left as is on purpose (L6)                        | —      |
-| D2   | See whether the un-skipped WebKit baseline-variance drag test holds on CI (#323) | S      |
+| Item | What is left                                              | Effort |
+| ---- | --------------------------------------------------------- | ------ |
+| U3   | The header at phone widths was left as is on purpose (L6) | —      |
