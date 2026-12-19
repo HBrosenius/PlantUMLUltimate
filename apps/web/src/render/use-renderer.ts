@@ -153,6 +153,14 @@ export function useRenderer(
     const timer = window.setTimeout(start, 50);
     return () => window.clearTimeout(timer);
   }, [prewarm, started]);
+  // The document that is active when the app starts needs Graphviz (about 590 KiB gzip) for its first
+  // preview, and `ensureGraphviz` would only start that download once the engine is up. Starting it now
+  // runs both downloads together; the assets are shared by URL, so nothing is fetched twice. Kinds that
+  // lay out natively never download it here.
+  useEffect(() => {
+    if (!prewarm || !started || layoutEngine !== "graphviz") return;
+    void loadRendererAssets("graphviz").catch(() => undefined);
+  }, [prewarm, started, layoutEngine]);
   const wanted = useRef(enabled);
   wanted.current = enabled;
   const requestId = useRef(0);
