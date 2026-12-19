@@ -1,8 +1,8 @@
 import { describeKindsWith, supportsAiEdit } from "@plantuml-studio/review-core";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { DiagramKind } from "../../model";
-import { onAiEditDialogRequest, currentEditorSelection, type AiEditRange } from "./ai-edit-bridge";
-import { getAiAssistantState, isAiAssistantReady, loadRememberedAiKey, subscribeAiAssistant } from "./ai-settings";
+import { onAiDraftRequest, onAiEditDialogRequest, currentEditorSelection, type AiEditRange } from "./ai-edit-bridge";
+import { getAiAssistantState, loadRememberedAiKey, subscribeAiAssistant } from "./ai-settings";
 
 /** Whether the assistant can change this kind. The list lives in the capability table (`aiEdit`). */
 export function aiEditSupports(kind: DiagramKind): boolean {
@@ -51,7 +51,9 @@ export interface AiEditLauncherInput {
  * document dialogs.
  */
 export function useAiEditLauncher(input: AiEditLauncherInput) {
-  const [open, setOpen] = useState<{ selection: AiEditRange | undefined } | undefined>();
+  const [open, setOpen] = useState<
+    { selection: AiEditRange | undefined; create?: { description: string } } | undefined
+  >();
   const latest = useRef(input);
   latest.current = input;
 
@@ -59,12 +61,8 @@ export function useAiEditLauncher(input: AiEditLauncherInput) {
     const current = latest.current;
     if (current.readOnly) return current.notify("This document is read-only, so the AI assistant cannot change it.");
     if (!aiEditSupports(current.kind)) return current.notify(unsupportedAiEditMessage());
+    // Without a key the dialog offers "copy the prompt" instead of sending, so it opens either way.
     await loadRememberedAiKey();
-    if (!isAiAssistantReady()) {
-      current.notify("Turn on the AI assistant and add a key in Settings first.");
-      current.openAiSettings();
-      return;
-    }
     setOpen({
       selection:
         explicit ?? chooseSelection(currentEditorSelection(current.source.length), current.selectedObjectRange),
@@ -72,6 +70,19 @@ export function useAiEditLauncher(input: AiEditLauncherInput) {
   }, []);
 
   useEffect(() => onAiEditDialogRequest((range) => void askAi(range)), [askAi]);
+
+  // "Describe it" in the new-diagram chooser: the new document becomes the active one a moment after the request.
+  useEffect(
+    () =>
+      onAiDraftRequest((description) => {
+        window.setTimeout(() => {
+          const current = latest.current;
+          if (current.readOnly || !aiEditSupports(current.kind)) return;
+          void loadRememberedAiKey().then(() => setOpen({ selection: undefined, create: { description } }));
+        }, 60);
+      }),
+    [],
+  );
 
   return {
     aiEdit: open,

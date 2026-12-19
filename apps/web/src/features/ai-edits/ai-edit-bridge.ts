@@ -32,3 +32,16 @@ export function onAiEditDialogRequest(listener: Listener): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
+
+type DraftListener = (description: string) => void;
+const draftListeners = new Set<DraftListener>();
+
+/** The new-diagram chooser calls this once the starter document is the active one. */
+export function requestAiDraft(description: string): void {
+  for (const listener of draftListeners) listener(description);
+}
+
+export function onAiDraftRequest(listener: DraftListener): () => void {
+  draftListeners.add(listener);
+  return () => draftListeners.delete(listener);
+}
