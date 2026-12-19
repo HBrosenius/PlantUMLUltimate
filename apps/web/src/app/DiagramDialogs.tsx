@@ -4,6 +4,7 @@ import { DiagramOutlineDialog, DiagramOutlinePanel } from "../DiagramOutlineDial
 import { SaveStarterDialog } from "../PersonalStarters";
 import { MermaidImportHost } from "../MermaidImportHost";
 import { OpenWorkDialog } from "../OpenWorkDialog";
+import { PasteLinkOffer } from "../PasteLinkOffer";
 import { originProvider } from "../features/git/git-origin";
 import { OpenFromGitDialog } from "../features/git/OpenFromGitDialog";
 import { starterSource } from "../use-workspace-documents";
@@ -358,6 +359,7 @@ export const DiagramDialogs = memoStable(function DiagramDialogs({
           />
         ))}
       {starterDraft && <SaveStarterDialog {...starterDraft} onClose={() => setStarterDraft(undefined)} />}
+      <PasteLinkOffer onOpen={importDocumentFile} />
       {openWorkOpen && (
         <OpenWorkDialog
           onClose={() => setOpenWorkOpen(false)}
