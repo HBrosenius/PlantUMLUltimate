@@ -65,6 +65,20 @@ export async function textContrastFailures(root: Locator): Promise<ContrastFailu
       for (let el: Element | null = element; el; el = el.parentElement) {
         const s = getComputedStyle(el);
         opacity *= Number(s.opacity);
+        // A button or select whose background is the browser's own default for a bare control in the same place is
+        // painted by the platform, not by app CSS (Linux WebKit paints them silver even in dark theme, macOS WebKit
+        // and Chromium dark), so its contrast is the platform's and is skipped.
+        if (el.matches("button, select")) {
+          const probe = document.createElement(el.tagName.toLowerCase());
+          probe.style.position = "absolute";
+          el.parentElement?.appendChild(probe);
+          const native = getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          if (s.backgroundColor === native && parse(native)[3] > 0) {
+            skip = true;
+            break;
+          }
+        }
         if (s.backgroundImage !== "none" && el !== element) {
           skip = true;
           break;
