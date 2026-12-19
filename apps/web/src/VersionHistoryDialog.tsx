@@ -649,7 +649,7 @@ export function VersionHistoryDialog({
             ) : (
               <>
                 <div className="version-render-highlight-controls">
-                  <div className="version-render-legend" aria-label="Change highlight legend">
+                  <div className="version-render-legend" role="group" aria-label="Change highlight legend">
                     <span className="removed">Removed</span>
                     <span className="modified">Modified</span>
                     <span className="added">Added</span>
@@ -666,7 +666,7 @@ export function VersionHistoryDialog({
                     {visibleReviewGroups.length ? "Clear highlights" : "Show highlights"}
                   </button>
                 </div>
-                <div className="version-rendered-comparison" aria-label="Rendered differences">
+                <div className="version-rendered-comparison" role="group" aria-label="Rendered differences">
                   <RenderedVersion
                     title={
                       importedBase
@@ -769,6 +769,7 @@ function RenderedVersion({
           navigation.viewportRef.current = element;
         }}
         className="version-render-canvas"
+        role="group"
         aria-label={`${title} rendered diagram`}
         onPointerDown={navigation.onPointerDown}
         onAuxClick={navigation.onAuxClick}

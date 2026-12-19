@@ -1445,7 +1445,7 @@ export function CodeEditor({
         renderRepair(
           <div className="source-fix-feedback">
             {batchHasRemainingErrors && onFilterRepairCategory ? (
-              <p aria-label="Filter remaining errors">
+              <p role="group" aria-label="Filter remaining errors">
                 {batchFeedbackPrefix}
                 {(["choice", "review", "manual"] as const)
                   .filter((category) => repairCounts[category] > 0)

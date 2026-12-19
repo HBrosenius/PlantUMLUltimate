@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
+import { flattenDialogLandmarks, makeOutsideInert } from "./modal-inert";
 
 const focusable =
   'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
@@ -12,6 +13,9 @@ if (typeof document !== "undefined")
     const element = focusTarget(event.target);
     if (element && !element.closest('[role="dialog"], [role="alertdialog"]')) lastFocusedOutsideDialog = element;
   });
+
+/** A named group: the valid way to give a plain wrapper an accessible name (a bare `div` may not carry `aria-label`). */
+export const groupProps = (label: string) => ({ role: "group", "aria-label": label }) as const;
 
 export function useDialogFocus(container: RefObject<HTMLElement | null>, onClose: () => void): void {
   const close = useRef(onClose);
@@ -28,6 +32,10 @@ export function useDialogFocus(container: RefObject<HTMLElement | null>, onClose
             (attribute) => attribute.name.startsWith("data-") && attribute.name.endsWith("-id"),
           )
         : [];
+    const modal =
+      container.current?.closest('[aria-modal="true"]') ?? container.current?.querySelector('[aria-modal="true"]');
+    const releaseInert = modal ? makeOutsideInert(modal) : undefined;
+    const stopFlattening = container.current ? flattenDialogLandmarks(modal ?? container.current) : undefined;
     const frame = requestAnimationFrame(() => {
       // Preserve React autofocus and any focus the user has already moved into the dialog.
       if (container.current?.contains(document.activeElement)) return;
@@ -70,6 +78,9 @@ export function useDialogFocus(container: RefObject<HTMLElement | null>, onClose
     return () => {
       cancelAnimationFrame(frame);
       document.removeEventListener("keydown", keydown);
+      stopFlattening?.();
+      // The page behind must be interactive again before focus is handed back to it.
+      releaseInert?.();
       const replacement =
         !previous?.isConnected && preview?.isConnected && label
           ? [...preview.querySelectorAll<SVGElement>("svg [aria-label][tabindex]")].find(

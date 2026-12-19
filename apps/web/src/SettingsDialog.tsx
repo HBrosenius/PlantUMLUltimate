@@ -99,7 +99,7 @@ export function SettingsDialog({
   resourceWarningsEnabled?: boolean;
   onResourceWarningsChange?(enabled: boolean): void;
 }) {
-  const dialog = useRef<HTMLFormElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
   useDialogFocus(dialog, mode === "onboarding" ? () => undefined : onClose);
   const [category, setCategory] = useState(initialCategory);
   const [editor, setEditor] = useState(loadEditorPreferences);
@@ -111,13 +111,16 @@ export function SettingsDialog({
   const [showResourceWarnings, setShowResourceWarnings] = useState(resourceWarningsEnabled);
 
   return (
-    <div className="modal-backdrop" role="presentation">
+    <div
+      ref={dialog}
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label={mode === "onboarding" ? "Welcome to PlantUML Ultimate" : "Settings"}
+      tabIndex={-1}
+    >
       <form
-        ref={dialog}
         className={`document-settings-dialog settings-dialog${mode === "onboarding" ? " settings-dialog-onboarding" : ""}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label={mode === "onboarding" ? "Welcome to PlantUML Ultimate" : "Settings"}
         onSubmit={(event) => {
           event.preventDefault();
           saveEditorPreferences(editor);

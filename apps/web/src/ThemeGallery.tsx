@@ -114,7 +114,7 @@ export function ThemeGallery({
       <p>
         Compare featured themes above, or choose from all themes. Previews use a small sample, not your working diagram.
       </p>
-      <div className="document-theme-preview" aria-label="Theme preview" aria-live="polite">
+      <div className="document-theme-preview" role="group" aria-label="Theme preview" aria-live="polite">
         {previews.has(selectedSource) ? (
           <div dangerouslySetInnerHTML={{ __html: previews.get(selectedSource)! }} />
         ) : (

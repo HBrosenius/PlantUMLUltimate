@@ -133,7 +133,7 @@ export function ColorField({
         </button>
       </div>
       {open && (
-        <div className="color-field-panel" aria-label={`${label} palette`}>
+        <div className="color-field-panel" role="group" aria-label={`${label} palette`}>
           {PLANTUML_COLOR_NAMES.map((name) => (
             <button key={name} type="button" title={`${namePrefix}${name}`} onClick={() => pick(name)}>
               <ColorSwatch value={`${namePrefix}${name}`} />

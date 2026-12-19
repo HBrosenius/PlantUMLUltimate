@@ -139,7 +139,7 @@ test("reorders actions with a preview and creates a structured transition by dra
     .getByRole("button", { name: "Create diagram", exact: true })
     .click();
   await setSourceAndFit(page, "@startuml\n:First;\n:Second;\n:Third;\n@enduml");
-  const third = page.getByLabel("Drag to reorder Third");
+  const third = page.locator('.activity-move-handle[data-activity-move-label="Third"]');
   const first = page.getByRole("button", { name: "Select action First" });
   const thirdBox = await third.boundingBox();
   const firstBox = await first.boundingBox();

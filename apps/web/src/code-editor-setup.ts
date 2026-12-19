@@ -61,5 +61,5 @@ export const EDITOR_CONTENT_ATTRIBUTES = {
   "aria-description": EDITOR_ESCAPE_HINT,
 };
 
-/** Props for the editor host: its name and a tooltip carrying the hint. */
-export const EDITOR_HOST_PROPS = { "aria-label": "PlantUML source editor", title: EDITOR_ESCAPE_HINT } as const;
+/** Props for the editor host: a tooltip carrying the hint. The content element, not this plain div, carries the name. */
+export const EDITOR_HOST_PROPS = { title: EDITOR_ESCAPE_HINT } as const;

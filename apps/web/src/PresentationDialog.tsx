@@ -260,7 +260,13 @@ function PresentationPage({
       </header>
       <div className="presentation-content">
         <main>
-          <div ref={stage} className="presentation-stage" tabIndex={0} aria-label="Read-only presentation diagram">
+          <div
+            ref={stage}
+            className="presentation-stage"
+            tabIndex={0}
+            role="group"
+            aria-label="Read-only presentation diagram"
+          >
             {rendered.status === "rendering" && <p role="status">Rendering…</p>}
             {rendered.result?.error && <p role="alert">{rendered.result.error}</p>}
             <div

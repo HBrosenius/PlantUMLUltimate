@@ -58,7 +58,7 @@ export function ActivityDiagramPreview({
     if (!rendered) return;
     rendered
       .querySelectorAll(
-        ".activity-semantic-hit,.activity-move-handle,.activity-connect-handle,.activity-connection-preview",
+        ".activity-semantic-hit,.activity-move-handle,.activity-move-glyph,.activity-connect-handle,.activity-connection-preview",
       )
       .forEach((item) => item.remove());
     const candidates = [
@@ -119,15 +119,26 @@ export function ActivityDiagramPreview({
         "kind" in object &&
         (object.kind === "action" || ["if", "switch", "fork", "split", "repeat", "while"].includes(object.kind));
       if (!movable) continue;
+      // A pointer-only drag handle (the keyboard moves with Alt+arrows on the action): a 24 px transparent hit
+      // rectangle around a 12 px glyph, hidden from assistive technology.
       const handle = window.document.createElementNS("http://www.w3.org/2000/svg", "rect");
       handle.setAttribute("class", "activity-move-handle");
       handle.setAttribute("data-activity-move-id", object.id);
-      handle.setAttribute("x", String(box.x - 20));
-      handle.setAttribute("y", String(box.y + box.height / 2 - 6));
-      handle.setAttribute("width", "12");
-      handle.setAttribute("height", "12");
-      handle.setAttribute("rx", "3");
-      handle.setAttribute("aria-label", `Drag to reorder ${activityText(object)[0] ?? "flow item"}`);
+      handle.setAttribute("data-activity-move-label", activityText(object)[0] ?? "flow item");
+      handle.setAttribute("aria-hidden", "true");
+      handle.setAttribute("x", String(box.x - 26));
+      handle.setAttribute("y", String(box.y + box.height / 2 - 12));
+      handle.setAttribute("width", "24");
+      handle.setAttribute("height", "24");
+      const glyph = window.document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      glyph.setAttribute("class", "activity-move-glyph");
+      glyph.setAttribute("x", String(box.x - 20));
+      glyph.setAttribute("y", String(box.y + box.height / 2 - 6));
+      glyph.setAttribute("width", "12");
+      glyph.setAttribute("height", "12");
+      glyph.setAttribute("rx", "3");
+      glyph.setAttribute("aria-hidden", "true");
+      rendered.append(glyph);
       rendered.append(handle);
     }
     const activeDrag = drag.current;

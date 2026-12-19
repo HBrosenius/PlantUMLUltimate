@@ -574,7 +574,7 @@ export function JiraDialog({
           </>
         ) : review ? (
           <>
-            <div className="jira-review-summary" aria-label="Jira synchronization summary">
+            <div className="jira-review-summary" role="group" aria-label="Jira synchronization summary">
               <span>
                 <strong>{review.summary.created}</strong> created
               </span>
