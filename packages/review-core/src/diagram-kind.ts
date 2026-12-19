@@ -57,7 +57,7 @@ export function hasStateTransitionSignal(source: string): boolean {
 // counts once none of the ten kinds claimed the source (a class diagram may also declare `object`s, any diagram may
 // embed `json` or `salt` blocks).
 const TIMING_DECLARATION =
-  /^[ \t]*(?:robust|concise|clock|binary|analog)[ \t]+(?:"[^"\n]+"|[\w.]+)(?:[ \t]+(?:as|with)\b.*)?[ \t]*$/im;
+  /^[ \t]*(?:robust|concise|clock|binary|analog)[ \t]+(?:"[^"\n]+"|[\w.]+)(?:[ \t]+(?:as|with)\b|[ \t]*$)/im;
 const TIMING_MARKER = /^[ \t]*@[ \t]*[+-]?\d/m;
 const ARCHIMATE_DECLARATION = /^[ \t]*archimate\b|!include\s+<archimate\//im;
 const NWDIAG_BLOCK = /^[ \t]*(?:nwdiag|network)[ \t]*\{|^[ \t]*(?:nwdiag|network)[ \t]+\S+[ \t]*\{/im;
