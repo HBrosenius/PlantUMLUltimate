@@ -63,7 +63,8 @@ const JiraDialog = lazyFeature<ComponentProps<typeof import("../JiraDialog").Jir
 
 export interface DocumentDialogsProps {
   gantt: GanttWorkspace;
-  aiEdit: { selection: { from: number; to: number } | undefined } | undefined;
+  aiEdit:
+    { selection: { from: number; to: number } | undefined; create?: { description: string } | undefined } | undefined;
   closeAiEdit(): void;
   activeDocument: DocumentSnapshot;
   addMissingProjectItem: (item: WbsGanttMissingItem) => Promise<void>;
@@ -439,6 +440,7 @@ export const DocumentDialogs = memoStable(function DocumentDialogs({
           kind={workspace.diagramKind}
           source={workspace.source}
           selection={aiEdit.selection}
+          create={aiEdit.create}
           readOnly={commandReadOnly}
           onApply={applyReviewSelection}
           onClose={closeAiEdit}

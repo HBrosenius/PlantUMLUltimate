@@ -169,12 +169,12 @@ test("switching provider in Settings sends the next request to that provider wit
   expect(openai[0]!.headers.authorization).toBe(`Bearer ${OPENAI_KEY}`);
   expect(JSON.stringify(openai[0])).not.toContain(ANTHROPIC_KEY);
 
-  // xAI has no key and no consent yet: Ask AI points to Settings and nothing is sent.
+  // xAI has no key and no consent yet: Ask AI offers only the copy-prompt path and nothing is sent.
   await configure(page, "xai", undefined);
   await page.locator("[data-sequence-message-id]").first().click({ button: "right", force: true });
   await page.getByRole("menuitem", { name: "Ask AI to change this…" }).click();
-  await expect(page.getByRole("dialog", { name: "Settings", exact: true })).toBeVisible();
-  await expect(aiDialog(page)).toHaveCount(0);
+  await expect(aiDialog(page).getByRole("button", { name: "Copy prompt" })).toBeVisible();
+  await expect(aiDialog(page).getByRole("button", { name: "Send", exact: true })).toHaveCount(0);
   expect(xai).toHaveLength(0);
 });
 

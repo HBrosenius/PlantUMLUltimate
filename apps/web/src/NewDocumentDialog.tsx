@@ -5,6 +5,8 @@ import { STARTER_EXAMPLES, type StarterExample } from "./starter-examples";
 import { starterSource } from "./use-workspace-documents";
 import { C4_STARTERS, c4StarterSource, type C4Level } from "./c4-starters";
 import { useDialogFocus } from "./use-dialog-focus";
+import { cancelAiDraft, requestAiDraft } from "./features/ai-edits/ai-edit-bridge";
+import { supportsAiEdit } from "@plantuml-studio/review-core";
 
 type StartRoute = "create" | "open" | "examples";
 
@@ -72,16 +74,18 @@ export function NewDocumentDialog({
   const [selectedExample, setSelectedExample] = useState<StarterExample>();
   const [exampleKind, setExampleKind] = useState<DiagramKind>("gantt");
   const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
   const [content, setContent] = useState("starter");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const choose = async (kind: DiagramKind, example?: StarterExample) => {
+  /** `describe` creates the kind's empty starter and then opens the AI draft flow with that description. */
+  const choose = async (kind: DiagramKind, example?: StarterExample, describe?: string) => {
     if (busy) return;
     const today = new Date();
     const projectStart = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
     const initialSource =
       example?.source ??
-      (content === "blank"
+      (content === "blank" || describe
         ? kind === "gantt"
           ? `@startgantt\nProject starts ${projectStart}\n@endgantt`
           : kind === "wbs"
@@ -100,6 +104,7 @@ export function NewDocumentDialog({
           : kind === "c4"
             ? c4StarterSource(c4Level)
             : starterSource(kind));
+    if (describe) requestAiDraft({ description: describe, kind });
     if (destination !== "document" || !onAddToDocument) {
       if (example) onChooseExample(example, name);
       else onChoose(kind, name, initialSource);
@@ -117,8 +122,12 @@ export function NewDocumentDialog({
         )
       )
         onClose();
-      else setError("The diagram could not be added. Check the document and try again.");
+      else {
+        cancelAiDraft();
+        setError("The diagram could not be added. Check the document and try again.");
+      }
     } catch (failure) {
+      cancelAiDraft();
       setError(failure instanceof Error ? failure.message : "The diagram could not be added.");
     } finally {
       setBusy(false);
@@ -249,6 +258,20 @@ export function NewDocumentDialog({
               disabled={busy}
             />
           </label>
+          {route === "create" && supportsAiEdit(selectedKind) && (
+            <label>
+              Describe it (optional)
+              <textarea
+                value={description}
+                rows={3}
+                maxLength={6000}
+                disabled={busy}
+                placeholder="For example: customers order, the kitchen cooks, a courier delivers"
+                onChange={(event) => setDescription(event.target.value)}
+              />
+              <small>Creates the diagram, then drafts it with AI. You review the draft before it is applied.</small>
+            </label>
+          )}
           <p>
             {destination === "document"
               ? `Saved with ${documentName}.`
@@ -327,6 +350,15 @@ export function NewDocumentDialog({
           {route === "create" && (
             <button className="primary" type="button" disabled={busy} onClick={() => void choose(selectedKind)}>
               Create diagram
+            </button>
+          )}
+          {route === "create" && supportsAiEdit(selectedKind) && (
+            <button
+              type="button"
+              disabled={busy || !description.trim()}
+              onClick={() => void choose(selectedKind, undefined, description.trim())}
+            >
+              Create and draft with AI
             </button>
           )}
           <button type="button" onClick={onClose} disabled={busy}>

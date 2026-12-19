@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { MindmapDocument } from "@plantuml-studio/diagram-mindmap";
 import { previewInteractionGuard } from "./preview-interaction-guard";
 import { PreviewRenderNotice } from "./render/PreviewRenderNotice";
+import { diagramSummaryName, useDiagramSvgName } from "./render/diagram-svg-name";
 import type { RenderStatus } from "./model";
 import { useDiagramNavigation, type InitialDiagramFit } from "./useDiagramNavigation";
 import { mindmapRenderOrder } from "./features/mindmap/mindmap-render-order";
@@ -82,6 +83,7 @@ export function MindmapDiagramPreview({
 }: Props) {
   const navigation = useDiagramNavigation(zoom, onZoomChange, { svg, initialFit });
   const root = useRef<HTMLDivElement>(null);
+  useDiagramSvgName(root, diagramSummaryName("Mindmap", document.nodes.length));
   const hitTargets = useRef(new Map<string, TreeNodeHitTarget>());
   // The focused node's label and position before the SVG is replaced, to focus it again afterwards.
   const focusBeforeRender = useRef<{ label: string; index: number } | undefined>(undefined);

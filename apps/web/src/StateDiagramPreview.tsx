@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { StateDocument } from "@plantuml-studio/diagram-state";
 import { PreviewRenderNotice, previewRootProps } from "./render/PreviewRenderNotice";
+import { diagramSummaryName, useDiagramSvgName } from "./render/diagram-svg-name";
 import { preserveDiagramLinkHitAreas } from "./render/link-hit-areas";
 import type { RenderStatus } from "./model";
 import { useDiagramNavigation, type InitialDiagramFit } from "./useDiagramNavigation";
@@ -100,6 +101,10 @@ export function StateDiagramPreview({
   const navigation = useDiagramNavigation(zoom, onZoomChange, { svg, initialFit });
   const svgMarkup = useMemo(() => ({ __html: svg ?? "" }), [svg]);
   const root = useRef<HTMLDivElement>(null);
+  useDiagramSvgName(
+    root,
+    diagramSummaryName("State diagram", document.states.length + document.notes.length, document.transitions.length),
+  );
   // The lookup from drawn shapes to source items depends on the picture and the source only, so it is built
   // once per render and reused while the selection changes.
   const canvas = useRef<{ svg: string | undefined; document: StateDocument; model: StateCanvas } | undefined>(
@@ -548,7 +553,7 @@ function decorateLink(
   document: StateDocument,
 ) {
   const paths = [...shape.element.querySelectorAll<SVGPathElement>("path")];
-  for (const path of paths) {
+  for (const [index, path] of paths.entries()) {
     const hit = path.cloneNode(false) as SVGPathElement;
     hit.removeAttribute("fill");
     hit.removeAttribute("id");
@@ -556,9 +561,13 @@ function decorateLink(
     hit.setAttribute("data-state-object-id", shape.key);
     hit.setAttribute("data-state-object-type", "transition");
     hit.setAttribute("data-state-editable", String(shape.editable));
-    hit.setAttribute("tabindex", "0");
-    hit.setAttribute("role", "button");
-    hit.setAttribute("aria-label", `Select ${shape.title}`);
+    // A link drawn with several paths (line and arrowhead) is still one tab stop.
+    if (index > 0) hit.setAttribute("aria-hidden", "true");
+    else {
+      hit.setAttribute("tabindex", "0");
+      hit.setAttribute("role", "button");
+      hit.setAttribute("aria-label", `Select ${shape.title}`);
+    }
     shape.element.append(hit);
   }
   const path = paths[0];

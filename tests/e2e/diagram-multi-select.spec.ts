@@ -49,13 +49,21 @@ for (const fixture of fixtures) {
         ? page.locator('.diagram .wbs-node-hit[data-wbs-node-id="wbs-1"]')
         : fixture.attribute === "data-class-object-id"
           ? page.locator('.diagram .class-semantic-hit[data-class-object-id="a"]').first()
-          : page.locator(`.diagram [${fixture.attribute}][role="button"][aria-label*="One"]`).first();
+          : page
+              .locator(
+                `.diagram [${fixture.attribute}][role="button"][aria-label*="One"]:not([class*="relationship-hit"])`,
+              )
+              .first();
     const second =
       fixture.kind === "wbs"
         ? page.locator('.diagram .wbs-node-hit[data-wbs-node-id="wbs-2"]')
         : fixture.attribute === "data-class-object-id"
           ? page.locator('.diagram .class-semantic-hit[data-class-object-id="b"]').first()
-          : page.locator(`.diagram [${fixture.attribute}][role="button"][aria-label*="Two"]`).first();
+          : page
+              .locator(
+                `.diagram [${fixture.attribute}][role="button"][aria-label*="Two"]:not([class*="relationship-hit"])`,
+              )
+              .first();
     const clickElement = async (element: typeof first, shift = false, button: "left" | "right" = "left") => {
       const measuredPointer = browserName === "webkit" && ["component", "activity"].includes(fixture.kind);
       await waitForDiagramRender(page);
@@ -263,8 +271,8 @@ test("modifier keyboard selection toggles and text fields retain native clipboar
     .getByRole("button", { name: "Create diagram", exact: true })
     .click();
   await setSource(page, "@startuml\nclass One\nclass Two\n@enduml");
-  const first = page.locator('.diagram g[data-class-hit-id="one"][tabindex]');
-  const second = page.locator('.diagram g[data-class-hit-id="two"][tabindex]');
+  const first = page.locator('.diagram .class-semantic-hit[data-class-object-id="one"]');
+  const second = page.locator('.diagram .class-semantic-hit[data-class-object-id="two"]');
   await first.press("Enter");
   await expect(page.getByRole("complementary", { name: "Class object inspector" })).toBeVisible();
   await second.press("Shift+Enter");

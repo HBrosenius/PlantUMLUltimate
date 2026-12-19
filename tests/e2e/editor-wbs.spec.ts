@@ -163,7 +163,7 @@ test("creates and visually edits a WBS diagram", async ({ page, browserName }) =
   await expect(page.locator(".cm-content")).toContainText("delivery -> experience_design");
   await expect(wbsPreview).toHaveAttribute("data-render-status", "idle");
   await expect(page.locator(".wbs-relationship-hit")).toHaveCount(2);
-  const firstArrow = page.getByRole("button", { name: "Select WBS arrow from discovery to experience_design" });
+  const firstArrow = page.getByRole("button", { name: "Select WBS arrow from Discovery to Experience design" });
   await firstArrow.focus();
   await page.keyboard.press("Enter");
   const arrowInspector = page.getByRole("complementary", { name: "WBS arrow inspector" });

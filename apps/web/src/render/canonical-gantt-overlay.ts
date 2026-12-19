@@ -1,4 +1,5 @@
 import type { GanttDependency, GanttDivider, GanttTask, GanttVerticalSeparator } from "@plantuml-studio/diagram-gantt";
+import { rovingDateStrip } from "./gantt-date-strip";
 import { isWorkingDate, type GanttCalendar } from "../gantt-calendar";
 import { resolveTaskDates } from "../gantt-schedule";
 import { verticalRangeIndex } from "./vertical-range-index";
@@ -424,6 +425,7 @@ export function decorateCanonicalGanttDocument(
     item.text.setAttribute("aria-label", `${item.text.textContent?.trim() ?? ""}, highlight ${date}`);
     if (calendar && !isWorkingDate(date, calendar)) item.text.setAttribute("data-closed-date", "true");
   }
+  rovingDateStrip(root);
 
   const closedDates = topDates.filter((item) => item.text.getAttribute("data-closed-date") === "true");
   if (closedDates.length && canonicalDayWidth) {
@@ -990,5 +992,7 @@ export function decorateCanonicalGanttDocument(
       root.setAttribute("data-timeline-width", String(originalWidth));
     }
   }
+  // Tab order follows document order: the footer days come after the task bars (each strip is one tab stop).
+  for (const item of bottomDates) if (item.text.hasAttribute("data-timeline-header")) root.append(item.text);
   recordPreviewPhase("overlay-build", constructionStarted);
 }
