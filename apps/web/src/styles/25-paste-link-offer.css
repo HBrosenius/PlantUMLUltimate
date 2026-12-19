@@ -1,0 +1,19 @@
+/* K7a: the offer to open the diagram behind a link pasted into an empty editor. */
+.paste-link-offer {
+  position: fixed;
+  inset-inline: 12px;
+  bottom: 40px;
+  z-index: var(--z-top);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 560px;
+  margin-inline: auto;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+}

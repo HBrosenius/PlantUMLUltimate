@@ -14,8 +14,8 @@ export function buildAiRangeContext(inputs: AiRangeInputs): AiRangeContext {
 }
 
 interface UseAiRangeActionsOptions {
-  kind: DiagramKind;
-  source: string;
+  /** The active document: its id lets a requested draft wait for the new document to become active. */
+  document: { id: string; kind: DiagramKind; source: string };
   readOnly: boolean;
   ranges: AiRangeInputs;
   openAiSettings(): void;
@@ -24,8 +24,7 @@ interface UseAiRangeActionsOptions {
 
 /** The "Ask AI" launcher wired to the selected diagram object, plus asking about a symbol occurrence. */
 export function useAiRangeActions({
-  kind,
-  source,
+  document: { id: documentId, kind, source },
   readOnly,
   ranges,
   openAiSettings,
@@ -33,6 +32,7 @@ export function useAiRangeActions({
 }: UseAiRangeActionsOptions) {
   const context = buildAiRangeContext(ranges);
   const launcher = useAiEditLauncher({
+    documentId,
     kind,
     source,
     readOnly,
