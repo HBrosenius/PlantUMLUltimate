@@ -1,0 +1,69 @@
+/* Pointer target sizes (audit A10, WCAG 2.5.8): enlarge the hit area to 24 px without changing the drawn weight. */
+
+/* Split divider: the grid track stays 5 px; the item grows 20 px towards the preview (never over the editor's
+   scrollbar and line ends) and only its 5 px content box is painted. */
+.divider {
+  margin-inline: 0 -20px;
+  padding-inline: 0 20px;
+  background-clip: content-box;
+}
+.divider:hover,
+.divider[role="separator"]:focus-visible {
+  background-clip: content-box;
+}
+
+/* Properties panel resize: a 24 px strip around the 8 px visible grip. */
+.inspector-resize {
+  right: calc(var(--properties-width) - 4px);
+  width: 24px;
+  border-radius: 0;
+}
+.inspector-resize::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 8px;
+  border-radius: 4px;
+}
+.inspector-resize:hover,
+.inspector-resize:focus-visible {
+  background: transparent;
+}
+.inspector-resize:hover::before,
+.inspector-resize:focus-visible::before {
+  background: var(--accent);
+}
+
+.inspector-section summary {
+  min-height: 24px;
+  padding-block: 4px;
+  box-sizing: border-box;
+}
+
+/* A checkbox keeps its drawn size; its label is the 24 px target. */
+.task-inspector input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 16px;
+  min-width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+}
+.task-inspector label:has(> input[type="checkbox"]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+}
+
+/* Timeline slider: the 24 px box keeps the minimap's old footprint through negative margins. */
+.timeline-minimap input {
+  height: 24px;
+  margin-block: -6px;
+}
+
+/* Phone ribbon buttons. */
+.ribbon-header button,
+.ribbon-collapse {
+  min-width: 24px;
+}

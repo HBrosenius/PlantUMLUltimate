@@ -309,7 +309,7 @@ export function ReportsDialog({
                 </optgroup>
               </select>
             </label>
-            <div aria-label="Report presets">
+            <div role="group" aria-label="Report presets">
               <button onClick={() => preset()}>Coordinator summary · all tasks</button>
               <button onClick={() => preset(true)}>Delivery outlook · all tasks</button>
             </div>

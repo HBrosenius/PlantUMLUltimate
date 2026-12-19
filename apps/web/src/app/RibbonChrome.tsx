@@ -418,7 +418,7 @@ export function RibbonChrome({
         }
         history={
           <>
-            <div className="history-tools" aria-label="History controls">
+            <div className="history-tools" role="group" aria-label="History controls">
               <button onClick={undo} disabled={commandReadOnly || !activeHistory.canUndo} aria-label="Undo">
                 ↶
               </button>
@@ -552,7 +552,7 @@ export function RibbonChrome({
               )}
               {(workspace.diagramKind === "wbs" || linkedWbs) && (
                 <RibbonGroup label="Linked diagrams">
-                  <span className="ribbon-link-count" aria-label="Sync issues">
+                  <span className="ribbon-link-count">
                     {linkedDiagramIssueCount > 0 ? `${linkedDiagramIssueCount} sync issues` : ""}
                   </span>
                   {linkedDiagramActions.map((action) => (

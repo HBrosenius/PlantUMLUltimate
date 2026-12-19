@@ -180,7 +180,12 @@ export function ProblemsPanel({
         </details>
       )}
       {onRepairHost && (
-        <div className="problem-repair-workspace" ref={onRepairHost} aria-label="Selected problem and fixes" />
+        <div
+          className="problem-repair-workspace"
+          ref={onRepairHost}
+          role="group"
+          aria-label="Selected problem and fixes"
+        />
       )}
       {diagnostics.length > 0 && (
         <p className="inspector-note">

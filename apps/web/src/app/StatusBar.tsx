@@ -76,10 +76,13 @@ export function StatusBar({
   viewMode,
   workspace,
 }: StatusBarProps) {
+  // The preview's own alert announces a render error; announcing it here too would read it twice. Without a
+  // preview on screen (Code view, phone list) the status bar is the only place it is announced.
+  const previewAnnouncesError = Boolean(result?.error) && viewMode !== "code" && !mobileListActive;
   return (
     <>
       <footer className="statusbar">
-        <span role="status" aria-live="polite">
+        <span {...(previewAnnouncesError ? {} : { role: "status", "aria-live": "polite" })}>
           {result?.error ? `⚠ ${result.error}` : diagnosticCount ? "Source has problems" : (interactionMessage ?? "")}
         </span>
         <button
@@ -108,7 +111,7 @@ export function StatusBar({
               hasPreviousPreview={Boolean(result?.svg)}
               gantt={workspace.diagramKind === "gantt"}
             />
-            {result?.error && <p role="alert">{result.error}</p>}
+            {result?.error && <p>{result.error}</p>}
             <p>
               Changes are rendered locally. An older preview can remain visible while the current source is rendering or
               has an error.

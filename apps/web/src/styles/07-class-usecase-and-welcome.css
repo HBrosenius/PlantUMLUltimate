@@ -306,12 +306,18 @@
   stroke-width: 2;
   stroke-dasharray: 5 3;
 }
+/* A 24 px transparent hit rectangle (audit A10) around the drawn 12 px glyph. */
 .activity-move-handle {
+  fill: transparent;
+  stroke: none;
+  cursor: grab;
+  pointer-events: all;
+}
+.activity-move-glyph {
   fill: #fff;
   stroke: #2563eb;
   stroke-width: 2;
-  cursor: grab;
-  pointer-events: all;
+  pointer-events: none;
 }
 .activity-connect-handle {
   fill: #2563eb;
@@ -362,11 +368,6 @@
 }
 .activity-dragging-move .activity-move-handle {
   cursor: grabbing;
-}
-@media (pointer: coarse) {
-  .activity-move-handle {
-    stroke-width: 7px;
-  }
 }
 .class-semantic-hit:hover,
 .class-selected-object {

@@ -25,7 +25,7 @@ export function DocumentSettingsDialog({
   onApply(settings: DocumentFormatSettings): Promise<void>;
   onClose(): void;
 }) {
-  const dialog = useRef<HTMLFormElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
   useDialogFocus(dialog, onClose);
   const [compression, setCompression] = useState(current.compression);
   const [encrypted, setEncrypted] = useState(current.encrypted);
@@ -41,13 +41,16 @@ export function DocumentSettingsDialog({
   const passwordError = needsPassword && (password.length < 12 || password !== confirmation);
   const forecastTimeZoneError = current.forecastTimeZone !== undefined && !validForecastTimeZone(forecastTimeZone);
   return (
-    <div className="modal-backdrop" role="presentation">
+    <div
+      ref={dialog}
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Document settings"
+      tabIndex={-1}
+    >
       <form
-        ref={dialog}
         className="document-settings-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Document settings"
         onSubmit={(event) => {
           event.preventDefault();
           if (passwordError || forecastTimeZoneError) return;

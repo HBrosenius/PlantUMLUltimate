@@ -46,7 +46,7 @@ export function ReviewPanel({
   children?: ReactNode;
 }) {
   return (
-    <div className="semantic-review" aria-label="Semantic changes">
+    <div className="semantic-review" role="group" aria-label="Semantic changes">
       <header>
         <div>
           <strong>{heading}</strong>

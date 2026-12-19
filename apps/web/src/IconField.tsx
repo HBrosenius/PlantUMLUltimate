@@ -107,7 +107,7 @@ export function IconField({
         </button>
       </div>
       {open && (
-        <div className="icon-field-panel" aria-label="Built-in icon gallery">
+        <div className="icon-field-panel" role="group" aria-label="Built-in icon gallery">
           <input
             ref={search}
             type="search"

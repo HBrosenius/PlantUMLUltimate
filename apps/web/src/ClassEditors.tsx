@@ -530,7 +530,7 @@ function ClassMemberRow({
             onBlur={() => onChange(value)}
           />
           {value.kind === "method" && (
-            <div className="class-parameter-editor" aria-label="Method parameters">
+            <div className="class-parameter-editor" role="group" aria-label="Method parameters">
               {rawParameterMode ? (
                 <>
                   <input

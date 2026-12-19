@@ -38,7 +38,7 @@ export function LinkedWorkPreviewDialog({
             {diagram.before === diagram.after ? (
               <p>Source unchanged</p>
             ) : (
-              <div className="version-diff" aria-label={`Changes to ${diagram.name}`}>
+              <div className="version-diff" role="group" aria-label={`Changes to ${diagram.name}`}>
                 {diffVersionSources(diagram.before, diagram.after)
                   .filter((line) => line.kind !== "equal")
                   .map((line, index) => (

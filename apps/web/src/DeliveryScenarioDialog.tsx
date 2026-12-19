@@ -4,7 +4,7 @@ import { buildResourceOverAllocations, type ResourceCapacity } from "./ResourceW
 import { compareDeliveryScenarios } from "./delivery-scenario";
 import { addCanonicalGanttOverlay } from "./render/canonical-gantt-overlay";
 import { useRenderer } from "./render/use-renderer";
-import { useDialogFocus } from "./use-dialog-focus";
+import { groupProps, useDialogFocus } from "./use-dialog-focus";
 import { diffVersionSources } from "@plantuml-studio/review-core";
 import { applyScenarioVisualOperation, updateScenarioTask, type ScenarioTaskInput } from "./delivery-scenario-edit";
 import { DiagramPreview } from "./DiagramPreview";
@@ -648,7 +648,7 @@ export function DeliveryScenarioDialog({
 
         {view === "edit" && (
           <div className="scenario-editor">
-            <div className="scenario-editor-mode" aria-label="Scenario editor mode">
+            <div className="scenario-editor-mode" role="group" aria-label="Scenario editor mode">
               <button
                 type="button"
                 className={editorMode === "structured" ? "active" : ""}
@@ -729,7 +729,7 @@ export function DeliveryScenarioDialog({
           <div
             ref={comparisonCanvas}
             className="scenario-rendered"
-            aria-label="Scenario rendered comparison"
+            {...groupProps("Scenario rendered comparison")}
             data-linked-navigation={linkedNavigation}
             onWheelCapture={(event) => startWheelNavigation(event.target)}
             onPointerDownCapture={(event) => startNavigation(event.target)}
@@ -1091,7 +1091,7 @@ function BasePlanPreview({
       </div>
       <div
         className="version-render-canvas scenario-render-canvas"
-        aria-label="Base plan rendered diagram"
+        {...groupProps("Base plan rendered diagram")}
         ref={navigation.viewportRef}
         onPointerDown={navigation.onPointerDown}
         onAuxClick={navigation.onAuxClick}
