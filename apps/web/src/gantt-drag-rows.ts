@@ -36,3 +36,9 @@ export function dividerDropAtY(
   slots.push({ afterTaskId: rows.at(-1)!.id, screenY: rows.at(-1)!.bottom + 10 });
   return slots.sort((a, b) => Math.abs(clientY - a.screenY) - Math.abs(clientY - b.screenY))[0];
 }
+
+/** Scroll behaviour that respects prefers-reduced-motion. */
+export const motionSafeBehavior = (): ScrollBehavior =>
+  typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "auto"
+    : "smooth";

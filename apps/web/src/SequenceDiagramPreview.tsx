@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
 import { previewInteractionGuard } from "./preview-interaction-guard";
 import { preserveDiagramLinkHitAreas } from "./render/link-hit-areas";
-import { PreviewRenderNotice } from "./render/PreviewRenderNotice";
+import { PreviewRenderNotice, previewRootProps } from "./render/PreviewRenderNotice";
 import { useEffect, useMemo, useLayoutEffect, useRef, useState } from "react";
 import { requestAiEditDialog } from "./features/ai-edits/ai-edit-bridge";
 import type { RenderStatus } from "./model";
@@ -713,7 +713,7 @@ export function SequenceDiagramPreview({
   ];
   return (
     <section
-      className="preview sequence-preview"
+      {...previewRootProps("sequence-preview")}
       aria-label="Sequence diagram preview"
       data-render-status={renderStatus}
     >

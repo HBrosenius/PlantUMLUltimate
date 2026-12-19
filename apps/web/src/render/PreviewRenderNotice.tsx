@@ -106,3 +106,6 @@ export function PreviewRenderNotice({
     </div>
   );
 }
+
+/** Props for each diagram preview root: the `#diagram` skip-link target, plus its classes. */
+export const previewRootProps = (kindClass: string) => ({ id: "diagram", className: `preview ${kindClass}` }) as const;

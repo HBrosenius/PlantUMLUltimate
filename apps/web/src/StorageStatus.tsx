@@ -92,7 +92,7 @@ function StorageStatusView({
         type="button"
         className={`storage-status${warning ? " is-warning" : ""}`}
         title={description}
-        aria-label={`Browser storage: ${description}`}
+        aria-label={`${warning && !disabled ? "⚠ " : ""}${label}. Browser storage: ${description}`}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >

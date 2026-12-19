@@ -22,7 +22,7 @@ it("stages progress/resources together and preserves source context with one app
   const p = props(),
     user = userEvent.setup();
   render(<MobileWorkList {...p} />);
-  await user.click(screen.getByRole("button", { name: "Open task Build" }));
+  await user.click(screen.getByRole("button", { name: /^Build/ }));
   await user.clear(screen.getByLabelText("Progress (%)"));
   await user.type(screen.getByLabelText("Progress (%)"), "60");
   await user.clear(screen.getByLabelText("Name"));
@@ -43,7 +43,7 @@ it("rejects invalid input and cancellation restores focus without applying", asy
   const p = props(),
     user = userEvent.setup();
   render(<MobileWorkList {...p} />);
-  const opener = screen.getByRole("button", { name: "Open task Build" });
+  const opener = screen.getByRole("button", { name: /^Build/ });
   await user.click(opener);
   await user.clear(screen.getByLabelText("Progress (%)"));
   await user.type(screen.getByLabelText("Progress (%)"), "150");
@@ -57,7 +57,7 @@ it("blocks stale and viewer drafts while keeping cancellation available", async 
   const p = props(),
     user = userEvent.setup(),
     ui = render(<MobileWorkList {...p} />);
-  await user.click(screen.getByRole("button", { name: "Open task Build" }));
+  await user.click(screen.getByRole("button", { name: /^Build/ }));
   await user.clear(screen.getByLabelText("Progress (%)"));
   await user.type(screen.getByLabelText("Progress (%)"), "70");
   ui.rerender(<MobileWorkList {...p} source={source + "\n' remote edit"} />);
@@ -65,7 +65,7 @@ it("blocks stale and viewer drafts while keeping cancellation available", async 
   expect((screen.getByRole("button", { name: "Apply check-in" }) as HTMLButtonElement).disabled).toBe(true);
   await user.click(screen.getByRole("button", { name: "Cancel" }));
   ui.rerender(<MobileWorkList {...p} readOnly />);
-  await user.click(screen.getByRole("button", { name: "Open task Build" }));
+  await user.click(screen.getByRole("button", { name: /^Build/ }));
   expect((screen.getByLabelText("Progress (%)") as HTMLInputElement).disabled).toBe(true);
   expect(p.onApply).not.toHaveBeenCalled();
 });
@@ -94,7 +94,7 @@ it("keeps a failed apply draft and follows visual viewport resize events", async
     user = userEvent.setup();
   p.onApply.mockReturnValue("Source changed before apply");
   render(<MobileWorkList {...p} />);
-  await user.click(screen.getByRole("button", { name: "Open task Build" }));
+  await user.click(screen.getByRole("button", { name: /^Build/ }));
   await user.clear(screen.getByLabelText("Progress (%)"));
   await user.type(screen.getByLabelText("Progress (%)"), "40");
   await user.click(screen.getByRole("button", { name: "Apply check-in" }));

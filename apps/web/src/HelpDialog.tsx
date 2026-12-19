@@ -208,6 +208,7 @@ function shortcuts(): Shortcut[] {
   add("General", "?", "Help & keyboard shortcuts (outside text fields)");
   add("General", "Shift+F10 on a tab", "Tab actions, including moving tabs left or right");
   add("General", "Escape", "Close a dialog");
+  add("Editing", "Esc, then Tab", "Leave the code editor (Tab alone indents)");
   add("Editing", mod("Z"), "Undo");
   add("Editing", `${mod("Z", true)} / ${mod("Y")}`, "Redo");
   add("Editing", `Shift or ${apple ? "⌘" : "Ctrl"}+click`, "Toggle diagram element selection");
