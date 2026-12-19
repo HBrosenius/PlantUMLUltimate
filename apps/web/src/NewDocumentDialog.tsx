@@ -5,7 +5,7 @@ import { STARTER_EXAMPLES, type StarterExample } from "./starter-examples";
 import { starterSource } from "./use-workspace-documents";
 import { C4_STARTERS, c4StarterSource, type C4Level } from "./c4-starters";
 import { useDialogFocus } from "./use-dialog-focus";
-import { requestAiDraft } from "./features/ai-edits/ai-edit-bridge";
+import { cancelAiDraft, requestAiDraft } from "./features/ai-edits/ai-edit-bridge";
 import { supportsAiEdit } from "@plantuml-studio/review-core";
 
 type StartRoute = "create" | "open" | "examples";
@@ -104,10 +104,10 @@ export function NewDocumentDialog({
           : kind === "c4"
             ? c4StarterSource(c4Level)
             : starterSource(kind));
+    if (describe) requestAiDraft({ description: describe, kind });
     if (destination !== "document" || !onAddToDocument) {
       if (example) onChooseExample(example, name);
       else onChoose(kind, name, initialSource);
-      if (describe) requestAiDraft(describe);
       return;
     }
     setBusy(true);
@@ -120,11 +120,14 @@ export function NewDocumentDialog({
           initialSource,
           example?.personal,
         )
-      ) {
+      )
         onClose();
-        if (describe) requestAiDraft(describe);
-      } else setError("The diagram could not be added. Check the document and try again.");
+      else {
+        cancelAiDraft();
+        setError("The diagram could not be added. Check the document and try again.");
+      }
     } catch (failure) {
+      cancelAiDraft();
       setError(failure instanceof Error ? failure.message : "The diagram could not be added.");
     } finally {
       setBusy(false);

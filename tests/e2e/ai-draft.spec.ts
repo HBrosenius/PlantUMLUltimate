@@ -124,3 +124,30 @@ test("Describe it from the chooser with a key sends the description and reviews 
   expect(requests[0]!.body.messages[0]!.content).toContain("Description:\nA customer orders from a shop");
   expect(JSON.stringify(requests[0]!.body)).not.toContain(KEY);
 });
+
+test("Describe it with the Add to document destination drafts into the new member diagram", async ({ page }) => {
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  await page.getByRole("menuitem", { name: "New", exact: true }).click();
+  await page.getByRole("menu", { name: "New", exact: true }).getByRole("menuitem", { name: "Document…" }).click();
+  const create = page.getByRole("dialog", { name: "New document", exact: true });
+  await create.getByRole("textbox", { name: "Name", exact: true }).fill("Launch document");
+  await create.getByRole("button", { name: "Create document", exact: true }).click();
+  await page
+    .getByRole("complementary", { name: "Document navigator" })
+    .getByRole("button", { name: "Close document navigator" })
+    .click();
+  await page.getByRole("button", { name: "New diagram tab" }).click();
+  await expect(chooser(page).getByRole("combobox", { name: "Create in", exact: true })).toHaveValue("document");
+  await chooser(page).getByRole("button", { name: "Sequence diagram" }).click();
+  await chooser(page).getByLabel("Describe it (optional)").fill("A customer orders from a shop");
+  await chooser(page).getByRole("button", { name: "Create and draft with AI" }).click();
+  const dialog = draftDialog(page);
+  await expect(dialog.getByLabel("Prompt to copy")).toHaveValue(
+    /Empty starter:\s+`+plantuml\s+@startuml\s+@enduml\s+`+/,
+  );
+  await dialog.getByLabel("Pasted reply").fill(reply(DRAFT));
+  await dialog.getByRole("button", { name: "Check reply" }).click();
+  await reviewAndApply(dialog);
+  await expect.poll(() => readEditorSource(page)).toBe(DRAFT);
+  await expect(page.locator(".document-identity")).toContainText("Launch document");
+});

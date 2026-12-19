@@ -1,7 +1,13 @@
 import { describeKindsWith, supportsAiEdit } from "@plantuml-studio/review-core";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { DiagramKind } from "../../model";
-import { onAiDraftRequest, onAiEditDialogRequest, currentEditorSelection, type AiEditRange } from "./ai-edit-bridge";
+import {
+  onAiDraftRequest,
+  type AiDraftRequest,
+  onAiEditDialogRequest,
+  currentEditorSelection,
+  type AiEditRange,
+} from "./ai-edit-bridge";
 import { getAiAssistantState, loadRememberedAiKey, subscribeAiAssistant } from "./ai-settings";
 
 /** Whether the assistant can change this kind. The list lives in the capability table (`aiEdit`). */
@@ -35,6 +41,8 @@ export function chooseSelection(
 }
 
 export interface AiEditLauncherInput {
+  /** The active document. A requested draft opens when this differs from the one at request time. */
+  documentId: string;
   kind: DiagramKind;
   source: string;
   readOnly: boolean;
@@ -43,6 +51,21 @@ export interface AiEditLauncherInput {
   /** Opens Settings on the AI assistant page. */
   openAiSettings(): void;
   notify(message: string): void;
+}
+
+/** A requested draft is dropped when its document has not become active by then. */
+export const DRAFT_REQUEST_TIMEOUT_MS = 5000;
+
+/**
+ * What to do with a pending draft request: keep waiting while the document from before the request is still
+ * active, open when a different document of the requested kind is, and drop it for anything else.
+ */
+export function draftDecision(
+  pending: { kind: DiagramKind; fromId: string },
+  active: { documentId: string; kind: DiagramKind; readOnly: boolean },
+): "wait" | "open" | "drop" {
+  if (active.documentId === pending.fromId) return "wait";
+  return active.kind === pending.kind && !active.readOnly && aiEditSupports(active.kind) ? "open" : "drop";
 }
 
 /**
@@ -71,18 +94,26 @@ export function useAiEditLauncher(input: AiEditLauncherInput) {
 
   useEffect(() => onAiEditDialogRequest((range) => void askAi(range)), [askAi]);
 
-  // "Describe it" in the new-diagram chooser: the new document becomes the active one a moment after the request.
+  // "Describe it" in the new-diagram chooser: open only once the document it creates is the active one.
+  const [pending, setPending] = useState<(AiDraftRequest & { fromId: string }) | undefined>();
   useEffect(
-    () =>
-      onAiDraftRequest((description) => {
-        window.setTimeout(() => {
-          const current = latest.current;
-          if (current.readOnly || !aiEditSupports(current.kind)) return;
-          void loadRememberedAiKey().then(() => setOpen({ selection: undefined, create: { description } }));
-        }, 60);
-      }),
+    () => onAiDraftRequest((request) => setPending(request && { ...request, fromId: latest.current.documentId })),
     [],
   );
+  useEffect(() => {
+    if (!pending) return;
+    const expire = window.setTimeout(() => setPending(undefined), DRAFT_REQUEST_TIMEOUT_MS);
+    return () => window.clearTimeout(expire);
+  }, [pending]);
+  const { documentId, kind, readOnly } = input;
+  useEffect(() => {
+    if (!pending || draftDecision(pending, { documentId, kind, readOnly }) === "wait") return;
+    setPending(undefined);
+    if (draftDecision(pending, { documentId, kind, readOnly }) === "open")
+      void loadRememberedAiKey().then(() =>
+        setOpen({ selection: undefined, create: { description: pending.description } }),
+      );
+  }, [pending, documentId, kind, readOnly]);
 
   return {
     aiEdit: open,
