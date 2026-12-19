@@ -47,7 +47,7 @@ export function UseCaseSettingsInspector({
     >
       <header>
         <div>
-          <strong>Use Case settings</strong>
+          <h2>Use Case settings</h2>
           <small>Presentation, layout, typography, and diagram colors</small>
         </div>
         <button onClick={onClose} aria-label="Close Use Case settings">

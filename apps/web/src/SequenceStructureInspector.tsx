@@ -36,7 +36,7 @@ export function SequenceStructureInspector({
   return (
     <InspectorPanel className="task-inspector sequence-structure-inspector" aria-label="Sequence structure inspector">
       <header>
-        <strong>Sequence structure inspector</strong>
+        <h2>Sequence structure inspector</h2>
         <button onClick={onClose} aria-label="Close Sequence structure inspector">
           ×
         </button>

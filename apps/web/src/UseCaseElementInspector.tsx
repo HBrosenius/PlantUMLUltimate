@@ -40,7 +40,7 @@ export function UseCaseElementInspector({
     <InspectorPanel className="task-inspector usecase-element-inspector" aria-label="Use Case object inspector">
       <header>
         <div>
-          <strong>{element.kind === "actor" ? "Actor" : "Use case"} inspector</strong>
+          <h2>{element.kind === "actor" ? "Actor" : "Use case"} inspector</h2>
           <small>Edit identity, appearance, and placement</small>
         </div>
         <button onClick={onClose} aria-label="Close Use Case object inspector">

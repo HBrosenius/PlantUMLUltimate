@@ -162,3 +162,67 @@ test("Enter on a use case relationship keeps focus in the page, in the inspector
   await expect(inspector).toBeHidden();
   await expect.poll(() => activeTag(page)).toMatchObject({ body: false, editor: false });
 });
+
+/** Selects an element with Enter and expects focus to land on an h2 inside the inspector that opened. */
+async function expectHeadingFocus(page: Page, inspectorName: string | RegExp) {
+  const inspector = page.getByRole("complementary", { name: inspectorName });
+  await expect(inspector).toBeVisible();
+  await expect(inspector.getByRole("heading", { level: 2 })).toHaveCount(1);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const active = document.activeElement;
+        return { tag: active?.tagName, inInspector: Boolean(active?.closest("aside.task-inspector")) };
+      }),
+    )
+    .toEqual({ tag: "H2", inInspector: true });
+}
+
+const headingKinds: {
+  name: string;
+  open: (page: Page) => Promise<void>;
+  element: (page: Page) => ReturnType<Page["locator"]>;
+  inspector: string;
+}[] = [
+  {
+    name: "Gantt",
+    open: (page) => fillSource(page, gantt),
+    element: (page) => page.locator('[data-task-id="design"][role="button"]').first(),
+    inspector: "Task inspector",
+  },
+  {
+    name: "Class",
+    open: (page) => openDiagramOfKind(page, /Class diagram/, classSource),
+    element: (page) =>
+      page.locator('[data-class-object-type="entity"][data-class-object-id="order"][tabindex]').first(),
+    inspector: "Class object inspector",
+  },
+  {
+    name: "Use Case",
+    open: (page) => openDiagramOfKind(page, /Use Case diagram/, useCaseSource),
+    element: (page) => page.locator('.usecase-relationship-hit[data-usecase-object-id="relationship-0"]').first(),
+    inspector: "Use Case relationship inspector",
+  },
+  {
+    name: "State",
+    open: (page) => openDiagramOfKind(page, /State diagram/, "@startuml\n[*] --> Idle\nIdle --> Busy : go\n@enduml"),
+    element: (page) => page.locator('.state-semantic-hit[data-state-object-id="state:Busy"]').first(),
+    inspector: "State inspector",
+  },
+  {
+    name: "Activity",
+    open: (page) => openDiagramOfKind(page, /Activity diagram/, "@startuml\n:Receive order;\n:Review order;\n@enduml"),
+    element: (page) => page.getByRole("button", { name: "Select action Review order" }),
+    inspector: "Activity action inspector",
+  },
+];
+
+for (const kind of headingKinds) {
+  test(`the ${kind.name} inspector has an h2 and keyboard selection focuses it`, async ({ page }) => {
+    test.setTimeout(120_000);
+    if (kind.name === "Gantt") await prepareEditor(page);
+    await kind.open(page);
+    await kind.element(page).press("Enter");
+    await expectHeadingFocus(page, kind.inspector);
+  });
+}
