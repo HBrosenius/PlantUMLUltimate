@@ -53,7 +53,9 @@ test.describe("pointer targets", () => {
   test("Mindmap and Class inspector checkboxes have a 24 px label target", async ({ page }) => {
     await prepareEditor(page);
     await chooseKind(page, /Mindmap/);
-    await page.locator('text[aria-label^="Select mindmap node"]').first().click({ force: true });
+    const node = page.locator('text[aria-label^="Select mindmap node"]').first();
+    await node.focus();
+    await page.keyboard.press("Enter");
     const mindmapChecks = page.locator(".mindmap-node-inspector label:has(input[type=checkbox])");
     expect(await mindmapChecks.count()).toBeGreaterThan(0);
     for (const check of await mindmapChecks.all()) await atLeast24(check);

@@ -1,9 +1,10 @@
 /* Pointer target sizes (audit A10, WCAG 2.5.8): enlarge the hit area to 24 px without changing the drawn weight. */
 
-/* Split divider: the grid track stays 5 px; the item grows 10 px each way and only its content box is painted. */
+/* Split divider: the grid track stays 5 px; the item grows 20 px towards the preview (never over the editor's
+   scrollbar and line ends) and only its 5 px content box is painted. */
 .divider {
-  margin-inline: -10px;
-  padding-inline: 10px;
+  margin-inline: 0 -20px;
+  padding-inline: 0 20px;
   background-clip: content-box;
 }
 .divider:hover,
