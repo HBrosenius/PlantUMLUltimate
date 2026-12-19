@@ -440,7 +440,18 @@
   font-weight: 700;
 }
 .diagram svg .gantt-forecast-extended-axis [data-closed-date="true"] {
-  fill: #94a3b8;
+  fill: #5f6670;
+}
+/* The diagram is always drawn on white paper, also in the dark theme. PlantUML's closed-day header text (#989898) is
+   2.88:1 on it; #5f6670 is 5.9:1 (WCAG 1.4.3). */
+.diagram svg text[fill="#989898" i] {
+  fill: #5f6670;
+}
+/* Amber (#F59E0B) bars are 2.15:1 against the white paper. A darker outline (#b45309, 5.0:1) carries the 3:1 boundary
+   (WCAG 1.4.11); the progress outline rect repeats the fill colour as its stroke, so both are covered. */
+.diagram svg rect[data-visual-task-id][fill="#F59E0B" i],
+.diagram svg rect[data-visual-task-id][stroke="#F59E0B" i] {
+  stroke: #b45309;
 }
 .diagram svg .gantt-forecast-cause-link {
   fill: none;

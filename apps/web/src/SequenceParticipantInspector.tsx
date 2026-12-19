@@ -34,8 +34,13 @@ export function SequenceParticipantInspector({
   onApply,
   onDelete,
   onClose,
+  canMove,
+  onMove,
 }: {
   participant: SequenceParticipant;
+  /** Whether a participant sits to the left / right: the keyboard alternative to dragging the header (WCAG 2.5.7). */
+  canMove?: { left: boolean; right: boolean };
+  onMove?(direction: -1 | 1): void;
   onApply(value: SequenceParticipantInspectorValue, previous: SequenceParticipantInspectorValue): void;
   onDelete(): void;
   onClose(): void;
@@ -137,6 +142,16 @@ export function SequenceParticipantInspector({
             onBlur={() => apply()}
           />
         </label>
+        {onMove && canMove && (
+          <div className="inspector-actions participant-move-actions" role="group" aria-label="Move participant">
+            <button type="button" data-participant-move="left" disabled={!canMove.left} onClick={() => onMove(-1)}>
+              Move left
+            </button>
+            <button type="button" data-participant-move="right" disabled={!canMove.right} onClick={() => onMove(1)}>
+              Move right
+            </button>
+          </div>
+        )}
         <div className="inspector-actions">
           <button type="button" className="danger" onClick={onDelete}>
             Delete participant

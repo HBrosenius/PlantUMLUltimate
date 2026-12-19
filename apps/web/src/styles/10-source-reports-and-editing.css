@@ -290,7 +290,8 @@
   padding: 1px 7px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--accent);
+  /* --accent on its own 12% tint is 4.12:1 in the light theme; mixing in the text colour gives 4.5:1 or more. */
+  color: color-mix(in srgb, var(--accent) 70%, var(--text));
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.04em;
