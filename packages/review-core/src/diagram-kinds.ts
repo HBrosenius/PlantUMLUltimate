@@ -53,6 +53,17 @@ export interface KindMeta {
   noun: string;
   /** The suffix of `@startX` / `@endX`. Every PlantUML kind not listed here is `uml`. */
   tagSuffix: DiagramTagSuffix;
+  /** Short per-kind text. Long text (AI prompt rules, starter sources) stays in lazy modules, not in this eager table. */
+  text: KindText;
+}
+
+export interface KindText {
+  /** Statement keywords the misspelling repair knows for this kind, on top of the ones every kind shares. */
+  keywords: readonly string[];
+  /** The small source the theme gallery renders to show a theme. */
+  themePreview: string;
+  /** One valid declaration, quoted in the manual error guidance ("for example: ..."). Empty when there is none. */
+  errorExample: string;
 }
 
 /** A capabilities row where every capability defaults to what most kinds do (review and symbol rename on). */
@@ -75,6 +86,7 @@ function row(label: string, overrides: Partial<Omit<DiagramCapabilities, "label"
 /** One entry; the display name is the capability label unless a table below always spelled it differently. */
 function meta(
   capabilities: DiagramCapabilities,
+  text: KindText,
   tagSuffix: DiagramTagSuffix = "uml",
   names: { cliLabel?: string; noun?: string } = {},
 ): KindMeta {
@@ -83,24 +95,165 @@ function meta(
     cliLabel: names.cliLabel ?? capabilities.label,
     noun: names.noun ?? capabilities.label,
     tagSuffix,
+    text,
   };
 }
 
+const lines = (...parts: string[]): string => parts.join("\n");
+
 /** In display order. */
 export const KIND_META: Readonly<Record<DiagramKind, KindMeta>> = {
-  sequence: meta(row("Sequence", { aiEdit: true, personalStarter: true })),
-  gantt: meta(row("Gantt", { aiEdit: true, workList: true, personalStarter: true }), "gantt"),
-  c4: meta(row("C4", { aiEdit: true, personalStarter: true })),
-  state: meta(row("State", { aiEdit: true, personalStarter: true })),
-  mindmap: meta(row("Mindmap", { aiEdit: true, treeMarkers: true, personalStarter: true }), "mindmap"),
-  wbs: meta(row("WBS", { aiEdit: true, workList: true, treeMarkers: true, personalStarter: true }), "wbs"),
-  class: meta(row("Class", { aiEdit: true, classModel: true, personalStarter: true })),
-  usecase: meta(row("Use Case", { aiEdit: true, personalStarter: true }), "uml", {
-    cliLabel: "Use case",
-    noun: "Use case",
+  sequence: meta(row("Sequence", { aiEdit: true, personalStarter: true }), {
+    // Sequence also exposes keyword diagnostics through its standalone language API.
+    keywords: [],
+    themePreview: lines(
+      "@startuml",
+      "actor User",
+      "participant App",
+      "User -> App: Request",
+      "App --> User: Response",
+      "@enduml",
+    ),
+    errorExample: 'participant "Order details" as Order',
   }),
-  activity: meta(row("Activity", { aiEdit: true, personalStarter: true, formatSource: false })),
-  component: meta(row("Component", { aiEdit: true, classModel: true, personalStarter: true })),
+  gantt: meta(
+    row("Gantt", { aiEdit: true, workList: true, personalStarter: true }),
+    {
+      keywords: ["project", "printscale", "ganttscale", "projectscale", "language"],
+      themePreview: lines(
+        "@startgantt",
+        "Project starts 2026-09-01",
+        "[Plan] lasts 3 days",
+        "[Build] starts at [Plan]'s end",
+        "[Build] lasts 4 days",
+        "@endgantt",
+      ),
+      errorExample: "[Order details] lasts 3 days",
+    },
+    "gantt",
+  ),
+  c4: meta(row("C4", { aiEdit: true, personalStarter: true }), {
+    keywords: [],
+    // Plain boxes: a theme preview should not load the whole C4 library.
+    themePreview: lines(
+      "@startuml",
+      'rectangle "Customer" as User',
+      'rectangle "Web app" as Web',
+      'database "Database" as Db',
+      "User --> Web : Uses",
+      "Web --> Db : Reads and writes",
+      "@enduml",
+    ),
+    errorExample: 'Container(order, "Order service", "Java")',
+  }),
+  state: meta(row("State", { aiEdit: true, personalStarter: true }), {
+    keywords: [],
+    themePreview: lines("@startuml", "[*] --> Idle", "Idle --> Working : start", "Working --> [*] : done", "@enduml"),
+    errorExample: 'state "Order details" as Order',
+  }),
+  mindmap: meta(
+    row("Mindmap", { aiEdit: true, treeMarkers: true, personalStarter: true }),
+    {
+      keywords: [],
+      themePreview: lines("@startmindmap", "* Project", "** Discovery", "-- Delivery", "@endmindmap"),
+      errorExample: "* Order details",
+    },
+    "mindmap",
+  ),
+  wbs: meta(
+    row("WBS", { aiEdit: true, workList: true, treeMarkers: true, personalStarter: true }),
+    {
+      keywords: [],
+      themePreview: lines("@startwbs", "* Project", "** Discovery", "** Delivery", "@endwbs"),
+      errorExample: "* Order details",
+    },
+    "wbs",
+  ),
+  class: meta(row("Class", { aiEdit: true, classModel: true, personalStarter: true }), {
+    keywords: ["class", "interface", "enum", "annotation", "abstract", "package", "namespace"],
+    themePreview: lines(
+      "@startuml",
+      "class Order {",
+      "  +total(): Money",
+      "}",
+      "class Item",
+      "Order *-- Item",
+      "@enduml",
+    ),
+    errorExample: 'class "Order details" as Order',
+  }),
+  usecase: meta(
+    row("Use Case", { aiEdit: true, personalStarter: true }),
+    {
+      keywords: ["actor", "usecase", "rectangle", "package"],
+      themePreview: lines("@startuml", "actor User", "(Sign in) as Login", "User --> Login", "@enduml"),
+      errorExample: 'usecase "Order details" as Order',
+    },
+    "uml",
+    { cliLabel: "Use case", noun: "Use case" },
+  ),
+  activity: meta(row("Activity", { aiEdit: true, personalStarter: true, formatSource: false }), {
+    keywords: [
+      "start",
+      "stop",
+      "end",
+      "if",
+      "else",
+      "elseif",
+      "endif",
+      "while",
+      "endwhile",
+      "repeat",
+      "switch",
+      "case",
+      "endswitch",
+      "fork",
+      "split",
+      "partition",
+      "detach",
+      "kill",
+      "backward",
+      "label",
+      "goto",
+    ],
+    themePreview: lines(
+      "@startuml",
+      "start",
+      ":Plan;",
+      "if (Approved?) then (yes)",
+      "  :Build;",
+      "endif",
+      "stop",
+      "@enduml",
+    ),
+    errorExample: ":Order details;",
+  }),
+  component: meta(row("Component", { aiEdit: true, classModel: true, personalStarter: true }), {
+    keywords: [
+      "component",
+      "interface",
+      "package",
+      "node",
+      "database",
+      "cloud",
+      "folder",
+      "frame",
+      "rectangle",
+      "artifact",
+      "storage",
+      "queue",
+    ],
+    themePreview: lines(
+      "@startuml",
+      'component "Web application" as Web',
+      'component "Order service" as Orders',
+      'database "Orders" as Database',
+      "Web --> Orders",
+      "Orders --> Database",
+      "@enduml",
+    ),
+    errorExample: 'component "Order details" as Order',
+  }),
   // Any other PlantUML document (Timing, Object, Deployment, ER, JSON, YAML, Salt...): source editing, rendering,
   // engine diagnostics, export, history and line-level review only. A full member with explicit "none" slots.
   plantuml: meta(
@@ -110,6 +263,11 @@ export const KIND_META: Readonly<Record<DiagramKind, KindMeta>> = {
       kindDiagnostics: false,
       formatSource: false,
     }),
+    {
+      keywords: [],
+      themePreview: lines("@startuml", 'robust "Web" as W', "@0", "W is Idle", "@100", "W is Busy", "@enduml"),
+      errorExample: "",
+    },
   ),
 };
 
@@ -130,3 +288,4 @@ export const kindTagMarkers = (kind: DiagramKind): [start: string, end: string] 
   const suffix = kindMeta(kind).tagSuffix;
   return [`@start${suffix}`, `@end${suffix}`];
 };
+export const kindText = (kind: DiagramKind): KindText => kindMeta(kind).text;

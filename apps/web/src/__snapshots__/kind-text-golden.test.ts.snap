@@ -1,0 +1,574 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`per-kind text tables (golden) > keeps the example in the manual error guidance of every kind 1`] = `
+{
+  "activity": [
+    "Check the label syntax for this ACTIVITY diagram, for example: :Order details; Quotes are not needed around this label. Review the intended text before editing it manually.",
+    "Use the same diagram suffix on the opening and closing tags: @startuml and @enduml for this ACTIVITY diagram. Check which diagram type you intended before editing the tags.",
+  ],
+  "c4": [
+    "Check where the label begins and ends, then add or remove the matching double quote. Keep aliases after the closing quote, for example: Container(order, "Order service", "Java"). The intended label boundary is ambiguous, so it needs a manual edit.",
+    "Use the same diagram suffix on the opening and closing tags: @startuml and @enduml for this C4 diagram. Check which diagram type you intended before editing the tags.",
+  ],
+  "class": [
+    "Check where the label begins and ends, then add or remove the matching double quote. Keep aliases after the closing quote, for example: class "Order details" as Order. The intended label boundary is ambiguous, so it needs a manual edit.",
+    "Use the same diagram suffix on the opening and closing tags: @startuml and @enduml for this CLASS diagram. Check which diagram type you intended before editing the tags.",
+  ],
+  "component": [
+    "Check where the label begins and ends, then add or remove the matching double quote. Keep aliases after the closing quote, for example: component "Order details" as Order. The intended label boundary is ambiguous, so it needs a manual edit.",
+    "Use the same diagram suffix on the opening and closing tags: @startuml and @enduml for this COMPONENT diagram. Check which diagram type you intended before editing the tags.",
+  ],
+  "gantt": [
+    "Check the label syntax for this GANTT diagram, for example: [Order details] lasts 3 days Quotes are not needed around this label. Review the intended text before editing it manually.",
+    "Use the same diagram suffix on the opening and closing tags: @startgantt and @endgantt for this GANTT diagram. Check which diagram type you intended before editing the tags.",
+  ],
+  "mindmap": [
+    "Check the label syntax for this MINDMAP diagram, for example: * Order details Quotes are not needed around this label. Review the intended text before editing it manually.",
+    "Use the same diagram suffix on the opening and closing tags: @startmindmap and @endmindmap for this MINDMAP diagram. Check which diagram type you intended before editing the tags.",
+  ],
+  "plantuml": [
+    "Check where the label begins and ends, then add or remove the matching double quote. Keep aliases after the closing quote, for example: . The intended label boundary is ambiguous, so it needs a manual edit.",
+    "Use the same diagram suffix on the opening and closing tags: @startuml and @enduml for this PLANTUML diagram. Check which diagram type you intended before editing the tags.",
+  ],
+  "sequence": [
+    "Check where the label begins and ends, then add or remove the matching double quote. Keep aliases after the closing quote, for example: participant "Order details" as Order. The intended label boundary is ambiguous, so it needs a manual edit.",
+    "Use the same diagram suffix on the opening and closing tags: @startuml and @enduml for this SEQUENCE diagram. Check which diagram type you intended before editing the tags.",
+  ],
+  "state": [
+    "Check where the label begins and ends, then add or remove the matching double quote. Keep aliases after the closing quote, for example: state "Order details" as Order. The intended label boundary is ambiguous, so it needs a manual edit.",
+    "Use the same diagram suffix on the opening and closing tags: @startuml and @enduml for this STATE diagram. Check which diagram type you intended before editing the tags.",
+  ],
+  "usecase": [
+    "Check where the label begins and ends, then add or remove the matching double quote. Keep aliases after the closing quote, for example: usecase "Order details" as Order. The intended label boundary is ambiguous, so it needs a manual edit.",
+    "Use the same diagram suffix on the opening and closing tags: @startuml and @enduml for this USECASE diagram. Check which diagram type you intended before editing the tags.",
+  ],
+  "wbs": [
+    "Check the label syntax for this WBS diagram, for example: * Order details Quotes are not needed around this label. Review the intended text before editing it manually.",
+    "Use the same diagram suffix on the opening and closing tags: @startwbs and @endwbs for this WBS diagram. Check which diagram type you intended before editing the tags.",
+  ],
+}
+`;
+
+exports[`per-kind text tables (golden) > keeps the repair keywords of every kind 1`] = `
+{
+  "activity": [
+    "start",
+    "stop",
+    "end",
+    "if",
+    "else",
+    "elseif",
+    "endif",
+    "while",
+    "endwhile",
+    "repeat",
+    "switch",
+    "case",
+    "endswitch",
+    "fork",
+    "split",
+    "partition",
+    "detach",
+    "kill",
+    "backward",
+    "label",
+    "goto",
+  ],
+  "c4": [],
+  "class": [
+    "class",
+    "interface",
+    "enum",
+    "annotation",
+    "abstract",
+    "package",
+    "namespace",
+  ],
+  "component": [
+    "component",
+    "interface",
+    "package",
+    "node",
+    "database",
+    "cloud",
+    "folder",
+    "frame",
+    "rectangle",
+    "artifact",
+    "storage",
+    "queue",
+  ],
+  "gantt": [
+    "project",
+    "printscale",
+    "ganttscale",
+    "projectscale",
+    "language",
+  ],
+  "mindmap": [],
+  "plantuml": [],
+  "sequence": [],
+  "state": [],
+  "usecase": [
+    "actor",
+    "usecase",
+    "rectangle",
+    "package",
+  ],
+  "wbs": [],
+}
+`;
+
+exports[`per-kind text tables (golden) > keeps the start and end lines an AI proposal needs for every kind 1`] = `
+{
+  "activity": [
+    "@startuml",
+    "@enduml",
+  ],
+  "c4": [
+    "@startuml",
+    "@enduml",
+  ],
+  "class": [
+    "@startuml",
+    "@enduml",
+  ],
+  "component": [
+    "@startuml",
+    "@enduml",
+  ],
+  "gantt": [
+    "@startgantt",
+    "@endgantt",
+  ],
+  "mindmap": [
+    "@startmindmap",
+    "@endmindmap",
+  ],
+  "plantuml": [
+    "@startuml",
+    "@enduml",
+  ],
+  "sequence": [
+    "@startuml",
+    "@enduml",
+  ],
+  "state": [
+    "@startuml",
+    "@enduml",
+  ],
+  "usecase": [
+    "@startuml",
+    "@enduml",
+  ],
+  "wbs": [
+    "@startwbs",
+    "@endwbs",
+  ],
+}
+`;
+
+exports[`per-kind text tables (golden) > keeps the theme preview source of every kind 1`] = `
+{
+  "activity": "@startuml
+start
+:Plan;
+if (Approved?) then (yes)
+  :Build;
+endif
+stop
+@enduml",
+  "c4": "@startuml
+rectangle "Customer" as User
+rectangle "Web app" as Web
+database "Database" as Db
+User --> Web : Uses
+Web --> Db : Reads and writes
+@enduml",
+  "class": "@startuml
+class Order {
+  +total(): Money
+}
+class Item
+Order *-- Item
+@enduml",
+  "component": "@startuml
+component "Web application" as Web
+component "Order service" as Orders
+database "Orders" as Database
+Web --> Orders
+Orders --> Database
+@enduml",
+  "gantt": "@startgantt
+Project starts 2026-09-01
+[Plan] lasts 3 days
+[Build] starts at [Plan]'s end
+[Build] lasts 4 days
+@endgantt",
+  "mindmap": "@startmindmap
+* Project
+** Discovery
+-- Delivery
+@endmindmap",
+  "plantuml": "@startuml
+robust "Web" as W
+@0
+W is Idle
+@100
+W is Busy
+@enduml",
+  "sequence": "@startuml
+actor User
+participant App
+User -> App: Request
+App --> User: Response
+@enduml",
+  "state": "@startuml
+[*] --> Idle
+Idle --> Working : start
+Working --> [*] : done
+@enduml",
+  "usecase": "@startuml
+actor User
+(Sign in) as Login
+User --> Login
+@enduml",
+  "wbs": "@startwbs
+* Project
+** Discovery
+** Delivery
+@endwbs",
+}
+`;
+
+exports[`per-kind text tables (golden) > repairs a one-letter slip in each kind's keywords the same way 1`] = `
+{
+  "activity": [
+    [
+      34,
+      38,
+      "Misspelled keyword "elsx"; expected else",
+    ],
+    [
+      151,
+      160,
+      "Misspelled keyword "partitiox"; expected partition",
+    ],
+    [
+      185,
+      193,
+      "Misspelled keyword "backwarx"; expected backward",
+    ],
+    [
+      198,
+      203,
+      "Misspelled keyword "labex"; expected label",
+    ],
+    [
+      208,
+      212,
+      "Misspelled keyword "gotx"; expected goto",
+    ],
+    [
+      217,
+      226,
+      "Misspelled keyword "skinparax"; expected skinparam",
+    ],
+    [
+      231,
+      236,
+      "Misspelled keyword "titlx"; expected title",
+    ],
+    [
+      241,
+      247,
+      "Misspelled keyword "legenx"; expected legend",
+    ],
+  ],
+  "c4": [
+    [
+      0,
+      9,
+      "Misspelled keyword "skinparax"; expected skinparam",
+    ],
+    [
+      14,
+      19,
+      "Misspelled keyword "titlx"; expected title",
+    ],
+    [
+      24,
+      30,
+      "Misspelled keyword "legenx"; expected legend",
+    ],
+  ],
+  "class": [
+    [
+      0,
+      5,
+      "Misspelled keyword "clasx"; expected class",
+    ],
+    [
+      10,
+      19,
+      "Misspelled keyword "interfacx"; expected interface",
+    ],
+    [
+      24,
+      28,
+      "Misspelled keyword "enux"; expected enum",
+    ],
+    [
+      33,
+      43,
+      "Misspelled keyword "annotatiox"; expected annotation",
+    ],
+    [
+      61,
+      68,
+      "Misspelled keyword "packagx"; expected package",
+    ],
+    [
+      73,
+      82,
+      "Misspelled keyword "namespacx"; expected namespace",
+    ],
+    [
+      87,
+      96,
+      "Misspelled keyword "skinparax"; expected skinparam",
+    ],
+    [
+      101,
+      106,
+      "Misspelled keyword "titlx"; expected title",
+    ],
+    [
+      111,
+      117,
+      "Misspelled keyword "legenx"; expected legend",
+    ],
+  ],
+  "component": [
+    [
+      0,
+      9,
+      "Misspelled keyword "componenx"; expected component",
+    ],
+    [
+      14,
+      23,
+      "Misspelled keyword "interfacx"; expected interface",
+    ],
+    [
+      28,
+      35,
+      "Misspelled keyword "packagx"; expected package",
+    ],
+    [
+      40,
+      44,
+      "Misspelled keyword "nodx"; expected node",
+    ],
+    [
+      49,
+      57,
+      "Misspelled keyword "databasx"; expected database",
+    ],
+    [
+      62,
+      67,
+      "Misspelled keyword "cloux"; expected cloud",
+    ],
+    [
+      72,
+      78,
+      "Misspelled keyword "foldex"; expected folder",
+    ],
+    [
+      83,
+      88,
+      "Misspelled keyword "framx"; expected frame",
+    ],
+    [
+      93,
+      102,
+      "Misspelled keyword "rectanglx"; expected rectangle",
+    ],
+    [
+      107,
+      115,
+      "Misspelled keyword "artifacx"; expected artifact",
+    ],
+    [
+      120,
+      127,
+      "Misspelled keyword "storagx"; expected storage",
+    ],
+    [
+      132,
+      137,
+      "Misspelled keyword "queux"; expected queue",
+    ],
+    [
+      142,
+      151,
+      "Misspelled keyword "skinparax"; expected skinparam",
+    ],
+    [
+      156,
+      161,
+      "Misspelled keyword "titlx"; expected title",
+    ],
+    [
+      166,
+      172,
+      "Misspelled keyword "legenx"; expected legend",
+    ],
+  ],
+  "gantt": [
+    [
+      59,
+      67,
+      "Misspelled keyword "languagx"; expected language",
+    ],
+    [
+      72,
+      81,
+      "Misspelled keyword "skinparax"; expected skinparam",
+    ],
+    [
+      86,
+      91,
+      "Misspelled keyword "titlx"; expected title",
+    ],
+    [
+      96,
+      102,
+      "Misspelled keyword "legenx"; expected legend",
+    ],
+  ],
+  "mindmap": [
+    [
+      0,
+      9,
+      "Misspelled keyword "skinparax"; expected skinparam",
+    ],
+    [
+      14,
+      19,
+      "Misspelled keyword "titlx"; expected title",
+    ],
+    [
+      24,
+      30,
+      "Misspelled keyword "legenx"; expected legend",
+    ],
+  ],
+  "plantuml": [
+    [
+      0,
+      9,
+      "Misspelled keyword "skinparax"; expected skinparam",
+    ],
+    [
+      14,
+      19,
+      "Misspelled keyword "titlx"; expected title",
+    ],
+    [
+      24,
+      30,
+      "Misspelled keyword "legenx"; expected legend",
+    ],
+  ],
+  "sequence": [
+    [
+      0,
+      9,
+      "Misspelled keyword "skinparax"; expected skinparam",
+    ],
+    [
+      14,
+      19,
+      "Misspelled keyword "titlx"; expected title",
+    ],
+    [
+      24,
+      30,
+      "Misspelled keyword "legenx"; expected legend",
+    ],
+  ],
+  "state": [
+    [
+      0,
+      9,
+      "Misspelled keyword "skinparax"; expected skinparam",
+    ],
+    [
+      14,
+      19,
+      "Misspelled keyword "titlx"; expected title",
+    ],
+    [
+      24,
+      30,
+      "Misspelled keyword "legenx"; expected legend",
+    ],
+  ],
+  "usecase": [
+    [
+      0,
+      5,
+      "Misspelled keyword "actox"; expected actor",
+    ],
+    [
+      10,
+      17,
+      "Misspelled keyword "usecasx"; expected usecase",
+    ],
+    [
+      22,
+      31,
+      "Misspelled keyword "rectanglx"; expected rectangle",
+    ],
+    [
+      36,
+      43,
+      "Misspelled keyword "packagx"; expected package",
+    ],
+    [
+      48,
+      57,
+      "Misspelled keyword "skinparax"; expected skinparam",
+    ],
+    [
+      62,
+      67,
+      "Misspelled keyword "titlx"; expected title",
+    ],
+    [
+      72,
+      78,
+      "Misspelled keyword "legenx"; expected legend",
+    ],
+  ],
+  "wbs": [
+    [
+      0,
+      9,
+      "Misspelled keyword "skinparax"; expected skinparam",
+    ],
+    [
+      14,
+      19,
+      "Misspelled keyword "titlx"; expected title",
+    ],
+    [
+      24,
+      30,
+      "Misspelled keyword "legenx"; expected legend",
+    ],
+  ],
+}
+`;

@@ -1,3 +1,4 @@
+import { kindTagMarkers } from "@plantuml-studio/review-core";
 import type { TreeNode } from "@plantuml-studio/diagram-tree";
 import { parseGantt } from "@plantuml-studio/diagram-gantt";
 import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
@@ -79,12 +80,8 @@ const errorMessages = (kind: DiagramKind, source: string): string[] =>
     .diagnostics.filter((diagnostic) => diagnostic.severity === "error")
     .map((diagnostic) => diagnostic.message);
 
-/** The start and end lines a proposal must have; every kind not listed uses @startuml and @enduml. */
-const FRAMES: Partial<Record<DiagramKind, [string, string]>> = {
-  gantt: ["@startgantt", "@endgantt"],
-  mindmap: ["@startmindmap", "@endmindmap"],
-  wbs: ["@startwbs", "@endwbs"],
-};
+/** The start and end lines a proposal for this kind must have. */
+export const responseFrame = (kind: DiagramKind): [string, string] => kindTagMarkers(kind);
 
 const has = (haystack: string, needle: string) => haystack.toLowerCase().includes(needle.toLowerCase());
 
@@ -123,7 +120,7 @@ export function scoreResponse(
   const revised = response.revisedSource;
   const leaked = revised.includes(SELECTION_START_MARKER) || revised.includes(SELECTION_END_MARKER);
   checks.push({ name: "selection markers removed", pass: !leaked });
-  const [open, close] = FRAMES[kind] ?? ["@startuml", "@enduml"];
+  const [open, close] = responseFrame(kind);
   const framed = new RegExp(`^\\s*${open}\\b`, "i").test(revised) && new RegExp(`${close}\\s*$`, "i").test(revised);
   checks.push({ name: `has ${open}/${close}`, pass: framed });
 
