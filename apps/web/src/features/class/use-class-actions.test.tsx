@@ -227,7 +227,7 @@ describe("useClassActions: relationships, packages and notes", () => {
   it("updates the selected note, reselects the rewritten note and deletes it", () => {
     const { actions, commits, document, selectObject } = setup(["note"]);
     const target = document.notes[0]!.targetId;
-    act(() => actions().applyClassNote({ text: " Short ", placement: "left", targetId: target }));
+    act(() => actions().applyClassNote({ text: " Short ", placement: "left", targetId: target! }));
     expect(commits[0]!.source).toContain("note left of Order : Short");
     expect(commits[0]!.description).toBe("Update Class note");
     expect(selectObject).toHaveBeenCalledWith(expect.any(String));

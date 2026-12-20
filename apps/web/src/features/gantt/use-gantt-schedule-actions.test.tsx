@@ -49,7 +49,7 @@ interface Overrides {
 function setup(over: Overrides = {}) {
   const source = over.source ?? SOURCE;
   const fns = {
-    commit: vi.fn(() => over.commitOk ?? true),
+    commit: vi.fn((_source: string, _description: string) => over.commitOk ?? true),
     showSchedulePreview: vi.fn(),
     selectTask: vi.fn(),
     rememberSelectedTask: vi.fn(),

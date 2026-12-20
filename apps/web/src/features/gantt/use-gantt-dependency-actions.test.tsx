@@ -29,7 +29,7 @@ function setup(over: Overrides = {}) {
   const source = over.source ?? SOURCE;
   const document = parseGantt(source).document;
   const fns = {
-    commit: vi.fn(() => over.commitOk ?? true),
+    commit: vi.fn((_source: string, _description: string) => over.commitOk ?? true),
     closeAddDivider: vi.fn(),
     selectDependency: vi.fn(),
     selectDivider: vi.fn(),
@@ -221,7 +221,7 @@ describe("useGanttDependencyActions", () => {
     const value = (over: Partial<DependencyInspectorValue> = {}): DependencyInspectorValue => ({
       predecessorId: "a",
       successorId: "b",
-      relation: "end-to-start",
+      relation: "start-after-end",
       offset: 2,
       direction: "after",
       color: " red ",
