@@ -21,10 +21,12 @@ import { useDiagramOutlineEntries } from "./app/use-diagram-outline-entries";
 import { useAppCommands } from "./app/use-app-commands";
 import { useGlobalShortcuts } from "./app/use-global-shortcuts";
 import { useStageSelection } from "./app/use-stage-selection";
-import { buildSourceEditor } from "./app/build-source-editor";
+import { useSourceEditorRenderer } from "./app/build-source-editor";
 import { useDialogFlags } from "./app/use-dialog-flags";
 import { useSourceEditorState } from "./app/use-source-editor-state";
-import { buildStageDock } from "./app/build-stage-dock";
+import { applyForecastHistoryChange } from "./app/apply-forecast-history-change";
+import { beginSplitResize } from "./app/begin-split-resize";
+import { buildStageDock, NO_STAGE_DOCK } from "./app/build-stage-dock";
 import { RibbonChrome } from "./app/RibbonChrome";
 import { NavigationChrome } from "./app/NavigationChrome";
 import { WorkspaceMain } from "./app/WorkspaceMain";
@@ -106,7 +108,7 @@ import { usePersistedWorkspace } from "./use-persisted-workspace";
 import { useDiagramSelection } from "./use-diagram-selection";
 import { useAppDialog } from "./use-app-dialog";
 import { liveCursorOffset, useRenameTarget } from "./app/live-cursor-actions";
-import { documentDisplayNames } from "./workspace-storage";
+import { documentDisplayNames, type DocumentSnapshot } from "./workspace-storage";
 import { parseGantt } from "@plantuml-studio/diagram-gantt";
 
 import { usePwa } from "./pwa";
@@ -246,6 +248,7 @@ export function App() {
     [openDialog],
   );
   const closeNewDocumentDialog = useCallback(() => closeDialog("new-document"), [closeDialog]);
+  const sourceEditorState = useSourceEditorState({ activeId: tabs.activeId, source: workspace.source });
   const {
     sourceSymbol,
     setSourceSymbol,
@@ -259,15 +262,13 @@ export function App() {
     setClassMemberMenu,
     referenceSymbol,
     setReferenceSymbol,
-    repairRequest,
     setRepairRequest,
     selectionRequest,
     setSelectionRequest,
     repairCategoryFilter,
     setRepairCategoryFilter,
-    repairHost,
     setRepairHost,
-  } = useSourceEditorState({ activeId: tabs.activeId, source: workspace.source });
+  } = sourceEditorState;
   const [stageTrueRender, setStageTrueRender] = useState(false);
   const [stageInspectorOpen, setStageInspectorOpen] = useState(false);
   const [stageLensExpanded, setStageLensExpanded] = useState(false);
@@ -1060,6 +1061,12 @@ export function App() {
     [narrow],
   );
 
+  // Memoised so `commitSource` (and everything reading it) keeps its identity across unrelated renders.
+  const onForecastHistoryChange = useCallback(
+    (value: DocumentSnapshot["progressForecast"], previous: DocumentSnapshot["progressForecast"]) =>
+      applyForecastHistoryChange(tabs, value, previous),
+    [tabs],
+  );
   const { commitSource, commitGeneratedSource, undo, redo } = useSourceCommands({
     source: workspace.source,
     diagramKind: workspace.diagramKind,
@@ -1071,21 +1078,7 @@ export function App() {
     setProblemsOpen,
     captureBeforeCommit,
     refreshHistoryControls,
-    onForecastHistoryChange: (value, previous) => {
-      const current = tabs.getDocument(tabs.activeId)?.progressForecast ?? value;
-      if (!current) return;
-      const remainingDays = { ...current.remainingDays };
-      for (const id of new Set([
-        ...Object.keys(value?.remainingDays ?? {}),
-        ...Object.keys(previous?.remainingDays ?? {}),
-      ])) {
-        if (value?.remainingDays[id] === previous?.remainingDays[id]) continue;
-        const days = value?.remainingDays[id];
-        if (days === undefined) delete remainingDays[id];
-        else remainingDays[id] = days;
-      }
-      tabs.updateDocumentFormat(tabs.activeId, { progressForecast: { ...current, remainingDays }, dirty: true });
-    },
+    onForecastHistoryChange,
   });
   const { convertCurrentWbs, importCurrentGanttToWbs, openLinkedGanttTask, openLinkedWbsNode, applyWbsRelink } =
     useWbsGanttLinkActions({
@@ -1652,24 +1645,17 @@ export function App() {
     workspace,
   });
 
-  const resize = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (viewMode !== "split") return;
-    const root = event.currentTarget.parentElement;
-    if (!root) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    const move = (moveEvent: PointerEvent) => {
-      const rect = root.getBoundingClientRect();
-      const percent = Math.min(80, Math.max(20, ((moveEvent.clientX - rect.left) / rect.width) * 100));
-      if (taskViewActive) setTaskTablePercent(percent);
-      else update("splitPercent", percent);
-    };
-    const end = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", end);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", end);
-  };
+  const resize = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      if (viewMode !== "split") return;
+      beginSplitResize(event, {
+        taskViewActive,
+        setTaskTablePercent,
+        updateSplitPercent: (percent) => update("splitPercent", percent),
+      });
+    },
+    [viewMode, taskViewActive, setTaskTablePercent, update],
+  );
 
   const { restorePreviousFocus, restoreRenamedDiagramFocus } = useFocusRestoration({
     lastDiagramFocus,
@@ -1943,10 +1929,9 @@ export function App() {
     tabLabels,
     tabs,
   });
-  if (!hydrated) return <AppShellSkeleton message="Restoring workspace…" />;
-
   /** The one source editor; Stage mode mounts the same element inside its Source Lens. */
-  const { renderSourceEditor } = buildSourceEditor({
+  const { renderSourceEditor } = useSourceEditorRenderer({
+    editor: sourceEditorState,
     activeParticipants,
     activityDocument,
     analyzeSource,
@@ -1960,9 +1945,6 @@ export function App() {
     problemsOpen,
     projectInspectorOpen,
     remoteEditFlash,
-    repairCategoryFilter,
-    repairHost,
-    repairRequest,
     requestSymbolRename,
     resourcePanelOpen,
     selectActivityFromSource,
@@ -1975,17 +1957,11 @@ export function App() {
     mindmap,
     c4,
     state,
-    selectionRequest,
     sequenceDocument,
     setProblemPreview,
     setProblemsOpen,
-    setRepairCategoryFilter,
-    setRepairRequest,
     setSourceHighlightedSequenceParticipantId,
     setSourceHighlightedTaskId,
-    setSourceSymbol,
-    setSourceSymbolPosition,
-    setSymbolMenu,
     setUnsupportedOpen,
     symbolAt,
     symbolHighlights,
@@ -1997,6 +1973,7 @@ export function App() {
     wbsDocument,
     workspace,
   });
+  if (!hydrated) return <AppShellSkeleton message="Restoring workspace…" />;
 
   const stageUtilityPanelOpen =
     problemsOpen ||
@@ -2013,48 +1990,52 @@ export function App() {
     c4Selection.settingsOpen ||
     stateSelection.settingsOpen;
   const stageHidesInspector = stageActive && !stageInspectorOpen && !stageUtilityPanelOpen && !diagramMulti.multiple;
-  const { stageDockActions, stageAddItems } = buildStageDock({
-    addClassMember,
-    addWbsNode,
-    commandReadOnly,
-    deleteDependency,
-    deleteSelectedDivider,
-    deleteSelectedTask,
-    deleteSelectedVerticalSeparator,
-    duplicateTaskOccurrence,
-    moveGanttTask,
-    openDialog,
-    parseResult,
-    removeActivityAction,
-    removeActivityArrow,
-    removeActivityControl,
-    removeActivityNote,
-    removeActivityPartition,
-    removeActivityTerminal,
-    removeClassEntity,
-    removeClassNote,
-    removeClassPackage,
-    removeClassRelationship,
-    // The dock calls this with the click event, so it must not take it for a selection.
-    removeC4Selected: () => void c4.removeSelected(),
-    removeStateSelected: () => void state.removeSelected(),
-    removeSequenceMessage,
-    removeSequenceParticipant,
-    removeSequenceStructure,
-    removeUseCaseElement,
-    removeUseCaseNote,
-    removeUseCasePackage,
-    removeUseCaseRelationship,
-    removeWbsNode,
-    removeWbsRelationship,
-    reorderSequenceMessage,
-    reorderSequenceParticipant,
-    resizeGanttTask,
-    sequenceDocument,
-    stagePendingMessage,
-    stageSelection,
-    workspace,
-  });
+  // The dock is only shown in Stage mode. Elsewhere it is one shared empty value, so it does not give
+  // `WorkspaceMain` new props on every render.
+  const { stageDockActions, stageAddItems } = stageActive
+    ? buildStageDock({
+        addClassMember,
+        addWbsNode,
+        commandReadOnly,
+        deleteDependency,
+        deleteSelectedDivider,
+        deleteSelectedTask,
+        deleteSelectedVerticalSeparator,
+        duplicateTaskOccurrence,
+        moveGanttTask,
+        openDialog,
+        parseResult,
+        removeActivityAction,
+        removeActivityArrow,
+        removeActivityControl,
+        removeActivityNote,
+        removeActivityPartition,
+        removeActivityTerminal,
+        removeClassEntity,
+        removeClassNote,
+        removeClassPackage,
+        removeClassRelationship,
+        // The dock calls this with the click event, so it must not take it for a selection.
+        removeC4Selected: () => void c4.removeSelected(),
+        removeStateSelected: () => void state.removeSelected(),
+        removeSequenceMessage,
+        removeSequenceParticipant,
+        removeSequenceStructure,
+        removeUseCaseElement,
+        removeUseCaseNote,
+        removeUseCasePackage,
+        removeUseCaseRelationship,
+        removeWbsNode,
+        removeWbsRelationship,
+        reorderSequenceMessage,
+        reorderSequenceParticipant,
+        resizeGanttTask,
+        sequenceDocument,
+        stagePendingMessage,
+        stageSelection,
+        workspace,
+      })
+    : NO_STAGE_DOCK;
 
   return (
     <JiraLinkedContext.Provider value={jiraLinkedValue}>

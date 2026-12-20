@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import type { RenderResult, RenderStatus } from "../model";
 import { planForPlantUmlRenderer, type RenderPlan } from "./plantuml-source";
 import {
@@ -553,10 +561,11 @@ export function useRenderer(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, source, documentId, layoutEngine, restart, includeSignature, includeVersion]);
 
-  const retry = () => {
+  // Stable until the source or engine changes, so a memoised consumer does not re-render on every App render.
+  const retry = useCallback(() => {
     renderCache.delete(cacheKey(layoutEngine, source, includeKeyRef.current));
     setRestart((value) => value + 1);
-  };
+  }, [layoutEngine, source]);
   return {
     status,
     result: result?.documentId === documentId ? result : undefined,
