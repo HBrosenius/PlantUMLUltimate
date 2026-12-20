@@ -1,16 +1,13 @@
 import { applySourceEdits, parseGantt, setTaskLinks, setTaskResources } from "@plantuml-studio/diagram-gantt";
 import { diagnosticsForDiagram } from "./diagram-diagnostics";
-import { DIAGRAM_CAPABILITIES, detectDiagramKind, supportsPersonalStarter } from "@plantuml-studio/review-core";
+import { isDiagramKind } from "@plantuml-studio/document-format";
+import { detectDiagramKind, supportsPersonalStarter } from "@plantuml-studio/review-core";
 import { importedDiagramKind } from "./import-source";
 import type { DiagramKind } from "./model";
 
 export const PERSONAL_STARTERS_KEY = "plantuml-studio.personal-starters.v1";
 function isStarterKind(kind: unknown): kind is DiagramKind {
-  return (
-    typeof kind === "string" &&
-    Object.hasOwn(DIAGRAM_CAPABILITIES, kind) &&
-    supportsPersonalStarter(kind as DiagramKind)
-  );
+  return isDiagramKind(kind) && supportsPersonalStarter(kind);
 }
 export interface PersonalStarter {
   id: string;
