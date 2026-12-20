@@ -69,6 +69,36 @@ for (const colorScheme of ["light", "dark"] as const) {
       const outline = await bar.evaluate((element) => getComputedStyle(element).stroke);
       expect(await page.evaluate(ratio(outline, "#ffffff"))).toBeGreaterThanOrEqual(3);
     });
+    test("version history Unclassified label, Gantt calendar legend and the unsaved-changes dot meet the minimums", async ({
+      page,
+    }) => {
+      await prepareEditor(page);
+      await fillSource(page, source("[A] lasts 2 days"));
+      await fillSource(page, source("[A] lasts 3 days\ncustom unknown syntax"));
+      // The unsaved dot is a non-text indicator: 3:1 against the tab it sits on.
+      const dot = page.locator(".document-tab > button.active .dirty-dot.visible");
+      await expect(dot).toBeVisible();
+      const dotColors = await dot.evaluate((element) => {
+        let background = "rgba(0, 0, 0, 0)";
+        for (let el: Element | null = element; el; el = el.parentElement) {
+          background = getComputedStyle(el).backgroundColor;
+          if (background !== "rgba(0, 0, 0, 0)" && background !== "transparent") break;
+        }
+        return [getComputedStyle(element).color, background];
+      });
+      expect(await page.evaluate(ratio(dotColors[0]!, dotColors[1]!))).toBeGreaterThanOrEqual(3);
+
+      expect(await textContrastFailures(page.locator(".calendar-legend"))).toEqual([]);
+
+      await openHistory(page);
+      const dialog = page.getByRole("dialog", { name: "Version history" });
+      await dialog
+        .getByRole("button", { name: /Compare|Review/ })
+        .first()
+        .click();
+      await expect(dialog.getByText("Unclassified source change").first()).toBeVisible();
+      expect(await textContrastFailures(dialog.locator(".semantic-review-group"))).toEqual([]);
+    });
   });
 }
 
