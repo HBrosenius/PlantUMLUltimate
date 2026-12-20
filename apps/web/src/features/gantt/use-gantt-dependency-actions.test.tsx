@@ -62,9 +62,7 @@ describe("useGanttDependencyActions", () => {
       expect(report).toHaveBeenCalledWith("Added divider Delivery");
     });
 
-    // Bug: for a task declared as `[B] as [b] lasts 3 days` the first declaration range is the inline `lasts` clause,
-    // so the divider lands in the middle of the line ("[B] as [b] -- Delivery --\nlasts 3 days") and breaks the task.
-    it.skip("inserts the divider on its own line before a task with an inline alias", () => {
+    it("inserts the divider on its own line before a task with an inline alias", () => {
       const { actions, committed } = setup();
       actions.addDivider({ kind: "horizontal", label: "Delivery", beforeTaskId: "b" });
       expect(committed()).toContain("-- Delivery --\n[B] as [b] lasts 3 days");
@@ -73,7 +71,14 @@ describe("useGanttDependencyActions", () => {
     it("appends the divider when no task is named", () => {
       const { actions, committed } = setup();
       actions.addDivider({ kind: "horizontal", label: "End", beforeTaskId: "" });
-      expect(committed()).toMatch(/after \[A\]'s end\n-- End --\n\n?@endgantt$/);
+      expect(committed()).toMatch(/after \[A\]'s end\n-- End --\n@endgantt$/);
+    });
+
+    it("inserts the divider on its own line before an aliased task with an inline starts clause", () => {
+      const source = "@startgantt\n[A] lasts 2 days\n[B] as [b] starts 2026-09-01 and lasts 3 days\n@endgantt";
+      const { actions, committed } = setup({ source });
+      actions.addDivider({ kind: "horizontal", label: "Delivery", beforeTaskId: "b" });
+      expect(committed()).toContain("\n-- Delivery --\n[B] as [b] starts 2026-09-01 and lasts 3 days");
     });
 
     it("adds a vertical separator", () => {
