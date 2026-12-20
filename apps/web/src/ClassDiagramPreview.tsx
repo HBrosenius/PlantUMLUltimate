@@ -20,7 +20,7 @@ import { measureHits, smallestHitAt, type MeasuredHit } from "./pointer-drag";
 import { useDragLayoutSnapshot, useFrameCoalescer } from "./use-drag-frames";
 
 const classInteractionSelector =
-  ".class-semantic-hit,.class-connect-handle,.class-move-handle,.class-relationship-hit,.class-relationship-endpoint,.class-connection-preview,.class-package-drop-hit";
+  ".class-semantic-hit,.class-connect-handle,.class-move-glyph,.class-move-handle,.class-relationship-hit,.class-relationship-endpoint,.class-connection-preview,.class-package-drop-hit";
 
 function classMemberRenderedText(member: ClassDocument["entities"][number]["members"][number]) {
   if (member.kind === "raw") return member.text;
@@ -240,16 +240,27 @@ export function ClassDiagramPreview({
       rendered.append(h);
       const moveHandle = documentNode("rect");
       moveHandle.setAttribute("class", "class-move-handle");
+      // A 24 px transparent hit rectangle around the drawn 10 px grip (audit A10), centred where the grip always was.
       attrs(moveHandle, {
         "data-class-move-id": entity.id,
+        x: b.x - 24,
+        y: b.y + b.height / 2 - 12,
+        width: 24,
+        height: 24,
+        role: "button",
+        "aria-label": `Drag to move ${entity.label}`,
+      });
+      const moveGlyph = documentNode("rect");
+      moveGlyph.setAttribute("class", "class-move-glyph");
+      attrs(moveGlyph, {
         x: b.x - 17,
         y: b.y + b.height / 2 - 5,
         width: 10,
         height: 10,
         rx: 2,
-        role: "button",
-        "aria-label": `Drag to move ${entity.label}`,
+        "aria-hidden": "true",
       });
+      rendered.append(moveGlyph);
       rendered.append(moveHandle);
     }
     for (const pkg of geometry.packages) {
@@ -300,7 +311,7 @@ export function ClassDiagramPreview({
     // Relationship hit paths are appended after entity controls and may cross a class edge. Keep the
     // draggable controls on top so an existing relationship cannot intercept a new connection gesture.
     rendered
-      .querySelectorAll(".class-connect-handle,.class-move-handle,.class-relationship-endpoint")
+      .querySelectorAll(".class-connect-handle,.class-move-glyph,.class-move-handle,.class-relationship-endpoint")
       .forEach((control) => rendered.append(control));
     // Rebuilding overlays is our own mutation, not a fresh renderer result.
     preserveDiagramLinkHitAreas(host, ".class-semantic-hit");
