@@ -487,7 +487,7 @@ describe("the template", () => {
   it("requires a pinned commit, builds the CLI from it and runs the job script", () => {
     expect(code).toContain('if [ -z "$PLANTUML_ULTIMATE_REF" ]');
     expect(code).toContain('fetch --quiet --depth 1 "$PLANTUML_ULTIMATE_REPO" "$PLANTUML_ULTIMATE_REF"');
-    expect(code).toContain("npm run build -w plantuml-studio");
+    expect(code).toContain("npm run build -w packages/cli");
     expect(code).toContain('node "$PLANTUML_ULTIMATE_DIR/scripts/diagram-review-gitlab.mjs"');
   });
 

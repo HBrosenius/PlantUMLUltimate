@@ -80,12 +80,17 @@ plantuml-ultimate-review:
     - git init --quiet "$PLANTUML_ULTIMATE_DIR"
     - git -C "$PLANTUML_ULTIMATE_DIR" fetch --quiet --depth 1 "$PLANTUML_ULTIMATE_REPO" "$PLANTUML_ULTIMATE_REF"
     - git -C "$PLANTUML_ULTIMATE_DIR" checkout --quiet FETCH_HEAD
-    - (cd "$PLANTUML_ULTIMATE_DIR" && npm ci --no-audit --no-fund && npm run build -w plantuml-studio)
+    - (cd "$PLANTUML_ULTIMATE_DIR" && npm ci --no-audit --no-fund && npm run build -w packages/cli)
     - |
       if [ "$PLANTUML_ULTIMATE_REPORT" = "true" ]; then
         (cd "$PLANTUML_ULTIMATE_DIR" && npx playwright install --with-deps chromium) || echo "Chromium could not be installed; there will be no offline report." >&2
       fi
-    - export PLANTUML_ULTIMATE_CLI="$PLANTUML_ULTIMATE_DIR/packages/cli/bin/plantuml-studio.mjs"
+    # The CLI's bin file was renamed with the package (plantuml-ultimate.mjs to plantuml-studio.mjs); use
+    # whichever the pinned commit has, so this template works on either side of the rename.
+    - |
+      PLANTUML_ULTIMATE_CLI="$PLANTUML_ULTIMATE_DIR/packages/cli/bin/plantuml-studio.mjs"
+      [ -f "$PLANTUML_ULTIMATE_CLI" ] || PLANTUML_ULTIMATE_CLI="$PLANTUML_ULTIMATE_DIR/packages/cli/bin/plantuml-ultimate.mjs"
+      export PLANTUML_ULTIMATE_CLI
     - node "$PLANTUML_ULTIMATE_DIR/scripts/diagram-review-gitlab.mjs"
   artifacts:
     when: always

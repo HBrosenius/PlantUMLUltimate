@@ -375,6 +375,11 @@ code is unit-tested against a mocked HTTP API (`scripts/diagram-review-gitlab-no
 GitLab's documented REST API v4 (`GET`/`POST /projects/:id/merge_requests/:iid/notes`, `PUT .../notes/:note_id`,
 `GET /user`), and the YAML was only checked as YAML. Expect to adjust it on first use.
 
+The CLI package was renamed from `@plantuml-ultimate/cli` to `plantuml-studio`. The template builds it by path
+(`npm run build -w packages/cli`) and finds either bin file, so it works with a `PLANTUML_ULTIMATE_REF` on either
+side of the rename. A copy of the template made before the rename builds by the old package name: copy the template
+again before you move `PLANTUML_ULTIMATE_REF` past the rename.
+
 What the job does on each merge request pipeline: fetches a pinned commit of this repository
 (`PLANTUML_ULTIMATE_REF`, required, because the CLI is not published), builds the CLI, runs `review` from the merge
 request's base (`CI_MERGE_REQUEST_DIFF_BASE_SHA`) to `CI_COMMIT_SHA` with `--format markdown` and `--format json`
