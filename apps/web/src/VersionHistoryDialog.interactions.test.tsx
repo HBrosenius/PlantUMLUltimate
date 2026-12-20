@@ -275,3 +275,40 @@ describe("VersionHistoryDialog rendered view", () => {
     expect(screen.getAllByText(/No unambiguous rendered match/).length).toBeGreaterThan(0);
   });
 });
+
+describe("VersionHistoryDialog per-change inspection", () => {
+  const CLASS_BEFORE = "@startuml\nclass Order\nclass Customer\n@enduml";
+  const CLASS_AFTER = "@startuml\nclass Order\nclass Customer\nclass Invoice\nOrder --> Invoice : bills\n@enduml";
+  const SVG =
+    '<svg xmlns="http://www.w3.org/2000/svg"><text>Order</text><text>Customer</text><text>Invoice</text><text>bills</text></svg>';
+
+  const mount = () =>
+    setup(
+      { currentSource: CLASS_BEFORE, diagramKind: "class" as const },
+      [version("base", { source: CLASS_BEFORE, diagramKind: "class" }), version("next", { source: CLASS_AFTER, diagramKind: "class" })],
+    );
+
+  it("jumps from a change to its source lines and highlights it in the rendered diagram", () => {
+    vi.useFakeTimers();
+    renderer.state = { status: "idle", result: { svg: SVG } };
+    mount();
+    pick("next");
+    const inSource = screen.getAllByRole("button", { name: /in source$/ })[0]!;
+    fireEvent.click(inSource);
+    act(() => void vi.runAllTimers());
+    expect(screen.getByRole("table", { name: "Source differences" })).toBeInTheDocument();
+    view("Review");
+    const inDiagram = screen.getAllByRole("button", { name: /in diagram|diagram/i }).filter((b) => b.hasAttribute("aria-pressed") && !b.hasAttribute("disabled"));
+    expect(inDiagram.length).toBeGreaterThan(0);
+    fireEvent.click(inDiagram[0]!);
+    expect(screen.getByRole("group", { name: "Rendered differences" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show all in diagram" }));
+    expect(document.querySelectorAll(".semantic-render-highlight").length).toBeGreaterThan(0);
+    // Pressing a single highlighted change again narrows then toggles it.
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    for (const button of screen.getAllByRole("button").filter((b) => b.hasAttribute("aria-pressed") && /diagram/i.test(b.getAttribute("aria-label") ?? ""))) {
+      fireEvent.click(button);
+    }
+  });
+});
