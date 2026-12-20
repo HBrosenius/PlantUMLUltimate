@@ -70,9 +70,9 @@ C1 PR 7 (outline, selection, editor wiring; inventory rows 36-40 and 49) edits `
 
 Steps A, C, E, F and H are independent of C1 and can run in parallel with PRs 1-6 of C1. Steps 2 and 4 of the sequence above should be merged before C1 PR 7 starts, and the budget lowering in `check-file-size.mjs` will conflict across PRs, so land them one at a time.
 
-## 5. Open questions for the owner
+## 5. Decisions (owner, 20 December 2026)
 
-1. Is "return one memoised object per group" (B, G) the pattern you want, or separate small stores with `useSyncExternalStore` like `cursor-store.ts`? The object is simpler; the store avoids re-rendering `App` for pure editor-state changes but is a bigger change.
-2. May `use-project-state` grow, or should the project WBS mapping (F) get its own hook file? It is already about 250 lines of inputs.
-3. Is under 1,800 lines still the target, given that about 650 lines are JSX props? Step H would get most of it, but at the cost of many small `buildXProps` helpers.
-4. Should this plan merge before C1 PR 2, or can the two run in parallel? The only shared file is `scripts/check-file-size.mjs`, where both can conflict on adjacent lines.
+1. One memoised object per state group (B, G). Move to a `useSyncExternalStore` store only if the render-count test in step 4 shows `App` re-rendering too often for editor-state changes.
+2. The project WBS mapping (F) gets its own hook file. `use-project-state` does not grow.
+3. Under 1,800 lines stays the target. Measure progress per step, since about 650 lines are JSX props that only step H removes.
+4. This plan runs in parallel with C1 PR 2. A conflict on adjacent budget lines in `scripts/check-file-size.mjs` is resolved at merge time.
