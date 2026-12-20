@@ -22,6 +22,16 @@ export default defineConfig({
       // Web Worker entry points run in a worker thread, where neither the unit runner nor the
       // browser run's page-side collection can read coverage, so they would only show as 0%.
       exclude: ["**/*.test.*", "**/*.d.ts", "**/*.bench.*", "**/*.worker.ts"],
+      // A floor for unit coverage, like the file-size budgets: raise it as tests are added, never
+      // lower it. Set a little under the measured values (66.63 / 59.59 / 60.61 / 68.27 on
+      // 20 December 2026) so a refactor that moves code around does not fail on rounding. The
+      // goal is 80% statements.
+      thresholds: {
+        statements: 66.5,
+        branches: 59.5,
+        functions: 60.5,
+        lines: 68,
+      },
     },
   },
 });
