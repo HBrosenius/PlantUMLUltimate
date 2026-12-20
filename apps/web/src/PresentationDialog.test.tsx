@@ -198,7 +198,11 @@ it("keeps focus inside the page when tabbing past either end", async () => {
   expect(document.activeElement).toBe(exit);
   await user.tab({ shift: true });
   expect(document.activeElement).not.toBe(document.body);
-  const focusable = [...document.querySelectorAll<HTMLElement>(".presentation-page button:not(:disabled), .presentation-page select, [tabindex='0']")];
+  const focusable = [
+    ...document.querySelectorAll<HTMLElement>(
+      ".presentation-page button:not(:disabled), .presentation-page select, [tabindex='0']",
+    ),
+  ];
   focusable.at(-1)!.focus();
   await user.tab();
   expect(document.querySelector(".presentation-page")!.contains(document.activeElement)).toBe(true);

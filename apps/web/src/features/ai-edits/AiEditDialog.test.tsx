@@ -145,7 +145,10 @@ describe("AiEditDialog with a key", () => {
     instruction("Shorten the greeting");
     fireEvent.click(send());
     const review = await screen.findByRole("region", { name: "Proposal review" });
-    const call = net.requestAiEdit.mock.calls[0]![0] as { apiKey: string; request: { instruction: string; mode: string } };
+    const call = net.requestAiEdit.mock.calls[0]![0] as {
+      apiKey: string;
+      request: { instruction: string; mode: string };
+    };
     expect(call.apiKey).toBe("sk-ant-test-key");
     expect(call.request).toMatchObject({ instruction: "Shorten the greeting", mode: "edit" });
     expect(within(review).getByText("Shortened the greeting.")).toBeTruthy();
@@ -153,7 +156,9 @@ describe("AiEditDialog with a key", () => {
     expect(within(review).getByRole("figure", { name: "Before" })).toBeTruthy();
     expect(within(review).getByRole("figure", { name: "After (proposal)" })).toBeTruthy();
     await waitFor(() =>
-      expect((within(review).getByRole("button", { name: /Apply selected \(\d+\)/ }) as HTMLButtonElement).disabled).toBe(false),
+      expect(
+        (within(review).getByRole("button", { name: /Apply selected \(\d+\)/ }) as HTMLButtonElement).disabled,
+      ).toBe(false),
     );
     fireEvent.click(within(review).getByRole("button", { name: /Apply selected/ }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -163,12 +168,10 @@ describe("AiEditDialog with a key", () => {
   it("shows the checking phase and lets the user cancel a running request", async () => {
     await ready();
     let rejectRequest!: (error: unknown) => void;
-    net.requestAiEdit.mockImplementation(
-      (options: { onProgress?: (p: unknown) => void }) => {
-        options.onProgress?.({ phase: "drafting", receivedCharacters: 120 });
-        return new Promise((_, reject) => (rejectRequest = reject));
-      },
-    );
+    net.requestAiEdit.mockImplementation((options: { onProgress?: (p: unknown) => void }) => {
+      options.onProgress?.({ phase: "drafting", receivedCharacters: 120 });
+      return new Promise((_, reject) => (rejectRequest = reject));
+    });
     open();
     instruction("Shorten the greeting");
     fireEvent.click(send());

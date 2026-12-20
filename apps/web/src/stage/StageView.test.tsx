@@ -164,7 +164,10 @@ describe("StageView view controls", () => {
     const viewport = container.querySelector<HTMLElement>(".preview-viewport")!;
     Object.defineProperty(viewport, "clientWidth", { value: 1000 });
     Object.defineProperty(viewport, "clientHeight", { value: 600 });
-    vi.spyOn(container.querySelector("svg")!, "getBoundingClientRect").mockReturnValue({ width: 400, height: 200 } as DOMRect);
+    vi.spyOn(container.querySelector("svg")!, "getBoundingClientRect").mockReturnValue({
+      width: 400,
+      height: 200,
+    } as DOMRect);
     const { view } = stage();
     expect(viewport.style.paddingLeft).toBe("300px");
     expect(viewport.style.paddingTop).toBe("200px");

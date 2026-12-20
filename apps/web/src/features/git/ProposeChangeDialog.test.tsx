@@ -107,7 +107,13 @@ describe("ProposeChangeDialog", () => {
     expect(provider.putFile).toHaveBeenCalledWith(
       "octo",
       "diagrams",
-      expect.objectContaining({ path: "docs/flow.puml", branch: "plantuml/mine", message: "Update flow.puml", content: EDITED, version: "blob-1" }),
+      expect.objectContaining({
+        path: "docs/flow.puml",
+        branch: "plantuml/mine",
+        message: "Update flow.puml",
+        content: EDITED,
+        version: "blob-1",
+      }),
     );
     expect(provider.createReview).toHaveBeenCalledWith(
       "octo",
@@ -127,7 +133,9 @@ describe("ProposeChangeDialog", () => {
     await ready();
     fireEvent.change(field("Branch"), { target: { value: "taken" } });
     fireEvent.click(submitButton());
-    expect((await screen.findByRole("alert")).textContent).toBe("A branch named taken already exists. Choose another name.");
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "A branch named taken already exists. Choose another name.",
+    );
     expect(provider.putFile).not.toHaveBeenCalled();
   });
 
@@ -143,9 +151,26 @@ describe("ProposeChangeDialog", () => {
   });
 
   it("adds a commit to the tab's open pull request instead of opening another", async () => {
-    const proposal = { branch: "plantuml/flow", number: 7, htmlUrl: "https://github.com/octo/diagrams/pull/7", sha: "blob-2" };
-    provider.getReview.mockResolvedValue({ number: 7, label: "#7", htmlUrl: proposal.htmlUrl, state: "open", merged: false });
-    provider.updateReview.mockResolvedValue({ number: 7, label: "#7", htmlUrl: proposal.htmlUrl, state: "open", merged: false });
+    const proposal = {
+      branch: "plantuml/flow",
+      number: 7,
+      htmlUrl: "https://github.com/octo/diagrams/pull/7",
+      sha: "blob-2",
+    };
+    provider.getReview.mockResolvedValue({
+      number: 7,
+      label: "#7",
+      htmlUrl: proposal.htmlUrl,
+      state: "open",
+      merged: false,
+    });
+    provider.updateReview.mockResolvedValue({
+      number: 7,
+      label: "#7",
+      htmlUrl: proposal.htmlUrl,
+      state: "open",
+      merged: false,
+    });
     open({ origin: { ...ORIGIN, proposal } });
     await screen.findByRole("button", { name: "Add commit" });
     expect(screen.queryByLabelText("Branch")).toBeNull();
@@ -164,7 +189,13 @@ describe("ProposeChangeDialog", () => {
     const upstream = LONG_UPSTREAM;
     provider.getVersionText.mockResolvedValue(LONG_BASE);
     provider.putFile.mockRejectedValueOnce(new GitProviderError("conflict", "changed", 409));
-    provider.getFile.mockResolvedValue({ name: "flow.puml", path: "docs/flow.puml", size: 1, content: upstream, version: "blob-9" });
+    provider.getFile.mockResolvedValue({
+      name: "flow.puml",
+      path: "docs/flow.puml",
+      size: 1,
+      content: upstream,
+      version: "blob-9",
+    });
     const { onSourceMerged, onProposed } = open({ source: LONG_EDITED });
     await ready();
     fireEvent.click(submitButton());
@@ -185,7 +216,13 @@ describe("ProposeChangeDialog", () => {
     const upstream = LONG_UPSTREAM;
     provider.getVersionText.mockResolvedValue(LONG_BASE);
     provider.putFile.mockRejectedValueOnce(new GitProviderError("conflict", "changed", 409));
-    provider.getFile.mockResolvedValue({ name: "flow.puml", path: "docs/flow.puml", size: 1, content: upstream, version: "blob-9" });
+    provider.getFile.mockResolvedValue({
+      name: "flow.puml",
+      path: "docs/flow.puml",
+      size: 1,
+      content: upstream,
+      version: "blob-9",
+    });
     open({ source: LONG_EDITED, onSourceMerged: () => false });
     await ready();
     fireEvent.click(submitButton());
@@ -196,7 +233,13 @@ describe("ProposeChangeDialog", () => {
   it("reports overlapping edits as a conflict and commits nothing", async () => {
     const upstream = "@startuml\nAlice -> Bob : other\n@enduml\n";
     provider.putFile.mockRejectedValueOnce(new GitProviderError("conflict", "changed", 409));
-    provider.getFile.mockResolvedValue({ name: "flow.puml", path: "docs/flow.puml", size: 1, content: upstream, version: "blob-9" });
+    provider.getFile.mockResolvedValue({
+      name: "flow.puml",
+      path: "docs/flow.puml",
+      size: 1,
+      content: upstream,
+      version: "blob-9",
+    });
     open();
     await ready();
     fireEvent.click(submitButton());
@@ -207,7 +250,13 @@ describe("ProposeChangeDialog", () => {
 
   it("keeps the original message when upstream turns out not to be newer, and when reading it fails", async () => {
     provider.putFile.mockRejectedValue(new GitProviderError("conflict", "changed", 409));
-    provider.getFile.mockResolvedValue({ name: "flow.puml", path: "docs/flow.puml", size: 1, content: BASE, version: "blob-1" });
+    provider.getFile.mockResolvedValue({
+      name: "flow.puml",
+      path: "docs/flow.puml",
+      size: 1,
+      content: BASE,
+      version: "blob-1",
+    });
     open();
     await ready();
     fireEvent.click(submitButton());

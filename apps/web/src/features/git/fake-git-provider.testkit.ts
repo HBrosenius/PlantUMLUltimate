@@ -1,5 +1,12 @@
 import { vi } from "vitest";
-import { GitProviderError, type GitProvider, type GitProviderInfo, type GitRepository } from "./git-provider";
+import {
+  GitProviderError,
+  type GitFile,
+  type GitProvider,
+  type GitPutChange,
+  type GitProviderInfo,
+  type GitRepository,
+} from "./git-provider";
 
 export const GITHUB_INFO: GitProviderInfo = {
   id: "github",
@@ -26,14 +33,14 @@ export function fakeGitProvider(overrides: Partial<Record<keyof GitProvider, unk
     listRepositories: vi.fn(async () => ({ items: [REPO], truncated: false })),
     listBranches: vi.fn(async () => ({ items: ["main", "dev"], truncated: false })),
     listFolder: vi.fn(async () => []),
-    getFile: vi.fn(async () => {
+    getFile: vi.fn(async (_owner: string, _repo: string, _ref: string, _path: string): Promise<GitFile> => {
       throw new GitProviderError("not-found", "Not found.", 404);
     }),
     getVersionText: vi.fn(async () => "@startuml\nA -> B\n@enduml\n"),
     getBranchHead: vi.fn(async () => "head-sha"),
     createBranch: vi.fn(async () => undefined),
     deleteBranch: vi.fn(async () => undefined),
-    putFile: vi.fn(async () => ({ version: "new-sha" })),
+    putFile: vi.fn(async (_owner: string, _repo: string, _change: GitPutChange) => ({ version: "new-sha" })),
     createReview: vi.fn(async () => ({
       number: 7,
       label: "#7",
@@ -45,10 +52,11 @@ export function fakeGitProvider(overrides: Partial<Record<keyof GitProvider, unk
     updateReview: vi.fn(),
     parseFileUrl: vi.fn(),
     fileUrl: vi.fn(
-      (owner: string, repo: string, ref: string, path: string) => `https://github.com/${owner}/${repo}/blob/${ref}/${path}`,
+      (owner: string, repo: string, ref: string, path: string) =>
+        `https://github.com/${owner}/${repo}/blob/${ref}/${path}`,
     ),
     openFileFromUrl: vi.fn(),
-    ...overrides,
   };
+  Object.assign(provider, overrides);
   return provider as unknown as GitProvider & typeof provider;
 }

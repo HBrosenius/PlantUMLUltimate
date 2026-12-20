@@ -154,7 +154,9 @@ describe("reports footer actions", () => {
     await waitFor(() => expect(copyPlain).toHaveBeenCalledWith(expect.stringContaining("")));
     await waitFor(() => expect(screen.getByRole("status", { name: "" }).textContent).toBe("Subject copied"));
     fireEvent.click(screen.getByRole("button", { name: "Copy plain text" }));
-    await waitFor(() => expect(screen.getAllByRole("status").some((e) => e.textContent === "Plain text copied")).toBe(true));
+    await waitFor(() =>
+      expect(screen.getAllByRole("status").some((e) => e.textContent === "Plain text copied")).toBe(true),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Download HTML" }));
     expect(files.downloadBlob).toHaveBeenCalledWith(expect.any(Blob), "task-check-in.html");
     fireEvent.click(screen.getByRole("button", { name: "Select report text" }));
@@ -189,7 +191,13 @@ describe("reports options", () => {
 
   it("toggles content options, the scope filter and the combined output", () => {
     render(<ReportsDialog {...props} />);
-    for (const name of ["Include milestones", "Include notes", "Include task links", "Compact layout", "Include schedule needing clarification"]) {
+    for (const name of [
+      "Include milestones",
+      "Include notes",
+      "Include task links",
+      "Compact layout",
+      "Include schedule needing clarification",
+    ]) {
       const box = screen.getByLabelText(name) as HTMLInputElement;
       const before = box.checked;
       fireEvent.click(box);

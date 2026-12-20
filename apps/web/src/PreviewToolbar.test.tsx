@@ -56,7 +56,9 @@ describe("PreviewToolbar zoom cluster", () => {
 
   it("hides and disables the zoom group when the view has its own canvas", () => {
     toolbar({ zoomHidden: true });
-    const group = screen.getByRole("button", { name: "Fit diagram", hidden: true }).closest("[aria-label='Canvas zoom']")!;
+    const group = screen
+      .getByRole("button", { name: "Fit diagram", hidden: true })
+      .closest("[aria-label='Canvas zoom']")!;
     expect(group.getAttribute("aria-hidden")).toBe("true");
     expect(group.hasAttribute("inert")).toBe(true);
   });
@@ -183,7 +185,10 @@ describe("PreviewToolbar More menu", () => {
 
   it("shows a dismissible tip and marks the button while it is unread", () => {
     const onDismiss = vi.fn();
-    toolbar({ note: { text: "Tip: drag with the middle button.", dismissLabel: "Got it", onDismiss }, noteIndicator: true });
+    toolbar({
+      note: { text: "Tip: drag with the middle button.", dismissLabel: "Got it", onDismiss },
+      noteIndicator: true,
+    });
     expect(more().getAttribute("data-more-indicator")).toBe("true");
     fireEvent.click(more());
     expect(screen.getByRole("note").textContent).toBe("Tip: drag with the middle button.");

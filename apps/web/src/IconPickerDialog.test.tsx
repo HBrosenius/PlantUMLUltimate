@@ -27,7 +27,8 @@ vi.mock("./render/tupadr3-library", async (importOriginal) => ({
     return libs.index[set] ?? {};
   },
   // Only the user icon has a drawable sprite: 2x2 levels.
-  loadTupadr3Entry: async (_set: string, name: string) => (name === "user" ? { z: await spriteZ(), w: 2, h: 2 } : undefined),
+  loadTupadr3Entry: async (_set: string, name: string) =>
+    name === "user" ? { z: await spriteZ(), w: 2, h: 2 } : undefined,
 }));
 vi.mock("./render/kubernetes-sprites", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./render/kubernetes-sprites")>()),
@@ -63,7 +64,14 @@ function open(props: Partial<Parameters<typeof IconPickerDialog>[0]> = {}) {
   const onInsert = vi.fn(() => true);
   const onClose = vi.fn();
   render(
-    <IconPickerDialog source={SOURCE} cursorOffset={SOURCE.indexOf("Alice")} readOnly={false} onInsert={onInsert} onClose={onClose} {...props} />,
+    <IconPickerDialog
+      source={SOURCE}
+      cursorOffset={SOURCE.indexOf("Alice")}
+      readOnly={false}
+      onInsert={onInsert}
+      onClose={onClose}
+      {...props}
+    />,
   );
   return { onInsert, onClose };
 }
@@ -92,7 +100,11 @@ describe("IconPickerDialog", () => {
     open();
     await loaded();
     fireEvent.change(search(), { target: { value: "user" } });
-    expect(options().map((o) => within(o).getByText(/^[a-z-]+$/).textContent)).toEqual(["user", "user-circle", "users"]);
+    expect(options().map((o) => within(o).getByText(/^[a-z-]+$/).textContent)).toEqual([
+      "user",
+      "user-circle",
+      "users",
+    ]);
     fireEvent.change(search(), { target: { value: "zzz" } });
     expect(screen.getByRole("status").textContent).toBe("No icons match.");
     fireEvent.change(search(), { target: { value: "" } });

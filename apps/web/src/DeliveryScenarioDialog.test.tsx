@@ -314,7 +314,10 @@ describe("DeliveryScenarioDialog linked navigation", () => {
     expect(comparison.getAttribute("data-linked-navigation")).toBe("false");
     const base = await screen.findByLabelText("Base plan rendered diagram");
     const scenario = comparison.querySelector<HTMLElement>(".preview-viewport")!;
-    for (const [element, width] of [[base, 1000], [scenario, 2000]] as const) {
+    for (const [element, width] of [
+      [base, 1000],
+      [scenario, 2000],
+    ] as const) {
       Object.defineProperty(element, "scrollWidth", { configurable: true, value: width });
       Object.defineProperty(element, "clientWidth", { configurable: true, value: 500 });
       Object.defineProperty(element, "scrollHeight", { configurable: true, value: 800 });
@@ -429,7 +432,11 @@ Project starts 2026-09-01
   it("lists conflicts, milestone and task changes in the review summary", () => {
     mount();
     fireEvent.click(screen.getByRole("button", { name: "Edit PlantUML source" }));
-    editScenario(twoTasks.replace("3 days", "6 days").replace("[Test] lasts 2 days", "[Test] on {Al} lasts 2 days\n[Other] on {Al} lasts 2 days"));
+    editScenario(
+      twoTasks
+        .replace("3 days", "6 days")
+        .replace("[Test] lasts 2 days", "[Test] on {Al} lasts 2 days\n[Other] on {Al} lasts 2 days"),
+    );
     expect(screen.getByRole("heading", { name: "Milestones" })).toBeTruthy();
     expect(screen.getAllByText(/Al/).length).toBeGreaterThan(0);
   });

@@ -2,14 +2,13 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StorageStatus } from "./StorageStatus";
-import {
-  reportRecoveryRead,
-  reportStorageWrite,
-  reportWorkspaceBackend,
-  resetStorageHealth,
-} from "./storage-health";
+import { reportRecoveryRead, reportStorageWrite, reportWorkspaceBackend, resetStorageHealth } from "./storage-health";
 
-type Storage = { estimate?: () => Promise<StorageEstimate>; persisted?: () => Promise<boolean>; persist?: () => Promise<boolean> };
+type Storage = {
+  estimate?: () => Promise<StorageEstimate>;
+  persisted?: () => Promise<boolean>;
+  persist?: () => Promise<boolean>;
+};
 
 function stubStorage(storage: Storage | undefined) {
   Object.defineProperty(navigator, "storage", { value: storage, configurable: true });

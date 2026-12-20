@@ -11,7 +11,14 @@ const client = vi.hoisted(() => ({
 }));
 vi.mock("./jira-client", async (importOriginal) => {
   const original = await importOriginal<typeof import("./jira-client")>();
-  for (const name of ["jiraConnection", "jiraFields", "jiraSearch", "jiraUpdateIssues", "disconnectJira", "connectJiraApiToken"] as const) {
+  for (const name of [
+    "jiraConnection",
+    "jiraFields",
+    "jiraSearch",
+    "jiraUpdateIssues",
+    "disconnectJira",
+    "connectJiraApiToken",
+  ] as const) {
     client.originals[name] = original[name] as never;
     client.fns[name] = vi.fn(original[name] as never);
   }
@@ -19,7 +26,8 @@ vi.mock("./jira-client", async (importOriginal) => {
 });
 
 beforeEach(() => {
-  for (const [name, fn] of Object.entries(client.fns)) fn.mockReset().mockImplementation(client.originals[name] as never);
+  for (const [name, fn] of Object.entries(client.fns))
+    fn.mockReset().mockImplementation(client.originals[name] as never);
   sessionStorage.clear();
   Element.prototype.scrollIntoView = vi.fn();
 });
@@ -122,7 +130,15 @@ function open(props: Partial<Parameters<typeof JiraDialog>[0]> = {}) {
   const onApply = vi.fn();
   const onClose = vi.fn();
   const view = render(
-    <JiraDialog endpoint={ENDPOINT} source={GANTT} binding={undefined} readOnly={false} onApply={onApply} onClose={onClose} {...props} />,
+    <JiraDialog
+      endpoint={ENDPOINT}
+      source={GANTT}
+      binding={undefined}
+      readOnly={false}
+      onApply={onApply}
+      onClose={onClose}
+      {...props}
+    />,
   );
   return { onApply, onClose, view };
 }
@@ -130,7 +146,8 @@ const importTab = async () => {
   fireEvent.click(await screen.findByRole("tab", { name: "Import from query" }));
 };
 const typeJql = (value = "project = APP") => fireEvent.change(screen.getByLabelText("JQL"), { target: { value } });
-const reviewButton = () => screen.getByRole("button", { name: /Review (import|refresh)|Checking Jira/ }) as HTMLButtonElement;
+const reviewButton = () =>
+  screen.getByRole("button", { name: /Review (import|refresh)|Checking Jira/ }) as HTMLButtonElement;
 
 describe("JiraDialog connection", () => {
   it("is a named modal dialog and shows the connection check first", async () => {
@@ -167,7 +184,9 @@ describe("JiraDialog connection", () => {
     client.fns.jiraConnection!.mockResolvedValue({ connected: false });
     client.fns.connectJiraApiToken!.mockRejectedValueOnce(new Error("Jira rejected the credentials."));
     open();
-    fireEvent.change(await screen.findByLabelText("Jira site URL"), { target: { value: "https://acme.atlassian.net" } });
+    fireEvent.change(await screen.findByLabelText("Jira site URL"), {
+      target: { value: "https://acme.atlassian.net" },
+    });
     fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "u@example.com" } });
     fireEvent.change(screen.getByLabelText("API token"), { target: { value: "secret-token" } });
     fireEvent.click(screen.getByRole("button", { name: "Connect with API token" }));
@@ -234,7 +253,12 @@ describe("JiraDialog connection", () => {
   });
 
   it("offers a choice of sites and the link tab by default for a new chart", async () => {
-    connected({ jiraConnection: { connected: true, sites: [SITE, { id: "cloud-2", url: "https://beta.atlassian.net", name: "Beta" }] } });
+    connected({
+      jiraConnection: {
+        connected: true,
+        sites: [SITE, { id: "cloud-2", url: "https://beta.atlassian.net", name: "Beta" }],
+      },
+    });
     open();
     const site = (await screen.findByLabelText("Jira site")) as HTMLSelectElement;
     expect(Array.from(site.options).map((option) => option.textContent)).toEqual(["Acme", "Beta"]);
@@ -245,7 +269,14 @@ describe("JiraDialog connection", () => {
 
   it("starts on Import for a chart that was imported before, and on Link when opened for a task", async () => {
     connected();
-    const binding = { version: 1, bindingId: "b1", cloudId: "cloud-1", siteUrl: SITE.url, jql: "project = APP", mode: "pull" } as JiraDocumentBinding;
+    const binding = {
+      version: 1,
+      bindingId: "b1",
+      cloudId: "cloud-1",
+      siteUrl: SITE.url,
+      jql: "project = APP",
+      mode: "pull",
+    } as JiraDocumentBinding;
     open({ binding });
     expect((await screen.findByRole("tab", { name: "Import from query" })).getAttribute("aria-selected")).toBe("true");
     expect((screen.getByLabelText("JQL") as HTMLTextAreaElement).value).toBe("project = APP");
@@ -262,9 +293,14 @@ describe("JiraDialog connection", () => {
     fireEvent.change(await screen.findByLabelText("Issue key or link"), { target: { value: "APP-1" } });
     fireEvent.click(screen.getByRole("button", { name: "Look up issue" }));
     await screen.findByText("Design", { selector: "p.jira-link-preview" }).catch(() => undefined);
-    await waitFor(() => expect((screen.getByRole("button", { name: "Link task" }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() =>
+      expect((screen.getByRole("button", { name: "Link task" }) as HTMLButtonElement).disabled).toBe(false),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Link task" }));
-    expect(onApply).toHaveBeenCalledWith(expect.stringContaining("https://acme.atlassian.net/browse/APP-1"), "Linked Design to APP-1");
+    expect(onApply).toHaveBeenCalledWith(
+      expect.stringContaining("https://acme.atlassian.net/browse/APP-1"),
+      "Linked Design to APP-1",
+    );
     expect(onClose).toHaveBeenCalled();
   });
 });
@@ -299,12 +335,13 @@ describe("JiraDialog import and review", () => {
     connected();
     open();
     await importTab();
-    await waitFor(() => expect((screen.getByLabelText("PlantUML start date") as HTMLSelectElement).value).toBe("customfield_1"));
+    await waitFor(() =>
+      expect((screen.getByLabelText("PlantUML start date") as HTMLSelectElement).value).toBe("customfield_1"),
+    );
     expect(screen.getByRole("status").textContent).toBe("Start date is mapped to Start date.");
-    expect(Array.from((screen.getByLabelText("PlantUML start date") as HTMLSelectElement).options).map((o) => o.textContent)).toEqual([
-      "Do not synchronize",
-      "Start date",
-    ]);
+    expect(
+      Array.from((screen.getByLabelText("PlantUML start date") as HTMLSelectElement).options).map((o) => o.textContent),
+    ).toEqual(["Do not synchronize", "Start date"]);
     fireEvent.change(screen.getByLabelText("PlantUML start date"), { target: { value: "" } });
     expect(screen.getByRole("status").textContent).toMatch(/Select a Jira date field/);
     expect((screen.getByLabelText("PlantUML due date") as HTMLSelectElement).disabled).toBe(true);
@@ -325,7 +362,11 @@ describe("JiraDialog import and review", () => {
     expect(screen.getByRole("list").textContent).toContain("APP-1");
     expect(client.fns.jiraSearch).toHaveBeenCalledWith(
       ENDPOINT,
-      expect.objectContaining({ cloudId: "cloud-1", jql: "project = APP", fields: expect.arrayContaining(["issuelinks"]) }),
+      expect.objectContaining({
+        cloudId: "cloud-1",
+        jql: "project = APP",
+        fields: expect.arrayContaining(["issuelinks"]),
+      }),
       expect.any(AbortSignal),
     );
     fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
@@ -353,8 +394,8 @@ describe("JiraDialog import and review", () => {
 
   it("reads every page of results and stops on a repeated page token", async () => {
     connected();
-    client.fns.jiraSearch!
-      .mockResolvedValueOnce({ issues: [ISSUES[0]], nextPageToken: "t1" })
+    client.fns
+      .jiraSearch!.mockResolvedValueOnce({ issues: [ISSUES[0]], nextPageToken: "t1" })
       .mockResolvedValueOnce({ issues: [ISSUES[1]] });
     open();
     await importTab();
@@ -414,7 +455,14 @@ describe("JiraDialog import and review", () => {
     fireEvent.click(reviewButton());
     await screen.findByRole("group", { name: "Jira synchronization summary" });
     view.rerender(
-      <JiraDialog endpoint={ENDPOINT} source={`${GANTT}\n' edited`} binding={undefined} readOnly={false} onApply={onApply} onClose={vi.fn()} />,
+      <JiraDialog
+        endpoint={ENDPOINT}
+        source={`${GANTT}\n' edited`}
+        binding={undefined}
+        readOnly={false}
+        onApply={onApply}
+        onClose={vi.fn()}
+      />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/The chart changed after this review was prepared/);
@@ -455,7 +503,10 @@ describe("JiraDialog refresh, conflicts, removals and publishing", () => {
 
   it("applies updates made in Jira without asking, and describes them", async () => {
     const { source, binding } = await firstImport();
-    const { onApply } = await refresh(source, binding, [issue(10001, "Design renamed in Jira", "2026-01-20"), ISSUES[1]!]);
+    const { onApply } = await refresh(source, binding, [
+      issue(10001, "Design renamed in Jira", "2026-01-20"),
+      ISSUES[1]!,
+    ]);
     expect(screen.getByRole("list").textContent).toContain("APP-1");
     expect(screen.getByRole("list").textContent).toContain("updated");
     fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
@@ -513,10 +564,16 @@ describe("JiraDialog refresh, conflicts, removals and publishing", () => {
   it("publishes local summary changes to Jira once chosen, and reports the result", async () => {
     const { source, binding } = await firstImport(true);
     expect(binding.mode).toBe("review-publish");
-    client.fns.jiraUpdateIssues!.mockImplementation(async (_e: string, request: { updates: Array<{ issueId: string; issueKey: string }> }, progress?: (done: number, total: number) => void) => {
-      progress?.(1, request.updates.length);
-      return request.updates.map((update) => ({ issueId: update.issueId, issueKey: update.issueKey, ok: true }));
-    });
+    client.fns.jiraUpdateIssues!.mockImplementation(
+      async (
+        _e: string,
+        request: { updates: Array<{ issueId: string; issueKey: string }> },
+        progress?: (done: number, total: number) => void,
+      ) => {
+        progress?.(1, request.updates.length);
+        return request.updates.map((update) => ({ issueId: update.issueId, issueKey: update.issueKey, ok: true }));
+      },
+    );
     const { onApply, onClose } = await refresh(source.replace("[Design] as", "[Design (local)] as"), binding);
     const section = screen.getByRole("region", { name: "APP-1 summary" });
     fireEvent.click(within(section).getByRole("button", { name: "Publish local" }));
@@ -534,9 +591,13 @@ describe("JiraDialog refresh, conflicts, removals and publishing", () => {
     const { source, binding } = await firstImport(true);
     client.fns.jiraUpdateIssues!.mockResolvedValue([{ issueId: "10001", issueKey: "APP-1", ok: false, status: 403 }]);
     const { onApply, onClose } = await refresh(source.replace("[Design] as", "[Design (local)] as"), binding);
-    fireEvent.click(within(screen.getByRole("region", { name: "APP-1 summary" })).getByRole("button", { name: "Publish local" }));
+    fireEvent.click(
+      within(screen.getByRole("region", { name: "APP-1 summary" })).getByRole("button", { name: "Publish local" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
-    expect((await screen.findByRole("alert")).textContent).toMatch(/Published 0 issues; APP-1: rejected \(403\)\. Refresh Jira before retrying\./);
+    expect((await screen.findByRole("alert")).textContent).toMatch(
+      /Published 0 issues; APP-1: rejected \(403\)\. Refresh Jira before retrying\./,
+    );
     const results = screen.getByRole("region", { name: "Jira publish results" });
     expect(results.textContent).toContain("APP-1: Rejected (403)");
     expect((screen.getByRole("button", { name: "Apply changes" }) as HTMLButtonElement).disabled).toBe(true);
@@ -556,7 +617,16 @@ describe("JiraDialog refresh, conflicts, removals and publishing", () => {
       ]),
     );
     connected();
-    open({ binding: { version: 1, bindingId: "b1", cloudId: "cloud-1", siteUrl: SITE.url, jql: "x", mode: "pull" } as JiraDocumentBinding });
+    open({
+      binding: {
+        version: 1,
+        bindingId: "b1",
+        cloudId: "cloud-1",
+        siteUrl: SITE.url,
+        jql: "x",
+        mode: "pull",
+      } as JiraDocumentBinding,
+    });
     const results = await screen.findByRole("region", { name: "Jira publish results" });
     expect(results.textContent).toContain("APP-1: Outcome uncertain — read Jira before retrying");
     expect(results.textContent).toContain("APP-2: Not attempted");
@@ -568,7 +638,9 @@ describe("JiraDialog refresh, conflicts, removals and publishing", () => {
     const { source, binding } = await firstImport(true);
     client.fns.jiraUpdateIssues!.mockRejectedValue(new Error("Network down."));
     const { onApply } = await refresh(source.replace("[Design] as", "[Design (local)] as"), binding);
-    fireEvent.click(within(screen.getByRole("region", { name: "APP-1 summary" })).getByRole("button", { name: "Publish local" }));
+    fireEvent.click(
+      within(screen.getByRole("region", { name: "APP-1 summary" })).getByRole("button", { name: "Publish local" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
     expect((await screen.findByRole("alert")).textContent).toBe("Network down.");
     expect(onApply).not.toHaveBeenCalled();

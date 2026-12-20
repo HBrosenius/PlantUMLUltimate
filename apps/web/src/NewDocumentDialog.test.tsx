@@ -59,7 +59,15 @@ describe("NewDocumentDialog create route", () => {
     ["class", "@startuml\n@enduml"],
   ])("creates a blank %s diagram from minimal source", (kind, expected) => {
     const { onChoose } = open();
-    const title = { gantt: "Gantt diagram", wbs: "WBS diagram", mindmap: "Mindmap", activity: "Activity diagram", state: "State diagram", sequence: "Sequence diagram", class: "Class diagram" }[kind]!;
+    const title = {
+      gantt: "Gantt diagram",
+      wbs: "WBS diagram",
+      mindmap: "Mindmap",
+      activity: "Activity diagram",
+      state: "State diagram",
+      sequence: "Sequence diagram",
+      class: "Class diagram",
+    }[kind]!;
     fireEvent.click(kindButton(title));
     fireEvent.change(screen.getByLabelText("Start with"), { target: { value: "blank" } });
     fireEvent.click(create());
@@ -162,7 +170,9 @@ describe("NewDocumentDialog examples route", () => {
     open();
     fireEvent.click(screen.getByRole("tab", { name: "Examples" }));
     const picker = screen.getByLabelText(/Example diagram type/) as HTMLSelectElement;
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(STARTER_EXAMPLES.find((e) => e.kind === "gantt")!.title) }));
+    fireEvent.click(
+      screen.getByRole("button", { name: new RegExp(STARTER_EXAMPLES.find((e) => e.kind === "gantt")!.title) }),
+    );
     for (const option of Array.from(picker.options)) {
       fireEvent.change(picker, { target: { value: option.value } });
       expect(screen.queryByRole("status")).toBeNull();
@@ -179,7 +189,13 @@ describe("NewDocumentDialog examples route", () => {
         format: "plantuml-ultimate-starters",
         version: 1,
         starters: [
-          { id: "p1", title: "Login", description: "Auth", kind: "sequence", source: "@startuml\nAlice -> Bob\n@enduml" },
+          {
+            id: "p1",
+            title: "Login",
+            description: "Auth",
+            kind: "sequence",
+            source: "@startuml\nAlice -> Bob\n@enduml",
+          },
         ],
       }),
     );
@@ -202,19 +218,24 @@ describe("NewDocumentDialog adding to the open document", () => {
     open({ onAddToDocument, documentName: "Roadmap.puml" });
 
   it("defaults to adding to the document and passes name, source and the personal flag", async () => {
-    const onAddToDocument = vi.fn(async () => true);
+    const onAddToDocument = vi.fn(async (_kind: string, _name: string, _source?: string, _preserve?: boolean) => true);
     const { onClose, onChoose } = withDocument(onAddToDocument);
     expect(screen.getByText("Saved with Roadmap.puml.")).toBeTruthy();
     expect((screen.getByLabelText("Create in") as HTMLSelectElement).value).toBe("document");
     fireEvent.click(kindButton("Class diagram"));
     fireEvent.click(create());
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(onAddToDocument).toHaveBeenCalledWith("class", "Class diagram", expect.stringContaining("@startuml"), undefined);
+    expect(onAddToDocument).toHaveBeenCalledWith(
+      "class",
+      "Class diagram",
+      expect.stringContaining("@startuml"),
+      undefined,
+    );
     expect(onChoose).not.toHaveBeenCalled();
   });
 
   it("names a document diagram after the chosen example", async () => {
-    const onAddToDocument = vi.fn(async () => true);
+    const onAddToDocument = vi.fn(async (_kind: string, _name: string, _source?: string, _preserve?: boolean) => true);
     withDocument(onAddToDocument);
     fireEvent.click(screen.getByRole("tab", { name: "Examples" }));
     const example = STARTER_EXAMPLES.find((e) => e.kind === "gantt")!;
@@ -226,7 +247,7 @@ describe("NewDocumentDialog adding to the open document", () => {
   });
 
   it("can create a separate file instead", () => {
-    const onAddToDocument = vi.fn(async () => true);
+    const onAddToDocument = vi.fn(async (_kind: string, _name: string, _source?: string, _preserve?: boolean) => true);
     const { onChoose } = withDocument(onAddToDocument);
     fireEvent.change(screen.getByLabelText("Create in"), { target: { value: "separate" } });
     expect(screen.getByText(/Creates a separate diagram tab/)).toBeTruthy();

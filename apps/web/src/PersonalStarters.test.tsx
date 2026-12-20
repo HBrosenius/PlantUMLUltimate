@@ -66,7 +66,9 @@ describe("SaveStarterDialog", () => {
     });
     expect(screen.getByText("2026-01-02")).toBeTruthy();
     expect(screen.getByText("[[https://example.com Docs]]")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Editable starter source"), { target: { value: "@startgantt\nProject starts 2026-01-01\n@endgantt" } });
+    fireEvent.change(screen.getByLabelText("Editable starter source"), {
+      target: { value: "@startgantt\nProject starts 2026-01-01\n@endgantt" },
+    });
     expect(screen.getByRole("alert").textContent).toMatch(/does not match/);
     expect((screen.getByRole("button", { name: "Save starter" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText("Correct the source to see the result.")).toBeTruthy();
@@ -186,7 +188,9 @@ describe("PersonalStarterLibrary", () => {
   it("reports an invalid file, an oversized file and an unreadable one", async () => {
     render(<PersonalStarterLibrary onChoose={vi.fn()} busy={false} />);
     importFile("{}");
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/version 1 PlantUML Ultimate starter library/));
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toMatch(/version 1 PlantUML Ultimate starter library/),
+    );
     importFile(library, 3_000_000);
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Starter library exceeds the 2 MB limit."));
     importFile("not json");

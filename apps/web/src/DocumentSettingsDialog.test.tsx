@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DocumentSettingsDialog } from "./DocumentSettingsDialog";
+import { DocumentSettingsDialog, type DocumentFormatSettings } from "./DocumentSettingsDialog";
 
 vi.mock("./ThemeGallery", () => ({
   ThemeGallery: ({ value, onChange, label }: { value: string; onChange(value: string): void; label: string }) => (
@@ -16,7 +16,7 @@ afterEach(cleanup);
 const base = { compression: "gzip" as const, encrypted: false, maxVersions: 50, maxLogicalMiB: 8 };
 
 function open(current: Partial<Parameters<typeof DocumentSettingsDialog>[0]["current"]> = {}) {
-  const onApply = vi.fn(async () => undefined);
+  const onApply = vi.fn(async (_settings: DocumentFormatSettings) => undefined);
   const onClose = vi.fn();
   render(<DocumentSettingsDialog current={{ ...base, ...current }} onApply={onApply} onClose={onClose} />);
   return { onApply, onClose };
@@ -39,7 +39,12 @@ describe("DocumentSettingsDialog", () => {
     fireEvent.change(screen.getByLabelText("History budget (MiB)"), { target: { value: "16" } });
     submit();
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(onApply).toHaveBeenCalledWith({ compression: "none", encrypted: false, maxVersions: 120, maxLogicalMiB: 16 });
+    expect(onApply).toHaveBeenCalledWith({
+      compression: "none",
+      encrypted: false,
+      maxVersions: 120,
+      maxLogicalMiB: 16,
+    });
   });
 
   it("requires a matching password of at least 12 characters before enabling encryption", async () => {

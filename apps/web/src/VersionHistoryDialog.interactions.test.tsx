@@ -27,7 +27,10 @@ const version = (id: string, patch: Partial<DocumentVersion> = {}): DocumentVers
   ...patch,
 });
 
-function setup(extra: Record<string, unknown> = {}, versions = [version("base"), version("proposal", { source: AFTER })]) {
+function setup(
+  extra: Record<string, unknown> = {},
+  versions = [version("base"), version("proposal", { source: AFTER })],
+) {
   const props = {
     versions,
     currentSource: BEFORE,
@@ -78,7 +81,9 @@ describe("VersionHistoryDialog version management", () => {
     fireEvent.change(screen.getByLabelText("New version name"), { target: { value: "Before launch" } });
     fireEvent.click(screen.getByRole("button", { name: "Create version" }));
     expect(screen.getByRole("button", { name: "Create version" })).toHaveTextContent("Saving…");
-    await waitFor(() => expect(screen.getByRole("button", { name: "Create version" })).toHaveTextContent("Save checkpoint"));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Create version" })).toHaveTextContent("Save checkpoint"),
+    );
     expect(props.onCreate).toHaveBeenCalledWith("Before launch");
     expect(screen.getByLabelText("New version name")).toHaveValue("");
   });
@@ -283,10 +288,10 @@ describe("VersionHistoryDialog per-change inspection", () => {
     '<svg xmlns="http://www.w3.org/2000/svg"><text>Order</text><text>Customer</text><text>Invoice</text><text>bills</text></svg>';
 
   const mount = () =>
-    setup(
-      { currentSource: CLASS_BEFORE, diagramKind: "class" as const },
-      [version("base", { source: CLASS_BEFORE, diagramKind: "class" }), version("next", { source: CLASS_AFTER, diagramKind: "class" })],
-    );
+    setup({ currentSource: CLASS_BEFORE, diagramKind: "class" as const }, [
+      version("base", { source: CLASS_BEFORE, diagramKind: "class" }),
+      version("next", { source: CLASS_AFTER, diagramKind: "class" }),
+    ]);
 
   it("jumps from a change to its source lines and highlights it in the rendered diagram", () => {
     vi.useFakeTimers();
@@ -298,7 +303,9 @@ describe("VersionHistoryDialog per-change inspection", () => {
     act(() => void vi.runAllTimers());
     expect(screen.getByRole("table", { name: "Source differences" })).toBeInTheDocument();
     view("Review");
-    const inDiagram = screen.getAllByRole("button", { name: /in diagram|diagram/i }).filter((b) => b.hasAttribute("aria-pressed") && !b.hasAttribute("disabled"));
+    const inDiagram = screen
+      .getAllByRole("button", { name: /in diagram|diagram/i })
+      .filter((b) => b.hasAttribute("aria-pressed") && !b.hasAttribute("disabled"));
     expect(inDiagram.length).toBeGreaterThan(0);
     fireEvent.click(inDiagram[0]!);
     expect(screen.getByRole("group", { name: "Rendered differences" })).toBeInTheDocument();
@@ -307,7 +314,9 @@ describe("VersionHistoryDialog per-change inspection", () => {
     expect(document.querySelectorAll(".semantic-render-highlight").length).toBeGreaterThan(0);
     // Pressing a single highlighted change again narrows then toggles it.
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
-    for (const button of screen.getAllByRole("button").filter((b) => b.hasAttribute("aria-pressed") && /diagram/i.test(b.getAttribute("aria-label") ?? ""))) {
+    for (const button of screen
+      .getAllByRole("button")
+      .filter((b) => b.hasAttribute("aria-pressed") && /diagram/i.test(b.getAttribute("aria-label") ?? ""))) {
       fireEvent.click(button);
     }
   });

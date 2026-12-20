@@ -6,14 +6,38 @@ import { FileMenu } from "./FileMenu";
 
 type Props = ComponentProps<typeof FileMenu>;
 const REQUIRED = [
-  "onNew", "onOpen", "onSave", "onSaveAs", "onVersionHistory", "onBackup", "onRestore", "onExportSource",
-  "onExportSvg", "onExportPng", "onExportPdf", "onExportSnapshot", "onCopyImage", "onCopyMarkdown", "onCopyConfluence",
+  "onNew",
+  "onOpen",
+  "onSave",
+  "onSaveAs",
+  "onVersionHistory",
+  "onBackup",
+  "onRestore",
+  "onExportSource",
+  "onExportSvg",
+  "onExportPng",
+  "onExportPdf",
+  "onExportSnapshot",
+  "onCopyImage",
+  "onCopyMarkdown",
+  "onCopyConfluence",
 ] as const;
 const OPTIONAL = [
-  "onNewProject", "onOpenRecent", "onOpenGitHub", "onOpenGitLab", "onProposeNewOnGitHub", "onProposeNewOnGitLab",
-  "onOpenProject", "onProjectConnections", "onSaveAsStarter", "onDocumentSettings", "onExportPreview", "onShareLink",
+  "onNewProject",
+  "onOpenRecent",
+  "onOpenGitHub",
+  "onOpenGitLab",
+  "onProposeNewOnGitHub",
+  "onProposeNewOnGitLab",
+  "onOpenProject",
+  "onProjectConnections",
+  "onSaveAsStarter",
+  "onDocumentSettings",
+  "onExportPreview",
+  "onShareLink",
 ] as const;
-const mocks = (names: readonly string[]) => Object.fromEntries(names.map((name) => [name, vi.fn()])) as Record<string, ReturnType<typeof vi.fn>>;
+const mocks = (names: readonly string[]) =>
+  Object.fromEntries(names.map((name) => [name, vi.fn()])) as Record<string, ReturnType<typeof vi.fn>>;
 
 let queued: FrameRequestCallback[] = [];
 const flush = () => act(() => queued.splice(0).forEach((callback) => callback(0)));
@@ -81,9 +105,7 @@ describe("FileMenu", () => {
   });
 
   it("leaves out commands whose handlers are not provided", () => {
-    menu(
-      Object.fromEntries(OPTIONAL.map((name) => [name, undefined])) as Partial<Props>,
-    );
+    menu(Object.fromEntries(OPTIONAL.map((name) => [name, undefined])) as Partial<Props>);
     open();
     expect(screen.queryByRole("menuitem", { name: /^Document:/ })).toBeNull();
     expect(screen.queryByRole("menuitem", { name: /Propose as new file/ })).toBeNull();
@@ -130,7 +152,9 @@ describe("FileMenu", () => {
     const callbacks = menu({ saving: true });
     open();
     for (const name of ["Save", "Save as…"]) {
-      const item = screen.getByRole("menuitem", { name: name === "Save" ? /^Save(Ctrl|$)/ : name }) as HTMLButtonElement;
+      const item = screen.getByRole("menuitem", {
+        name: name === "Save" ? /^Save(Ctrl|$)/ : name,
+      }) as HTMLButtonElement;
       expect(item.disabled).toBe(true);
       expect(item.title).toBe("Saving is in progress");
       fireEvent.click(item);
@@ -143,7 +167,13 @@ describe("FileMenu", () => {
     menu({ canExport: false });
     open();
     submenu("Export");
-    for (const name of ["Quick download SVG", "Quick download PNG", "Quick download PDF", "Snapshot (HTML)", "Copy image"]) {
+    for (const name of [
+      "Quick download SVG",
+      "Quick download PNG",
+      "Quick download PDF",
+      "Snapshot (HTML)",
+      "Copy image",
+    ]) {
       const item = screen.getByRole("menuitem", { name }) as HTMLButtonElement;
       expect(item.disabled).toBe(true);
       expect(item.title).toMatch(/Wait for the current diagram preview/);

@@ -247,7 +247,9 @@ it("offers to convert pasted Mermaid source", async () => {
   const onOpen = vi.fn(async () => true);
   const onClose = vi.fn();
   render(<OpenWorkDialog onOpen={onOpen} onClose={onClose} />);
-  fireEvent.change(screen.getByLabelText("PlantUML source"), { target: { value: "sequenceDiagram\n  Alice->>Bob: hi\n" } });
+  fireEvent.change(screen.getByLabelText("PlantUML source"), {
+    target: { value: "sequenceDiagram\n  Alice->>Bob: hi\n" },
+  });
   fireEvent.click(await screen.findByRole("button", { name: "Convert from Mermaid" }));
   await waitFor(() => expect(onClose).toHaveBeenCalled());
   expect(onOpen).toHaveBeenCalled();

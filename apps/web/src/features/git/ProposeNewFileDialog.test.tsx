@@ -135,7 +135,11 @@ describe("ProposeNewFileDialog", () => {
       expect.objectContaining({ path: "docs/flow.puml", branch: "plantuml/flow", content: SOURCE }),
     );
     expect(onProposed).toHaveBeenCalledWith(
-      expect.objectContaining({ path: "docs/flow.puml", ref: "main", proposal: expect.objectContaining({ number: 7 }) }),
+      expect.objectContaining({
+        path: "docs/flow.puml",
+        ref: "main",
+        proposal: expect.objectContaining({ number: 7 }),
+      }),
     );
     expect(screen.getByRole("link", { name: "Open pull request #7 on GitHub" }).getAttribute("href")).toBe(
       "https://github.com/octo/diagrams/pull/7",

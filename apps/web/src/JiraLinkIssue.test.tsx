@@ -37,7 +37,12 @@ const lookUp = (value: string) => {
   fireEvent.click(screen.getByRole("button", { name: "Look up issue" }));
 };
 const found = (fields: Record<string, unknown> = {}) => ({
-  issues: [{ key: "APP-7", fields: { summary: "Do the thing", status: { name: "In Progress" }, assignee: { displayName: "Ada" }, ...fields } }],
+  issues: [
+    {
+      key: "APP-7",
+      fields: { summary: "Do the thing", status: { name: "In Progress" }, assignee: { displayName: "Ada" }, ...fields },
+    },
+  ],
 });
 
 describe("JiraLinkIssue", () => {
@@ -85,7 +90,10 @@ describe("JiraLinkIssue", () => {
       fields: ["status", "summary", "assignee"],
     });
     fireEvent.click(screen.getByRole("button", { name: "Link task" }));
-    expect(onLink).toHaveBeenCalledWith(expect.stringContaining("https://acme.atlassian.net/browse/APP-7"), "Linked Build to APP-7");
+    expect(onLink).toHaveBeenCalledWith(
+      expect.stringContaining("https://acme.atlassian.net/browse/APP-7"),
+      "Linked Build to APP-7",
+    );
   });
 
   it("accepts an issue link on the selected site", async () => {

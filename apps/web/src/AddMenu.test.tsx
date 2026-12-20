@@ -1,26 +1,74 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { AddMenu } from "./AddMenu";
 import type { DiagramKind } from "./model";
 
 const HANDLERS = [
-  "onTask", "onMilestone", "onDivider", "onClosedDay",
-  "onParticipant", "onMessage", "onFragment", "onActivation", "onNote", "onSequenceSpacing", "onReference", "onParticipantBox",
-  "onUseCaseActor", "onUseCase", "onUseCaseRelationship", "onUseCasePackage", "onUseCaseNote",
-  "onClassEntity", "onClassRelationship", "onClassPackage", "onClassNote",
-  "onActivityAction", "onActivityPartition", "onActivityNote", "onActivityStructure", "onActivityTerminal", "onActivityArrow",
-  "onWbsNode", "onMindmapNode",
-  "onC4Person", "onC4System", "onC4Container", "onC4Component", "onC4Boundary", "onC4Node", "onC4Relationship",
-  "onStateState", "onStateComposite", "onStateInitial", "onStateFinal", "onStateChoice", "onStateForkJoin",
-  "onStateTransition", "onStateNote", "onStateHistory", "onStateDeepHistory", "onStateEntryPoint", "onStateExitPoint",
+  "onTask",
+  "onMilestone",
+  "onDivider",
+  "onClosedDay",
+  "onParticipant",
+  "onMessage",
+  "onFragment",
+  "onActivation",
+  "onNote",
+  "onSequenceSpacing",
+  "onReference",
+  "onParticipantBox",
+  "onUseCaseActor",
+  "onUseCase",
+  "onUseCaseRelationship",
+  "onUseCasePackage",
+  "onUseCaseNote",
+  "onClassEntity",
+  "onClassRelationship",
+  "onClassPackage",
+  "onClassNote",
+  "onActivityAction",
+  "onActivityPartition",
+  "onActivityNote",
+  "onActivityStructure",
+  "onActivityTerminal",
+  "onActivityArrow",
+  "onWbsNode",
+  "onMindmapNode",
+  "onC4Person",
+  "onC4System",
+  "onC4Container",
+  "onC4Component",
+  "onC4Boundary",
+  "onC4Node",
+  "onC4Relationship",
+  "onStateState",
+  "onStateComposite",
+  "onStateInitial",
+  "onStateFinal",
+  "onStateChoice",
+  "onStateForkJoin",
+  "onStateTransition",
+  "onStateNote",
+  "onStateHistory",
+  "onStateDeepHistory",
+  "onStateEntryPoint",
+  "onStateExitPoint",
   "onIcon",
 ] as const;
-type Handlers = Record<(typeof HANDLERS)[number], ReturnType<typeof vi.fn>>;
-const handlers = (): Handlers => Object.fromEntries(HANDLERS.map((name) => [name, vi.fn()])) as Handlers;
+type Handlers = Record<(typeof HANDLERS)[number], Mock<() => void>>;
+const handlers = (): Handlers => Object.fromEntries(HANDLERS.map((name) => [name, vi.fn<() => void>()])) as Handlers;
 
 const KINDS: DiagramKind[] = [
-  "gantt", "sequence", "usecase", "class", "component", "activity", "c4", "state", "wbs", "mindmap",
+  "gantt",
+  "sequence",
+  "usecase",
+  "class",
+  "component",
+  "activity",
+  "c4",
+  "state",
+  "wbs",
+  "mindmap",
 ];
 
 beforeEach(() => {

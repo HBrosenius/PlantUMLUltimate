@@ -142,7 +142,12 @@ describe("SelectionDock", () => {
   });
 
   it("disables + Add for a read-only diagram and omits it when there is nothing to add", () => {
-    dock({ selection: undefined, actions: [], addItems: [{ id: "t", label: "Task", run: vi.fn() }], addDisabled: true });
+    dock({
+      selection: undefined,
+      actions: [],
+      addItems: [{ id: "t", label: "Task", run: vi.fn() }],
+      addDisabled: true,
+    });
     const add = screen.getByRole("button", { name: "+ Add" }) as HTMLButtonElement;
     expect(add.disabled).toBe(true);
     expect(add.title).toBe("Viewing only");
