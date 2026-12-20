@@ -1,3 +1,4 @@
+import { DIAGRAM_KIND_ORDER } from "@plantuml-studio/document-format/diagram-kinds";
 import type { DiagramKind } from "./diagram-kind";
 
 /**
@@ -112,20 +113,8 @@ export const KIND_META: Readonly<Record<DiagramKind, KindMeta>> = {
   ),
 };
 
-/** Every kind, in the table's display order. */
-export const DIAGRAM_KIND_ORDER: readonly DiagramKind[] = [
-  "sequence",
-  "gantt",
-  "c4",
-  "state",
-  "mindmap",
-  "wbs",
-  "class",
-  "usecase",
-  "activity",
-  "component",
-  "plantuml",
-];
+/** Every kind, in the table's display order (the list lives in document-format; re-exported for existing imports). */
+export { DIAGRAM_KIND_ORDER };
 
 /** The registry row. Throws for a string that is not a kind (a value that escaped the type system). */
 export function kindMeta(kind: DiagramKind): KindMeta {

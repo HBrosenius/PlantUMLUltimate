@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./diagram-kinds": "./src/diagram-kinds.ts"
   },
   "scripts": {
     "typecheck": "tsc -b",

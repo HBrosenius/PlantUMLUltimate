@@ -21,6 +21,7 @@
     "@plantuml-studio/diagram-tree": "*",
     "@plantuml-studio/diagram-usecase": "*",
     "@plantuml-studio/diagram-wbs": "*",
+    "@plantuml-studio/document-format": "*",
     "@plantuml-studio/language-core": "*"
   }
 }

@@ -1,17 +1,7 @@
 import { isC4Source } from "@plantuml-studio/diagram-c4";
+import { isDiagramKind, type DiagramKind } from "@plantuml-studio/document-format/diagram-kinds";
 
-export type DiagramKind =
-  | "gantt"
-  | "sequence"
-  | "usecase"
-  | "class"
-  | "component"
-  | "activity"
-  | "wbs"
-  | "mindmap"
-  | "c4"
-  | "state"
-  | "plantuml";
+export type { DiagramKind };
 
 const SEQUENCE_DECLARATION = /^\s*(?:participant|actor|boundary|control|entity|database|collections|queue)\b/im;
 const SEQUENCE_STATEMENT =
@@ -183,19 +173,6 @@ export function reclassifyStoredKind<T extends string>(kind: T, source: string):
 
 export function normalizeDiagramKind(value: unknown, source: string): DiagramKind {
   if (value === "sequence" || value === "gantt") return reclassifyStoredKind(value, source);
-  if (
-    value === "state" ||
-    value === "gantt" ||
-    value === "sequence" ||
-    value === "usecase" ||
-    value === "class" ||
-    value === "component" ||
-    value === "activity" ||
-    value === "wbs" ||
-    value === "mindmap" ||
-    value === "c4" ||
-    value === "plantuml"
-  )
-    return value;
+  if (isDiagramKind(value)) return value;
   return detectDiagramKind(source) ?? "gantt";
 }

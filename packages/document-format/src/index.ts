@@ -1,3 +1,4 @@
+export * from "./diagram-kinds";
 export * from "./types";
 export * from "./validate";
 export * from "./envelope";
