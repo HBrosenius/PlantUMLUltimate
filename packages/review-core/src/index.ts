@@ -8,6 +8,7 @@ export * from "./activity-review";
 export * from "./class-review";
 export * from "./diagram-capabilities";
 export * from "./diagram-kind";
+export * from "./diagram-kinds";
 export * from "./display-text";
 export * from "./open-link";
 export * from "./plantuml-theme";

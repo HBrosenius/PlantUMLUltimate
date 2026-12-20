@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useDialogFocus } from "./use-dialog-focus";
 import { isApplePlatform, modShortcut, optionShortcut } from "./platform-shortcuts";
+import { DIAGRAM_CAPABILITIES, DIAGRAM_KIND_ORDER } from "@plantuml-studio/review-core";
 import type { DiagramKind } from "./model";
 import { trainingVideos } from "./training-videos";
 import { appIdentity } from "./app-identity";
@@ -14,19 +15,23 @@ type Topic = {
   collapsible?: boolean;
 };
 type Shortcut = { keys: string; action: string; group: Topic["group"] };
-const names: Record<DiagramKind, string> = {
-  gantt: "Gantt",
-  sequence: "Sequence",
-  wbs: "WBS",
-  mindmap: "Mindmap",
-  usecase: "Use Case",
-  class: "Class",
-  component: "Component",
-  activity: "Activity",
-  c4: "C4",
-  state: "State",
-  plantuml: "PlantUML",
-};
+/** The order other kinds' help follows the current kind's; unchanged from before the names moved to the registry. */
+const HELP_KIND_ORDER: readonly DiagramKind[] = [
+  "gantt",
+  "sequence",
+  "wbs",
+  "mindmap",
+  "usecase",
+  "class",
+  "component",
+  "activity",
+  "c4",
+  "state",
+  "plantuml",
+];
+/** A kind group's display name, or the group itself for General and Editing. */
+const groupName = (group: Topic["group"]): string =>
+  DIAGRAM_KIND_ORDER.includes(group as DiagramKind) ? DIAGRAM_CAPABILITIES[group as DiagramKind].label : group;
 const topics: Topic[] = [
   {
     title: "Quick tour",
@@ -280,20 +285,13 @@ export function HelpDialog({ onClose, kind = "gantt" }: { onClose(): void; kind?
   const matches = (text: string) => searchable(text).includes(searchable(query.trim()));
   const inScope = (group: Topic["group"]) =>
     scope === "all" || group === kind || group === "General" || group === "Editing";
-  const groups: Topic["group"][] = [
-    kind,
-    "General",
-    "Editing",
-    ...(Object.keys(names).filter((name) => name !== kind) as DiagramKind[]),
-  ];
+  const groups: Topic["group"][] = [kind, "General", "Editing", ...HELP_KIND_ORDER.filter((name) => name !== kind)];
   const sections = topics.filter(
     (topic) => inScope(topic.group) && matches([topic.title, ...topic.paragraphs, topic.example ?? ""].join(" ")),
   );
   const videos = trainingVideos.filter((video) => inScope(video.group) && matches(video.searchText));
   const rows = shortcuts().filter(
-    (row) =>
-      inScope(row.group) &&
-      matches(`${names[row.group as DiagramKind] ?? row.group} Keyboard shortcuts ${row.keys} ${row.action}`),
+    (row) => inScope(row.group) && matches(`${groupName(row.group)} Keyboard shortcuts ${row.keys} ${row.action}`),
   );
   return (
     <div
@@ -373,7 +371,7 @@ export function HelpDialog({ onClose, kind = "gantt" }: { onClose(): void; kind?
           <label>
             Show help for
             <select value={scope} onChange={(event) => setScope(event.target.value)}>
-              <option value="current">{names[kind]} + General + Editing</option>
+              <option value="current">{DIAGRAM_CAPABILITIES[kind].label} + General + Editing</option>
               <option value="all">All diagrams</option>
             </select>
           </label>
@@ -399,9 +397,9 @@ export function HelpDialog({ onClose, kind = "gantt" }: { onClose(): void; kind?
             const groupVideos = videos.filter((video) => video.group === group);
             if (!groupTopics.length && !groupRows.length && !groupVideos.length) return null;
             return (
-              <section key={group} aria-label={`${names[group as DiagramKind] ?? group} help`}>
+              <section key={group} aria-label={`${groupName(group)} help`}>
                 <h3>
-                  {names[group as DiagramKind] ?? group}
+                  {groupName(group)}
                   {group === kind ? " · Current diagram" : ""}
                 </h3>
                 {groupTopics.map((topic) => {
