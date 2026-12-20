@@ -14,22 +14,10 @@ import {
   type PortableVersionReason,
 } from "./types";
 
+import { isDiagramKind } from "./diagram-kinds";
 const UTF8 = new TextEncoder();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SHA256 = /^[0-9a-f]{64}$/;
-const DIAGRAM_KINDS = new Set<PortableDiagramKind>([
-  "gantt",
-  "sequence",
-  "usecase",
-  "class",
-  "component",
-  "activity",
-  "wbs",
-  "mindmap",
-  "c4",
-  "state",
-  "plantuml",
-]);
 const VERSION_REASONS = new Set<PortableVersionReason>([
   "opened",
   "saved",
@@ -124,8 +112,7 @@ function timestamp(value: unknown, name: string): string {
 }
 
 function diagramKind(value: unknown, name: string): PortableDiagramKind {
-  if (typeof value !== "string" || !DIAGRAM_KINDS.has(value as PortableDiagramKind))
-    invalid(`${name} is not a supported diagram kind`);
+  if (!isDiagramKind(value)) invalid(`${name} is not a supported diagram kind`);
   return value as PortableDiagramKind;
 }
 

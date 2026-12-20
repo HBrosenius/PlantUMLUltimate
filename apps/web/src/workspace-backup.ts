@@ -1,5 +1,5 @@
 import { normalizeSession, type DocumentVersion, type WorkspaceSession } from "./workspace-storage";
-import { validateDeliveryScenarios } from "@plantuml-studio/document-format";
+import { isDiagramKind, validateDeliveryScenarios } from "@plantuml-studio/document-format";
 
 interface WorkspaceBackup {
   kind: "plantuml-studio-workspace";
@@ -11,19 +11,6 @@ interface WorkspaceBackup {
 }
 
 const VERSION_REASONS = new Set(["opened", "saved", "manual", "before-restore", "restored", "collaboration"]);
-const DIAGRAM_KINDS = new Set([
-  "gantt",
-  "sequence",
-  "usecase",
-  "class",
-  "component",
-  "activity",
-  "wbs",
-  "mindmap",
-  "c4",
-  "state",
-  "plantuml",
-]);
 
 function validVersion(value: unknown, historyIds: ReadonlySet<string>): value is DocumentVersion {
   if (!value || typeof value !== "object") return false;
@@ -37,7 +24,7 @@ function validVersion(value: unknown, historyIds: ReadonlySet<string>): value is
     typeof version.source === "string" &&
     typeof version.sourceHash === "string" &&
     typeof version.fileName === "string" &&
-    DIAGRAM_KINDS.has(version.diagramKind ?? "") &&
+    isDiagramKind(version.diagramKind) &&
     typeof version.createdAt === "string" &&
     Number.isFinite(Date.parse(version.createdAt)) &&
     VERSION_REASONS.has(version.reason ?? "") &&
@@ -130,7 +117,7 @@ export function parseWorkspaceBackupBundle(source: string): { session: Workspace
       typeof document.source !== "string" ||
       document.source.length > 500_000 ||
       (document.historyId !== undefined && owners.has(document.historyId)) ||
-      (document.diagramKind !== undefined && !DIAGRAM_KINDS.has(document.diagramKind)) ||
+      (document.diagramKind !== undefined && !isDiagramKind(document.diagramKind)) ||
       (document.historyId !== undefined && (typeof document.historyId !== "string" || !document.historyId)) ||
       (document.fileName !== undefined && typeof document.fileName !== "string") ||
       (document.encrypted !== undefined && document.encrypted !== false)
