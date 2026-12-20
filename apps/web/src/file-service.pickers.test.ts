@@ -80,7 +80,12 @@ describe("readDocumentFile limits", () => {
   it("returns decoded legacy source, metadata and the handle", async () => {
     const { handle } = fakeHandle(fakeFile("@startuml\n@enduml"));
     const opened = await readDocumentFile(fakeFile("@startuml\n@enduml"), handle);
-    expect(opened).toMatchObject({ kind: "legacy", source: "@startuml\n@enduml", fileName: "a.puml", lastModified: 42 });
+    expect(opened).toMatchObject({
+      kind: "legacy",
+      source: "@startuml\n@enduml",
+      fileName: "a.puml",
+      lastModified: 42,
+    });
     expect(opened.handle).toBe(handle);
     expect((await readDocumentFile(fakeFile("x"))).handle).toBeUndefined();
   });
@@ -152,9 +157,7 @@ describe("open pickers", () => {
   it("openWorkspaceBackupFile reads through the picker with a 32 MB cap", async () => {
     win.showOpenFilePicker = vi.fn().mockResolvedValueOnce([fakeHandle(fakeFile("{}", "b.json")).handle]);
     expect(await openWorkspaceBackupFile()).toBe("{}");
-    win.showOpenFilePicker = vi
-      .fn()
-      .mockResolvedValueOnce([fakeHandle(fakeFile("{}", "b.json", 32_000_001)).handle]);
+    win.showOpenFilePicker = vi.fn().mockResolvedValueOnce([fakeHandle(fakeFile("{}", "b.json", 32_000_001)).handle]);
     await expect(openWorkspaceBackupFile()).rejects.toThrow("32000 kB");
     win.showOpenFilePicker = vi.fn().mockResolvedValueOnce([]);
     expect(await openWorkspaceBackupFile()).toBeUndefined();
@@ -231,7 +234,9 @@ describe("saving", () => {
   it("writeDocumentBytes aborts the staged write when the signal fires mid-write", async () => {
     const { handle, write, close, abort } = fakeHandle(fakeFile(""));
     const controller = new AbortController();
-    write.mockImplementationOnce(async () => controller.abort());
+    write.mockImplementationOnce(async () => {
+      controller.abort();
+    });
     await expect(writeDocumentBytes(handle, new Uint8Array([1]), controller.signal)).rejects.toThrow();
     expect(close).not.toHaveBeenCalled();
     expect(abort).toHaveBeenCalled();

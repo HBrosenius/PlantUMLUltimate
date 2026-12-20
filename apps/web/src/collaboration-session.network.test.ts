@@ -37,7 +37,8 @@ const last = () => Socket.instances.at(-1)!;
 const sentPresence = (socket: Socket) =>
   socket.send.mock.calls.flatMap(([m]) => (typeof m === "string" ? [JSON.parse(m)] : []));
 const sentUpdates = (socket: Socket) => socket.send.mock.calls.flatMap(([m]) => (typeof m === "string" ? [] : [m]));
-const buffer = (update: Uint8Array) => update.buffer.slice(update.byteOffset, update.byteOffset + update.byteLength);
+const buffer = (update: Uint8Array) =>
+  update.buffer.slice(update.byteOffset, update.byteOffset + update.byteLength) as ArrayBuffer;
 
 function diagram(id: string, source: string) {
   return {
@@ -475,7 +476,10 @@ describe("presence updates", () => {
     vi.advanceTimersByTime(60);
     const sent = sentPresence(last());
     expect(sent).toHaveLength(base + 1);
-    expect(sent.at(-1).participant).toMatchObject({ cursor: { line: 2, column: 5 }, selection: { anchor: 3, head: 9 } });
+    expect(sent.at(-1).participant).toMatchObject({
+      cursor: { line: 2, column: 5 },
+      selection: { anchor: 3, head: 9 },
+    });
     h.session.stop();
   });
 

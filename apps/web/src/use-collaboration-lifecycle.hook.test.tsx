@@ -40,7 +40,13 @@ const TOKEN = "t".repeat(43);
 const ENDPOINT = "https://collab.example.test";
 const peer = { id: "peer", name: "Peer", color: "#ff0000" };
 
-const doc = (id = "doc1") => ({ id, historyId: `h-${id}`, fileName: `${id}.puml`, diagramKind: "sequence", cursor: {} });
+const doc = (id = "doc1") => ({
+  id,
+  historyId: `h-${id}`,
+  fileName: `${id}.puml`,
+  diagramKind: "sequence",
+  cursor: {},
+});
 
 type Bridge = {
   getDocument: ReturnType<typeof vi.fn>;
@@ -66,7 +72,7 @@ function setup(
     documents: overrides.documents ?? [doc()],
   };
   const spies = {
-    recordDocumentVersion: vi.fn(async () => ({}) as never),
+    recordDocumentVersion: vi.fn(async (..._args: unknown[]) => ({}) as never),
     reportError: vi.fn(),
     setInteractionMessage: vi.fn(),
     updateDocumentSource: vi.fn(),
@@ -83,14 +89,17 @@ function setup(
         recordDocumentVersion: spies.recordDocumentVersion,
         reportError: spies.reportError,
         setInteractionMessage: spies.setInteractionMessage,
-        documentBridge: bridgeRef,
+        documentBridge: bridgeRef as never,
       }),
     { initialProps: props },
   );
   return { ...view, ...spies, props, bridgeRef };
 }
 
-async function startedRoom(h: ReturnType<typeof setup>, ...args: Parameters<typeof h.result.current.startCollaboration>) {
+async function startedRoom(
+  h: ReturnType<typeof setup>,
+  ...args: Parameters<typeof h.result.current.startCollaboration>
+) {
   act(() => h.result.current.startCollaboration(...args));
   await waitFor(() => expect(h.result.current.collaboration).toBeDefined());
   return sessions.at(-1)!;
@@ -129,7 +138,9 @@ describe("refusing to start", () => {
   it("rejects an invalid room id, a missing access credential and an invalid access credential", () => {
     const h = setup();
     act(() => h.result.current.startCollaboration("Ann", ENDPOINT, "short", TOKEN));
-    expect(h.setInteractionMessage).toHaveBeenLastCalledWith("The collaboration link contains an invalid room credential");
+    expect(h.setInteractionMessage).toHaveBeenLastCalledWith(
+      "The collaboration link contains an invalid room credential",
+    );
     act(() => h.result.current.startCollaboration("Ann", ENDPOINT, ROOM));
     expect(h.setInteractionMessage).toHaveBeenLastCalledWith(
       "The collaboration link is missing its access credential. Ask for a new link.",
@@ -364,7 +375,9 @@ describe("leaving and rotating", () => {
     expect(first.stop).toHaveBeenCalled();
     expect(sessionStorage.getItem(`plantuml-studio.owner:${ENDPOINT}:${oldRoom}`)).toBeNull();
     await waitFor(() => expect(h.result.current.collaboration?.roomId).not.toBe(oldRoom));
-    expect(h.setInteractionMessage).toHaveBeenLastCalledWith("Old collaboration link revoked; created a new private room");
+    expect(h.setInteractionMessage).toHaveBeenLastCalledWith(
+      "Old collaboration link revoked; created a new private room",
+    );
   });
 
   it("keeps the old room and says why when revoking fails", async () => {
@@ -488,7 +501,11 @@ describe("project (shared document) rooms", () => {
   });
 
   it("reports a failing receiveDocument without losing the session", async () => {
-    const b = bridge({ receiveDocument: vi.fn(() => { throw new Error("apply failed"); }) });
+    const b = bridge({
+      receiveDocument: vi.fn(() => {
+        throw new Error("apply failed");
+      }),
+    });
     const h = setup({ bridge: b });
     const session = await startedRoom(h, "Ann", ENDPOINT);
     act(() => session.shared.onDocument({ ...SHARED, diagrams: [diagram] }));
@@ -518,14 +535,21 @@ describe("project (shared document) rooms", () => {
     expect(h.result.current.remoteEditFlash).toBeUndefined();
     act(() => void vi.advanceTimersByTime(1_300));
     expect(h.recordDocumentVersion.mock.calls[0]?.[2]).toMatchObject({ fileName: "First", source: "abc" });
-    expect(String(h.recordDocumentVersion.mock.calls[0]?.[2]?.historyId)).toContain("d1");
+    expect(
+      String((h.recordDocumentVersion.mock.calls[0]?.[2] as { historyId?: string } | undefined)?.historyId),
+    ).toContain("d1");
   });
 
   it("does not flash your own diagram edits, and ignores edits when the project is gone", async () => {
     const b = bridge();
     const h = setup({ bridge: b });
     const session = await startedRoom(h, "Ann", ENDPOINT);
-    act(() => session.shared.onDiagramEdit({ id: session.participant.id, name: "Ann", color: "#000" }, diagram, { from: 0, to: 1 }));
+    act(() =>
+      session.shared.onDiagramEdit({ id: session.participant.id, name: "Ann", color: "#000" }, diagram, {
+        from: 0,
+        to: 1,
+      }),
+    );
     expect(h.result.current.remoteEditFlash).toBeUndefined();
     b.getDocument.mockReturnValue(undefined);
     act(() => session.shared.onDiagramEdit(peer, diagram, { from: 0, to: 1 }));

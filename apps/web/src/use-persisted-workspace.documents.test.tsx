@@ -65,7 +65,11 @@ describe("hydration", () => {
     vi.mocked(loadWorkspace).mockReturnValueOnce(new Promise((r) => (resolve = r)));
     const view = renderHook(() => usePersistedWorkspace());
     view.unmount();
-    await act(async () => resolve((await vi.importActual<typeof import("./workspace-storage")>("./workspace-storage")).DEFAULT_SESSION as never));
+    await act(async () =>
+      resolve(
+        (await vi.importActual<typeof import("./workspace-storage")>("./workspace-storage")).DEFAULT_SESSION as never,
+      ),
+    );
     expect(view.result.current[2]).toBe(false);
   });
 });
@@ -78,7 +82,12 @@ describe("tab operations", () => {
     act(() => void (plain = controls(view).addDocument()));
     expect(controls(view).activeId).toBe(plain);
     const added = controls(view).documents.find((d) => d.id === plain)!;
-    expect(added).toMatchObject({ fileName: "untitled.pumlu", dirty: false, fileCopy: "new", cursor: { line: 1, column: 1 } });
+    expect(added).toMatchObject({
+      fileName: "untitled.pumlu",
+      dirty: false,
+      fileCopy: "new",
+      cursor: { line: 1, column: 1 },
+    });
     expect(added.historyId).toMatch(/^history-/);
     act(
       () =>
@@ -210,8 +219,15 @@ describe("document edits", () => {
     const view = await ready();
     const id = ids(view)[0]!;
     act(() => controls(view).replaceDocumentFromFile(id, { source: "s", fileName: "f.puml", diagramKind: "class" }));
-    expect(controls(view).documents[0]).toMatchObject({ source: "s", fileName: "f.puml", dirty: false, cursor: { line: 1, column: 1 } });
-    act(() => controls(view).replaceDocumentFromFile(id, { source: "t", fileName: "f.puml", diagramKind: "class" }, true));
+    expect(controls(view).documents[0]).toMatchObject({
+      source: "s",
+      fileName: "f.puml",
+      dirty: false,
+      cursor: { line: 1, column: 1 },
+    });
+    act(() =>
+      controls(view).replaceDocumentFromFile(id, { source: "t", fileName: "f.puml", diagramKind: "class" }, true),
+    );
     expect(controls(view).documents[0]!.dirty).toBe(true);
   });
 
@@ -272,7 +288,12 @@ describe("setWorkspace", () => {
     const view = await ready();
     act(() => void controls(view).addDocument());
     act(() => controls(view).activateDocument(ids(view)[0]!));
-    const next = { ...view.result.current[0], viewMode: "editor" as const, theme: "dark" as const, startupMode: undefined };
+    const next = {
+      ...view.result.current[0],
+      viewMode: "editor" as const,
+      theme: "dark" as const,
+      startupMode: undefined,
+    };
     act(() => view.result.current[1](next as never));
     expect(controls(view).session.viewMode).toBe("editor");
     expect(controls(view).session.startupMode).toBe("restore");

@@ -114,13 +114,15 @@ function makeTabs(initial: DocumentSnapshot[]) {
   };
 }
 
-function setup(options: { docs?: DocumentSnapshot[]; hydrated?: boolean; onProjectLaunch?: (o: never) => Promise<boolean> } = {}) {
+function setup(
+  options: { docs?: DocumentSnapshot[]; hydrated?: boolean; onProjectLaunch?: (o: never) => Promise<boolean> } = {},
+) {
   const tabs = makeTabs(options.docs ?? [baseDoc("a")]);
   const fileHandles = { current: new Map<string, WritableFileHandle>() };
   const fileSnapshots = { current: new Map<string, FileSnapshot>() };
   const snoozed = { current: new Map<string, number>() };
   const spies = {
-    recordDocumentVersion: vi.fn(async () => ({})),
+    recordDocumentVersion: vi.fn(async (..._args: unknown[]) => ({})),
     refreshHistoryControls: vi.fn(),
     resetSelection: vi.fn(),
     reportError: vi.fn(),
@@ -150,7 +152,9 @@ type Harness = ReturnType<typeof setup>;
 /** Opens a native file with a handle through the real decode path, as the user would. */
 async function openNative(h: Harness, disk: FakeDisk) {
   const bytes = disk.content as Uint8Array;
-  vi.mocked(openDocumentFile).mockResolvedValueOnce(await readDocumentFile(new File([Uint8Array.from(bytes)], disk.name, { lastModified: disk.modified }), disk.handle));
+  vi.mocked(openDocumentFile).mockResolvedValueOnce(
+    await readDocumentFile(new File([Uint8Array.from(bytes)], disk.name, { lastModified: disk.modified }), disk.handle),
+  );
   await act(() => h.result.current.openDocument());
   return h.tabs.store.activeId;
 }
@@ -174,11 +178,22 @@ describe("opening documents", () => {
   it("opens plain PlantUML as a new clean tab with a version, tracking the file handle", async () => {
     const h = setup();
     const disk = new FakeDisk(SOURCE, "plan.puml");
-    vi.mocked(openDocumentFile).mockResolvedValueOnce(await readDocumentFile(new File([SOURCE], "plan.puml", { lastModified: 7 }), disk.handle));
+    vi.mocked(openDocumentFile).mockResolvedValueOnce(
+      await readDocumentFile(new File([SOURCE], "plan.puml", { lastModified: 7 }), disk.handle),
+    );
     await act(() => h.result.current.openDocument());
     const id = h.tabs.store.activeId;
-    expect(h.tabs.getDocument(id)).toMatchObject({ source: SOURCE, fileName: "plan.puml", dirty: false, fileCopy: "file" });
-    expect(h.recordDocumentVersion).toHaveBeenCalledWith("opened", "Opened file", expect.objectContaining({ source: SOURCE }));
+    expect(h.tabs.getDocument(id)).toMatchObject({
+      source: SOURCE,
+      fileName: "plan.puml",
+      dirty: false,
+      fileCopy: "file",
+    });
+    expect(h.recordDocumentVersion).toHaveBeenCalledWith(
+      "opened",
+      "Opened file",
+      expect.objectContaining({ source: SOURCE }),
+    );
     expect(h.fileHandles.current.get(id)?.name).toBe("plan.puml");
     expect(h.fileSnapshots.current.get(id)).toMatchObject({ source: SOURCE, lastModified: 7 });
     expect(h.notifySuccess).toHaveBeenCalledWith("Opened plan.puml");
@@ -213,7 +228,9 @@ describe("opening documents", () => {
     expect(await h.result.current.importDocumentFile(undefined)).toBe(false);
     vi.mocked(openDocumentFile).mockRejectedValueOnce(new Error("File exceeds the 500 kB text limit"));
     await act(() => h.result.current.openDocument());
-    expect(h.reportError).toHaveBeenCalledWith(expect.objectContaining({ message: "File exceeds the 500 kB text limit" }));
+    expect(h.reportError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "File exceeds the 500 kB text limit" }),
+    );
   });
 
   it("rejects a legacy file that is not exactly one diagram", async () => {
@@ -306,12 +323,21 @@ describe("Save as", () => {
   it("writes a portable file, remembers the handle and marks the document clean", async () => {
     const h = setup();
     const disk = new FakeDisk("", "saved.pumlu");
-    vi.mocked(savePortableDocumentAs).mockResolvedValueOnce({ fileName: "saved.pumlu", handle: disk.handle, downloaded: false });
+    vi.mocked(savePortableDocumentAs).mockResolvedValueOnce({
+      fileName: "saved.pumlu",
+      handle: disk.handle,
+      downloaded: false,
+    });
     await act(() => h.result.current.saveDocumentAs());
     expect(savePortableDocumentAs).toHaveBeenCalledWith(expect.any(Uint8Array), "a.puml");
     expect(h.fileHandles.current.get("a")).toBeDefined();
     expect(h.fileSnapshots.current.get("a")?.native).toBe(true);
-    expect(h.tabs.getDocument("a")).toMatchObject({ native: true, fileCopy: "file", fileName: "saved.pumlu", dirty: false });
+    expect(h.tabs.getDocument("a")).toMatchObject({
+      native: true,
+      fileCopy: "file",
+      fileName: "saved.pumlu",
+      dirty: false,
+    });
     expect(h.tabs.getDocument("a")?.portableDocumentId).toMatch(/^[0-9a-f-]{36}$/);
     expect(h.result.current.fileSaveState).toEqual({ documentId: "a", status: "saved" });
     expect(h.notifySuccess).toHaveBeenCalledWith("Saved saved.pumlu");
@@ -370,7 +396,10 @@ describe("Save as", () => {
     const h = setup();
     vi.mocked(savePortableDocumentAs).mockRejectedValueOnce(new Error("disk full"));
     await act(() => h.result.current.saveDocumentAs());
-    expect(h.result.current.fileSaveState).toMatchObject({ status: "error", message: expect.stringContaining("disk full") });
+    expect(h.result.current.fileSaveState).toMatchObject({
+      status: "error",
+      message: expect.stringContaining("disk full"),
+    });
     expect(h.result.current.fileSaveState?.message).toContain("Retry Save");
     expect(h.reportError).toHaveBeenCalled();
     vi.mocked(savePortableDocumentAs).mockRejectedValueOnce(new DOMException("aborted", "AbortError"));
@@ -403,7 +432,10 @@ describe("Save", () => {
     const id = await openNative(h, disk);
     h.tabs.updateDocumentFormat(id, { dirty: true });
     await act(() => h.result.current.saveDocument());
-    expect(writeDocumentBytes).toHaveBeenCalledWith(expect.objectContaining({ name: "doc.pumlu" }), expect.any(Uint8Array));
+    expect(writeDocumentBytes).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "doc.pumlu" }),
+      expect.any(Uint8Array),
+    );
     expect(h.tabs.getDocument(id)?.dirty).toBe(false);
     expect(h.result.current.fileSaveState).toEqual({ documentId: id, status: "saved" });
     expect(h.notifySuccess).toHaveBeenLastCalledWith("Saved doc.pumlu");
@@ -418,7 +450,10 @@ describe("Save", () => {
     h.rerender({ ...h.props });
     await act(() => h.result.current.saveDocument());
     expect(writeDocumentBytes).not.toHaveBeenCalled();
-    expect(h.result.current.fileSaveState).toMatchObject({ status: "error", message: expect.stringContaining("changed externally") });
+    expect(h.result.current.fileSaveState).toMatchObject({
+      status: "error",
+      message: expect.stringContaining("changed externally"),
+    });
     expect(h.result.current.externalConflict).toMatchObject({
       documentId: id,
       native: true,
@@ -434,7 +469,10 @@ describe("Save", () => {
     h.tabs.updateDocumentFormat(id, { dirty: true });
     vi.mocked(writeDocumentBytes).mockRejectedValueOnce(new Error("permission denied"));
     await act(() => h.result.current.saveDocument());
-    expect(h.result.current.fileSaveState).toMatchObject({ status: "error", message: expect.stringContaining("permission denied") });
+    expect(h.result.current.fileSaveState).toMatchObject({
+      status: "error",
+      message: expect.stringContaining("permission denied"),
+    });
     expect(h.tabs.getDocument(id)?.dirty).toBe(true);
     expect(h.reportError).toHaveBeenCalled();
   });
@@ -487,7 +525,12 @@ describe("document format settings", () => {
   it("clamps history limits, marks the document dirty and asks to save", async () => {
     const h = setup();
     await act(() =>
-      h.result.current.configureDocumentFormat({ compression: "none", encrypted: false, maxVersions: 9_999, maxLogicalMiB: 0 }),
+      h.result.current.configureDocumentFormat({
+        compression: "none",
+        encrypted: false,
+        maxVersions: 9_999,
+        maxLogicalMiB: 0,
+      }),
     );
     expect(h.tabs.getDocument("a")).toMatchObject({
       compression: "none",
@@ -497,7 +540,12 @@ describe("document format settings", () => {
       revision: 1,
     });
     await act(() =>
-      h.result.current.configureDocumentFormat({ compression: "gzip", encrypted: false, maxVersions: 1, maxLogicalMiB: 999 }),
+      h.result.current.configureDocumentFormat({
+        compression: "gzip",
+        encrypted: false,
+        maxVersions: 1,
+        maxLogicalMiB: 999,
+      }),
     );
     expect(h.tabs.getDocument("a")).toMatchObject({ historyMaxVersions: 10, historyMaxLogicalBytes: 64 * 1024 * 1024 });
     expect(h.setInteractionMessage).toHaveBeenLastCalledWith("Document settings changed; save to apply them");
@@ -506,20 +554,41 @@ describe("document format settings", () => {
   it("requires a password to turn protection on", async () => {
     const h = setup();
     await expect(
-      h.result.current.configureDocumentFormat({ compression: "gzip", encrypted: true, maxVersions: 20, maxLogicalMiB: 4 }),
+      h.result.current.configureDocumentFormat({
+        compression: "gzip",
+        encrypted: true,
+        maxVersions: 20,
+        maxLogicalMiB: 4,
+      }),
     ).rejects.toThrow("password is required");
   });
 
   it("encrypts into a new file when there is no file yet, and does nothing if the picker is cancelled", async () => {
     const h = setup();
-    const settings = { compression: "none" as const, encrypted: true, password: "pw-1234567890", maxVersions: 20, maxLogicalMiB: 4 };
+    const settings = {
+      compression: "none" as const,
+      encrypted: true,
+      password: "pw-1234567890",
+      maxVersions: 20,
+      maxLogicalMiB: 4,
+    };
     vi.mocked(savePortableDocumentAs).mockResolvedValueOnce(undefined);
     await act(() => h.result.current.configureDocumentFormat(settings));
     expect(h.tabs.getDocument("a")?.encrypted).toBeUndefined();
     const disk = new FakeDisk("", "protected.pumlu");
-    vi.mocked(savePortableDocumentAs).mockResolvedValueOnce({ fileName: "protected.pumlu", handle: disk.handle, downloaded: false });
+    vi.mocked(savePortableDocumentAs).mockResolvedValueOnce({
+      fileName: "protected.pumlu",
+      handle: disk.handle,
+      downloaded: false,
+    });
     await act(() => h.result.current.configureDocumentFormat(settings));
-    expect(h.tabs.getDocument("a")).toMatchObject({ encrypted: true, native: true, fileName: "protected.pumlu", fileCopy: "file", dirty: false });
+    expect(h.tabs.getDocument("a")).toMatchObject({
+      encrypted: true,
+      native: true,
+      fileName: "protected.pumlu",
+      fileCopy: "file",
+      dirty: false,
+    });
     expect(documentKey("a")).toBeDefined();
     expect(h.setInteractionMessage).toHaveBeenLastCalledWith("Saved password-protected document");
     // The file that was written must not be readable without the password.
@@ -531,22 +600,36 @@ describe("document format settings", () => {
   it("turns protection off, forgetting the key", async () => {
     const h = setup({ docs: [baseDoc("a", { encrypted: true, native: true })] });
     await act(() =>
-      h.result.current.configureDocumentFormat({ compression: "gzip", encrypted: false, maxVersions: 20, maxLogicalMiB: 4 }),
+      h.result.current.configureDocumentFormat({
+        compression: "gzip",
+        encrypted: false,
+        maxVersions: 20,
+        maxLogicalMiB: 4,
+      }),
     );
     expect(h.tabs.getDocument("a")).toMatchObject({ encrypted: false, dirty: true });
     expect(documentKey("a")).toBeUndefined();
-    expect(h.setInteractionMessage).toHaveBeenLastCalledWith("Password protection disabled; save to write an unencrypted file");
+    expect(h.setInteractionMessage).toHaveBeenLastCalledWith(
+      "Password protection disabled; save to write an unencrypted file",
+    );
   });
 
   it("refuses while a save is in progress", async () => {
     const h = setup();
     let release!: () => void;
-    vi.mocked(savePortableDocumentAs).mockImplementationOnce(() => new Promise((resolve) => (release = () => resolve(undefined))));
+    vi.mocked(savePortableDocumentAs).mockImplementationOnce(
+      () => new Promise((resolve) => (release = () => resolve(undefined))),
+    );
     let save!: Promise<void>;
     act(() => void (save = h.result.current.saveDocumentAs()));
     await waitFor(() => expect(savePortableDocumentAs).toHaveBeenCalled());
     await expect(
-      h.result.current.configureDocumentFormat({ compression: "gzip", encrypted: false, maxVersions: 20, maxLogicalMiB: 4 }),
+      h.result.current.configureDocumentFormat({
+        compression: "gzip",
+        encrypted: false,
+        maxVersions: 20,
+        maxLogicalMiB: 4,
+      }),
     ).rejects.toThrow("save is already in progress");
     await act(async () => {
       release();
@@ -560,7 +643,10 @@ describe("external file changes", () => {
 
   async function openLegacy(h: Harness, disk: FakeDisk, dirty = false) {
     vi.mocked(openDocumentFile).mockResolvedValueOnce(
-      await readDocumentFile(new File([disk.content as string], disk.name, { lastModified: disk.modified }), disk.handle),
+      await readDocumentFile(
+        new File([disk.content as string], disk.name, { lastModified: disk.modified }),
+        disk.handle,
+      ),
     );
     await act(() => h.result.current.openDocument());
     const id = h.tabs.store.activeId;
@@ -576,7 +662,11 @@ describe("external file changes", () => {
     disk.set("@startuml\nB -> C\n@enduml");
     await focus();
     await waitFor(() => expect(h.tabs.getDocument(id)?.source).toBe("@startuml\nB -> C\n@enduml"));
-    expect(h.recordDocumentVersion).toHaveBeenCalledWith("before-restore", "Before external reload", expect.objectContaining({ source: SOURCE }));
+    expect(h.recordDocumentVersion).toHaveBeenCalledWith(
+      "before-restore",
+      "Before external reload",
+      expect.objectContaining({ source: SOURCE }),
+    );
     expect(h.setInteractionMessage).toHaveBeenCalledWith("Reloaded external changes from p.puml");
     expect(h.fileSnapshots.current.get(id)?.source).toBe("@startuml\nB -> C\n@enduml");
   });
@@ -598,7 +688,11 @@ describe("external file changes", () => {
     disk.set("@startuml\nB -> C\n@enduml");
     await focus();
     await waitFor(() => expect(h.result.current.externalConflict).toBeDefined());
-    expect(h.result.current.externalConflict).toMatchObject({ documentId: id, baseSource: SOURCE, localSource: SOURCE + "\n' local" });
+    expect(h.result.current.externalConflict).toMatchObject({
+      documentId: id,
+      baseSource: SOURCE,
+      localSource: SOURCE + "\n' local",
+    });
     expect(h.tabs.replaceDocumentFromFile).not.toHaveBeenCalled();
     act(() => h.result.current.dismissExternalConflict());
     expect(h.result.current.externalConflict).toBeUndefined();
@@ -683,7 +777,11 @@ describe("external file changes", () => {
     await focus();
     await waitFor(() => expect(h.result.current.externalConflict).toBeDefined());
     await act(() => h.result.current.reloadExternalConflict());
-    expect(h.recordDocumentVersion).toHaveBeenCalledWith("before-restore", "Before external reload", expect.objectContaining({ source: SOURCE + "\n' local" }));
+    expect(h.recordDocumentVersion).toHaveBeenCalledWith(
+      "before-restore",
+      "Before external reload",
+      expect.objectContaining({ source: SOURCE + "\n' local" }),
+    );
     expect(h.tabs.getDocument(id)).toMatchObject({ source: "@startuml\nTheirs\n@enduml", dirty: false });
     expect(h.result.current.externalConflict).toBeUndefined();
   });
@@ -699,7 +797,11 @@ describe("external file changes", () => {
     await act(() => h.result.current.reloadExternalConflict());
     const copy = h.tabs.documents.find((d) => d.fileName.startsWith("Local copy of"));
     expect(copy).toMatchObject({ dirty: true, source: SOURCE + "\n' mine" });
-    expect(h.recordDocumentVersion).toHaveBeenCalledWith("manual", "Preserved before external reload", expect.objectContaining({ historyId: copy!.historyId }));
+    expect(h.recordDocumentVersion).toHaveBeenCalledWith(
+      "manual",
+      "Preserved before external reload",
+      expect.objectContaining({ historyId: copy!.historyId }),
+    );
     expect(h.tabs.getDocument(id)).toMatchObject({ source: "@startuml\nTheirs\n@enduml", dirty: false });
   });
 

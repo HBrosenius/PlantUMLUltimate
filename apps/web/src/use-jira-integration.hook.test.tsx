@@ -17,8 +17,7 @@ const fields = vi.mocked(jiraFields);
 const search = vi.mocked(jiraSearch);
 
 const SITE = "https://acme.atlassian.net";
-const task = (id: string, key: string, origin = SITE) =>
-  ({ id, links: [{ url: `${origin}/browse/${key}` }] }) as never;
+const task = (id: string, key: string, origin = SITE) => ({ id, links: [{ url: `${origin}/browse/${key}` }] }) as never;
 const docOf = (...tasks: unknown[]) => ({ tasks }) as never;
 
 let endpointCounter = 0;
@@ -83,7 +82,10 @@ describe("linked Jira status", () => {
   });
 
   it("marks tasks site-not-connected when the link points at an unconnected site", async () => {
-    connection.mockResolvedValue({ connected: true, sites: [{ id: "c", url: "https://other.atlassian.net" }] } as never);
+    connection.mockResolvedValue({
+      connected: true,
+      sites: [{ id: "c", url: "https://other.atlassian.net" }],
+    } as never);
     const { result } = setup([task("t1", "ABC-1")]);
     await flush();
     expect(result.current.linkedDetails.get("t1")?.unavailable).toBe("site-not-connected");
