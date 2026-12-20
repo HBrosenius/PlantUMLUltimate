@@ -129,8 +129,9 @@ export function useClassActions(options: UseClassActionsOptions) {
     (value: ClassEntityInput) => {
       if (!selectedEntity) return;
       const next = updateClassEntity(source, document, selectedEntity, value);
+      // Ids are lower-cased (or keep their case only when two names differ by case), so match the written name instead.
       const key = value.alias?.trim() || value.label.trim();
-      const updated = parseClassDiagram(next).entities.find((item) => item.id === key || item.alias === key);
+      const updated = parseClassDiagram(next).entities.find((item) => (item.alias ?? item.label) === key);
       if (updated)
         void mapProjectRename(
           "class-entity",
