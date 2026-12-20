@@ -131,11 +131,33 @@ describe("useClassActions: entities and members", () => {
     );
   });
 
-  // Bug: the new entity is looked up by `item.id === key || item.alias === key`, but ids are lower-cased, so renaming an
-  // entity without an alias to a name with capitals ("PurchaseOrder" vs id "purchaseorder") finds nothing and the rename
-  // is never mapped to the other project documents.
-  it.skip("maps the rename of an entity that has no alias", () => {
+  it("maps the rename of an entity that has no alias", () => {
     const { actions, mapProjectRename } = setup(["entity"]);
+    act(() => actions().applyClassEntity({ kind: "class", label: "PurchaseOrder", members: [] }));
+    expect(mapProjectRename).toHaveBeenCalledOnce();
+    expect(mapProjectRename).toHaveBeenCalledWith(
+      "class-entity",
+      expect.any(Number),
+      expect.objectContaining({ symbolKey: "PurchaseOrder" }),
+      expect.any(String),
+    );
+  });
+
+  it("maps the rename of an entity that already has a mixed-case alias", () => {
+    const source = SOURCE.replace("class Order {", 'class "Order" as OrderRef {');
+    const { actions, mapProjectRename } = setup(["entity"], { source });
+    act(() => actions().applyClassEntity({ kind: "class", label: "Order", alias: "PurchaseOrder", members: [] }));
+    expect(mapProjectRename).toHaveBeenCalledOnce();
+    expect(mapProjectRename).toHaveBeenCalledWith(
+      "class-entity",
+      expect.any(Number),
+      expect.objectContaining({ symbolKey: "PurchaseOrder" }),
+      expect.any(String),
+    );
+  });
+
+  it("maps a capitalised rename in component mode too", () => {
+    const { actions, mapProjectRename } = setup(["entity"], { componentMode: true });
     act(() => actions().applyClassEntity({ kind: "class", label: "PurchaseOrder", members: [] }));
     expect(mapProjectRename).toHaveBeenCalledOnce();
   });
