@@ -27,6 +27,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run validate
+      # Installs the packed CLI into a temp project and runs it; needs the build validate just did.
+      - run: npm run smoke:cli-tarball
 
   coverage-browser:
     # Report-only: runs the Chromium browser tests against an Istanbul-instrumented app (E2E_COVERAGE)
