@@ -52,7 +52,7 @@ export function UseCaseRelationshipInspector({
     >
       <header>
         <div>
-          <strong>Relationship inspector</strong>
+          <h2>Relationship inspector</h2>
           <small>Configure endpoints, meaning, and line style</small>
         </div>
         <button onClick={onClose} aria-label="Close relationship inspector">

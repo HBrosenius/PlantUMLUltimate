@@ -29,7 +29,7 @@ export function ClassSettingsInspector({
     >
       <header>
         <div>
-          <strong>{componentMode ? "Component" : "Class"} settings</strong>
+          <h2>{componentMode ? "Component" : "Class"} settings</h2>
           <small>Presentation, typography, and colors{componentMode ? "" : ", including members"}</small>
         </div>
         <button onClick={onClose} aria-label={`Close ${componentMode ? "Component" : "Class"} settings`}>

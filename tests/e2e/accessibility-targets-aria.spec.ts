@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./coverage";
-import { prepareEditor, setSourceAndFit, source } from "./editor-helpers";
+import { openRibbonGroup, prepareEditor, setSourceAndFit, source } from "./editor-helpers";
 
 // WCAG 2.5.8: every pointer target is at least 24 CSS px in both directions (or, for the Activity handle, 24 px in the
 // diagram's own units at the zoom the diagram is fitted to).
@@ -86,6 +86,50 @@ test.describe("pointer targets", () => {
     expect(handleBox.width).toBeGreaterThanOrEqual(24);
     expect(handleBox.height).toBeGreaterThanOrEqual(24);
     expect(handleBox.width).toBeGreaterThan(glyphBox.width);
+  });
+
+  test("the Activity connect dot and the Class move grip have 24 px hit shapes around their drawn glyphs", async ({
+    page,
+  }) => {
+    await prepareEditor(page);
+    await chooseKind(page, /Activity diagram/);
+    await setSourceAndFit(page, "@startuml\n:First;\n:Second;\n@enduml");
+    const connect = page.locator(".activity-connect-handle").first();
+    await atLeast24(connect);
+    const dot = page.locator(".activity-connect-glyph").first();
+    expect(await dot.getAttribute("r")).toBe("8");
+    expect(await dot.evaluate((element) => getComputedStyle(element).pointerEvents)).toBe("none");
+    // The hit shape is what a pointer reaches at the dot's centre and 11 units out.
+    const box = (await connect.boundingBox())!;
+    const hit = await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x!, y!)?.getAttribute("class"),
+      [box.x + box.width / 2, box.y + 2],
+    );
+    expect(hit).toBe("activity-connect-handle");
+
+    await chooseKind(page, /Class diagram/);
+    await setSourceAndFit(page, "@startuml\nclass A\nclass B\nA --> B\n@enduml");
+    const grip = page.locator(".class-move-handle").first();
+    await atLeast24(grip);
+    expect(await page.locator(".class-move-glyph").first().getAttribute("width")).toBe("10");
+  });
+
+  test("a Mindmap node is reachable by pointer over a 24 px band around its label's hit area", async ({ page }) => {
+    await prepareEditor(page);
+    await chooseKind(page, /Mindmap/);
+    const node = page.locator('text[aria-label^="Select mindmap node"]').first();
+    const id = await node.getAttribute("data-mindmap-node-id");
+    const hitRect = (await page.locator(`.mindmap-node-hit[data-mindmap-node-id="${id}"]`).boundingBox())!;
+    expect(hitRect.height).toBeGreaterThanOrEqual(24);
+    expect(hitRect.width).toBeGreaterThanOrEqual(24);
+    for (const dy of [-11, 11]) {
+      const owner = await page.evaluate(
+        ([x, y]) =>
+          document.elementFromPoint(x!, y!)?.closest("[data-mindmap-node-id]")?.getAttribute("data-mindmap-node-id"),
+        [hitRect.x + hitRect.width / 2, hitRect.y + hitRect.height / 2 + dy],
+      );
+      expect(owner, `pointer ${dy}px from the hit area's centre`).toBe(id);
+    }
   });
 
   test("the phone ribbon buttons are at least 24 px wide", async ({ page }) => {
@@ -198,6 +242,52 @@ test.describe("ARIA validity and landmarks", () => {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     expect(await inert(split)).toBe(false);
+    expect(await page.locator("[inert]").count()).toBe(0);
+  });
+
+  test("the command palette, Presentation mode and the phone properties sheet leave nothing behind them reachable", async ({
+    page,
+  }) => {
+    // Every control outside the modal must sit inside an inert subtree, and the modal itself must not.
+    const reachableOutside = (name: string) =>
+      page.evaluate((label) => {
+        const modal = document.querySelector(`[role="dialog"][aria-label="${label}"]`);
+        if (!modal) return ["no modal"];
+        const reachable = [
+          ...document.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, [tabindex]"),
+        ]
+          .filter((element) => !modal.contains(element) && element.tabIndex >= 0 && !element.closest("[inert]"))
+          .map(
+            (element) =>
+              element.getAttribute("aria-label") ?? element.textContent?.trim().slice(0, 30) ?? element.tagName,
+          );
+        return modal.closest("[inert]") ? ["modal is inert", ...reachable] : reachable;
+      }, name);
+
+    await prepareEditor(page);
+    await setSourceAndFit(page, source("[Build] as [b] lasts 2 days"));
+    await page.getByRole("button", { name: "Commands", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Command palette" })).toBeVisible();
+    expect(await reachableOutside("Command palette"), "command palette").toEqual([]);
+    await page.keyboard.press("Escape");
+    expect(await page.locator("[inert]").count()).toBe(0);
+
+    await openRibbonGroup(page, "View", "Navigation and panels");
+    await page.getByRole("button", { name: "Presentation & local review…" }).click();
+    await expect(page.getByRole("dialog", { name: "Presentation and local review" })).toBeVisible();
+    expect(await reachableOutside("Presentation and local review"), "presentation").toEqual([]);
+    await page.keyboard.press("Escape");
+    expect(await page.locator("[inert]").count()).toBe(0);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page
+      .getByRole("region", { name: "Mobile task list" })
+      .getByRole("button", { name: /^Build/ })
+      .click();
+    await expect(page.getByRole("dialog", { name: "Task: Build" })).toBeVisible();
+    expect(await reachableOutside("Task: Build"), "phone sheet").toEqual([]);
+    await page.getByRole("dialog", { name: "Task: Build" }).getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("dialog", { name: "Task: Build" })).toHaveCount(0);
     expect(await page.locator("[inert]").count()).toBe(0);
   });
 

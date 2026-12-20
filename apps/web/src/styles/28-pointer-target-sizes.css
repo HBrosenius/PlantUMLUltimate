@@ -67,3 +67,51 @@
 .ribbon-collapse {
   min-width: 24px;
 }
+
+/* Contrast (audit A8). The unsaved-changes dot is a 3:1 indicator: the dark amber on light tabs (5:1), the bright amber
+   on dark ones. The calendar legend sits on the diagram background, which is lighter than the panel in dark theme. */
+.dirty-dot {
+  color: var(--status-warning-strong);
+}
+.app[data-theme="dark"] .dirty-dot {
+  color: var(--status-attention);
+}
+.app[data-theme="dark"] .semantic-review-group.unclassified small {
+  color: var(--warning);
+}
+@media (prefers-color-scheme: dark) {
+  .app[data-theme="system"] .dirty-dot {
+    color: var(--status-attention);
+  }
+  .app[data-theme="system"] .semantic-review-group.unclassified small {
+    color: var(--warning);
+  }
+}
+.calendar-legend {
+  color: var(--text);
+}
+
+/* Activity connect dot and Class move grip (audit A10): the handle element is a transparent 24 px hit shape and a
+   separate non-interactive glyph keeps the old drawn size and look. */
+.activity-connect-handle,
+.class-move-handle {
+  fill: transparent;
+  stroke: none;
+}
+.activity-connect-glyph {
+  fill: #2563eb;
+  stroke: white;
+  stroke-width: 2px;
+  pointer-events: none;
+}
+.class-move-glyph {
+  fill: #fff;
+  stroke: #2563eb;
+  stroke-width: 2;
+  pointer-events: none;
+}
+@media (pointer: coarse) {
+  .class-move-glyph {
+    stroke-width: 6px;
+  }
+}

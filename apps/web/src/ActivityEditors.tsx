@@ -313,7 +313,7 @@ export function ActivityControlInspector({
     <InspectorPanel className="task-inspector usecase-relationship-inspector" aria-label="Activity control inspector">
       <header>
         <div>
-          <strong>Control inspector</strong>
+          <h2>Control inspector</h2>
           <small>{item.kind.replaceAll("-", " ")}</small>
         </div>
         <button onClick={onClose} aria-label="Close Activity control inspector">
@@ -381,7 +381,7 @@ export function ActivityTerminalInspector({
     <InspectorPanel className="task-inspector usecase-element-inspector" aria-label="Activity terminal inspector">
       <header>
         <div>
-          <strong>Terminal inspector</strong>
+          <h2>Terminal inspector</h2>
           <small>{item.kind}</small>
         </div>
         <button onClick={onClose} aria-label="Close Activity terminal inspector">
@@ -438,7 +438,7 @@ export function ActivityArrowInspector({
     <InspectorPanel className="task-inspector usecase-relationship-inspector" aria-label="Activity arrow inspector">
       <header>
         <div>
-          <strong>Flow arrow inspector</strong>
+          <h2>Flow arrow inspector</h2>
           <small>Label and appearance</small>
         </div>
         <button onClick={onClose} aria-label="Close Activity arrow inspector">
@@ -533,7 +533,7 @@ export function ActivityActionInspector({
     <InspectorPanel className="task-inspector usecase-element-inspector" aria-label="Activity action inspector">
       <header>
         <div>
-          <strong>Action inspector</strong>
+          <h2>Action inspector</h2>
           <small>Content and appearance</small>
         </div>
         <button onClick={onClose} aria-label="Close Activity action inspector">
@@ -781,7 +781,7 @@ export function ActivityPartitionInspector({
     <InspectorPanel className="task-inspector usecase-package-inspector" aria-label="Activity partition inspector">
       <header>
         <div>
-          <strong>Partition inspector</strong>
+          <h2>Partition inspector</h2>
           <small>Name and appearance</small>
         </div>
         <button onClick={onClose} aria-label="Close Activity partition inspector">
@@ -877,7 +877,7 @@ export function ActivityNoteInspector({
     <InspectorPanel className="task-inspector usecase-note-inspector" aria-label="Activity note inspector">
       <header>
         <div>
-          <strong>Note inspector</strong>
+          <h2>Note inspector</h2>
           <small>Content and appearance</small>
         </div>
         <button onClick={onClose} aria-label="Close Activity note inspector">

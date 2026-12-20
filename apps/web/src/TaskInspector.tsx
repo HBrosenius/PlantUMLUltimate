@@ -163,7 +163,7 @@ export function TaskInspector({
     <InspectorPanel className="task-inspector" aria-label="Task inspector" invalidDraft={!validTaskDraft(value)}>
       <header>
         <div>
-          <strong>Task inspector</strong>
+          <h2>Task inspector</h2>
           <small className="inspector-selection">{task.label}</small>
         </div>
         <button onClick={onClose} aria-label="Close task inspector">

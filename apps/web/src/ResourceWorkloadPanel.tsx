@@ -188,7 +188,7 @@ export function ResourceWorkloadPanel({
   return (
     <InspectorPanel closeOnOutsideEscape className="task-inspector resource-workload" aria-label="Resource workload">
       <header>
-        <strong>Resource workload</strong>
+        <h2>Resource workload</h2>
         <button onClick={onClose} aria-label="Close resource workload">
           ×
         </button>
