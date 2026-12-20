@@ -22,7 +22,7 @@ export function SymbolReferencesPanel({
     <aside className="task-inspector symbol-references-panel" aria-label={`References for ${label}`}>
       <header>
         <div>
-          <strong>References</strong>
+          <h2>References</h2>
           <small>{label}</small>
         </div>
         <button onClick={onClose} aria-label="Close references">

@@ -74,7 +74,7 @@ export function MilestoneInspector({
       invalidDraft={labelMissing || scheduleMissing}
     >
       <header>
-        <strong>Milestone inspector</strong>
+        <h2>Milestone inspector</h2>
         <button onClick={onClose} aria-label="Close milestone inspector">
           ×
         </button>

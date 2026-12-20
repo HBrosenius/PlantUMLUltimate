@@ -31,7 +31,7 @@ export function DividerInspector({
       invalidDraft={labelMissing}
     >
       <header>
-        <strong>Divider inspector</strong>
+        <h2>Divider inspector</h2>
         <button onClick={onClose} aria-label="Close divider inspector">
           ×
         </button>

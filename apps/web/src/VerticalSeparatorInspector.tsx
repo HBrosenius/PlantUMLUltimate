@@ -43,7 +43,7 @@ export function VerticalSeparatorInspector({
       invalidDraft={Boolean(problem)}
     >
       <header>
-        <strong>Vertical separator</strong>
+        <h2>Vertical separator</h2>
         <button onClick={onClose} aria-label="Close vertical separator inspector">
           ×
         </button>

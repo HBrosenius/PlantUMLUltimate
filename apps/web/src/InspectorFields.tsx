@@ -120,7 +120,7 @@ export function InspectorHeader({
   return (
     <header>
       <div>
-        <strong>{title}</strong>
+        <h2>{title}</h2>
         <small>{subtitle}</small>
       </div>
       <button type="button" onClick={onClose} aria-label={closeLabel}>

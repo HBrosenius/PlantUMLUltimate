@@ -4,6 +4,8 @@ Baseline: `main` at `5660b6ca` (#325, 19 December 2026). The deployed site `plan
 
 This audit follows `improvement-audit-2026-11-30.md`, which is closed: 35 of its 38 items are done, U3 is partly done on purpose, L1 and L6 were closed by a decision and S3 needed no action. Nothing here re-proposes an approach that a learning in `.trail/learnings/` ruled out, unless the finding says what new evidence changes that.
 
+**Status (19 December 2026, first pass):** of the 46 findings, 19 are done, 5 are partly done (A1, A8, K1, K2, K7), 1 was skipped on purpose (L2) and 21 are not started. #328–#338 fixed L1, L3, L5, A2–A13, A15, C5, C6, K3 and K7a, and gave A1, K1 and K2 their first slice. L6 was fixed outside the repo, in the Cloudflare dashboard. Each item has a **Status** line below, and [What is still open](#what-is-still-open-19-december-2026) at the end lists what remains.
+
 ## Method
 
 - **Load time and bundle size.** A fresh `npm run build`. Chunk sizes with Node zlib (gzip level 6, brotli quality 11) and source attribution from the main chunk's source map. Timings in headless Playwright Chromium against `apps/web/dist` served with gzip and `max-age=14400`, as production does:
@@ -25,20 +27,20 @@ Effort: **S** < half a day, **M** one to three days, **L** a week or more, **XL*
 
 The app is fast on desktop and solid in structure; the gaps are a slow first visit on a slow phone connection, a diagram that a screen-reader or keyboard user can barely work with, and a first session that fails for anyone without an existing supported diagram or an AI key.
 
-| #   | Finding                                                                                                                                                        | Area     | Impact   | Effort |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------- | ------ |
-| 1   | [K3](#k3-open-any-plantuml-file) Any PlantUML file that isn't one of the 10 kinds opens as a sequence diagram, or is refused                                   | Features | High     | M      |
-| 2   | [K1](#k1-ai-first-drafts-from-a-description-a-file-or-an-image) The AI can change a diagram but not start one; nothing works without a key                     | Features | High     | M      |
-| 3   | [A4](#a4-dark-theme-fails-contrast-on-core-controls) Dark-theme primary buttons, focus rings and Delete buttons fail contrast (2.5:1)                          | A11y     | High     | S      |
-| 4   | [A3](#a3-gantt-puts-50-date-cells-in-the-tab-order-before-the-first-bar) 52 Tab presses before the first Gantt bar                                             | A11y     | High     | S–M    |
-| 5   | [A2](#a2-selecting-an-element-sends-focus-to-the-code-editor-on-desktop) Selecting an element moves focus to the code editor, not the inspector                | A11y     | High     | M      |
-| 6   | [L1](#l1-a-cold-first-preview-on-a-slow-connection-waits-11-s-for-the-engine) First preview after 11.4 s on a cold slow-4G visit, with nothing shown meanwhile | Load     | High     | S      |
-| 7   | [L3](#l3-the-service-worker-pre-downloads-lazy-chunks-it-means-to-skip) The service worker pre-downloads lazy chunks that happen to be named `index-…`         | Load     | Med      | S      |
-| 8   | [A1](#a1-the-rendered-diagram-has-no-semantics-as-a-whole) The rendered SVG has no name, role or outline; Class/Component elements are in the tab order twice  | A11y     | High     | M–L    |
-| 9   | [K6](#k6-agent-and-ci-bridge-publish-the-cli-add-an-mcp-server) No way for AI coding agents to use the app's validation and review                             | Features | High     | L      |
-| 10  | [C1](#c1-adding-a-diagram-kind-touches-about-25-shared-files) Adding a diagram kind touches about 25 shared files                                              | Code     | High     | L      |
-| 11  | [L2](#l2-the-engine-is-served-as-gzip-brotli-would-save-about-390-kb) Engine and main chunk reach browsers as gzip; brotli would save about 390 KB             | Load     | Med      | S–M    |
-| 12  | [K2](#k2-mermaid-import) No Mermaid import, though Mermaid is what AI assistants and GitHub produce                                                            | Features | Med–High | M–L    |
+| #   | Finding                                                                                                                                                        | Area     | Impact   | Effort | Status         |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------- | ------ | -------------- |
+| 1   | [K3](#k3-open-any-plantuml-file) Any PlantUML file that isn't one of the 10 kinds opens as a sequence diagram, or is refused                                   | Features | High     | M      | Done (#331)    |
+| 2   | [K1](#k1-ai-first-drafts-from-a-description-a-file-or-an-image) The AI can change a diagram but not start one; nothing works without a key                     | Features | High     | M      | Slice 1 (#333) |
+| 3   | [A4](#a4-dark-theme-fails-contrast-on-core-controls) Dark-theme primary buttons, focus rings and Delete buttons fail contrast (2.5:1)                          | A11y     | High     | S      | Done (#330)    |
+| 4   | [A3](#a3-gantt-puts-50-date-cells-in-the-tab-order-before-the-first-bar) 52 Tab presses before the first Gantt bar                                             | A11y     | High     | S–M    | Done (#334)    |
+| 5   | [A2](#a2-selecting-an-element-sends-focus-to-the-code-editor-on-desktop) Selecting an element moves focus to the code editor, not the inspector                | A11y     | High     | M      | Done (#334)    |
+| 6   | [L1](#l1-a-cold-first-preview-on-a-slow-connection-waits-11-s-for-the-engine) First preview after 11.4 s on a cold slow-4G visit, with nothing shown meanwhile | Load     | High     | S      | Done (#328)    |
+| 7   | [L3](#l3-the-service-worker-pre-downloads-lazy-chunks-it-means-to-skip) The service worker pre-downloads lazy chunks that happen to be named `index-…`         | Load     | Med      | S      | Done (#328)    |
+| 8   | [A1](#a1-the-rendered-diagram-has-no-semantics-as-a-whole) The rendered SVG has no name, role or outline; Class/Component elements are in the tab order twice  | A11y     | High     | M–L    | Slice 1 (#335) |
+| 9   | [K6](#k6-agent-and-ci-bridge-publish-the-cli-add-an-mcp-server) No way for AI coding agents to use the app's validation and review                             | Features | High     | L      | Open           |
+| 10  | [C1](#c1-adding-a-diagram-kind-touches-about-25-shared-files) Adding a diagram kind touches about 25 shared files                                              | Code     | High     | L      | Open           |
+| 11  | [L2](#l2-the-engine-is-served-as-gzip-brotli-would-save-about-390-kb) Engine and main chunk reach browsers as gzip; brotli would save about 390 KB             | Load     | Med      | S–M    | Skipped        |
+| 12  | [K2](#k2-mermaid-import) No Mermaid import, though Mermaid is what AI assistants and GitHub produce                                                            | Features | Med–High | M–L    | Slice 1 (#337) |
 
 ## 1. Status of the 30 November audit
 
@@ -63,18 +65,21 @@ Chunks (raw / gzip / brotli, KiB): engine 6,985 / 1,380 / 1,038; Graphviz 1,412 
 
 ### L1. A cold first preview on a slow connection waits 11 s for the engine
 
+**Status (19 December 2026):** done in #328: while the engine loads, the preview shows "Loading the diagram engine…" and a progress bar with the downloaded size. The wait itself is unchanged, and the 11.4 s cold slow-4G figure was not re-measured.
 **Measured.** On the mobile profile the first preview arrives at 11.4 s (range 11.37–11.38 s) on a cold visit, against 0.34 s on desktop. Almost all of it is the download: about 2.2 MB gzip at 1.6 Mbps. The engine is already preloaded from `index.html`, and the editor is usable long before, but the preview pane shows nothing about the wait. Repeat visits are fast (0.53–0.56 s) because the engine is cached.
 
 **Fix (S):** a progress state in the preview while the engine downloads ("Loading the diagram engine… 640 KB of 1.4 MB"), so a first-time visitor on a phone knows the app is working and can start typing. Every cut in engine bytes (L2) shortens the wait proportionally. Impact: High for first visits on phones and slow networks.
 
 ### L2. The engine is served as gzip; brotli would save about 390 KB
 
+**Status (19 December 2026):** skipped on purpose. Cloudflare's brotli gave the engine 1,526,731 B against 1,454,171 B for our gzip, so there is nothing to gain. A request for the main chunk on 19 December gave 389,014 B in brotli against 391,831 B in gzip.
 **Measured.** Cloudflare in front of GitHub Pages serves JavaScript as gzip even when the browser offers brotli: the engine is 1,454,171 B on the wire and the main chunk 388,219 B. A request offering only `br` gets the engine at 1,526,731 B, larger than gzip, so no brotli path is usable today. Brotli quality 11 locally gives 1,038 KiB for the engine and 301 KiB for the main chunk: about 390 KB less for the engine alone, about 2 s on the mobile profile.
 
 **Fix:** first check whether a Cloudflare compression rule can serve brotli at the edge (S). If not, a host that serves precompressed `.br` files (M). Compressing the engine ourselves and decompressing in the loader is unproven: `DecompressionStream` has no brotli. Impact: Med.
 
 ### L3. The service worker pre-downloads lazy chunks it means to skip
 
+**Status (19 December 2026):** done in #328: the entry chunk is now `assets/app-<hash>.js` and the service worker precaches only that. The install precache dropped from 21 files (0.92 MiB gzip) to 14 files (0.70 MiB).
 **Code-read, sizes measured.** `SHELL_ASSET` in `apps/web/vite.config.ts:171-172` matches `index-[\w-]{8}.js`. The comment above it says lazy dialog chunks are cached on first use, but Vite names some lazy chunks `index-…` too, so the pattern matches seven of them: among them `index-CqW5O0Yp.js` (387 KB raw, 85 KB gzip) and `index-MKddgScQ.js` (367 KB, 82 KB). The install starts 150 ms after load (`apps/web/src/pwa.ts:131`) and on a slow first visit competes with the engine download for about 0.2 MB gzip.
 
 **Fix (S):** match only the entry chunk named in the built `index.html`, and check that offline start still works (the `test:e2e:preview` PWA specs cover it). Impact: Low–Med.
@@ -87,12 +92,14 @@ Chunks (raw / gzip / brotli, KiB): engine 6,985 / 1,380 / 1,038; Graphviz 1,412 
 
 ### L5. Graphviz is not preloaded
 
+**Status (19 December 2026):** done in #328: when the active kind lays out with Graphviz, the Graphviz download starts alongside the engine. Gantt, sequence, WBS and mindmap never fetch it.
 **Code-read, size measured.** The built `index.html` preloads the engine, the worker and `openiconic.js`, not Graphviz (590 KiB gzip). The first class, component, use case or state diagram on a cold visit pays that download after the engine. Not timed in this audit.
 
 **Fix (S):** when the restored active document needs Graphviz, start fetching it at idle after the first preview. Impact: Med for those kinds on cold visits.
 
 ### L6. Hashed assets are cached for only 4 hours
 
+**Status (19 December 2026):** done outside the repo: the owner added a Cloudflare Cache Rule. On 19 December `curl` showed `cache-control: max-age=31536000` on `/assets/*.js` and `max-age=600` on `/`. The header has no `immutable`, which the fix asked for. No PR.
 **Measured.** All JavaScript and CSS, hashed or not, carry `cache-control: max-age=14400` with no `immutable`; one asset showed `cf-cache-status: REVALIDATED`. The service worker covers repeat visitors; a plain browser visit after 4 hours revalidates every asset. **Fix (S):** a Cloudflare cache rule for `/assets/*` with a long TTL and `immutable`. Impact: Low.
 
 ### L7. One render-blocking 190 KiB stylesheet
@@ -120,24 +127,28 @@ axe results across the matrix (nodes per run):
 
 ### A1. The rendered diagram has no semantics as a whole
 
+**Status (19 December 2026):** first slice done in #335: every kind's root `<svg>` is a `role="group"` with a name such as "Class diagram, 4 elements, 2 relationships". Class goes from 13 tab stops to 6 and Component from 17 to 8, with no duplicate targets. Relationship names carry both ends. Still open: arrow-key movement between elements (roving tabindex), a text outline for every kind, and one stop per Class or Component member row. Activity's element count is looser than its tab stops.
 WCAG 1.1.1, 1.3.1, 4.1.2. **Measured.** On all 10 kinds the `<svg>` has no role, name or description (only sequence diagrams carry a `<title>`). Class and Component expose each element twice in the tab order (`g` and `rect`, both "Select class Order") plus "Connect from X" handles: 13 tab stops for 5 elements, with no roving tabindex. Relationship labels don't say what they join ("Select composition relationship"), except in C4 ("from Customer to Web app"). Only Gantt has a text view of the diagram ("Tasks").
 
 **Fix:** name the SVG ("Class diagram, 5 elements, 2 relationships") as a labelled group; one tab stop into the diagram with arrow keys between elements; remove the duplicate `g`/`rect` targets; put both endpoints in relationship labels (M). A readable outline view for every kind, built on `use-diagram-outline-entries`, is the full answer (L). Impact: High: this is the central accessibility question for a diagram tool.
 
 ### A2. Selecting an element sends focus to the code editor on desktop
 
+**Status (19 December 2026):** done in #334: Enter or Space on an element focuses the inspector heading, and Escape or Close returns focus to the element. A pointer click still jumps to the editor, on purpose. Inspector focus for sequence, activity, WBS, C4 and state is not covered by its own test.
 WCAG 2.4.3, 3.2.1, 4.1.2. **Measured.** Pressing Enter on a diagram element puts focus in the PlantUML source editor for 9 of 10 kinds; the inspector opens but gets no focus. A use case relationship loses focus to `body`. To reach the inspector a keyboard user must leave the editor (Escape, Tab, see A6) and tab through the preview again. On phones the inspector sheet does take focus, correctly. Gantt bars show neither `aria-pressed` nor a selected class when selected.
 
 **Fix (M):** on desktop, move focus to the inspector's heading or first field, as the phone sheet does, and keep Escape returning to the element; add `aria-pressed` to Gantt bars; fix the use case relationship case. Impact: High.
 
 ### A3. Gantt puts 50 date cells in the tab order before the first bar
 
+**Status (19 December 2026):** done in #334: each Gantt date row is one roving tab stop (arrow keys, Home and End move between days), and the footer dates follow the bars. Tab presses from Zoom in to the first bar went from about 52 to at most 12. The remaining stops are the 5 day-width controls and dependency arrows.
 WCAG 2.4.1, 2.4.3. **Measured.** On the default four-week sample the preview has 59 tab stops: 50 date cells (each day twice, header and footer, labelled "Highlight 2026-12-14" with visible text "14"), 5 day-width controls and 4 task bars. The first bar is 52 Tab presses after "Zoom in", and longer plans make it worse. Once on a bar, arrow keys and the "Tasks" view work well.
 
 **Fix (S–M):** make each date row one tab stop with arrow keys inside, or take the dates out of the tab order and offer "Highlight date" from the task menu; put the bars first in DOM order. Impact: High.
 
 ### A4. Dark theme fails contrast on core controls
 
+**Status (19 December 2026):** done in #330: `--accent-fill` takes white-text buttons from 2.54:1 to 5.17:1, danger text goes from 3.85:1 to 6.72:1, and focus rings in the diagram use `#2563eb`. Ratios were computed from the colours; axe was not re-run.
 WCAG 1.4.3, 1.4.11, 2.4.7. **Measured.** The dark accent `#60a5fa` (`apps/web/src/styles/01-shell-and-collaboration.css:310` and `:341`) is used:
 
 - as the fill of primary buttons with white text: 2.54:1 (chooser, Help, Reports, "Create version", the command palette's selected row at 1.95:1);
@@ -149,40 +160,49 @@ The inspectors' Delete button is `#dc2626` on `#111318`: 3.84:1.
 
 ### A5. The code editor shows no focus in dark mode
 
+**Status (19 December 2026):** done in #330: `.cm-editor.cm-focused` has a 2 px accent ring in both themes.
 WCAG 2.4.7. **Measured.** The editor keeps CodeMirror's default `1px dotted rgb(33,33,33)` on a `rgb(25,28,35)` background, about 1.1:1, so only the caret shows; every other control has a 2 px accent ring. **Fix (S):** give `.cm-editor.cm-focused` the same ring. Impact: Med.
 
 ### A6. Tab cannot leave the code editor, and the way out is not shown
 
+**Status (19 December 2026):** done in #330: "Tab indents. Esc then Tab leaves the editor." is in the editor's description and title, and in Help.
 WCAG 2.1.2. **Measured.** `indentWithTab` (`apps/web/src/CodeEditor.tsx:517`) keeps Tab and Shift+Tab in the editor. Escape then Tab does leave, and "Skip to diagram" exists, but no in-app text says so. **Fix (S):** say "Esc then Tab leaves the editor" in the editor's hint and Help. Impact: Med.
 
 ### A7. At 400 % zoom on a laptop, the chrome fills the screen
 
+**Status (19 December 2026):** done in #336: below 500 px of height the page scrolls and the workspace is at least 300 px tall (at 320×200 it was 0). The diagram chooser at 320×200 is still poor, because its sticky tabs cover the list.
 WCAG 1.4.10. **Measured.** At 320×200 CSS px (a 1280×800 screen at 400 %), the workspace starts at y = 219 with height 0, and the page does not scroll, so the editor and preview are unreachable. At 200 % the workspace gets 154 of 400 px. Portrait phones are fine (workspace from 167 px of 812). This is the U3/L6 header decision of 30 November seen in height rather than width.
 
 **Fix (M):** below a viewport height of about 500 px, collapse the ribbon and file line, or let the chrome scroll with the page. Impact: High for low-vision users on laptops.
 
 ### A8. Remaining light-theme contrast failures
 
+**Status (19 December 2026):** mostly done in #336: the six listed light-theme items now pass, including the amber Gantt bar through a new outline. Not fixed: dark-theme "Unclassified" in Version history, the "Closed workday" legend (4.09:1) and the amber unsaved-changes dot (2.15:1).
 WCAG 1.4.3, 1.4.11. **Measured.** The chooser's "Examples" kind label 4.12:1 (7.5 pt); the command palette's selected-row hint 3.34:1; a Version history label 3.97:1; read-only inspector inputs 2.85:1; Gantt closed-day header text `#989898` on white 2.88:1; the amber Gantt bar `#f59e0b` on white 2.15:1 (whether bars also have a darker outline was not checked). **Fix (S).** Impact: Med.
 
 ### A9. Accessible names that don't start with the visible text
 
+**Status (19 December 2026):** done in #330: the storage status, Gantt date cells and the phone "Open task" buttons now start with their visible text.
 WCAG 2.5.3. **Measured.** The storage status reads "Autosaved in this browser" but is named "Browser storage: …" (`apps/web/src/StorageStatus.tsx:95`), on every page; Gantt date cells ("Highlight 2026-12-14" for "14"); phone "Open task X" buttons. **Fix (S):** start each name with the visible text. Impact: Med for speech-input users.
 
 ### A10. Small pointer targets
 
+**Status (19 December 2026):** done in #338: the listed targets are now at least 24 px. Left alone: Activity connect handles (16 px), Class move handles (20 px) and Mindmap node text (about 15 px). The Activity move handle drops below 24 CSS px under 50 % zoom.
 WCAG 2.5.8. **Measured.** The code/diagram divider is 5 px wide and the properties-panel resize 8 px; inspector section headers 17 px tall; checkboxes 16×16 (Mindmap) and 45×13 (Class); Activity move handles 12×12; the timeline slider 12 px tall; phone "Expand ribbon" 22×32 and Help 23×32. The spacing exception was not evaluated. **Fix (S):** larger hit areas. Impact: Low–Med.
 
 ### A11. Drags without a keyboard alternative
 
+**Status (19 December 2026):** done in #336: the Sequence participant inspector has "Move left" and "Move right". Class and Component already had a package select, so only its labels changed.
 WCAG 2.5.7. **Measured** for Sequence: the participant drag handle ignores arrow keys, and the participant inspector has no move control. **Code-read:** dragging a class or component into a package has no keyboard equivalent. Gantt (Alt+arrows), Mindmap and Class, Activity and Use case reordering do have keyboard moves, documented in Help only. **Fix (S–M):** "Move left/right" in the participant inspector and "Move to package" in the Class and Component inspectors. Impact: Med for Sequence, Low otherwise.
 
 ### A12. ARIA validity and landmark noise
 
+**Status (19 December 2026):** done in #338: dialog roles sit on the wrapper, not the form, generic elements lose `aria-label`, dialog landmarks are flattened and the background is `inert` behind modals. The command palette, Presentation and the phone properties sheet do not use `useDialogFocus` and are not covered.
 WCAG 4.1.2, 1.3.1. **Measured.** `<form role="dialog">` in Settings and Document settings; `aria-label` on a plain `div` and on 7 Activity `rect` handles; the chooser and dialogs carry their own `banner`/`contentinfo`; modal dialogs rely on `aria-modal` without making the app `inert`; preview errors are announced twice (preview and status bar). **Fix (S).** Impact: Low.
 
 ### A13. Skip links point at ids that don't exist
 
+**Status (19 December 2026):** done in #330: the skip links sit in a labelled `nav`, and `id="editor"` and `id="diagram"` now exist.
 WCAG 2.4.1 (still met through script). **Code-read and measured.** `href="#editor"` and `href="#diagram"` in `apps/web/src/app/SkipLinks.tsx:25,28` match no element id; an `onClick` handler moves focus. **Fix (S):** give the targets those ids, and put the links in a landmark. Impact: Low.
 
 ### A14. Most inspectors have no heading
@@ -191,6 +211,7 @@ WCAG 1.3.1, 2.4.6. **Measured.** Only the WBS and Mindmap inspectors contain a h
 
 ### A15. "Centre on today" ignores reduced motion
 
+**Status (19 December 2026):** done in #330: "Centre on today" scrolls instantly under `prefers-reduced-motion`.
 WCAG 2.3.3 (AAA). **Code-read.** `apps/web/src/DiagramPreview.tsx:726` scrolls with `behavior: "smooth"` regardless of `prefers-reduced-motion`; the two existing reduced-motion blocks cover remote-edit flashes only. **Fix (S).** Impact: Low.
 
 ## 4. Code structure (C)
@@ -231,10 +252,12 @@ Largest functions: `App` 2,627 lines; `DiagramPreview` 2,128; `CodeEditor` 1,209
 
 ### C5. Overlapping stable-value helpers
 
+**Status (19 December 2026):** done in #329: the identity-comparing helper is now `useIdenticalList`, `useStableHandlers` is built on `useStableActions`, and `useStableMap` and `useStableSet` moved into `use-stable-value.ts`. Behaviour is unchanged.
 **Measured.** Two different exported `useStableList` functions: `apps/web/src/use-stable-handlers.ts:35` compares items by identity, `apps/web/src/use-stable-value.ts:72` stabilises objects by position; both are used. There are three latest-callback mechanisms (`useStableHandlers`, which writes its ref during render only; `useStableActions`, which also sets it in an insertion effect; `memoStable`), and `WbsDiagramPreview.tsx` defines its own `useStableMap` and `useStableSet`. **Proposal (S):** rename one `useStableList`, move the WBS helpers next to `use-stable-value.ts`, and build `useStableHandlers` on `useStableActions` so there is one policy. Impact: Low–Med.
 
 ### C6. Unused components and exports
 
+**Status (19 December 2026):** done in #329: `ActionMenu`, `UnsupportedSyntaxPanel` and `WorkspaceHint` are deleted with their CSS.
 **Measured.** `ActionMenu`, `UnsupportedSyntaxPanel` and `WorkspaceHint` are not used outside their own files. A name-count heuristic finds 103 of 1,961 exported functions and constants never named outside their file (it can't see dynamic use, and counts test-only exports). **Proposal (S):** delete the three components; run `knip` in CI as a report before enforcing it. Impact: Low.
 
 ### C7. `packages/shared` is not a package
@@ -302,6 +325,7 @@ Suggested order: K3 → K1 (copy-prompt first) → K7a → K2 (sequence and Gant
 
 ### K1. AI first drafts from a description, a file or an image
 
+**Status (19 December 2026):** slice 1 done in #333: "Ask AI" without a key opens a copy-prompt dialog, and the pasted reply is checked and reviewed. The New document chooser has "Describe it (optional)", which creates the starter and opens the AI dialog in create mode. Still open: attachments (pasted code, OpenAPI or SQL text, images). Ask AI used to open Settings when no key was set.
 **Problem:** the AI only changes a diagram that exists; `NewDocumentDialog` has no AI entry, `AiEditDialog` takes no attachments, and without your own provider key the feature is closed. **Verified:** the chooser has no AI entry.
 
 **In the app:** a "Describe it…" field per kind in the chooser, with optional pasted code, OpenAPI or SQL text, or an image for vision-capable providers. The proposal reuses `features/ai-edits` unchanged (per-kind rules in `prompt.ts`, `proposal-checks.ts`, the render check, `WhatWillBeSent`) and arrives as one "Create diagram" group in the review. **No-key path:** "Copy prompt for your own assistant" builds the same per-kind prompt; the reply is pasted back and goes through the same checks and review: no key, no network, no cost.
@@ -310,10 +334,12 @@ Suggested order: K3 → K1 (copy-prompt first) → K7a → K2 (sequence and Gant
 
 ### K2. Mermaid import
 
+**Status (19 December 2026):** slice 1 done in #337: a new `packages/mermaid-import` converts Mermaid sequence diagrams and Gantt charts, with a report of what was dropped. Pasting into an empty editor or opening a `.mmd` file offers the conversion. Still open: Class, State, Flowchart (to Activity) and Mindmap, `.mmd` as a PWA file handler, and dropping a `.mmd` file onto the editor.
 **Problem:** Mermaid users (from ChatGPT, Copilot, GitHub) can't reach PlantUML's richer kinds or this app's planning, forecasting and Jira stack. **In the app:** detect a Mermaid header on paste or import and convert deterministically in a new package beside `packages/diagram-*`: `sequenceDiagram`→Sequence, `classDiagram`→Class, `stateDiagram`→State, `flowchart`→Activity, `gantt`→Gantt, `mindmap`→Mindmap, with a "what was dropped" report like the WBS→Gantt one. Export to Mermaid later, if asked. **Why it wins:** no PlantUML editor imports Mermaid; Mermaid Gantt into this planning stack is unique. **Impact:** Med–High (acquisition). **Effort:** M for sequence and Gantt, L for all six. **Risks:** fidelity edge cases; never claim a lossless conversion.
 
 ### K3. Open any PlantUML file
 
+**Status (19 December 2026):** done in #331: a generic `"plantuml"` kind opens every `@start…` family, and the "sequence" fallback is gone. The misclassification was reproduced in the app before the change. Left out on purpose: a chooser entry, a starter and AI rules for the kind. Files with this kind are rejected by older app builds.
 **Problem (verified in code):** `importedDiagramKind` in `apps/web/src/import-source.ts:4-16` recognises only `@startuml`, `@startgantt`, `@startwbs` and `@startmindmap`, and returns `detectDiagramKind(source) ?? "sequence"`. A Timing, Object, Deployment, ER, Archimate or nwdiag diagram inside `@startuml` is therefore treated as a sequence diagram (with sequence diagnostics, tools and AI rules), and `@startjson`, `@startyaml`, `@startsalt` and the other families are not recognised. Not yet observed in the UI; one manual check before building.
 
 **In the app:** a generic `"plantuml"` kind in `review-core`'s `DiagramKind`: source editing, rendering, engine diagnostics, export, history and line-level review, without visual tools, routed through `diagram-capabilities.ts` so menus hide what doesn't apply; accept every `@start…` family on import and drop; generic PlantUML rules in the AI prompt. **Impact:** High (activation for people with existing repositories; it also enables an ER importer). **Effort:** M, less after C1. **Risks:** every per-kind table needs a "none" row.
@@ -331,6 +357,8 @@ Suggested order: K3 → K1 (copy-prompt first) → K7a → K2 (sequence and Gant
 **Problem:** developers now draw with Claude Code or Cursor, and agents write PlantUML blind; the official MCP server renders but doesn't check meaning, review or fix. **In the app:** publish the CLI (an open owner decision, B6); add `mcp` mode with `check` (the language and diagram diagnostics), `fix` (the repairs, which first move out of `apps/web`), `review(base, head)` (`buildReviewGroups`) and `render` (SVG via `@plantuml/core` in Node, which could also remove the report's Playwright dependency); a `render` command that writes SVGs for READMEs and docs. **Why it wins:** the only PlantUML MCP server with semantic validation and change review, local and keyless. **Impact:** High (acquisition through MCP directories, relevance in AI workflows). **Effort:** L. **Risks:** a support commitment; moving web-only code into packages; Node rendering parity is unverified.
 
 ### K7. Links that open the app, and decoding other tools' links
+
+**Status (19 December 2026):** (a) done in #332: pasted plantuml.com, PlantText and Kroki links are decoded locally and never fetched. (b), "Copy app link", is still open.
 
 **(a, S)** Decode pasted plantuml.com, PlantText and Kroki URLs into source: `apps/web/src/render/deflate.ts` only encodes today, and `DecompressionStream('deflate-raw')` decodes. **(b, M)** "Copy app link": the source compressed into the URL fragment, opened read-only, then "Edit a copy": option B of the snapshots plan, deferred until use rather than rejected. **Impact:** Med (each shared diagram becomes a visit). **Risks:** fragment length; encoding is not encryption; a shared link must open read-only and never fetch remote includes by itself.
 
@@ -399,3 +427,21 @@ A custom editor for `.puml` and `.pumlu` that bundles the web build, with file a
 - Accessibility: real screen readers (VoiceOver, NVDA, JAWS); Firefox and WebKit; Windows high-contrast rendering; touch and pinch gestures; Stage, Outline, Collaboration, GitHub, AI and Jira dialogs; dialog contents for kinds other than Gantt; the production build (the scans ran on the dev server, with the dev-only banner excluded).
 - Code: a true unused-export list (no `knip` run), duplicated parsing between `gantt-language.ts` and `diagram-gantt`, real unit coverage, CSS selector duplication.
 - Features: the K3 misclassification in the running app (read from code), Node rendering parity for K6, and actual demand: there is no telemetry, so impact ratings are judgements from market evidence.
+
+## What is still open (19 December 2026)
+
+Done: L1, L3, L5, L6 (outside the repo), A2–A7, A9–A13, A15, C5, C6, K3 and K7a. L2 was skipped on purpose.
+
+Open or partly open:
+
+| Item                                      | What is left                                                                                                         | Effort |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------ |
+| A1                                        | Arrow-key movement between elements, a text outline for every kind, one stop per Class or Component member row       | M–L    |
+| A8                                        | Dark-theme "Unclassified" and "Closed workday" legend (4.09:1), and the amber unsaved-changes dot (2.15:1)           | S      |
+| A14                                       | An `h2` per inspector (no PR touched it)                                                                             | S      |
+| K1                                        | Attachments: pasted code, OpenAPI or SQL text, and images for vision-capable providers                               | M      |
+| K2                                        | Class, State, Flowchart and Mindmap converters, `.mmd` as a PWA file handler, dropping a `.mmd` file onto the editor | M–L    |
+| K7                                        | (b) "Copy app link": the source in the URL fragment, opened read-only                                                | M      |
+| C1–C4, C7–C11, L4, L7, K4, K6, K5, K8–K13 | Not started                                                                                                          | —      |
+
+Small leftovers inside items marked done: the chooser at 320×200 (A7), Activity connect handles, Class move handles and Mindmap node text under 24 px (A10), dialogs that skip `useDialogFocus` (A12), and no chooser entry or AI rules for the generic kind (K3).
