@@ -1,3 +1,4 @@
+import type { DiagramKind } from "./diagram-kinds";
 export const DOCUMENT_MAGIC = "PUMLUDOC";
 export const ENVELOPE_VERSION = 1;
 export const PROJECT_ENVELOPE_VERSION = 2;
@@ -47,18 +48,7 @@ export class DocumentFormatError extends Error {
   }
 }
 
-export type PortableDiagramKind =
-  | "gantt"
-  | "sequence"
-  | "usecase"
-  | "class"
-  | "component"
-  | "activity"
-  | "wbs"
-  | "mindmap"
-  | "c4"
-  | "state"
-  | "plantuml";
+export type PortableDiagramKind = DiagramKind;
 export type PortableVersionReason = "opened" | "saved" | "manual" | "before-restore" | "restored" | "collaboration";
 
 export interface UnencryptedEnvelopeHeader {

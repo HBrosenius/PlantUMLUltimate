@@ -349,3 +349,32 @@ describe("project conversion", () => {
     expect(converted).toEqual(source);
   });
 });
+
+describe("accepted diagram kinds (golden, C1 PR 2)", () => {
+  const GOLDEN_KINDS = [
+    "gantt",
+    "sequence",
+    "usecase",
+    "class",
+    "component",
+    "activity",
+    "wbs",
+    "mindmap",
+    "c4",
+    "state",
+    "plantuml",
+  ];
+
+  it.each(GOLDEN_KINDS)("accepts %s in current state and history", (kind) => {
+    const value = validDocument();
+    value.current.diagramKind = kind as PortableDocument["current"]["diagramKind"];
+    value.versions[0]!.diagramKind = kind as PortableDocument["current"]["diagramKind"];
+    expect(validateDocument(value).current.diagramKind).toBe(kind);
+  });
+
+  it.each(["", "timing", "Gantt", "constructor", "toString", "__proto__"])("rejects %j", (kind) => {
+    const value = validDocument();
+    value.current.diagramKind = kind as PortableDocument["current"]["diagramKind"];
+    expectCode(() => validateDocument(value), "invalid-file");
+  });
+});
