@@ -4,7 +4,7 @@ exports[`check > prints the text and Markdown forms > markdown 1`] = `
 "### PlantUML Ultimate check — 14 diagrams checked
 
 - \`docs/bad-class.puml\` **error** line 2: Order is missing \\} _(\`unterminated-class\`)_
-- \`docs/remote.puml\` **warning** line 2: Remote include: plantuml\\-ultimate never fetches it, and the app's renderer blocks it _(\`remote-include\`)_
+- \`docs/remote.puml\` **warning** line 2: Remote include: plantuml\\-studio never fetches it, and the app's renderer blocks it _(\`remote-include\`)_
 - \`project.pumlproject\` **error** Project document "docs/wbs\\-b\\.puml" does not exist \\(1 link points at it\\) _(\`project-document-missing\`)_
 
 Checks cover syntax diagnostics (the parsers' own, plus source checks for Sequence and C4 diagrams), unmatched \`@start\` and \`@end\` lines, remote \`!include\` lines and \`project.pumlproject\` manifests. Includes are never fetched or followed.
@@ -14,10 +14,10 @@ Checks cover syntax diagnostics (the parsers' own, plus source checks for Sequen
 `;
 
 exports[`check > prints the text and Markdown forms > text 1`] = `
-"plantuml-ultimate check: 14 diagrams checked
+"plantuml-studio check: 14 diagrams checked
 
 docs/bad-class.puml:2:1: error [unterminated-class] Order is missing }
-docs/remote.puml:2:1: warning [remote-include] Remote include: plantuml-ultimate never fetches it, and the app's renderer blocks it
+docs/remote.puml:2:1: warning [remote-include] Remote include: plantuml-studio never fetches it, and the app's renderer blocks it
 project.pumlproject: error [project-document-missing] Project document "docs/wbs-b.puml" does not exist (1 link points at it)
 
 2 errors, 1 warning, 0 notes
@@ -95,7 +95,7 @@ The semantic review compares Sequence, Gantt, C4, State, Mindmap, WBS, Class, Us
 `;
 
 exports[`review > prints the text form 1`] = `
-"plantuml-ultimate review: base -> working tree
+"plantuml-studio review: base -> working tree
 
 14 PlantUML files changed
 

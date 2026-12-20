@@ -34,3 +34,4 @@ __pycache__/
 /edit[0-9]*.cjs
 /*.patch
 /runlog.sh
+packages/cli/LICENSE

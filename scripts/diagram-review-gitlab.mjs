@@ -1,4 +1,4 @@
-// The job body of templates/gitlab/diagram-review.gitlab-ci.yml (B6 slice R5): runs the plantuml-ultimate CLI on a
+// The job body of templates/gitlab/diagram-review.gitlab-ci.yml (B6 slice R5): runs the plantuml-studio CLI on a
 // merge request and posts or updates ONE merge request note with its Markdown report. NOT RUN AGAINST A REAL GITLAB
 // SERVER (GitLab L0 is still open); the tests mock the CLI and all HTTP.
 //
@@ -96,7 +96,7 @@ export async function runGitLabReview({
     base = need("CI_MERGE_REQUEST_DIFF_BASE_SHA");
     head = need("CI_COMMIT_SHA");
   } catch (error) {
-    warn(`plantuml-ultimate: ${error.message}`);
+    warn(`plantuml-studio: ${error.message}`);
     return 2;
   }
   const out = join(projectDir, OUTPUT_DIR);
@@ -145,7 +145,7 @@ export async function runGitLabReview({
       await postReviewNote({ fetch: fetchImpl, env, markdown: markdown.stdout, report, reportUrl, log });
     } catch (error) {
       const message = error instanceof NoteError ? error.message : "the request could not be completed";
-      warn(`plantuml-ultimate: the merge request note was not posted: ${message}`);
+      warn(`plantuml-studio: the merge request note was not posted: ${message}`);
     }
   }
   return code;
