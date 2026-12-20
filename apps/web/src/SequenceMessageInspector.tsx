@@ -80,7 +80,7 @@ export function SequenceMessageInspector({
       invalidDraft={fromMissing || toMissing || arrowMissing}
     >
       <header>
-        <strong>Message inspector</strong>
+        <h2>Message inspector</h2>
         <button onClick={onClose} aria-label="Close message inspector">
           ×
         </button>

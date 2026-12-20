@@ -33,7 +33,7 @@ export function UseCasePackageInspector({
     <InspectorPanel className="task-inspector usecase-package-inspector" aria-label="Use Case container inspector">
       <header>
         <div>
-          <strong>Container inspector</strong>
+          <h2>Container inspector</h2>
           <small>Edit the system boundary or package</small>
         </div>
         <button onClick={onClose} aria-label="Close container inspector">

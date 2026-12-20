@@ -40,7 +40,7 @@ export function SequenceSettingsInspector({
     >
       <header>
         <div>
-          <strong>Sequence settings</strong>
+          <h2>Sequence settings</h2>
           <small>Presentation, layout, and diagram colors</small>
         </div>
         <button onClick={onClose} aria-label="Close Sequence settings">

@@ -35,7 +35,7 @@ export function UseCaseNoteInspector({
     <InspectorPanel className="task-inspector usecase-note-inspector" aria-label="Use Case note inspector">
       <header>
         <div>
-          <strong>Note inspector</strong>
+          <h2>Note inspector</h2>
           <small>Edit attachment, content, and appearance</small>
         </div>
         <button onClick={onClose} aria-label="Close note inspector">

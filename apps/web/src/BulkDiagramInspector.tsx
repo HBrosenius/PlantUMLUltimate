@@ -40,7 +40,7 @@ export function BulkDiagramInspector({
   return (
     <InspectorPanel className="task-inspector bulk-task-inspector" aria-label="Selected elements inspector">
       <header>
-        <strong>{items.length} elements selected</strong>
+        <h2>{items.length} elements selected</h2>
         <button onClick={onClose} aria-label="Clear element selection">
           ×
         </button>
