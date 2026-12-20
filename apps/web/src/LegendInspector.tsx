@@ -25,7 +25,7 @@ export function LegendInspector({
   return (
     <InspectorPanel className="task-inspector legend-inspector" aria-label="Legend inspector">
       <header>
-        <strong>Legend</strong>
+        <h2>Legend</h2>
         <button onClick={onClose} aria-label="Close legend inspector">
           ×
         </button>

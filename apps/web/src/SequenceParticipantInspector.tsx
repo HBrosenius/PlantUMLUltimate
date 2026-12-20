@@ -64,7 +64,7 @@ export function SequenceParticipantInspector({
     >
       <header>
         <div>
-          <strong>Participant inspector</strong>
+          <h2>Participant inspector</h2>
           <small className="inspector-selection">{participant.label}</small>
         </div>
         <button onClick={onClose} aria-label="Close participant inspector">

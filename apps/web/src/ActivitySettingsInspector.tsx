@@ -24,7 +24,7 @@ export function ActivitySettingsInspector({
     <InspectorPanel className="task-inspector sequence-settings-inspector" aria-label="Activity settings">
       <header>
         <div>
-          <strong>Activity settings</strong>
+          <h2>Activity settings</h2>
           <small>Presentation, typography, and colors</small>
         </div>
         <button onClick={onClose} aria-label="Close Activity settings">

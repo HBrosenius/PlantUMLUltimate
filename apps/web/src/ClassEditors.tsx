@@ -209,7 +209,7 @@ export function ClassEntityInspector({
     >
       <header>
         <div>
-          <strong>{entity.kind.charAt(0).toUpperCase() + entity.kind.slice(1)} inspector</strong>
+          <h2>{entity.kind.charAt(0).toUpperCase() + entity.kind.slice(1)} inspector</h2>
           <small>Edit identity, appearance, and placement{componentMode ? "" : ", including members"}</small>
         </div>
         <button onClick={onClose} aria-label={`Close ${componentMode ? "Component" : "Class"} object inspector`}>
@@ -891,7 +891,7 @@ export function ClassRelationshipInspector({
     >
       <header>
         <div>
-          <strong>{componentMode ? "Connection" : "Relationship"} inspector</strong>
+          <h2>{componentMode ? "Connection" : "Relationship"} inspector</h2>
           <small>Endpoints, {componentMode ? "direction" : "relationship type and multiplicity"}, and appearance</small>
         </div>
         <button
@@ -1147,7 +1147,7 @@ export function ClassPackageInspector({
     >
       <header>
         <div>
-          <strong>{componentMode ? "Container" : "Package"} inspector</strong>
+          <h2>{componentMode ? "Container" : "Package"} inspector</h2>
           <small>Container identity and appearance</small>
         </div>
         <button
@@ -1343,7 +1343,7 @@ export function ClassNoteInspector({
     >
       <header>
         <div>
-          <strong>Note inspector</strong>
+          <h2>Note inspector</h2>
           <small>Attachment, content, and appearance</small>
         </div>
         <button onClick={onClose} aria-label={`Close ${componentMode ? "Component" : "Class"} note inspector`}>
