@@ -1,0 +1,78 @@
+# C2 plan: splitting `App`
+
+Design step for audit item C2 in `docs/improvement-audit-2026-12-19.md`, plus the first extraction (step 1, done in this PR).
+Line numbers are from `apps/web/src/App.tsx` after step 1 (2,745 lines; it was 2,782 on main at 0e42f5c3, so the audit's "2,627" is out of date).
+"Inferred" marks anything read from names rather than traced.
+
+## 1. What `App` holds today
+
+The component body is lines 158-2745. The hook calls run to line 1988 (the `if (!hydrated)` early return), then `buildSourceEditor` and the JSX.
+
+Counts in the file: 46 `useState`, 7 `useRef(`, 19 `useEffect`, 30 `useCallback`, 12 `useMemo`, about 87 `const x = useY(...)` calls (the audit's 52 and 22 were before the D5 slices).
+
+| Region                    | Lines (about) | What is there                                                                                                                                                                                                                                                                                         |
+| ------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Imports, lazy features    | 1-157         | 157 lines of imports and `lazyFeature` declarations                                                                                                                                                                                                                                                   |
+| Dialog and panel flags    | 159-185       | 8 open flags for Git/open dialogs, `openLink`, presentation, starter draft, closed-day focus, 5 outline `useState`s with a `matchMedia` effect                                                                                                                                                        |
+| View mode, tasks, mobile  | 190-218       | now `useViewModeState` (step 1)                                                                                                                                                                                                                                                                       |
+| Selection and controllers | 219-300       | `useDiagramSelection`, `useGanttController`, `useAppDialog`, then 12 source-editor `useState`s (symbol, rename, menus, repair request, selection request, stage flags, repair filter plus its effect, repair host)                                                                                    |
+| Settings, tab, file refs  | 300-400       | settings and project-navigator flags, 3 file-handle `Map` refs, focus refs, `useWorkspaceLayout`, `usePwa`, collaboration refs                                                                                                                                                                        |
+| Document model            | 400-615       | `useActiveDocumentModel`, `useSymbolNavigation`, WBS controller and selection, Mindmap/State selection, WBS-Gantt sync                                                                                                                                                                                |
+| Per-kind controllers      | 616-760       | Activity, Class, Sequence, Use case controllers, `preservedSyntaxFor`, diagnostics memos, `useGanttWorkspaceModel`                                                                                                                                                                                    |
+| Reports, tabs, inspectors | 760-1045      | reports flags, inspector settings, include and byte memos, 5 effects, `useDocumentTabs`, `dismiss*Inspectors`, `openTasksView`, one big outside-click effect (about 40 lines)                                                                                                                         |
+| Commands and project      | 1045-1400     | outline entries, `update`, `useSourceCommands`, Gantt schedule commit, reset selection, project state, include environment, WBS project rename (about 60 lines), snapshot flag, export actions                                                                                                        |
+| Per-kind workspace hooks  | 1397-1550     | `useWbsWorkspace`, `useMindmapEditor`, `useStateEditor`, `useUseCaseWorkspace`, `useClassWorkspace`, `useActivityWorkspace`, `useSequenceWorkspace`, `useGanttWorkspace`; outline reveal                                                                                                              |
+| AI, commands, shortcuts   | 1550-1730     | `useAiRangeActions`, `useAppCommands` (about 65 lines of args), `useGlobalShortcuts`, `useFocusRestoration` (about 90 lines with Git-link helpers)                                                                                                                                                    |
+| Late state                | 1730-1990     | `useDialogKinds`, multi-select, inline rename, stage selection, preview SVG, linked-diagram summary, outline-mode effects, presentation data                                                                                                                                                          |
+| `buildSourceEditor` call  | 1991-2100     | about 110 lines of argument plumbing; reads about 50 `App` values (the cause of the audit's "WorkspaceMain unmemoised")                                                                                                                                                                               |
+| JSX                       | 2101-2745     | `InspectorWorkspace` wrapping `RibbonChrome` (2170), `NavigationChrome` (2252), `WorkspaceMain` (2297), `StatusBar` (2392), `DiagramDialogs` (2434), `DocumentDialogs` (2533), `DiagramInspectors` (2609), `GanttSideInspectors` (2631), `AppOverlays` (2671). About 645 lines, nearly all prop lists |
+
+Two constraints from `.trail/learnings` bound every step:
+
+- 10 Nov: code that closes over values declared later (`update`, `commitGeneratedSource`) cannot move into an early hook without reordering declarations, and reordering changes effect order. Move only groups whose inputs are declared above them, or move the group together with its consumers.
+- 17 Dec: App's first-render hooks cost about 5 ms; do not defer or gate them. This is about structure, not speed.
+
+## 2. Proposed extractions
+
+| #   | Extraction                                                                                                                                                                                       | Files                                                                                        | Risk                                                                                                                                                            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A   | `useViewModeState`: view mode, Gantt task view, task table, phone work list (done here, about 37 lines out)                                                                                      | `app/use-view-mode-state.ts`                                                                 | Low. All inputs are declared before it. Hook order is unchanged.                                                                                                |
+| B   | `useSourceEditorState`: symbol, rename, symbol and class-member menus, reference symbol, repair request, selection request, repair filter and host (about 45 lines of state, 1 effect)           | `app/use-source-editor-state.ts`; consumers `use-symbol-navigation`, `build-source-editor`   | Medium. 12 setters are used in many handlers. Return one memoised object so `buildSourceEditor` and `WorkspaceMain` get stable props.                           |
+| C   | `useDialogFlags`: the 8 Git/open flags, `openLink`, presentation (with its return-focus ref), settings flags, reports flags, snapshot flag, jira-link task id; returns flags plus stable openers | `app/use-dialog-flags.ts`; consumers `DiagramDialogs`, `DocumentDialogs`, `use-app-commands` | Low to medium. Many scattered `useState`s, some declared far apart (reports at 783, snapshot at 1386); gather them without moving earlier than their first use. |
+| D   | `useOutlineState`: outline mode, wide-screen query, matches, reveal, and the `OutlineReveal` wiring (1559-1585)                                                                                  | `app/use-outline-state.ts`; `use-outline-mode-effects`, `use-diagram-outline-entries`        | Medium. The reveal hook consumes `update` and selection setters declared late, so it may have to stay.                                                          |
+| E   | `useInspectorDismissal`: `dismissPropertyInspectors`, `dismissAllInspectors`, `prepareUtilityPanel`, `openTasksView` and the outside-click effect (about 190 lines, 871-1060)                    | `app/use-inspector-dismissal.ts`                                                             | Medium. It reads about 25 flags from many kinds; wait for B and C so the inputs shrink to a few objects.                                                        |
+| F   | Move `mapWbsProjectEdit` / `mapProjectRename` and `openProjectWbsNode` into `use-project-state` or a sibling hook (about 90 lines)                                                               | `app/use-project-state.ts`                                                                   | Medium. Touches Project WBS links; the e2e specs for them exist.                                                                                                |
+| G   | Make `buildSourceEditor` take the grouped objects from B plus per-kind workspace values (D5 pattern), and memoise `WorkspaceMain`                                                                | `build-source-editor.tsx`, `WorkspaceMain.tsx`                                               | High. This is the audit's main goal. Needs B first and a re-render test.                                                                                        |
+| H   | Split the JSX props: build each chrome's prop object in a `buildXProps` helper next to the component (RibbonChrome, DiagramDialogs, DocumentDialogs), as D5 did for the per-kind values          | `app/*` chrome components                                                                    | Low per piece, large in total (about 600 lines of JSX props can drop to under 200).                                                                             |
+
+Not proposed: `<Kind>Workspace` components (ruled out in the audit) and lazy-loading the task inspector (ruled out 1 December).
+
+## 3. PR sequence
+
+Each PR keeps behaviour identical, lowers the `App` budget in `scripts/check-file-size.mjs`, and gets `npm run validate` plus the specs that touch what moved on all 3 browsers.
+
+1. Step A: `useViewModeState` (this PR). 2,782 to 2,745.
+2. Step B: `useSourceEditorState`, returning one memoised value. Target about 2,700.
+3. Step C: `useDialogFlags`. Target about 2,650.
+4. Step G part 1: `buildSourceEditor` reads the B object; `WorkspaceMain` gets `React.memo` once its props are stable. Check re-renders with a unit test that counts renders on cursor movement.
+5. Step E: `useInspectorDismissal`. Target about 2,450.
+6. Step F: project WBS mapping out of `App`. Target about 2,350.
+7. Step D: outline state (only if the ordering constraint allows it).
+8. Step H in three PRs, one per chrome component. Target about 1,800, the audit's goal.
+
+## 4. What C1 PR 7 needs
+
+C1 PR 7 (outline, selection, editor wiring; inventory rows 36-40 and 49) edits `build-source-editor.tsx:239-281`, `use-diagram-outline-entries.ts`, `use-stage-selection.ts` and the `App` plumbing for them. It needs:
+
+- **Step B** (`useSourceEditorState`), so the per-kind editor wiring in `build-source-editor` reads one state object instead of 12 loose values. This is the blocker.
+- **Step 4 (G part 1)**, so the kind descriptor's `editorWiring(ctx)` receives the same memoised object and `WorkspaceMain` can stay memoised.
+- Step D is helpful (the outline switch would move behind the registry from a smaller call site) but not required.
+
+Steps A, C, E, F and H are independent of C1 and can run in parallel with PRs 1-6 of C1. Steps 2 and 4 of the sequence above should be merged before C1 PR 7 starts, and the budget lowering in `check-file-size.mjs` will conflict across PRs, so land them one at a time.
+
+## 5. Open questions for the owner
+
+1. Is "return one memoised object per group" (B, G) the pattern you want, or separate small stores with `useSyncExternalStore` like `cursor-store.ts`? The object is simpler; the store avoids re-rendering `App` for pure editor-state changes but is a bigger change.
+2. May `use-project-state` grow, or should the project WBS mapping (F) get its own hook file? It is already about 250 lines of inputs.
+3. Is under 1,800 lines still the target, given that about 650 lines are JSX props? Step H would get most of it, but at the cost of many small `buildXProps` helpers.
+4. Should this plan merge before C1 PR 2, or can the two run in parallel? The only shared file is `scripts/check-file-size.mjs`, where both can conflict on adjacent lines.
