@@ -1,4 +1,10 @@
-import { type DockHandlers, dockActionsFor, type AddItem, type StageSelection } from "../stage/stage-selection";
+import {
+  type DockAction,
+  type DockHandlers,
+  dockActionsFor,
+  type AddItem,
+  type StageSelection,
+} from "../stage/stage-selection";
 import type { ClassMemberInput } from "../../../../packages/diagram-class/src/operations";
 import type { WbsNodeInput } from "../../../../packages/diagram-wbs/src/model";
 import type { WbsInsertPosition } from "../features/wbs/WbsDialogs";
@@ -51,6 +57,12 @@ export interface buildStageDockInputs {
   stageSelection: StageSelection | undefined;
   workspace: WorkspaceSnapshot;
 }
+
+/** What the dock is outside Stage mode: shared, so its identity never changes. */
+export const NO_STAGE_DOCK: { stageDockActions: DockAction[]; stageAddItems: AddItem[] } = {
+  stageDockActions: [],
+  stageAddItems: [],
+};
 
 export function buildStageDock({
   addClassMember,

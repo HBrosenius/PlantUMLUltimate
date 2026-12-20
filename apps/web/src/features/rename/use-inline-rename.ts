@@ -1,4 +1,4 @@
-import { useState, type MutableRefObject } from "react";
+import { useCallback, useState, type MutableRefObject } from "react";
 import type { DiagramKind } from "../../model";
 import { inlineLabelRenameRequest } from "../../inline-label-rename";
 import type { SemanticRenameRequest } from "../../semantic-symbol-provider";
@@ -47,21 +47,24 @@ export function useInlineRename({
   notify,
 }: UseInlineRenameOptions) {
   const [inlineRename, setInlineRename] = useState<InlineRenameState>();
-  const startInlineRename = (id: string, anchor: Element) => {
-    if (blocked || anchor.closest("[data-class-member-id]")) return false;
-    if (kind === "c4") return startC4InlineRename(id, anchor);
-    const request = inlineLabelRenameRequest(symbolProvider, kind, id);
-    if (!request) {
-      notify(
-        "This label cannot be identified uniquely for inline editing. Rename its declaration in the source editor.",
-      );
-      return false;
-    }
-    const focusTarget = anchor.closest<HTMLElement | SVGElement>("[tabindex], button");
-    if (focusTarget) renameReturnFocus.current = focusTarget;
-    const bounds = anchor.getBoundingClientRect();
-    setInlineRename({ request, source, documentId, anchor: { left: bounds.left, bottom: bounds.bottom } });
-    return true;
-  };
+  const startInlineRename = useCallback(
+    (id: string, anchor: Element) => {
+      if (blocked || anchor.closest("[data-class-member-id]")) return false;
+      if (kind === "c4") return startC4InlineRename(id, anchor);
+      const request = inlineLabelRenameRequest(symbolProvider, kind, id);
+      if (!request) {
+        notify(
+          "This label cannot be identified uniquely for inline editing. Rename its declaration in the source editor.",
+        );
+        return false;
+      }
+      const focusTarget = anchor.closest<HTMLElement | SVGElement>("[tabindex], button");
+      if (focusTarget) renameReturnFocus.current = focusTarget;
+      const bounds = anchor.getBoundingClientRect();
+      setInlineRename({ request, source, documentId, anchor: { left: bounds.left, bottom: bounds.bottom } });
+      return true;
+    },
+    [blocked, kind, startC4InlineRename, symbolProvider, renameReturnFocus, notify, source, documentId],
+  );
   return { inlineRename, setInlineRename, startInlineRename };
 }
