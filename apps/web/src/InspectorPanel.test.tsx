@@ -1,10 +1,10 @@
 import { InspectorHistoryContext } from "./inspector-history";
 import { requestSidePanelChange } from "./side-panel-events";
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { InspectorPanel } from "./InspectorPanel";
 
 afterEach(() => {
@@ -286,4 +286,224 @@ it("offers existing diagram history only for applied ordinary properties", async
     </InspectorHistoryContext.Provider>,
   );
   expect(screen.queryByRole("button", { name: "Undo last change" })).toBeNull();
+});
+
+const WIDTH_KEY = "plantuml-ultimate.properties-width";
+const separator = () => screen.getByRole("separator", { name: "Properties panel width" });
+
+describe("properties panel width", () => {
+  afterEach(() => localStorage.removeItem(WIDTH_KEY));
+
+  it("starts at 340 and exposes the range to assistive technology", () => {
+    render(<InspectorPanel aria-label="Props" />);
+    expect(separator()).toHaveAttribute("aria-valuenow", "340");
+    expect(separator()).toHaveAttribute("aria-valuemin", "300");
+    expect(separator()).toHaveAttribute("aria-valuemax", "600");
+  });
+
+  it("restores a remembered width and publishes it on the app container", () => {
+    localStorage.setItem(WIDTH_KEY, "420");
+    const view = render(
+      <div className="app">
+        <InspectorPanel />
+      </div>,
+    );
+    expect(separator()).toHaveAttribute("aria-valuenow", "420");
+    expect(view.container.querySelector<HTMLElement>(".app")!.style.getPropertyValue("--properties-width")).toBe(
+      "420px",
+    );
+  });
+
+  it("ignores a remembered width that is too small or not a number", () => {
+    localStorage.setItem(WIDTH_KEY, "120");
+    render(<InspectorPanel />);
+    expect(separator()).toHaveAttribute("aria-valuenow", "340");
+    cleanup();
+    localStorage.setItem(WIDTH_KEY, "wide");
+    render(<InspectorPanel />);
+    expect(separator()).toHaveAttribute("aria-valuenow", "340");
+  });
+
+  it("clamps a remembered width to the maximum", () => {
+    localStorage.setItem(WIDTH_KEY, "900");
+    render(<InspectorPanel />);
+    expect(separator()).toHaveAttribute("aria-valuenow", "600");
+  });
+
+  it("widens with ArrowLeft, narrows with ArrowRight, stays within limits and remembers the result", () => {
+    render(<InspectorPanel />);
+    fireEvent.keyDown(separator(), { key: "ArrowLeft" });
+    expect(separator()).toHaveAttribute("aria-valuenow", "356");
+    expect(localStorage.getItem(WIDTH_KEY)).toBe("356");
+    fireEvent.keyDown(separator(), { key: "ArrowRight" });
+    fireEvent.keyDown(separator(), { key: "ArrowRight" });
+    fireEvent.keyDown(separator(), { key: "ArrowRight" });
+    expect(separator()).toHaveAttribute("aria-valuenow", "308");
+    fireEvent.keyDown(separator(), { key: "ArrowRight" });
+    expect(separator()).toHaveAttribute("aria-valuenow", "300");
+    fireEvent.keyDown(separator(), { key: "Home" });
+    expect(separator()).toHaveAttribute("aria-valuenow", "300");
+  });
+
+  it("resizes by dragging, remembering only the final width", () => {
+    render(<InspectorPanel />);
+    const handle = separator();
+    handle.setPointerCapture = vi.fn();
+    fireEvent.pointerMove(handle, { clientX: 10 });
+    expect(handle).toHaveAttribute("aria-valuenow", "340");
+    fireEvent.pointerDown(handle, { clientX: 500, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 450 });
+    expect(handle).toHaveAttribute("aria-valuenow", "390");
+    expect(localStorage.getItem(WIDTH_KEY)).toBeNull();
+    fireEvent.pointerUp(handle, { clientX: 400 });
+    expect(handle).toHaveAttribute("aria-valuenow", "440");
+    expect(localStorage.getItem(WIDTH_KEY)).toBe("440");
+    fireEvent.pointerMove(handle, { clientX: 100 });
+    expect(handle).toHaveAttribute("aria-valuenow", "440");
+  });
+
+  it("stops dragging when the pointer is cancelled", () => {
+    render(<InspectorPanel />);
+    const handle = separator();
+    handle.setPointerCapture = vi.fn();
+    fireEvent.pointerDown(handle, { clientX: 500, pointerId: 1 });
+    fireEvent.pointerCancel(handle);
+    fireEvent.pointerMove(handle, { clientX: 300 });
+    expect(handle).toHaveAttribute("aria-valuenow", "340");
+  });
+});
+
+describe("leaving a panel with unapplied changes", () => {
+  const draftPanel = (onClose = vi.fn()) =>
+    render(
+      <InspectorPanel className="task-inspector">
+        <header>
+          <button aria-label="Close properties" onClick={onClose}>
+            Close
+          </button>
+        </header>
+        <input aria-label="Title" defaultValue="Original" />
+        <button>Apply</button>
+      </InspectorPanel>,
+    );
+
+  it("asks the browser to confirm leaving the page only while a draft is pending", async () => {
+    const user = userEvent.setup();
+    draftPanel();
+    const clean = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(clean);
+    expect(clean.defaultPrevented).toBe(false);
+    await user.type(screen.getByRole("textbox", { name: "Title" }), " draft");
+    const dirty = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(dirty);
+    expect(dirty.defaultPrevented).toBe(true);
+  });
+
+  it("blocks document shortcuts that would close or replace the document until confirmed", async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    draftPanel();
+    await user.type(screen.getByRole("textbox", { name: "Title" }), " draft");
+    const shortcut = (init: KeyboardEventInit) => {
+      const event = new KeyboardEvent("keydown", { cancelable: true, bubbles: true, ...init });
+      document.body.dispatchEvent(event);
+      return event;
+    };
+    expect(shortcut({ key: "w", ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(shortcut({ key: "z", metaKey: true }).defaultPrevented).toBe(true);
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(shortcut({ key: "a", ctrlKey: true }).defaultPrevented).toBe(false);
+    confirm.mockReturnValue(true);
+    expect(shortcut({ key: "n", ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(confirm).toHaveBeenCalledTimes(3);
+  });
+
+  it("lets a side-panel change proceed only when the draft is discarded", async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    draftPanel();
+    expect(requestSidePanelChange()).toBe(true);
+    await user.type(screen.getByRole("textbox", { name: "Title" }), " draft");
+    expect(requestSidePanelChange()).toBe(false);
+    confirm.mockReturnValue(true);
+    expect(requestSidePanelChange()).toBe(true);
+    expect(requestSidePanelChange()).toBe(true);
+  });
+
+  it("does not intercept a click inside the panel or on a dialog it opened", async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(
+      <>
+        <InspectorPanel className="task-inspector">
+          <input aria-label="Title" defaultValue="Original" />
+          <button>Apply</button>
+          <button>Inside</button>
+        </InspectorPanel>
+        <div className="modal-backdrop">
+          <button>Dialog button</button>
+        </div>
+      </>,
+    );
+    await user.type(screen.getByRole("textbox", { name: "Title" }), " draft");
+    await user.click(screen.getByRole("button", { name: "Inside" }));
+    await user.click(screen.getByRole("button", { name: "Dialog button" }));
+    expect(confirm).not.toHaveBeenCalled();
+  });
+});
+
+describe("Escape handling", () => {
+  it("does nothing when the panel has no close control", async () => {
+    const user = userEvent.setup();
+    render(
+      <InspectorPanel>
+        <header>Properties</header>
+      </InspectorPanel>,
+    );
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("separator")).toBeInTheDocument();
+  });
+
+  it("ignores Escape from outside the panel when closeOnOutsideEscape is off", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <>
+        <button>Elsewhere</button>
+        <InspectorPanel closeOnOutsideEscape={false}>
+          <header>
+            <button aria-label="Close properties" onClick={onClose}>
+              Close
+            </button>
+          </header>
+          <input aria-label="Inside" />
+        </InspectorPanel>
+      </>,
+    );
+    screen.getByRole("button", { name: "Elsewhere" }).focus();
+    await user.keyboard("{Escape}");
+    expect(onClose).not.toHaveBeenCalled();
+    screen.getByRole("textbox", { name: "Inside" }).focus();
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("leaves Escape alone while a keyboard connection is in progress", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <>
+        <div data-keyboard-connecting="true" />
+        <InspectorPanel>
+          <header>
+            <button aria-label="Close properties" onClick={onClose}>
+              Close
+            </button>
+          </header>
+        </InspectorPanel>
+      </>,
+    );
+    await user.keyboard("{Escape}");
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });
