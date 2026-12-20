@@ -2,13 +2,17 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import "@testing-library/jest-dom/vitest";
 import { PresentationDialog } from "./PresentationDialog";
 import { loadPresentationReview, type PresentationDocument } from "./presentation-review";
 vi.mock("./render/use-renderer", () => ({
   rendererLayoutEngineForDiagramKind: () => "native",
   useRenderer: (source: string) => ({
     status: "idle",
-    result: { source, svg: '<svg xmlns="http://www.w3.org/2000/svg"><text x="10" y="20">Build</text></svg>' },
+    result: {
+      source,
+      svg: `<svg xmlns="http://www.w3.org/2000/svg"><text x="10" y="20">Build</text>${source.includes("[c]") ? '<text x="10" y="40">Build</text>' : ""}</svg>`,
+    },
   }),
 }));
 const doc: PresentationDocument = {
@@ -20,6 +24,7 @@ const doc: PresentationDocument = {
 beforeEach(() => {
   localStorage.clear();
   Element.prototype.scrollIntoView = vi.fn();
+  Element.prototype.scrollTo = vi.fn();
   Object.defineProperty(SVGElement.prototype, "getBBox", {
     configurable: true,
     value: () => ({ x: 0, y: 0, width: 50, height: 20 }),
@@ -91,4 +96,127 @@ it("retains a draft note when browser storage is full", async () => {
   expect((screen.getByLabelText("Review note") as HTMLTextAreaElement).value).toBe("Keep my draft");
   expect(loadPresentationReview("one").notes).toEqual([]);
   write.mockRestore();
+});
+
+const mount = (onClose = vi.fn()) => {
+  render(<PresentationDialog documents={[doc]} connections={[]} initialId="one" onClose={onClose} />);
+  return onClose;
+};
+const openPanel = async (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(screen.getByRole("button", { name: "Views & local review" }));
+
+it("zooms within its limits and fits the diagram back", async () => {
+  const user = userEvent.setup();
+  mount();
+  const stage = screen.getByRole("group", { name: "Read-only presentation diagram" });
+  const canvas = stage.querySelector<HTMLElement>(".presentation-canvas")!;
+  const out = screen.getByRole("button", { name: "Zoom out presentation" });
+  const zoomIn = screen.getByRole("button", { name: "Zoom in presentation" });
+  for (let i = 0; i < 3; i += 1) await user.click(out);
+  expect(out).toBeDisabled();
+  for (let i = 0; i < 12; i += 1) await user.click(zoomIn);
+  expect(zoomIn).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "Fit" }));
+  expect(zoomIn).toBeEnabled();
+  expect(out).toBeEnabled();
+  expect(canvas.querySelector("svg")).toBeTruthy();
+});
+
+it("steps through highlights with the arrow keys and the footer, but not while typing in a field", async () => {
+  const user = userEvent.setup();
+  mount();
+  await openPanel(user);
+  await user.selectOptions(screen.getByLabelText("Diagram object"), "task:b");
+  await user.click(screen.getByRole("button", { name: "Add highlight step" }));
+  await user.click(screen.getByRole("button", { name: "Add highlight step" }));
+  expect(screen.getByText(/2 \/ 2/)).toBeTruthy();
+  screen.getByRole("group", { name: "Read-only presentation diagram" }).focus();
+  await user.keyboard("{ArrowLeft}");
+  expect(screen.getByText(/1 \/ 2/)).toBeTruthy();
+  await user.keyboard("{ArrowRight}");
+  expect(screen.getByText(/2 \/ 2/)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Previous highlight" }));
+  expect(screen.getByText(/1 \/ 2/)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Next highlight" }));
+  expect(screen.getByText(/2 \/ 2/)).toBeTruthy();
+  await user.click(screen.getByLabelText("View name"));
+  await user.keyboard("{ArrowLeft}");
+  expect(screen.getByText(/2 \/ 2/)).toBeTruthy();
+});
+
+it("removes a draft highlight step and returns to the whole diagram", async () => {
+  const user = userEvent.setup();
+  mount();
+  await openPanel(user);
+  await user.selectOptions(screen.getByLabelText("Diagram object"), "task:b");
+  await user.click(screen.getByRole("button", { name: "Add highlight step" }));
+  expect(screen.getByText(/1 \/ 1/)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Remove highlight step 1" }));
+  expect(screen.getByText("Whole diagram", { selector: "span" })).toBeTruthy();
+});
+
+it("saves a named view, selects it again later and deletes it", async () => {
+  const user = userEvent.setup();
+  mount();
+  await openPanel(user);
+  await user.selectOptions(screen.getByLabelText("Diagram object"), "task:b");
+  await user.click(screen.getByRole("button", { name: "Add highlight step" }));
+  await user.type(screen.getByLabelText("View name"), "Review");
+  await user.click(screen.getByRole("button", { name: "Save named view" }));
+  expect(screen.getByLabelText("Named view")).toHaveProperty("value", expect.not.stringMatching(/^$/));
+  await user.type(screen.getByLabelText("View name"), "Review");
+  expect(screen.getByRole("button", { name: "Save named view" })).toBeDisabled();
+  await user.selectOptions(screen.getByLabelText("Named view"), "");
+  expect(screen.getByText("Whole diagram", { selector: "span" })).toBeTruthy();
+  await user.selectOptions(screen.getByLabelText("Named view"), screen.getByRole("option", { name: "Review" }));
+  expect(screen.getByText(/1 \/ 1/)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Delete named view" }));
+  expect(loadPresentationReview("one").views).toEqual([]);
+});
+
+it("shows a note's anchor, reopens a resolved note and deletes it", async () => {
+  const user = userEvent.setup();
+  mount();
+  await openPanel(user);
+  await user.selectOptions(screen.getByLabelText("Diagram object"), "task:b");
+  await user.type(screen.getByLabelText("Review note"), "Check this");
+  await user.click(screen.getByRole("button", { name: "Add anchored note" }));
+  await user.click(screen.getByRole("button", { name: "Show note anchor" }));
+  expect(screen.getByText(/1 \/ 1/)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Resolve note" }));
+  expect(screen.getByText(/Resolved/)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Reopen note" }));
+  expect(loadPresentationReview("one").notes[0]?.resolved).toBe(false);
+  await user.click(screen.getByRole("button", { name: "Delete note" }));
+  expect(loadPresentationReview("one").notes).toEqual([]);
+});
+
+it("keeps focus inside the page when tabbing past either end", async () => {
+  const user = userEvent.setup();
+  mount();
+  const exit = screen.getByRole("button", { name: "Exit presentation" });
+  expect(document.activeElement).toBe(exit);
+  await user.tab({ shift: true });
+  expect(document.activeElement).not.toBe(document.body);
+  const focusable = [...document.querySelectorAll<HTMLElement>(".presentation-page button:not(:disabled), .presentation-page select, [tabindex='0']")];
+  focusable.at(-1)!.focus();
+  await user.tab();
+  expect(document.querySelector(".presentation-page")!.contains(document.activeElement)).toBe(true);
+});
+
+it("says so when the rendered label is not unique", async () => {
+  const user = userEvent.setup();
+  render(
+    <PresentationDialog
+      documents={[{ ...doc, source: doc.source.replace("@endgantt", "[Build] as [c] lasts 1 days\n@endgantt") }]}
+      connections={[]}
+      initialId="one"
+      onClose={vi.fn()}
+    />,
+  );
+  await openPanel(user);
+  await user.selectOptions(screen.getByLabelText("Diagram object"), "task:b");
+  await user.click(screen.getByRole("button", { name: "Add highlight step" }));
+  expect(screen.getByText(/No unique rendered label/)).toBeTruthy();
+  expect(document.querySelector(".presentation-highlight")).toBeNull();
 });
