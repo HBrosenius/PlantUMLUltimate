@@ -155,7 +155,7 @@ function includeFindings(file: string, source: string): Finding[] {
         column: 1,
         severity: "warning",
         code: "remote-include",
-        message: "Remote include: plantuml-ultimate never fetches it, and the app's renderer blocks it",
+        message: "Remote include: plantuml-studio never fetches it, and the app's renderer blocks it",
       });
     }
   });
