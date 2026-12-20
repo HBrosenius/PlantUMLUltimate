@@ -235,7 +235,7 @@ The existing `diagram-review.yml` keeps using the in-repo build until PR 6 is re
 
 Each PR is independently mergeable and none publishes.
 
-1. **Rename and publishable manifest.** New name, `plantuml-studio` bin plus `plantuml-ultimate` alias, `license`, `repository`, `engines`, `files`, `exports`; workspace packages to devDependencies; `LICENSE` copied at build; usage and error prefixes updated; workflow and README references updated; `private` stays `true` until PR 6. Records install size.
+1. **Rename and publishable manifest.** New name, `plantuml-studio` bin plus `plantuml-ultimate` alias, `license`, `repository`, `engines`, `files`, `exports`; workspace packages to devDependencies; `LICENSE` copied at build; usage and error prefixes updated; workflow and README references updated; `private` stays `true` until PR 9. Records install size.
 2. **Pack check.** `scripts/check-cli-pack.mjs` plus the `npm pack --dry-run` step in CI.
 3. **Tarball smoke test.** `scripts/smoke-cli-pack.mjs` in CI (`check` only at this stage).
 4. **`check` inputs and no-repo mode.** stdin, globs, running outside a Git repository.
