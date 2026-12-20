@@ -84,3 +84,5 @@ export function useSourceEditorState({ activeId, source }: UseSourceEditorStateI
     ],
   );
 }
+
+export type SourceEditorState = ReturnType<typeof useSourceEditorState>;

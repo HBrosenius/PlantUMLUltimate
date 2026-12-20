@@ -20,7 +20,7 @@ import type { ParseResult, GanttDocument } from "../../../../packages/diagram-ga
 import type { ClassDocument } from "../../../../packages/diagram-class/src/model";
 import type { ActiveCollaboration, RemoteEditFlash } from "../use-collaboration-lifecycle";
 import type { useDiagramMultiSelection } from "../use-diagram-multi-selection";
-import type { RefObject, JSX, Dispatch, SetStateAction } from "react";
+import { memo, type RefObject, type JSX, type Dispatch, type SetStateAction } from "react";
 import type { DiagramParseResult } from "../../../../packages/language-core/src/index";
 import type {
   SequenceFragment,
@@ -231,7 +231,7 @@ export interface WorkspaceMainProps {
   workspaceElement: RefObject<HTMLElement | null>;
 }
 
-export function WorkspaceMain({
+export const WorkspaceMain = memo(function WorkspaceMain({
   activeDocument,
   activity,
   classDiagram,
@@ -596,4 +596,4 @@ export function WorkspaceMain({
       </main>
     </>
   );
-}
+});
