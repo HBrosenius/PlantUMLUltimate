@@ -481,3 +481,140 @@ it("refits an untouched diagram when the pane is resized, and stops once the use
   await resize(1000, 700);
   expect(calls).toHaveLength(count);
 });
+
+function NavCanvas({ initialFit }: { initialFit?: InitialDiagramFit } = {}) {
+  const [zoom, setZoom] = useState(1);
+  const navigation = useDiagramNavigation(zoom, setZoom, { svg: "<svg />", initialFit });
+  return (
+    <div className="workspace">
+      <div
+        ref={navigation.viewportRef}
+        data-testid="viewport"
+        onPointerDown={navigation.onPointerDown}
+        onAuxClick={navigation.onAuxClick}
+      >
+        <output>{zoom}</output>
+        <div className="diagram">
+          <svg data-testid="svg" />
+        </div>
+      </div>
+      <button onClick={navigation.fit}>Fit</button>
+    </div>
+  );
+}
+
+function sizeViewport(viewport: HTMLElement, width: number, height: number, svgWidth: number, svgHeight: number) {
+  Object.defineProperty(viewport, "clientWidth", { configurable: true, value: width });
+  Object.defineProperty(viewport, "clientHeight", { configurable: true, value: height });
+  const svg = viewport.querySelector("svg")!;
+  svg.getBoundingClientRect = () => ({ width: svgWidth, height: svgHeight, left: 0, top: 0 }) as DOMRect;
+}
+
+const zoomOf = (viewport: HTMLElement) => Number(viewport.querySelector("output")?.textContent);
+
+it("pans with the middle mouse button and stops when the pointer is released", () => {
+  const viewport = render(<NavCanvas />).getByTestId("viewport");
+  viewport.scrollLeft = 100;
+  viewport.scrollTop = 50;
+  const down = new MouseEvent("pointerdown", {
+    bubbles: true,
+    cancelable: true,
+    button: 1,
+    clientX: 200,
+    clientY: 200,
+  });
+  Object.defineProperty(down, "pointerId", { value: 7 });
+  act(() => void viewport.dispatchEvent(down));
+  expect(down.defaultPrevented).toBe(true);
+  expect(viewport.classList.contains("diagram-pan-active")).toBe(true);
+  const move = (x: number, y: number, pointerId: number) => {
+    const event = new MouseEvent("pointermove", { bubbles: true, cancelable: true, clientX: x, clientY: y });
+    Object.defineProperty(event, "pointerId", { value: pointerId });
+    act(() => void window.dispatchEvent(event));
+    return event;
+  };
+  move(150, 170, 7);
+  expect(viewport.scrollLeft).toBe(150);
+  expect(viewport.scrollTop).toBe(80);
+  move(0, 0, 8);
+  expect(viewport.scrollLeft).toBe(150);
+  const up = new MouseEvent("pointerup");
+  Object.defineProperty(up, "pointerId", { value: 8 });
+  act(() => void window.dispatchEvent(up));
+  expect(viewport.classList.contains("diagram-pan-active")).toBe(true);
+  const release = new MouseEvent("pointerup");
+  Object.defineProperty(release, "pointerId", { value: 7 });
+  act(() => void window.dispatchEvent(release));
+  expect(viewport.classList.contains("diagram-pan-active")).toBe(false);
+  move(0, 0, 7);
+  expect(viewport.scrollLeft).toBe(150);
+});
+
+it("leaves other mouse buttons alone and blocks the middle-click auxiliary action", () => {
+  const viewport = render(<NavCanvas />).getByTestId("viewport");
+  const left = new MouseEvent("pointerdown", { bubbles: true, cancelable: true, button: 0 });
+  act(() => void viewport.dispatchEvent(left));
+  expect(left.defaultPrevented).toBe(false);
+  expect(viewport.classList.contains("diagram-pan-active")).toBe(false);
+  const middle = new MouseEvent("auxclick", { bubbles: true, cancelable: true, button: 1 });
+  act(() => void viewport.dispatchEvent(middle));
+  expect(middle.defaultPrevented).toBe(true);
+  const right = new MouseEvent("auxclick", { bubbles: true, cancelable: true, button: 2 });
+  act(() => void viewport.dispatchEvent(right));
+  expect(right.defaultPrevented).toBe(false);
+});
+
+it("fits the diagram to the pane from the Fit action and scrolls back to the origin", async () => {
+  const view = render(<NavCanvas />);
+  const viewport = view.getByTestId("viewport");
+  sizeViewport(viewport, 800, 600, 2000, 1000);
+  viewport.scrollLeft = 40;
+  viewport.scrollTop = 40;
+  act(() => view.getByRole("button", { name: "Fit" }).click());
+  expect(zoomOf(viewport)).toBeLessThan(1);
+  expect(zoomOf(viewport)).toBeGreaterThan(0);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(50);
+  });
+  expect(viewport.scrollLeft).toBe(0);
+  expect(viewport.scrollTop).toBe(0);
+});
+
+it("does nothing when the diagram has no measurable size", () => {
+  const view = render(<NavCanvas />);
+  const viewport = view.getByTestId("viewport");
+  sizeViewport(viewport, 800, 600, 0, 0);
+  act(() => view.getByRole("button", { name: "Fit" }).click());
+  expect(zoomOf(viewport)).toBe(1);
+});
+
+it("fits when the fit-active-diagram event arrives inside the workspace, but not inside a dialog", () => {
+  const view = render(<NavCanvas />);
+  const viewport = view.getByTestId("viewport");
+  sizeViewport(viewport, 800, 600, 2000, 1000);
+  const dialog = document.createElement("div");
+  dialog.setAttribute("role", "dialog");
+  dialog.append(viewport);
+  view.container.querySelector(".workspace")!.append(dialog);
+  act(() => void window.dispatchEvent(new CustomEvent("fit-active-diagram")));
+  expect(zoomOf(viewport)).toBe(1);
+  view.container.querySelector(".workspace")!.append(viewport);
+  act(() => void window.dispatchEvent(new CustomEvent("fit-active-diagram")));
+  expect(zoomOf(viewport)).toBeLessThan(1);
+});
+
+it("fits to the stage on a follow request, capping how far a compact diagram is enlarged", () => {
+  const view = render(<NavCanvas initialFit={{ documentId: "doc" }} />);
+  const viewport = view.getByTestId("viewport");
+  sizeViewport(viewport, 1600, 1200, 100, 100);
+  act(() => void window.dispatchEvent(new CustomEvent("fit-active-diagram", { detail: { follow: true } })));
+  expect(zoomOf(viewport)).toBe(3);
+});
+
+it("fits a large diagram to the stage within the margin", () => {
+  const view = render(<NavCanvas initialFit={{ documentId: "doc" }} />);
+  const viewport = view.getByTestId("viewport");
+  sizeViewport(viewport, 832, 632, 1600, 1200);
+  act(() => void window.dispatchEvent(new CustomEvent("fit-active-diagram", { detail: { follow: true } })));
+  expect(zoomOf(viewport)).toBeCloseTo(0.5);
+});
