@@ -79,14 +79,18 @@ web app's modules). `bin/plantuml-ultimate.mjs:7-13` is a 13-line launcher that 
   "version": "0.2.0",
   "description": "Check and review PlantUML diagrams in a Git repository, from the command line, CI or an AI coding agent (MCP).",
   "license": "MIT",
-  "repository": { "type": "git", "url": "git+https://github.com/<owner>/<repo>.git", "directory": "packages/cli" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HBrosenius/PlantUMLUltimate.git",
+    "directory": "packages/cli",
+  },
   "homepage": "https://plantuml.brosenius.se/",
-  "bugs": { "url": "https://github.com/<owner>/<repo>/issues" },
+  "bugs": { "url": "https://github.com/HBrosenius/PlantUMLUltimate/issues" },
   "type": "module",
   "bin": { "plantuml-studio": "bin/plantuml-studio.mjs", "plantuml-ultimate": "bin/plantuml-studio.mjs" },
   "exports": { "./package.json": "./package.json" },
   "files": ["bin", "dist/cli.mjs", "README.md", "LICENSE"],
-  "engines": { "node": ">=20" },
+  "engines": { "node": ">=22" },
   "publishConfig": { "access": "public", "provenance": true },
   "dependencies": {}, // first release: only what is not bundled (see 3.2)
   "devDependencies": {}, // the 12 workspace packages, esbuild, vite, playwright-core move here
@@ -95,7 +99,7 @@ web app's modules). `bin/plantuml-ultimate.mjs:7-13` is a 13-line launcher that 
 
 - **`exports`:** the CLI is a program, not a library. Only `./package.json` is exported, so nobody imports internals and the bundle can change freely. A programmatic API is out of scope _(open question 6)_.
 - **`files`:** `dist/render` (the `report` harness) and the `playwright-core` peer are left out of the first release, because `report` is not in it. The repository README for `report` keeps working from a checkout. `LICENSE` must be copied or symlinked into `packages/cli` by the build, since npm packs from the package directory _(inferred: npm includes `LICENSE` only from the package directory)_.
-- **`engines`:** `>=20`, matching `target: node20` (`scripts/build.mjs:16`) and the README ("Node 20 or newer"). CI builds on Node 22 (`release.yml:26`); the smoke test (section 7) also runs on 20.
+- **`engines`:** `>=22` (owner decision, section 10): Node 20 reached end of life in April 2026. PR 1 moves `target: node20` (`scripts/build.mjs:16`) to `node22` and updates the README ("Node 20 or newer"). CI builds on Node 22 (`release.yml:26`), and the smoke test (section 7) runs on 22.
 - **`repository`:** the actual GitHub URL is read from `git remote` in PR 1 (not stated in this doc because it was not checked). `directory` is required for provenance to link a monorepo package.
 - **Bin file:** rename `bin/plantuml-ultimate.mjs` to `bin/plantuml-studio.mjs`. Keep its "not built" guard only for repository runs; a packed tarball always has `dist`. The `mcp` subcommand (section 6) is handled inside `run()`.
 - Workspace packages become `devDependencies` because esbuild inlines them (`scripts/build.mjs:12-13`). A published package that depends on `"*"` workspace packages that are not on npm would not install, so this is mandatory, not tidiness.
@@ -260,15 +264,15 @@ Risks:
 - **Path access.** MCP `paths` input is confined to the working directory using the existing relative-path guard (`src/source.ts:17`); symlink escapes are realpath-checked as `report --out` is (`src/report/output.ts`, learning `2026-12-19-cli-tests-on-macos...`).
 - **Supply chain.** Few runtime dependencies (ideally none after bundling) and provenance reduce this; `npm audit` on the bundled SDK in the validate job.
 
-Open questions for the owner or the next session:
+Owner decisions on the open questions (20 December 2026):
 
-1. **SARIF:** include (recommended, PR 8) or skip? It adds GitHub code-scanning integration at small cost.
-2. **Signing:** provenance (recommended, no keys) is planned. Add Sigstore signatures for the tarball itself, or is provenance enough?
-3. **Node floor:** `>=20` as in the build target. Node 20 reached end of life in April 2026 _(inferred from the published Node schedule)_, so `>=22` is the supported floor; is `>=20` still worth keeping for users on older CI images? The smoke test must run on whatever is chosen.
-4. **Glob handling without dependencies** on Node 20: a small matcher, `git ls-files` pathspecs only, or a dependency such as `picomatch` (bundled)?
-5. **Windows:** untested. The Git calls use `execFile` without a shell (`src/git.ts`), which helps, but path separators, `file` fields (`src/model.ts:10` says POSIX paths) and `npx` shell shims need a Windows smoke job. Support from 0.2.0, or "best effort" in the README until a Windows job is green?
-6. **Programmatic API:** `exports` is empty on purpose. Does anyone need `import { check } from "plantuml-studio"`? If yes, a later minor adds `./api`.
-7. **Repository URL and funding/support wording** for `repository`, `bugs` and the README (not verified in this plan).
-8. **Directory listings** for the MCP server: which, and from whose account.
-9. **Trusted publishing instead of a long-lived token** from the first release, if npm allows it for a package that does not exist yet _(inferred: it does not, so the first publish needs the token)_.
-10. **Two-file review input from stdin:** one side only, or never? (Section 5.)
+1. **SARIF:** include, in its own PR (PR 8), for GitHub code scanning.
+2. **Signing:** npm provenance only. No separate tarball signatures.
+3. **Node floor:** `>=22`. Node 20 reached end of life in April 2026. The smoke test runs on 22.
+4. **Globs:** use Node 22's built-in `fs.glob`, with no dependency. PR 4 checks that it behaves the same on the lowest supported 22.x (it was experimental in early 22 releases).
+5. **Windows:** best effort, said so in the README, until a Windows smoke job is green.
+6. **Programmatic API:** none in the first release. `exports` stays empty.
+7. **Repository URL:** `https://github.com/HBrosenius/PlantUMLUltimate` (filled in section 3).
+8. **MCP directory listings:** the owner chooses and submits them from their own accounts, after the release.
+9. **Trusted publishing:** the first publish uses the `NPM_TOKEN`, because trusted publishing is configured on an existing package. Switch to trusted publishing and revoke the token right after 0.2.0.
+10. **Two-file review:** files only, no stdin, in the first release.
