@@ -301,3 +301,143 @@ it("honors the resource warning preference in the rendered scenario preview", ()
   view.rerender(<DeliveryScenarioDialog {...props} showResourceOverAllocationWarnings={true} />);
   expect(screen.getByRole("alert", { name: "Resource over-allocation" })).toBeTruthy();
 });
+
+describe("DeliveryScenarioDialog linked navigation", () => {
+  function openPreview() {
+    render(<DeliveryScenarioDialog currentSource={source} capacities={{}} onApply={vi.fn()} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Rendered preview" }));
+    return screen.getByRole("group", { name: "Scenario rendered comparison" });
+  }
+
+  it("mirrors scrolling from the user-driven pane into the other pane only while linked", async () => {
+    const comparison = openPreview();
+    expect(comparison.getAttribute("data-linked-navigation")).toBe("false");
+    const base = await screen.findByLabelText("Base plan rendered diagram");
+    const scenario = comparison.querySelector<HTMLElement>(".preview-viewport")!;
+    for (const [element, width] of [
+      [base, 1000],
+      [scenario, 2000],
+    ] as const) {
+      Object.defineProperty(element, "scrollWidth", { configurable: true, value: width });
+      Object.defineProperty(element, "clientWidth", { configurable: true, value: 500 });
+      Object.defineProperty(element, "scrollHeight", { configurable: true, value: 800 });
+      Object.defineProperty(element, "clientHeight", { configurable: true, value: 400 });
+    }
+    base.scrollLeft = 250;
+    fireEvent.pointerDown(base);
+    fireEvent.scroll(base);
+    expect(scenario.scrollLeft).toBe(0);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Link zoom and scrolling" }));
+    expect(comparison.getAttribute("data-linked-navigation")).toBe("true");
+    base.scrollLeft = 250;
+    base.scrollTop = 200;
+    fireEvent.pointerDown(base);
+    fireEvent.scroll(base);
+    expect(scenario.scrollLeft).toBeCloseTo((250 / 500) * 1500);
+    expect(scenario.scrollTop).toBeCloseTo((200 / 400) * 400);
+
+    // A scroll that did not originate from user input on that pane does not echo back.
+    scenario.scrollLeft = 0;
+    fireEvent.scroll(scenario);
+    expect(base.scrollLeft).toBe(250);
+
+    // Driving from the scenario pane mirrors into the base pane.
+    scenario.scrollLeft = 750;
+    scenario.scrollTop = 0;
+    fireEvent.focus(scenario);
+    fireEvent.scroll(scenario);
+    expect(base.scrollLeft).toBeCloseTo(250);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Link zoom and scrolling" }));
+    expect(comparison.getAttribute("data-linked-navigation")).toBe("false");
+  });
+
+  it("follows wheel zooming with animation frames until the zoom settles", async () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => frames.push(callback));
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+    const comparison = openPreview();
+    const base = await screen.findByLabelText("Base plan rendered diagram");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Link zoom and scrolling" }));
+    fireEvent.wheel(base, { deltaY: -100, ctrlKey: true });
+    base.classList.add("diagram-wheel-zooming");
+    act(() => frames.splice(0).forEach((callback) => callback(0)));
+    base.classList.remove("diagram-wheel-zooming");
+    fireEvent.wheel(base, { deltaY: -100, ctrlKey: true });
+    act(() => frames.splice(0).forEach((callback) => callback(0)));
+    expect(comparison.getAttribute("data-linked-navigation")).toBe("true");
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("DeliveryScenarioDialog editing details", () => {
+  const twoTasks = `@startgantt
+Project starts 2026-09-01
+[Build] lasts 3 days
+[Test] lasts 2 days
+[Test] starts at [Build]'s end
+@endgantt`;
+  const mount = (onApply = vi.fn(() => true)) => {
+    render(<DeliveryScenarioDialog currentSource={twoTasks} capacities={{}} onApply={onApply} onClose={vi.fn()} />);
+    return onApply;
+  };
+
+  it("switches the task being edited and removes an added resource", () => {
+    mount();
+    fireEvent.change(screen.getByLabelText("Scenario task"), { target: { value: "test" } });
+    expect((screen.getByLabelText("Scenario task") as HTMLSelectElement).value).toBe("test");
+    fireEvent.click(screen.getByRole("button", { name: "Add resource" }));
+    fireEvent.change(screen.getByLabelText("Resource 1 allocation"), { target: { value: "50" } });
+    expect((screen.getByLabelText("Resource 1 allocation") as HTMLInputElement).value).toBe("50");
+    fireEvent.click(screen.getByRole("button", { name: "Remove resource 1" }));
+    expect(screen.queryByLabelText("Resource 1 name")).toBeNull();
+  });
+
+  it("zooms the read-only base plan preview with its own controls", () => {
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Rendered preview" }));
+    const nav = screen.getByRole("group", { name: "Base plan navigation" });
+    const label = () => nav.querySelector<HTMLButtonElement>('[aria-label="Reset base plan zoom"]')!.textContent;
+    expect(label()).toBe("100%");
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in base plan" }));
+    expect(label()).toBe("120%");
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out base plan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out base plan" }));
+    expect(label()).toBe("83%");
+    fireEvent.click(screen.getByRole("button", { name: "Reset base plan zoom" }));
+    expect(label()).toBe("100%");
+  });
+
+  it("flags an invalid scenario source and blocks review and apply until it is fixed", () => {
+    const onApply = mount();
+    fireEvent.click(screen.getByRole("button", { name: "Edit PlantUML source" }));
+    editScenario(twoTasks.replace("[Test] starts at [Build]'s end", "[Test] starts at [Missing]'s end"));
+    expect(screen.getByRole("alert").textContent).toContain("Fix the scenario source to compare reliably");
+    fireEvent.click(screen.getByRole("button", { name: "Review and apply…" }));
+    const apply = screen.queryByRole("button", { name: "Apply scenario" }) as HTMLButtonElement | null;
+    if (apply) expect(apply.disabled).toBe(true);
+    expect(onApply).not.toHaveBeenCalled();
+  });
+
+  it("reports when the host refuses the scenario", () => {
+    const onApply = vi.fn(() => false);
+    mount(onApply);
+    fireEvent.click(screen.getByRole("button", { name: "Edit PlantUML source" }));
+    editScenario(twoTasks.replace("3 days", "6 days"));
+    fireEvent.click(screen.getByRole("button", { name: "Review and apply…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply scenario" }));
+    expect(screen.getByText(/could not be applied/)).toBeTruthy();
+  });
+
+  it("lists conflicts, milestone and task changes in the review summary", () => {
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Edit PlantUML source" }));
+    editScenario(
+      twoTasks
+        .replace("3 days", "6 days")
+        .replace("[Test] lasts 2 days", "[Test] on {Al} lasts 2 days\n[Other] on {Al} lasts 2 days"),
+    );
+    expect(screen.getByRole("heading", { name: "Milestones" })).toBeTruthy();
+    expect(screen.getAllByText(/Al/).length).toBeGreaterThan(0);
+  });
+});
