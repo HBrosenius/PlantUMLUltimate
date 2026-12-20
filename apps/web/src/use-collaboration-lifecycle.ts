@@ -1,6 +1,15 @@
 import { resolveCursor } from "./app/cursor-store";
 import { recoverOwner, rememberOwner, forgetOwner } from "./collaboration-owner";
-import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+  type RefObject,
+} from "react";
 import { findTaskAt, parseGantt } from "@plantuml-studio/diagram-gantt";
 import { storageGet } from "./safe-storage";
 import {
@@ -84,6 +93,8 @@ export function normalizeCollaborationEndpoint(endpoint: string, allowHttp: bool
     return undefined;
   }
 }
+
+const NO_PARTICIPANTS: CollaborationParticipant[] = [];
 
 export function useCollaborationLifecycle({
   hydrated,
@@ -471,12 +482,17 @@ export function useCollaborationLifecycle({
         documentBridge.current.containsTab(tabs.activeId)
       : collaboration.documentId === tabs.activeId),
   );
-  const activeParticipants =
-    collaboration?.participants.filter(
-      (participant) =>
-        participant.id !== collaboration.participantId &&
-        (!collaboration.sharedDocumentId || participant.diagramId === activeSharedDiagram?.id),
-    ) ?? [];
+  const activeSharedDiagramId = activeSharedDiagram?.id;
+  // Memoised: a fresh array on every render would give every consumer a new prop.
+  const activeParticipants = useMemo(
+    () =>
+      collaboration?.participants.filter(
+        (participant) =>
+          participant.id !== collaboration.participantId &&
+          (!collaboration.sharedDocumentId || participant.diagramId === activeSharedDiagramId),
+      ) ?? NO_PARTICIPANTS,
+    [collaboration, activeSharedDiagramId],
+  );
 
   return {
     collaboration,
