@@ -22,6 +22,7 @@ import { useAppCommands } from "./app/use-app-commands";
 import { useGlobalShortcuts } from "./app/use-global-shortcuts";
 import { useStageSelection } from "./app/use-stage-selection";
 import { buildSourceEditor } from "./app/build-source-editor";
+import { useSourceEditorState } from "./app/use-source-editor-state";
 import { buildStageDock } from "./app/build-stage-dock";
 import { RibbonChrome } from "./app/RibbonChrome";
 import { NavigationChrome } from "./app/NavigationChrome";
@@ -60,11 +61,9 @@ import { recolorSanitizedSvgForStage } from "./render/stage-recolor";
 import { storageGet } from "./safe-storage";
 import { applyShellTheme } from "./shell-theme";
 import { useResourceWarningPreference } from "./use-resource-warning-preference";
-import type { RepairCategory } from "./remaining-repair-summary";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useGitLabEnabled } from "./features/git/git-hosts";
-import { type SourceRepairRequest } from "./CodeEditor";
 import { ensureLinkedGanttProjectStart } from "./wbs-gantt";
 import { useGanttWorkspace } from "./features/gantt/use-gantt-workspace";
 import { useGanttWorkspaceModel } from "./features/gantt/use-gantt-workspace-model";
@@ -129,7 +128,6 @@ import { decorateJiraLinkMarkersForExport, jiraMarkersFrom } from "./render/jira
 import { useWorkspaceFocus } from "./app/use-workspace-focus";
 import { useSourceCommands, type SourceProblemPreview } from "./features/documents/use-source-commands";
 import { useResourceCapacities } from "./use-resource-capacities";
-import { type SemanticRenameRequest, type SemanticSymbolOccurrence } from "./semantic-symbol-provider";
 
 import { useDiagramMultiSelection } from "./use-diagram-multi-selection";
 
@@ -252,28 +250,28 @@ export function App() {
     [openDialog],
   );
   const closeNewDocumentDialog = useCallback(() => closeDialog("new-document"), [closeDialog]);
-  const [sourceSymbol, setSourceSymbol] = useState<Pick<SemanticSymbolOccurrence, "kind" | "key">>();
-  const [sourceSymbolPosition, setSourceSymbolPosition] = useState<number>();
-  const [renameSymbol, setRenameSymbol] = useState<SemanticRenameRequest>();
-  const [symbolMenu, setSymbolMenu] = useState<{
-    position?: number;
-    occurrence?: SemanticSymbolOccurrence;
-    x: number;
-    y: number;
-  }>();
-  const [classMemberMenu, setClassMemberMenu] = useState<{
-    entityId: string;
-    memberId: string;
-    x: number;
-    y: number;
-  }>();
-  const [referenceSymbol, setReferenceSymbol] = useState<{
-    kind: SemanticSymbolOccurrence["kind"];
-    key: string;
-    label: string;
-  }>();
-  const [repairRequest, setRepairRequest] = useState<SourceRepairRequest>();
-  const [selectionRequest, setSelectionRequest] = useState<{ from: number; to: number }>();
+  const {
+    sourceSymbol,
+    setSourceSymbol,
+    sourceSymbolPosition,
+    setSourceSymbolPosition,
+    renameSymbol,
+    setRenameSymbol,
+    symbolMenu,
+    setSymbolMenu,
+    classMemberMenu,
+    setClassMemberMenu,
+    referenceSymbol,
+    setReferenceSymbol,
+    repairRequest,
+    setRepairRequest,
+    selectionRequest,
+    setSelectionRequest,
+    repairCategoryFilter,
+    setRepairCategoryFilter,
+    repairHost,
+    setRepairHost,
+  } = useSourceEditorState({ activeId: tabs.activeId, source: workspace.source });
   const [stageTrueRender, setStageTrueRender] = useState(false);
   const [stageInspectorOpen, setStageInspectorOpen] = useState(false);
   const [stageLensExpanded, setStageLensExpanded] = useState(false);
@@ -284,17 +282,6 @@ export function App() {
   } = useInteractionMessage(tabs.activeId, workspace.source);
   // Failures with no owner (storage, renderer restarts, reconnects) reach the user as a notice, not only the console.
   useEffect(() => installUnhandledErrorReporting(setInteractionMessage), [setInteractionMessage]);
-  const [repairCategoryFilter, setRepairCategoryFilter] = useState<{
-    source: string;
-    documentId: string;
-    category: RepairCategory;
-  }>();
-  useEffect(() => {
-    setRepairCategoryFilter((current) =>
-      current?.source === workspace.source && current.documentId === tabs.activeId ? current : undefined,
-    );
-  }, [workspace.source, tabs.activeId]);
-  const [repairHost, setRepairHost] = useState<HTMLDivElement | null>(null);
   const [documentSettingsOpen, setDocumentSettingsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsCategory, setSettingsCategory] = useState("Editor & navigation");
@@ -852,17 +839,6 @@ export function App() {
       window.removeEventListener("blur", dismiss);
     };
   }, [tabMenu]);
-
-  useEffect(() => {
-    if (!symbolMenu) return;
-    const dismiss = () => setSymbolMenu(undefined);
-    window.addEventListener("pointerdown", dismiss);
-    window.addEventListener("blur", dismiss);
-    return () => {
-      window.removeEventListener("pointerdown", dismiss);
-      window.removeEventListener("blur", dismiss);
-    };
-  }, [symbolMenu]);
 
   const clearDiagramMultiSelection = useRef<() => void>(() => {});
   const dismissMindmapInspectors = mindmapSelection.dismissInspectors;
