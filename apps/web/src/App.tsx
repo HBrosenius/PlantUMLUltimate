@@ -22,6 +22,7 @@ import { useAppCommands } from "./app/use-app-commands";
 import { useGlobalShortcuts } from "./app/use-global-shortcuts";
 import { useStageSelection } from "./app/use-stage-selection";
 import { buildSourceEditor } from "./app/build-source-editor";
+import { useDialogFlags } from "./app/use-dialog-flags";
 import { useSourceEditorState } from "./app/use-source-editor-state";
 import { buildStageDock } from "./app/build-stage-dock";
 import { RibbonChrome } from "./app/RibbonChrome";
@@ -31,7 +32,7 @@ import { WorkspaceMain } from "./app/WorkspaceMain";
 import { StatusBar } from "./app/StatusBar";
 import { DiagramDialogs } from "./app/DiagramDialogs";
 import { OpenFromLinkDialog } from "./features/git/OpenFromLinkDialog";
-import { startNewDocumentFromShortcut, takeOpenLink } from "./features/git/open-link-startup";
+import { startNewDocumentFromShortcut } from "./features/git/open-link-startup";
 import { DocumentDialogs } from "./app/DocumentDialogs";
 import { SnapshotDialog } from "./features/snapshot/SnapshotDialog";
 import { DiagramInspectors } from "./app/DiagramInspectors";
@@ -153,21 +154,16 @@ function useInspectorSettings<T>(open: boolean, source: string, parse: (source: 
 export function App() {
   const [workspace, setWorkspace, hydrated, tabs] = usePersistedWorkspace();
   const editorPreferences = useEditorPreferences();
-  const [openWorkOpen, setOpenWorkOpen] = useState(false);
-  const [openGitHubOpen, setOpenGitHubOpen] = useState(false);
-  // An "Open in PlantUML Ultimate" link from a review comment (B6 R7), read once at startup.
-  const [openLink, setOpenLink] = useState(takeOpenLink);
-  const [openGitLabOpen, setOpenGitLabOpen] = useState(false);
-  const [proposeGitOpen, setProposeGitOpen] = useState(false);
-  const [proposeNewGitHubOpen, setProposeNewGitHubOpen] = useState(false);
-  const [proposeNewGitLabOpen, setProposeNewGitLabOpen] = useState(false);
-  const [presentationOpen, setPresentationOpen] = useState(false);
-  const presentationReturnFocus = useRef<HTMLElement | null>(null);
-  const openPresentation = () => {
-    const opener = document.activeElement as HTMLElement | null;
-    presentationReturnFocus.current = opener?.closest(".application-menu")?.querySelector("button") ?? opener;
-    setPresentationOpen(true);
-  };
+  const dialogs = useDialogFlags();
+  const {
+    setJiraLinkTaskId,
+    setOpenGitHubOpen,
+    setProposeGitOpen,
+    setProposeNewGitHubOpen,
+    setOpenGitLabOpen,
+    setProposeNewGitLabOpen,
+  } = dialogs;
+
   const [starterDraft, setStarterDraft] = useState<{ kind: DiagramKind; source: string; name: string }>();
   const [closedDayFocus, setClosedDayFocus] = useState(0);
   const [outlineMode, setOutlineMode] = useState<"dock" | "find">();
@@ -283,8 +279,6 @@ export function App() {
   // Failures with no owner (storage, renderer restarts, reconnects) reach the user as a notice, not only the console.
   useEffect(() => installUnhandledErrorReporting(setInteractionMessage), [setInteractionMessage]);
   const [documentSettingsOpen, setDocumentSettingsOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsCategory, setSettingsCategory] = useState("Editor & navigation");
   const [problemPreview, setProblemPreview] = useState<SourceProblemPreview>();
   const [linkedWorkPreview, setLinkedWorkPreview] = useState<LinkedWorkPreview>();
   const [projectNavigatorOpen, setProjectNavigatorOpen] = useState(true);
@@ -413,7 +407,6 @@ export function App() {
     document: parseResult.document,
     setInteractionMessage,
   });
-  const [jiraLinkTaskId, setJiraLinkTaskId] = useState<string | undefined>();
   const jiraLinkedValue = useMemo(
     () => ({
       details: jiraLinkedDetails,
@@ -730,16 +723,6 @@ export function App() {
     setWorkspace,
   });
   const { selectedTask, setExtraSelectedTaskIds, selectedTaskIds, selectedDependency } = ganttModel;
-  const [reportsOpen, setReportsOpen] = useState(false);
-  const [reportsSuspended, setReportsSuspended] = useState(false);
-  const [reportResource, setReportResource] = useState<string>();
-  const [reportCoordinator, setReportCoordinator] = useState(false);
-  const openReports = useCallback(() => {
-    setReportResource(undefined);
-    setReportCoordinator(false);
-    setReportsSuspended(false);
-    setReportsOpen(true);
-  }, []);
   const useCaseInspectorSettings = useInspectorSettings(useCaseSettingsOpen, workspace.source, parseUseCaseSettings);
   const classInspectorSettings = useInspectorSettings(classSettingsOpen, workspace.source, parseClassSettings);
   const activityInspectorSettings = useInspectorSettings(activitySettingsOpen, workspace.source, parseActivitySettings);
@@ -1322,7 +1305,6 @@ export function App() {
     );
   };
 
-  const [snapshotDialogOpen, setSnapshotDialogOpen] = useState(false);
   const {
     exportSource,
     backupWorkspace,
@@ -1346,7 +1328,7 @@ export function App() {
     copyConfluence,
   } = useExportActions({
     sharedDocument: singleFileProject.sharedDocument,
-    openSnapshotDialog: () => setSnapshotDialogOpen(true),
+    openSnapshotDialog: () => dialogs.setSnapshotDialogOpen(true),
     decorateExportSvg,
     activeDocument,
     closeNewDocumentDialog,
@@ -1564,8 +1546,8 @@ export function App() {
       },
     },
     openAiSettings: () => {
-      setSettingsCategory("AI assistant");
-      setSettingsOpen(true);
+      dialogs.setSettingsCategory("AI assistant");
+      dialogs.setSettingsOpen(true);
     },
     notify: setInteractionMessage,
   });
@@ -1613,7 +1595,7 @@ export function App() {
     openDocument,
     openFormatSource,
     openProjectInspector,
-    openReports,
+    openReports: dialogs.openReports,
     openResourcePanel,
     openSequenceSettings,
     openTasksView,
@@ -1633,8 +1615,8 @@ export function App() {
     setJiraDialogOpen,
     setLegendInspectorOpen,
     setProblemsOpen,
-    setSettingsCategory,
-    setSettingsOpen,
+    setSettingsCategory: dialogs.setSettingsCategory,
+    setSettingsOpen: dialogs.setSettingsOpen,
     showDocumentNavigator,
     tabs,
     undo,
@@ -1957,7 +1939,7 @@ export function App() {
 
   const { presentationDocuments, presentationConnections } = buildPresentationData({
     portable,
-    presentationOpen,
+    presentationOpen: dialogs.presentationOpen,
     tabLabels,
     tabs,
   });
@@ -2078,8 +2060,8 @@ export function App() {
     <JiraLinkedContext.Provider value={jiraLinkedValue}>
       <InspectorWorkspace
         history={{ canUndo: !commandReadOnly && activeHistory.canUndo, undo }}
-        inert={presentationOpen || mobileSheetOpen}
-        aria-hidden={presentationOpen || mobileSheetOpen || undefined}
+        inert={dialogs.presentationOpen || mobileSheetOpen}
+        aria-hidden={dialogs.presentationOpen || mobileSheetOpen || undefined}
         className={`app${outlineMode === "dock" && outlineWide ? " has-outline-dock" : ""}${(sideInspectorOpen || diagramMulti.multiple) && !stageHidesInspector ? " has-side-inspector" : ""}${projectInspectorOpen ? " has-project-inspector" : ""}${project && projectNavigatorOpen && !sideInspectorOpen && !diagramMulti.multiple && !stageActive ? " has-project-navigator" : ""}${stageActive ? " stage-mode" : ""}${stageHidesInspector ? " stage-inspector-hidden" : ""}${stageActive && stageTrueRender ? " stage-true-render" : ""}`}
         onDragOver={(event) => {
           if (Array.from(event.dataTransfer.types).includes("Files")) event.preventDefault();
@@ -2182,9 +2164,9 @@ export function App() {
           openClassSettingsFromToolbar={openClassSettingsFromToolbar}
           openDialog={openDialog}
           openDocument={openDocument}
-          openPresentation={openPresentation}
+          openPresentation={dialogs.openPresentation}
           openProjectInspector={openProjectInspector}
-          openReports={openReports}
+          openReports={dialogs.openReports}
           openResourcePanel={openResourcePanel}
           openSequenceSettings={openSequenceSettings}
           openUseCaseSettingsFromToolbar={openUseCaseSettingsFromToolbar}
@@ -2208,13 +2190,13 @@ export function App() {
           setExportDialog={setExportDialog}
           setJiraDialogOpen={setJiraDialogOpen}
           setLegendInspectorOpen={setLegendInspectorOpen}
-          setOpenWorkOpen={setOpenWorkOpen}
+          setOpenWorkOpen={dialogs.setOpenWorkOpen}
           setOpenGitHubOpen={setOpenGitHubOpen}
           setOpenGitLabOpen={setOpenGitLabOpen}
           setOutlineMode={setOutlineMode}
           setProblemsOpen={setProblemsOpen}
-          setSettingsCategory={setSettingsCategory}
-          setSettingsOpen={setSettingsOpen}
+          setSettingsCategory={dialogs.setSettingsCategory}
+          setSettingsOpen={dialogs.setSettingsOpen}
           setStarterDraft={setStarterDraft}
           showDocumentNavigator={showDocumentNavigator}
           sideInspectorOpen={sideInspectorOpen}
@@ -2334,9 +2316,9 @@ export function App() {
           setMobileSheetOpen={setMobileSheetOpen}
           setOutlineMode={setOutlineMode}
           setSelectionRequest={setSelectionRequest}
-          setSettingsCategory={setSettingsCategory}
+          setSettingsCategory={dialogs.setSettingsCategory}
           setDocumentSettingsOpen={setDocumentSettingsOpen}
-          setSettingsOpen={setSettingsOpen}
+          setSettingsOpen={dialogs.setSettingsOpen}
           setStageInspectorOpen={setStageInspectorOpen}
           setStageLensExpanded={setStageLensExpanded}
           setTaskRowDrafts={setTaskRowDrafts}
@@ -2385,13 +2367,13 @@ export function App() {
           viewMode={viewMode}
           workspace={workspace}
         />
-        {openLink && (
+        {dialogs.openLink && (
           <OpenFromLinkDialog
-            result={openLink}
-            onClose={() => setOpenLink(undefined)}
+            result={dialogs.openLink}
+            onClose={() => dialogs.setOpenLink(undefined)}
             onOpenSettings={(provider) => {
-              setSettingsCategory(provider === "gitlab" ? "GitLab" : "GitHub");
-              setSettingsOpen(true);
+              dialogs.setSettingsCategory(provider === "gitlab" ? "GitLab" : "GitHub");
+              dialogs.setSettingsOpen(true);
             }}
             onOpen={async ({ source, fileName, origin }) => {
               await importDocumentFile({
@@ -2447,19 +2429,19 @@ export function App() {
           openDialog={openDialog}
           openDocument={openDocument}
           openLinkedGanttTask={openLinkedGanttTask}
-          openWorkOpen={openWorkOpen}
-          openGitHubOpen={openGitHubOpen}
-          openGitLabOpen={openGitLabOpen}
-          proposeGitOpen={proposeGitOpen}
-          proposeNewGitHubOpen={proposeNewGitHubOpen}
-          proposeNewGitLabOpen={proposeNewGitLabOpen}
+          openWorkOpen={dialogs.openWorkOpen}
+          openGitHubOpen={dialogs.openGitHubOpen}
+          openGitLabOpen={dialogs.openGitLabOpen}
+          proposeGitOpen={dialogs.proposeGitOpen}
+          proposeNewGitHubOpen={dialogs.proposeNewGitHubOpen}
+          proposeNewGitLabOpen={dialogs.proposeNewGitLabOpen}
           openGitHubSettings={() => {
-            setSettingsCategory("GitHub");
-            setSettingsOpen(true);
+            dialogs.setSettingsCategory("GitHub");
+            dialogs.setSettingsOpen(true);
           }}
           openGitLabSettings={() => {
-            setSettingsCategory("GitLab");
-            setSettingsOpen(true);
+            dialogs.setSettingsCategory("GitLab");
+            dialogs.setSettingsOpen(true);
           }}
           outlineMode={outlineMode}
           outlineWide={outlineWide}
@@ -2473,7 +2455,7 @@ export function App() {
           sequenceDialog={sequenceDialog}
           setInteractionMessage={setInteractionMessage}
           setLinkedWorkPreview={setLinkedWorkPreview}
-          setOpenWorkOpen={setOpenWorkOpen}
+          setOpenWorkOpen={dialogs.setOpenWorkOpen}
           setProposeGitOpen={setProposeGitOpen}
           setProposeNewGitHubOpen={setProposeNewGitHubOpen}
           setOpenGitHubOpen={setOpenGitHubOpen}
@@ -2492,7 +2474,7 @@ export function App() {
           wbsGanttTargets={wbsGanttTargets}
           workspace={workspace}
         />
-        {snapshotDialogOpen && (
+        {dialogs.snapshotDialogOpen && (
           <SnapshotDialog
             document={singleFileProject.sharedDocument}
             activeDiagramId={
@@ -2503,7 +2485,7 @@ export function App() {
             activeResult={result}
             onThisDiagram={exportSnapshotThisDiagram}
             onDocument={exportSnapshotDocument}
-            onClose={() => setSnapshotDialogOpen(false)}
+            onClose={() => dialogs.setSnapshotDialogOpen(false)}
           />
         )}
         <DocumentDialogs
@@ -2533,7 +2515,7 @@ export function App() {
           externalConflict={externalConflict}
           fileSaving={fileSaving}
           jiraBinding={jiraBinding}
-          jiraLinkTaskId={jiraLinkTaskId ?? selectedTaskId}
+          jiraLinkTaskId={dialogs.jiraLinkTaskId ?? selectedTaskId}
           onJiraDialogClose={() => setJiraLinkTaskId(undefined)}
           jiraDialogOpen={jiraDialogOpen}
           keepLocalExternalConflict={keepLocalExternalConflict}
@@ -2567,11 +2549,11 @@ export function App() {
           setPendingProjectWbsSelection={setPendingProjectWbsSelection}
           setProjectNavigatorOpen={setProjectNavigatorOpen}
           setResourceWarningsEnabled={setResourceWarningsEnabled}
-          setSettingsOpen={setSettingsOpen}
+          setSettingsOpen={dialogs.setSettingsOpen}
           setVersionHistoryOpen={setVersionHistoryOpen}
           setWorkspace={setWorkspace}
-          settingsCategory={settingsCategory}
-          settingsOpen={settingsOpen}
+          settingsCategory={dialogs.settingsCategory}
+          settingsOpen={dialogs.settingsOpen}
           sideInspectorOpen={sideInspectorOpen}
           singleFileProject={singleFileProject}
           startCollaboration={startCollaboration}
@@ -2619,10 +2601,10 @@ export function App() {
           parseResult={parseResult}
           prepareUtilityPanel={prepareUtilityPanel}
           renameCapacity={renameCapacity}
-          reportCoordinator={reportCoordinator}
-          reportResource={reportResource}
-          reportsOpen={reportsOpen}
-          reportsSuspended={reportsSuspended}
+          reportCoordinator={dialogs.reportCoordinator}
+          reportResource={dialogs.reportResource}
+          reportsOpen={dialogs.reportsOpen}
+          reportsSuspended={dialogs.reportsSuspended}
           resolvedTaskDates={resolvedTaskDates}
           resourceCapacities={resourceCapacities}
           resourceNames={resourceNames}
@@ -2632,10 +2614,10 @@ export function App() {
           selectedVerticalSeparator={selectedVerticalSeparator}
           setInteractionMessage={setInteractionMessage}
           setProblemsOpen={setProblemsOpen}
-          setReportCoordinator={setReportCoordinator}
-          setReportResource={setReportResource}
-          setReportsOpen={setReportsOpen}
-          setReportsSuspended={setReportsSuspended}
+          setReportCoordinator={dialogs.setReportCoordinator}
+          setReportResource={dialogs.setReportResource}
+          setReportsOpen={dialogs.setReportsOpen}
+          setReportsSuspended={dialogs.setReportsSuspended}
           setResourcePanelOpen={setResourcePanelOpen}
           tabs={tabs}
           taskTableInspector={taskTableInspector}
@@ -2679,8 +2661,8 @@ export function App() {
           openProjectWbsNode={openProjectWbsNode}
           presentationConnections={presentationConnections}
           presentationDocuments={presentationDocuments}
-          presentationOpen={presentationOpen}
-          presentationReturnFocus={presentationReturnFocus}
+          presentationOpen={dialogs.presentationOpen}
+          presentationReturnFocus={dialogs.presentationReturnFocus}
           preservedSyntax={preservedSyntax}
           problemPreview={problemPreview}
           problemsOpen={problemsOpen}
@@ -2694,7 +2676,7 @@ export function App() {
           setClassMemberMenu={setClassMemberMenu}
           setInlineRename={setInlineRename}
           setInteractionMessage={setInteractionMessage}
-          setPresentationOpen={setPresentationOpen}
+          setPresentationOpen={dialogs.setPresentationOpen}
           setProblemPreview={setProblemPreview}
           setProblemsOpen={setProblemsOpen}
           setReferenceSymbol={setReferenceSymbol}
