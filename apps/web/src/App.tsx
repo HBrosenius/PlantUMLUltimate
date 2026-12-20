@@ -1,4 +1,3 @@
-import { hasWorkList } from "@plantuml-studio/review-core";
 import { useActiveDocumentModel } from "./app/use-active-document-model";
 import { useKeepActiveTabVisible } from "./use-keep-active-tab-visible";
 import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
@@ -43,8 +42,6 @@ import type { ComponentProps } from "react";
 
 import type { LinkedWorkPreview } from "./projects/LinkedWorkPreviewDialog";
 
-import { type TaskRowDraft } from "./gantt-task-table";
-
 import { useEditorPreferences } from "./editor-preferences";
 import { requestSidePanelChange } from "./side-panel-events";
 import { useSidePanelState } from "./use-side-panel-state";
@@ -55,7 +52,7 @@ import { startupChooserPolicy } from "./startup-chooser-policy";
 
 import { useWorkspaceLayout } from "./use-workspace-layout";
 
-import { useResponsiveViewMode } from "./use-responsive-view-mode";
+import { useViewModeState } from "./app/use-view-mode-state";
 
 import { readStageTokens, useResolvedDark } from "./stage/stage-theme";
 
@@ -188,71 +185,37 @@ export function App() {
   }, []);
   const [outlineMatches, setOutlineMatches] = useState<readonly DiagramOutlineEntry[]>([]);
   const [outlineReveal, setOutlineReveal] = useState<{ entry: DiagramOutlineEntry }>();
-  const persistViewMode = useCallback(
-    (mode: ViewMode) => setWorkspace((current) => ({ ...current, viewMode: mode })),
-    [setWorkspace],
-  );
   const {
     narrow,
-    viewMode: normalViewMode,
-    selectViewMode: selectNormalViewMode,
-  } = useResponsiveViewMode(workspace.viewMode, persistViewMode);
-  const [taskViewDocument, setTaskViewDocument] = useState<string>();
-  const [taskTablePane, setTaskTablePane] = useState<"table" | "chart">("table");
-  const [taskTablePercent, setTaskTablePercent] = useState(55);
-  const [taskTableInspector, setTaskTableInspector] = useState(false);
-  const [taskRowDrafts, setTaskRowDrafts] = useState<Record<string, TaskRowDraft[]>>({});
-  const [tasksNarrow, setTasksNarrow] = useState(
-    () => typeof window.matchMedia === "function" && window.matchMedia("(max-width: 900px)").matches,
-  );
-  useEffect(() => {
-    const media = window.matchMedia?.("(max-width: 900px)");
-    if (!media) return;
-    const change = () => setTasksNarrow(media.matches);
-    media.addEventListener("change", change);
-    return () => media.removeEventListener("change", change);
-  }, []);
-  const [mobileDiagramDocument, setMobileDiagramDocument] = useState<string>();
-  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
-  const [mobileReveal, setMobileReveal] = useState<{
-    documentId: string;
-    kind: "gantt" | "wbs";
-    id: string;
-    source: string;
-  }>();
-  const mobileSupported = (narrow || mobileSheetOpen) && hasWorkList(workspace.diagramKind);
-  const taskViewActive = taskViewDocument === tabs.activeId && workspace.diagramKind === "gantt";
-  const mobileListActive =
-    mobileSupported &&
-    !taskViewActive &&
-    (mobileSheetOpen || (normalViewMode !== "code" && mobileDiagramDocument !== tabs.activeId));
-  const mobileRevealActive =
-    mobileReveal?.documentId === tabs.activeId &&
-    mobileReveal.kind === workspace.diagramKind &&
-    mobileReveal.source === workspace.source
-      ? mobileReveal
-      : undefined;
-  const viewMode: ViewMode = mobileListActive
-    ? "code"
-    : taskViewActive
-      ? tasksNarrow
-        ? taskTablePane === "table"
-          ? "code"
-          : "diagram"
-        : "split"
-      : normalViewMode;
-  const viewModeRef = useRef(viewMode);
-  viewModeRef.current = viewMode;
-  const selectViewMode = useCallback(
-    (mode: ViewMode) => {
-      setTaskViewDocument(undefined);
-      setTaskTableInspector(false);
-      setMobileReveal(undefined);
-      setMobileDiagramDocument(mode === "diagram" ? tabs.activeId : undefined);
-      selectNormalViewMode(mode);
-    },
-    [selectNormalViewMode, tabs.activeId],
-  );
+    selectNormalViewMode,
+    viewMode,
+    viewModeRef,
+    selectViewMode,
+    taskViewActive,
+    setTaskViewDocument,
+    taskTablePane,
+    setTaskTablePane,
+    taskTablePercent,
+    setTaskTablePercent,
+    taskTableInspector,
+    setTaskTableInspector,
+    taskRowDrafts,
+    setTaskRowDrafts,
+    tasksNarrow,
+    mobileSheetOpen,
+    setMobileSheetOpen,
+    setMobileDiagramDocument,
+    setMobileReveal,
+    mobileSupported,
+    mobileListActive,
+    mobileRevealActive,
+  } = useViewModeState({
+    activeId: tabs.activeId,
+    diagramKind: workspace.diagramKind,
+    source: workspace.source,
+    viewMode: workspace.viewMode,
+    setWorkspace,
+  });
   const [pendingProjectWbsSelection, setPendingProjectWbsSelection] = useState<{ tabId: string; nodeId: string }>();
   const activeDocument = tabs.documents.find((document) => document.id === tabs.activeId)!;
   // Includes read the live tab list, so it is handed to the renderer's include environment before any render.

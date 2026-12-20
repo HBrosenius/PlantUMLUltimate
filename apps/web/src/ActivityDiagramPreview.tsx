@@ -68,7 +68,7 @@ export function ActivityDiagramPreview({
     if (!rendered) return;
     rendered
       .querySelectorAll(
-        ".activity-semantic-hit,.activity-move-handle,.activity-move-glyph,.activity-connect-handle,.activity-connection-preview",
+        ".activity-semantic-hit,.activity-move-handle,.activity-move-glyph,.activity-connect-glyph,.activity-connect-handle,.activity-connection-preview",
       )
       .forEach((item) => item.remove());
     const candidates = [
@@ -126,9 +126,17 @@ export function ActivityDiagramPreview({
         connect.setAttribute("data-activity-connect-from", object.id);
         connect.setAttribute("cx", String(box.x + box.width + 18));
         connect.setAttribute("cy", String(box.y + box.height / 2));
-        connect.setAttribute("r", "8");
+        // A 24 px transparent hit circle around the drawn 16 px dot (audit A10); the dot takes no pointer events.
+        connect.setAttribute("r", "12");
         connect.setAttribute("role", "button");
         connect.setAttribute("aria-label", `Drag to connect ${activityText(object)[0] ?? "action"}`);
+        const dot = window.document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        dot.setAttribute("class", "activity-connect-glyph");
+        dot.setAttribute("cx", String(box.x + box.width + 18));
+        dot.setAttribute("cy", String(box.y + box.height / 2));
+        dot.setAttribute("r", "8");
+        dot.setAttribute("aria-hidden", "true");
+        rendered.append(dot);
         rendered.append(connect);
       }
       const movable =
