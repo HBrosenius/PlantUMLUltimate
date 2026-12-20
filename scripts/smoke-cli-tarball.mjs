@@ -1,0 +1,89 @@
+/**
+ * Packs the plantuml-studio CLI, installs the tarball into a throwaway project outside the repository and runs
+ * the installed binaries. Proves the published file set works on its own (no workspace package leaked) and that
+ * both bin names resolve. Needs the CLI built first (`npm run build`); run in CI after the build.
+ * Plan: docs/k6-cli-mcp-plan.md section 7. Offline-friendly: the package has no runtime dependencies.
+ */
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const cliDir = join(dirname(fileURLToPath(import.meta.url)), "..", "packages", "cli");
+const win = process.platform === "win32";
+
+function run(command, args, cwd) {
+  const result = spawnSync(command, args, { cwd, encoding: "utf8", shell: win });
+  return { status: result.status, out: `${result.stdout ?? ""}${result.stderr ?? ""}` };
+}
+
+/** Throws when `condition` is false, with the command output so a CI failure is readable. */
+function expect(condition, what, result) {
+  if (!condition) throw new Error(`${what}\n--- exit ${result.status}\n${result.out}`);
+}
+
+// tmpdir goes through /private on macOS; realpath it so paths compare equal (learning 2026-12-19).
+const base = mkdtempSync(join(realpathSync(tmpdir()), "plantuml-studio-smoke-"));
+const started = Date.now();
+const step = (name) => console.log(`[smoke] ${name} (${((Date.now() - started) / 1000).toFixed(1)}s)`);
+
+try {
+  const packDir = join(base, "pack");
+  const project = join(base, "project");
+  mkdirSync(packDir);
+  mkdirSync(project);
+
+  step("npm pack");
+  const pack = run("npm", ["pack", "--pack-destination", packDir, "--json"], cliDir);
+  expect(pack.status === 0, "npm pack failed", pack);
+  const tarball = join(packDir, JSON.parse(pack.out.slice(pack.out.indexOf("[")))[0].filename);
+
+  step("npm install <tarball>");
+  writeFileSync(join(project, "package.json"), '{"name":"smoke-project","private":true,"version":"0.0.0"}\n');
+  // PR 4 removes the need for a Git repository; until then `check` without files requires one.
+  expect(run("git", ["init", "-q"], project).status === 0, "git init failed", { status: 1, out: "" });
+  const install = run(
+    "npm",
+    ["install", tarball, "--no-audit", "--no-fund", "--no-update-notifier", "--offline"],
+    project,
+  );
+  expect(install.status === 0, "npm install of the tarball failed (a dependency may not be published)", install);
+
+  writeFileSync(join(project, "good.puml"), "@startuml\nAlice -> Bob: hello\n@enduml\n");
+  const bad = join(project, "bad.puml");
+
+  step("plantuml-studio --help");
+  const help = run("npx", ["--no-install", "plantuml-studio", "--help"], project);
+  expect(
+    help.status === 0 && help.out.includes("Usage:") && help.out.includes("plantuml-studio check"),
+    "--help should exit 0 and print usage",
+    help,
+  );
+
+  step("plantuml-studio check (valid file)");
+  const good = run("npx", ["--no-install", "plantuml-studio", "check"], project);
+  expect(good.status === 0, "check of a valid diagram should exit 0", good);
+
+  step("plantuml-studio check (invalid file)");
+  writeFileSync(bad, "@startuml\nAlice -> Bob: hello\n");
+  const broken = run("npx", ["--no-install", "plantuml-studio", "check", "--format", "json"], project);
+  expect(broken.status === 1, "check of an unclosed @startuml should exit 1", broken);
+  expect(
+    broken.out.includes("bad.puml") && broken.out.includes("missing-end"),
+    "check should report missing-end for bad.puml",
+    broken,
+  );
+
+  step("plantuml-ultimate --help (alias)");
+  const alias = run("npx", ["--no-install", "plantuml-ultimate", "--help"], project);
+  expect(
+    alias.status === 0 && alias.out.includes("Usage:"),
+    "the plantuml-ultimate alias should print usage and exit 0",
+    alias,
+  );
+
+  step("ok");
+} finally {
+  rmSync(base, { recursive: true, force: true });
+}
