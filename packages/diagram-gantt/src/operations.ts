@@ -342,16 +342,16 @@ export function insertDivider(
   if (!label) return { edits: [], unavailableReason: "Divider name is required" };
   if (label.includes("--") || /[\r\n]/.test(label))
     return { edits: [], unavailableReason: "Divider name cannot contain -- or a line break" };
-  const newline = source.includes("\r\n") ? "\r\n" : "\n";
-  if (beforeRange)
-    return { edits: [{ range: { from: beforeRange.from, to: beforeRange.from }, text: `-- ${label} --${newline}` }] };
+  const text = `-- ${label} --${source.includes("\r\n") ? "\r\n" : "\n"}`;
+  if (beforeRange) {
+    const at = source.lastIndexOf("\n", beforeRange.from - 1) + 1; // inline clauses start mid-line
+    return { edits: [{ range: { from: at, to: at }, text }] };
+  }
   const endMatch = /(^|\r?\n)([ \t]*)@endgantt\b/i.exec(source);
   if (!endMatch || endMatch.index === undefined)
     return { edits: [], unavailableReason: "No @endgantt marker was found" };
-  const insertionPoint = endMatch.index + (endMatch[1]?.length ?? 0);
-  return {
-    edits: [{ range: { from: insertionPoint, to: insertionPoint }, text: `-- ${label} --${newline}${newline}` }],
-  };
+  const end = endMatch.index + (endMatch[1]?.length ?? 0);
+  return { edits: [{ range: { from: end, to: end }, text }] };
 }
 
 export function insertVerticalSeparator(
