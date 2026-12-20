@@ -1,6 +1,6 @@
 name: Diagram review
 
-# B6 slice R4 (docs/diagram-review-ci-plan.md): runs the `plantuml-ultimate` CLI (packages/cli) on each pull
+# B6 slice R4 (docs/diagram-review-ci-plan.md): runs the `plantuml-studio` CLI (packages/cli) on each pull
 # request, posts or updates ONE comment with its Markdown report, and reports a check status. It runs from this
 # repository only; nothing is published.
 #
@@ -45,7 +45,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Build the CLI
-        run: npm run build -w @plantuml-ultimate/cli
+        run: npm run build -w plantuml-studio
       - name: Run the review
         id: review
         env:
@@ -67,7 +67,7 @@ jobs:
           # off do not show up as changes of this pull request.
           base=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
           if [ -z "$base" ]; then base="$BASE_SHA"; fi
-          cli=packages/cli/bin/plantuml-ultimate.mjs
+          cli=packages/cli/bin/plantuml-studio.mjs
           node "$cli" review --base "$base" --head "$HEAD_SHA" --format markdown "${open_args[@]}" > review-output/review.md
           md_status=$?
           if [ "$md_status" -eq 2 ] && [ "${#open_args[@]}" -gt 0 ]; then
@@ -131,7 +131,7 @@ jobs:
           if [ -n "$OPEN_APP_URL" ] && [ -n "$OPEN_REPO" ] && [ -n "$OPEN_REF" ]; then
             open_args=(--open-in-app "$OPEN_APP_URL" --open-repo "$OPEN_REPO" --open-ref "$OPEN_REF")
           fi
-          if node packages/cli/bin/plantuml-ultimate.mjs report --base "$base" --head "$HEAD_SHA" --out review-output/report.html "${open_args[@]}"; then
+          if node packages/cli/bin/plantuml-studio.mjs report --base "$base" --head "$HEAD_SHA" --out review-output/report.html "${open_args[@]}"; then
             echo "written=true" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::The offline HTML report could not be made. The review and the comment are not affected."
@@ -157,7 +157,7 @@ jobs:
         env:
           CODE: ${{ steps.review.outputs.code }}
         run: |
-          echo "plantuml-ultimate review exited with status $CODE (1 = errors found, 2 = usage or git error)."
+          echo "plantuml-studio review exited with status $CODE (1 = errors found, 2 = usage or git error)."
           exit 1
 
   comment:

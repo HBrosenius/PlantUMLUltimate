@@ -44,7 +44,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
       io.stdout(
         `wrote report: ${total} changed diagram${total === 1 ? "" : "s"}, ${report.rendered} picture${report.rendered === 1 ? "" : "s"} rendered, ${report.notRendered} not rendered\n`,
       );
-      if (report.rendererNote !== undefined) io.stderr(`plantuml-ultimate: warning: ${report.rendererNote}\n`);
+      if (report.rendererNote !== undefined) io.stderr(`plantuml-studio: warning: ${report.rendererNote}\n`);
       return 0;
     }
     const result = await runReview({
@@ -58,20 +58,20 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     return result.ok ? 0 : 1;
   } catch (error) {
     if (error instanceof UsageError) {
-      io.stderr(`plantuml-ultimate: ${error.message}\nRun "plantuml-ultimate --help" for usage.\n`);
+      io.stderr(`plantuml-studio: ${error.message}\nRun "plantuml-studio --help" for usage.\n`);
       return 2;
     }
     if (error instanceof ConfigError) {
       io.stderr(
-        `plantuml-ultimate: ${CONFIG_FILE_NAME} is not valid:\n${error.problems.map((problem) => `  ${problem}`).join("\n")}\n`,
+        `plantuml-studio: ${CONFIG_FILE_NAME} is not valid:\n${error.problems.map((problem) => `  ${problem}`).join("\n")}\n`,
       );
       return 2;
     }
     if (error instanceof GitError) {
-      io.stderr(`plantuml-ultimate: ${error.message}\n`);
+      io.stderr(`plantuml-studio: ${error.message}\n`);
       return 2;
     }
-    io.stderr(`plantuml-ultimate: unexpected error: ${error instanceof Error ? error.message : String(error)}\n`);
+    io.stderr(`plantuml-studio: unexpected error: ${error instanceof Error ? error.message : String(error)}\n`);
     return 2;
   }
 }

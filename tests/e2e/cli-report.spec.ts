@@ -10,12 +10,12 @@ import { createRenderer, type Renderer } from "../../packages/cli/src/render/bro
 import { runReport } from "../../packages/cli/src/report/run";
 
 /**
- * B6 R3: `plantuml-ultimate report` against the CLI's fixture repository, with the real headless Chromium. This
+ * B6 R3: `plantuml-studio report` against the CLI's fixture repository, with the real headless Chromium. This
  * lives with the browser tests because they are what CI runs with browsers installed (the plain unit job has none).
  * Chromium only: the report is always drawn by Playwright's Chromium, whatever project runs this file.
  */
 const root = fileURLToPath(new URL("../..", import.meta.url));
-const cliBin = join(root, "packages", "cli", "bin", "plantuml-ultimate.mjs");
+const cliBin = join(root, "packages", "cli", "bin", "plantuml-studio.mjs");
 
 test.describe.configure({ mode: "serial" });
 test.skip(

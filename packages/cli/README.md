@@ -1,18 +1,18 @@
-# plantuml-ultimate (CLI)
+# plantuml-studio (CLI)
 
 Command line checks and semantic review for PlantUML files in a Git repository. This is slice R2 of
-[B6, diagram review in pull requests](../../docs/diagram-review-ci-plan.md). It needs only Node (20 or newer) and Git.
+[B6, diagram review in pull requests](../../docs/diagram-review-ci-plan.md). It needs only Node (22 or newer) and Git.
 `check` and `review` make no network call, render nothing, and write nothing. `report` (slice R3) also needs
 Playwright's Chromium, and writes one HTML file.
 
-The package is **private and not published**. Publishing waits for R4 and for the owner to create the npm
+The package is named `plantuml-studio` (the `plantuml-ultimate` command is kept as an alias) and is **private and not published**. Publishing waits for R4 and for the owner to create the npm
 organisation. Until then, build it from this repository:
 
 ```text
 npm ci
-npm --workspace @plantuml-ultimate/cli run build      # dist/cli.mjs, and the render harness in dist/render
+npm --workspace plantuml-studio run build      # dist/cli.mjs, and the render harness in dist/render
 npx playwright install chromium                       # only for `report`
-node packages/cli/bin/plantuml-ultimate.mjs --help
+node packages/cli/bin/plantuml-studio.mjs --help
 ```
 
 `npm run build` at the repository root builds the web app and the CLI.
@@ -20,9 +20,9 @@ node packages/cli/bin/plantuml-ultimate.mjs --help
 ## Commands
 
 ```text
-plantuml-ultimate check  [files...] [--format text|json|markdown] [--strict] [--no-ignore]
-plantuml-ultimate review --base <ref> [--head <ref>] [--format text|json|markdown] [--strict] [--no-ignore]
-plantuml-ultimate report --base <ref> [--head <ref>] --out <file.html> [--renderer chromium]
+plantuml-studio check  [files...] [--format text|json|markdown] [--strict] [--no-ignore]
+plantuml-studio review --base <ref> [--head <ref>] [--format text|json|markdown] [--strict] [--no-ignore]
+plantuml-studio report --base <ref> [--head <ref>] --out <file.html> [--renderer chromium]
                          [--render-timeout <seconds>] [--allow-outside-repo] [--no-ignore]
 ```
 
@@ -174,7 +174,7 @@ that is refused. (Findings do not change it; use `review` for the check status.)
 
 ```text
 npx playwright install chromium
-plantuml-ultimate report --base main --out review.html
+plantuml-studio report --base main --out review.html
 ```
 
 **How it renders.** Playwright's Chromium loads a harness page built from the web app's own renderer modules
@@ -213,7 +213,7 @@ still exists (deleted files have none; a renamed file links to its new path). Th
 request's head branch, in the web app, with the token the person saved in the app's own Settings.
 
 ```text
-plantuml-ultimate review --base main --head HEAD --format markdown   --open-in-app https://plantuml.brosenius.se/ --open-repo owner/repo --open-ref feature/x
+plantuml-studio review --base main --head HEAD --format markdown   --open-in-app https://plantuml.brosenius.se/ --open-repo owner/repo --open-ref feature/x
 ```
 
 | Option                 | Meaning                                                                              |
@@ -254,7 +254,7 @@ paths. The same input gives byte-identical output.
 severity (error, warning, note), code, message.
 
 ```jsonc
-// plantuml-ultimate check --format json
+// plantuml-studio check --format json
 {
   "version": 1,
   "command": "check",
@@ -281,7 +281,7 @@ severity (error, warning, note), code, message.
 ```
 
 ```jsonc
-// plantuml-ultimate review --base main --format json
+// plantuml-studio review --base main --format json
 {
   "version": 1,
   "command": "review",
@@ -337,7 +337,7 @@ severity (error, warning, note), code, message.
 Slice R4 runs in this repository only (`.github/workflows/diagram-review.yml`); nothing is published and no
 organisation is assumed. On every pull request (opened, synchronized, reopened) it:
 
-1. checks out the full history, runs `npm ci` and `npm run build -w @plantuml-ultimate/cli`;
+1. checks out the full history, runs `npm ci` and `npm run build -w plantuml-studio`;
 2. runs `review --base <merge base> --head <PR head sha>` once with `--format markdown` and once with `--format json`
    (the SHAs come from the event payload through environment variables);
 3. installs Chromium (the download is cached with `actions/cache`, pinned by SHA and keyed on the Playwright version;
@@ -374,6 +374,11 @@ server:** GitLab L0 ([gitlab-integration-plan.md](../../docs/gitlab-integration-
 code is unit-tested against a mocked HTTP API (`scripts/diagram-review-gitlab-note.test.mjs`, no network), it follows
 GitLab's documented REST API v4 (`GET`/`POST /projects/:id/merge_requests/:iid/notes`, `PUT .../notes/:note_id`,
 `GET /user`), and the YAML was only checked as YAML. Expect to adjust it on first use.
+
+The CLI package was renamed from `@plantuml-ultimate/cli` to `plantuml-studio`. The template builds it by path
+(`npm run build -w packages/cli`) and finds either bin file, so it works with a `PLANTUML_ULTIMATE_REF` on either
+side of the rename. A copy of the template made before the rename builds by the old package name: copy the template
+again before you move `PLANTUML_ULTIMATE_REF` past the rename.
 
 What the job does on each merge request pipeline: fetches a pinned commit of this repository
 (`PLANTUML_ULTIMATE_REF`, required, because the CLI is not published), builds the CLI, runs `review` from the merge
@@ -422,7 +427,7 @@ comment). With no changed PlantUML file and no earlier note nothing is posted.
 ## Development
 
 ```text
-npm --workspace @plantuml-ultimate/cli run typecheck
+npm --workspace plantuml-studio run typecheck
 npx vitest run packages/cli          # builds a fixture repository in a temp dir; needs Git, no network
 ```
 
