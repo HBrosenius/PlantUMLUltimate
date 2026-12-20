@@ -8,63 +8,63 @@ Kinds today: 11 (`DiagramKind` at `packages/review-core/src/diagram-kind.ts:3`, 
 
 D = data (a table or list keyed by kind). B = behaviour (components, handlers, parsing, a switch that calls per-kind code).
 
-| # | file:line | decides | D/B |
-|---|-----------|---------|-----|
-| 1 | review-core/diagram-kind.ts:3 | the `DiagramKind` union | D |
-| 2 | review-core/diagram-kind.ts:105, 158, 170, 184 | detection regexes, re-detect, stored-kind reclassify, normalise | B |
-| 3 | review-core/diagram-capabilities.ts:57, 79 | capability row and display order per kind | D |
-| 4 | document-format/types.ts:51 | a second copy of the kind union (portable file) | D |
-| 5 | document-format/validate.ts:21 | accepted kinds on open | D |
-| 6 | apps/web/workspace-backup.ts:15 | accepted kinds in a backup | D |
-| 7 | cli/model.ts:103 | `KIND_LABEL`, duplicates capability `label` | D |
-| 8 | cli/review.ts:50 | class and component share one reviewer id | D |
-| 9 | cli/checks.ts:38 | per-kind CLI checks | B |
-| 10 | review-core/semantic-review.ts:56 | kind to reviewer factory | B |
-| 11 | review-core/hunk-reviewers.ts:35 | generic `lineReviewer` (K3) | B |
-| 12 | web/HelpDialog.tsx:17, 77 | display name table; per-kind help groups | D |
-| 13 | web/generated-source-validation.ts:17, 37 | start/end markers table; a kind if-chain | D |
-| 14 | web/manual-error-guidance.ts:19, 36 | per-kind examples; kind-specific message tests | D |
-| 15 | web/theme-preview-sources.ts:3 | sample source per kind | D |
-| 16 | web/diagram-keyword-repairs.ts:6 | keyword list per kind | D |
-| 17 | web/features/ai-edits/prompt.ts:37 | `KIND_RULES` AI prompt text (partial) | D |
-| 18 | web/features/ai-edits/eval-scoring.ts:83 | `FRAMES` (partial) | D |
-| 19 | web/stage/stage-selection.ts:452 | `DIAGRAM_NOUN` | D |
-| 20 | web/diagram-tags.ts:5 | `@start`/`@end` suffix per kind | D |
-| 21 | web/use-workspace-documents.ts:58 | `starterSource(kind)` default source | D |
-| 22 | web/starter-examples.ts:80 | which kind each example belongs to | D |
-| 23 | web/NewDocumentDialog.tsx:14 | chooser cards (title, description, kind) | D |
-| 24 | web/features/git/open-link-startup.ts:34 | shortcut kinds (gantt, sequence) | D |
-| 25 | web/personal-starters.ts:32 | which kinds can be starters (duplicates the capability flag; inferred) | D |
-| 26 | web/import-source.ts:20 | fallback kind `?? "sequence"` | D |
-| 27 | web/app/lazy-previews.tsx:4-56 | one lazy preview per kind | B |
-| 28 | web/app/lazy-diagram-dialogs.tsx | lazy dialog chunks (kind-named, inferred) | B |
-| 29 | web/app/WorkspaceDiagramPane.tsx:303 | which preview to render, with its props | B |
-| 30 | web/app/DiagramInspectors.tsx:145, 171, 202 | which inspector | B |
-| 31 | web/app/DiagramDialogs.tsx:470-476 | which dialog host | B |
-| 32 | web/AddMenu.tsx:164, 198, 239, 310 | add-menu items per kind (chain of ternaries) | B |
-| 33 | web/app/RibbonChrome.tsx:231, 252-275 | ribbon groups and `onX` handlers per kind | B |
-| 34 | web/app/use-app-commands.ts:180-258, 382 | command palette entries; settings command per kind | B |
-| 35 | web/app/build-stage-dock.ts:126, 165 | stage-dock add items and relationship action | B |
-| 36 | web/app/build-source-editor.tsx:239-281 | editor selection and highlight wiring per kind | B |
-| 37 | web/app/use-diagram-outline-entries.ts:93, 307 | outline entries per kind (two switches) | B |
-| 38 | web/app/use-stage-selection.ts:343 | selection model per kind | B |
-| 39 | web/app/use-active-document-model.ts:58-98 | which parser runs per kind | B |
-| 40 | web/use-diagram-multi-selection.ts:61-146 | multi-select rules per kind | B |
-| 41 | web/diagram-bulk-operations.ts:81 | bulk operations per kind | B |
-| 42 | web/diagram-diagnostics.ts:32, 41, 69 | diagnostics and quick fixes per kind | B |
-| 43 | web/diagram-language-extensions.ts:36 | editor completions and highlighting per kind | B |
-| 44 | web/semantic-symbol-provider.ts:161 | rename and references per kind | B |
-| 45 | web/ai-ranges.ts:37, 67 | AI edit range per kind | B |
-| 46 | web/source-format.ts:35-98 | format rules (sequence and activity specifics) | B |
-| 47 | web/diagram-terminator-repairs.ts:64-146, diagram-syntax-repairs.ts:33-123 | kind-specific repairs (activity, gantt) | B |
-| 48 | web/App.tsx:730 | `preservedSyntaxFor(kind)` | B |
-| 49 | web/stage/stage-selection.ts:112, 153 | gantt and sequence selection shape | B |
-| 50 | web/VersionHistoryDialog.tsx:747 | Gantt-specific history view | B |
-| 51 | web/app/StatusBar.tsx:112 | gantt flag | B |
-| 52 | web/use-collaboration-lifecycle.ts:284, 317 | gantt-specific collaboration paths (inferred) | B |
-| 53 | web/projects/project-index.ts:82-96 | per-kind project index entries (inferred) | B |
-| 54 | web/projects/use-single-file-project.ts:325-348 | new project per kind (inferred) | B |
-| 55 | web/app/use-include-environment.ts:166 | `plantuml` excluded from include kind | B |
+| #   | file:line                                                                  | decides                                                                | D/B |
+| --- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------- | --- |
+| 1   | review-core/diagram-kind.ts:3                                              | the `DiagramKind` union                                                | D   |
+| 2   | review-core/diagram-kind.ts:105, 158, 170, 184                             | detection regexes, re-detect, stored-kind reclassify, normalise        | B   |
+| 3   | review-core/diagram-capabilities.ts:57, 79                                 | capability row and display order per kind                              | D   |
+| 4   | document-format/types.ts:51                                                | a second copy of the kind union (portable file)                        | D   |
+| 5   | document-format/validate.ts:21                                             | accepted kinds on open                                                 | D   |
+| 6   | apps/web/workspace-backup.ts:15                                            | accepted kinds in a backup                                             | D   |
+| 7   | cli/model.ts:103                                                           | `KIND_LABEL`, duplicates capability `label`                            | D   |
+| 8   | cli/review.ts:50                                                           | class and component share one reviewer id                              | D   |
+| 9   | cli/checks.ts:38                                                           | per-kind CLI checks                                                    | B   |
+| 10  | review-core/semantic-review.ts:56                                          | kind to reviewer factory                                               | B   |
+| 11  | review-core/hunk-reviewers.ts:35                                           | generic `lineReviewer` (K3)                                            | B   |
+| 12  | web/HelpDialog.tsx:17, 77                                                  | display name table; per-kind help groups                               | D   |
+| 13  | web/generated-source-validation.ts:17, 37                                  | start/end markers table; a kind if-chain                               | D   |
+| 14  | web/manual-error-guidance.ts:19, 36                                        | per-kind examples; kind-specific message tests                         | D   |
+| 15  | web/theme-preview-sources.ts:3                                             | sample source per kind                                                 | D   |
+| 16  | web/diagram-keyword-repairs.ts:6                                           | keyword list per kind                                                  | D   |
+| 17  | web/features/ai-edits/prompt.ts:37                                         | `KIND_RULES` AI prompt text (partial)                                  | D   |
+| 18  | web/features/ai-edits/eval-scoring.ts:83                                   | `FRAMES` (partial)                                                     | D   |
+| 19  | web/stage/stage-selection.ts:452                                           | `DIAGRAM_NOUN`                                                         | D   |
+| 20  | web/diagram-tags.ts:5                                                      | `@start`/`@end` suffix per kind                                        | D   |
+| 21  | web/use-workspace-documents.ts:58                                          | `starterSource(kind)` default source                                   | D   |
+| 22  | web/starter-examples.ts:80                                                 | which kind each example belongs to                                     | D   |
+| 23  | web/NewDocumentDialog.tsx:14                                               | chooser cards (title, description, kind)                               | D   |
+| 24  | web/features/git/open-link-startup.ts:34                                   | shortcut kinds (gantt, sequence)                                       | D   |
+| 25  | web/personal-starters.ts:32                                                | which kinds can be starters (duplicates the capability flag; inferred) | D   |
+| 26  | web/import-source.ts:20                                                    | fallback kind `?? "sequence"`                                          | D   |
+| 27  | web/app/lazy-previews.tsx:4-56                                             | one lazy preview per kind                                              | B   |
+| 28  | web/app/lazy-diagram-dialogs.tsx                                           | lazy dialog chunks (kind-named, inferred)                              | B   |
+| 29  | web/app/WorkspaceDiagramPane.tsx:303                                       | which preview to render, with its props                                | B   |
+| 30  | web/app/DiagramInspectors.tsx:145, 171, 202                                | which inspector                                                        | B   |
+| 31  | web/app/DiagramDialogs.tsx:470-476                                         | which dialog host                                                      | B   |
+| 32  | web/AddMenu.tsx:164, 198, 239, 310                                         | add-menu items per kind (chain of ternaries)                           | B   |
+| 33  | web/app/RibbonChrome.tsx:231, 252-275                                      | ribbon groups and `onX` handlers per kind                              | B   |
+| 34  | web/app/use-app-commands.ts:180-258, 382                                   | command palette entries; settings command per kind                     | B   |
+| 35  | web/app/build-stage-dock.ts:126, 165                                       | stage-dock add items and relationship action                           | B   |
+| 36  | web/app/build-source-editor.tsx:239-281                                    | editor selection and highlight wiring per kind                         | B   |
+| 37  | web/app/use-diagram-outline-entries.ts:93, 307                             | outline entries per kind (two switches)                                | B   |
+| 38  | web/app/use-stage-selection.ts:343                                         | selection model per kind                                               | B   |
+| 39  | web/app/use-active-document-model.ts:58-98                                 | which parser runs per kind                                             | B   |
+| 40  | web/use-diagram-multi-selection.ts:61-146                                  | multi-select rules per kind                                            | B   |
+| 41  | web/diagram-bulk-operations.ts:81                                          | bulk operations per kind                                               | B   |
+| 42  | web/diagram-diagnostics.ts:32, 41, 69                                      | diagnostics and quick fixes per kind                                   | B   |
+| 43  | web/diagram-language-extensions.ts:36                                      | editor completions and highlighting per kind                           | B   |
+| 44  | web/semantic-symbol-provider.ts:161                                        | rename and references per kind                                         | B   |
+| 45  | web/ai-ranges.ts:37, 67                                                    | AI edit range per kind                                                 | B   |
+| 46  | web/source-format.ts:35-98                                                 | format rules (sequence and activity specifics)                         | B   |
+| 47  | web/diagram-terminator-repairs.ts:64-146, diagram-syntax-repairs.ts:33-123 | kind-specific repairs (activity, gantt)                                | B   |
+| 48  | web/App.tsx:730                                                            | `preservedSyntaxFor(kind)`                                             | B   |
+| 49  | web/stage/stage-selection.ts:112, 153                                      | gantt and sequence selection shape                                     | B   |
+| 50  | web/VersionHistoryDialog.tsx:747                                           | Gantt-specific history view                                            | B   |
+| 51  | web/app/StatusBar.tsx:112                                                  | gantt flag                                                             | B   |
+| 52  | web/use-collaboration-lifecycle.ts:284, 317                                | gantt-specific collaboration paths (inferred)                          | B   |
+| 53  | web/projects/project-index.ts:82-96                                        | per-kind project index entries (inferred)                              | B   |
+| 54  | web/projects/use-single-file-project.ts:325-348                            | new project per kind (inferred)                                        | B   |
+| 55  | web/app/use-include-environment.ts:166                                     | `plantuml` excluded from include kind                                  | B   |
 
 Totals: 55 sites in about 50 files outside the per-kind packages (approximate: some rows name two files). 22 are data and 33 are behaviour. The audit's "about 25" is the file count for a state-kind change, so it undercounts: K3 (#331) changed 36 non-test source files, and counting test and doc files it touched 49. A raw grep counts about 145 `diagramKind ===` comparisons (audit) plus 17 kind `switch` statements in the cross-kind files (counted here). Per-kind package internals (`packages/diagram-*`) are excluded because they are not cross-kind.
 
@@ -117,15 +117,17 @@ PRs 1-3 can run in parallel with C2. PRs 4-8 each shrink `App` and the shared co
 ## 5. Risks and open questions
 
 Risks:
+
 - Bundle budget has about 6 KiB left. A descriptor that imports a parser eagerly breaks it. Guard in PR 4, measure in every PR.
 - PRs 6-7 collide with feature work in `AddMenu`, `RibbonChrome`, `App` (the most-changed files, audit C-section). Keep them small, merge fast.
 - Detection order is global (19 December learning); do not try to make it per-kind.
 - Portable files now contain `plantuml` (K3 gotcha); deriving `validate.ts` from the registry must not change what older readers accept.
 
-Open questions for the owner:
-1. Registry location: one `KindMeta` in `review-core` (CLI sees it, proposed), or keep CLI labels and kinds separate?
-2. Should `document-format` depend on `review-core` for the kind list, or keep its own copy with a test asserting equality? (A package-direction decision; I did not check the dependency graph.)
-3. Is a lint rule or a grep test acceptable for "no kind literal switch outside the registry", given the 145 existing comparisons? Which existing ones are exempt (per-kind internals)?
-4. Should `component` get its own `features/component/` folder as part of C8, or stay with `class` (it shares `classModel`)?
-5. Order against C2: do PR 7 only after C2 steps 1-2, or accept `ctx` objects now and revisit?
-6. Treat the generic `plantuml` kind as a full registry member with `"none"` slots (proposed), or as a special case outside the registry?
+Open questions, decided by the owner:
+
+1. **Registry location.** One `KindMeta` registry lives in `review-core`, and the CLI uses it too (the CLI already depends on review-core). PR 1 added `packages/review-core/src/diagram-kinds.ts`; the CLI labels read from it.
+2. **Kind list and package direction.** The bare list of kind ids (`DIAGRAM_KIND_ORDER` and the `DiagramKind` union) lives in `@plantuml-studio/document-format`, which has no package dependencies, and `review-core` imports it. `document-format` must NOT depend on `review-core`, because review-core depends on all ten diagram packages. PR 1 did not need this: `diagram-kinds.ts` imports only the `DiagramKind` type, so PR 2 can move the union and the order list without touching the registry's shape.
+3. **Guard.** A count ratchet that can only go down, like `scripts/check-file-size.mjs`, counts kind switches outside the registry. That is PR 9.
+4. **`component`** stays with `class` (no `features/component/` folder).
+5. **PR 7** waits for C2.
+6. **The generic `plantuml` kind** is a full registry member with explicit "none" slots.

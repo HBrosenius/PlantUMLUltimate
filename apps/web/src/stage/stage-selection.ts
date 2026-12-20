@@ -1,3 +1,4 @@
+import { kindNoun } from "@plantuml-studio/review-core";
 import type { DiagramKind } from "../model";
 
 export interface TextRange {
@@ -450,15 +451,15 @@ export interface AddItem {
 }
 
 export const DIAGRAM_NOUN: Record<DiagramKind, string> = {
-  gantt: "Gantt",
-  sequence: "Sequence",
-  usecase: "Use case",
-  class: "Class",
-  component: "Component",
-  activity: "Activity",
-  wbs: "WBS",
-  mindmap: "Mindmap",
-  c4: "C4",
-  state: "State",
-  plantuml: "PlantUML",
+  gantt: kindNoun("gantt"),
+  sequence: kindNoun("sequence"),
+  usecase: kindNoun("usecase"),
+  class: kindNoun("class"),
+  component: kindNoun("component"),
+  activity: kindNoun("activity"),
+  wbs: kindNoun("wbs"),
+  mindmap: kindNoun("mindmap"),
+  c4: kindNoun("c4"),
+  state: kindNoun("state"),
+  plantuml: kindNoun("plantuml"),
 };

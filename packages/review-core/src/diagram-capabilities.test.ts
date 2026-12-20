@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   DIAGRAM_CAPABILITIES,
-  DIAGRAM_KIND_ORDER,
   describeKindsWith,
   hasSemanticReview,
   hasTreeMarkers,
@@ -15,6 +14,7 @@ import {
   usesClassModel,
 } from "./diagram-capabilities";
 import type { DiagramKind } from "./diagram-kind";
+import { DIAGRAM_KIND_ORDER } from "./diagram-kinds";
 
 describe("the capability table", () => {
   it("has one row for every kind and an order that lists each kind once", () => {
