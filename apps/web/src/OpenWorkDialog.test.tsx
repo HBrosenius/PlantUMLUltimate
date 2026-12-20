@@ -23,6 +23,9 @@ vi.mock("./file-service", () => ({
   openDocumentFile: files.openDocumentFile,
   readDocumentFile: files.readDocumentFile,
 }));
+// The link decoder is tested on its own and needs real stream decompression, which jsdom lacks.
+const link = vi.hoisted(() => ({ decode: vi.fn() }));
+vi.mock("./render/diagram-link-decode", () => ({ decodeDiagramLink: link.decode }));
 import { OpenWorkDialog } from "./OpenWorkDialog";
 
 const PUML = "@startuml\nAlice -> Bob\n@enduml\n";
@@ -207,6 +210,7 @@ it("accepts one dropped diagram file, and refuses anything else", async () => {
 it("decodes a pasted plantuml.com link in the browser, without fetching it", async () => {
   const fetchSpy = vi.fn();
   vi.stubGlobal("fetch", fetchSpy);
+  link.decode.mockResolvedValue({ service: "plantuml.com", source: "@startuml\nBob -> Alice : hello\n@enduml\n" });
   render(<OpenWorkDialog onOpen={vi.fn()} onClose={vi.fn()} />);
   await act(async () => {
     fireEvent.change(screen.getByLabelText("PlantUML source"), {
@@ -222,13 +226,14 @@ it("decodes a pasted plantuml.com link in the browser, without fetching it", asy
 });
 
 it("reports a link that cannot be decoded", async () => {
+  link.decode.mockRejectedValue(new Error("The link has characters PlantUML never produces."));
   render(<OpenWorkDialog onOpen={vi.fn()} onClose={vi.fn()} />);
   await act(async () => {
     fireEvent.change(screen.getByLabelText("PlantUML source"), {
       target: { value: "https://www.plantuml.com/plantuml/svg/!!!notencoded!!!" },
     });
   });
-  await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("characters PlantUML never produces"));
 });
 
 it("says which pasted Mermaid diagrams cannot be converted yet", async () => {
