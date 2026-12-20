@@ -1,4 +1,4 @@
-import { kindsWith, type DiagramKind } from "@plantuml-studio/review-core";
+import { kindCliLabel, kindsWith, type DiagramKind } from "@plantuml-studio/review-core";
 
 /** Version of the JSON output shape. Bump it when a field is removed or changes meaning. */
 export const JSON_VERSION = 1;
@@ -101,17 +101,17 @@ export interface ReviewResult {
 }
 
 export const KIND_LABEL: Record<DiagramKind, string> = {
-  gantt: "Gantt",
-  sequence: "Sequence",
-  usecase: "Use case",
-  class: "Class",
-  component: "Component",
-  activity: "Activity",
-  wbs: "WBS",
-  mindmap: "Mindmap",
-  c4: "C4",
-  state: "State",
-  plantuml: "PlantUML",
+  gantt: kindCliLabel("gantt"),
+  sequence: kindCliLabel("sequence"),
+  usecase: kindCliLabel("usecase"),
+  class: kindCliLabel("class"),
+  component: kindCliLabel("component"),
+  activity: kindCliLabel("activity"),
+  wbs: kindCliLabel("wbs"),
+  mindmap: kindCliLabel("mindmap"),
+  c4: kindCliLabel("c4"),
+  state: kindCliLabel("state"),
+  plantuml: kindCliLabel("plantuml"),
 };
 
 export function kindLabel(kind: DiagramKind | null | undefined): string {

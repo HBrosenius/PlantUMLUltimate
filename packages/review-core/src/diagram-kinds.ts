@@ -1,0 +1,143 @@
+import type { DiagramKind } from "./diagram-kind";
+
+/**
+ * What the app does for each diagram kind, in one place. Lists of kinds ("which kinds have semantic review",
+ * "which kinds the AI assistant can change") and the messages that name them are derived from this table, so
+ * adding a kind or a capability is one edit here instead of a search for hand-written lists.
+ */
+export interface DiagramCapabilities {
+  /** The name used in messages, as written in a sentence ("Use Case"). */
+  label: string;
+  /** `buildReviewGroups` names the changes for this kind (Version history, project review, AI proposals, the CLI). */
+  semanticReview: boolean;
+  /** "Ask AI to change the selection…" works for this kind. */
+  aiEdit: boolean;
+  /** The source editor offers Rename symbol and Find references. */
+  symbolRename: boolean;
+  /** Source is a list of tasks or nodes with dates or links: the phone work list and the Plan commands apply. */
+  workList: boolean;
+  /** Parsed and edited as classes, members and relationships (Class and Component share one model). */
+  classModel: boolean;
+  /** Source is a tree of depth-marker lines (WBS and Mindmap). */
+  treeMarkers: boolean;
+  /** "Save as personal starter" accepts this kind. */
+  personalStarter: boolean;
+  /**
+   * The editor runs this kind's own syntax diagnostics and quick fixes. Off for the generic PlantUML kind, where
+   * only the rendering engine's errors are shown (the checks would guess at syntax they do not know).
+   */
+  kindDiagnostics: boolean;
+  /** "Format source" can normalise this kind's source (everything but Activity today). */
+  formatSource: boolean;
+}
+
+export type DiagramCapability = Exclude<keyof DiagramCapabilities, "label">;
+
+/** The `@start…` / `@end…` suffix PlantUML uses for a kind. */
+export type DiagramTagSuffix = "gantt" | "wbs" | "mindmap" | "uml";
+
+/**
+ * Everything pure that is known about one kind. UI behaviour (previews, dialogs, menus) does not belong here: this
+ * module is imported on the first screen and by the CLI, so it holds data only.
+ *
+ * Kept as plain object literals and functions, with no top-level `Set` or `Map`: lazily loaded modules must stay
+ * tree-shakeable (6 December learning). A new `DiagramKind` fails to compile until it has a row.
+ */
+export interface KindMeta {
+  /** Capabilities, including the sentence-case `label` ("Use Case"). */
+  capabilities: DiagramCapabilities;
+  /** The name the review CLI prints. Differs from `capabilities.label` only for Use case. */
+  cliLabel: string;
+  /** The name in "Add to X diagram" and similar. Differs from `capabilities.label` only for Use case. */
+  noun: string;
+  /** The suffix of `@startX` / `@endX`. Every PlantUML kind not listed here is `uml`. */
+  tagSuffix: DiagramTagSuffix;
+}
+
+/** A capabilities row where every capability defaults to what most kinds do (review and symbol rename on). */
+function row(label: string, overrides: Partial<Omit<DiagramCapabilities, "label">> = {}): DiagramCapabilities {
+  return {
+    label,
+    semanticReview: true,
+    aiEdit: false,
+    symbolRename: true,
+    workList: false,
+    classModel: false,
+    treeMarkers: false,
+    personalStarter: false,
+    kindDiagnostics: true,
+    formatSource: true,
+    ...overrides,
+  };
+}
+
+/** One entry; the display name is the capability label unless a table below always spelled it differently. */
+function meta(
+  capabilities: DiagramCapabilities,
+  tagSuffix: DiagramTagSuffix = "uml",
+  names: { cliLabel?: string; noun?: string } = {},
+): KindMeta {
+  return {
+    capabilities,
+    cliLabel: names.cliLabel ?? capabilities.label,
+    noun: names.noun ?? capabilities.label,
+    tagSuffix,
+  };
+}
+
+/** In display order. */
+export const KIND_META: Readonly<Record<DiagramKind, KindMeta>> = {
+  sequence: meta(row("Sequence", { aiEdit: true, personalStarter: true })),
+  gantt: meta(row("Gantt", { aiEdit: true, workList: true, personalStarter: true }), "gantt"),
+  c4: meta(row("C4", { aiEdit: true, personalStarter: true })),
+  state: meta(row("State", { aiEdit: true, personalStarter: true })),
+  mindmap: meta(row("Mindmap", { aiEdit: true, treeMarkers: true, personalStarter: true }), "mindmap"),
+  wbs: meta(row("WBS", { aiEdit: true, workList: true, treeMarkers: true, personalStarter: true }), "wbs"),
+  class: meta(row("Class", { aiEdit: true, classModel: true, personalStarter: true })),
+  usecase: meta(row("Use Case", { aiEdit: true, personalStarter: true }), "uml", {
+    cliLabel: "Use case",
+    noun: "Use case",
+  }),
+  activity: meta(row("Activity", { aiEdit: true, personalStarter: true, formatSource: false })),
+  component: meta(row("Component", { aiEdit: true, classModel: true, personalStarter: true })),
+  // Any other PlantUML document (Timing, Object, Deployment, ER, JSON, YAML, Salt...): source editing, rendering,
+  // engine diagnostics, export, history and line-level review only. A full member with explicit "none" slots.
+  plantuml: meta(
+    row("PlantUML", {
+      semanticReview: false,
+      symbolRename: false,
+      kindDiagnostics: false,
+      formatSource: false,
+    }),
+  ),
+};
+
+/** Every kind, in the table's display order. */
+export const DIAGRAM_KIND_ORDER: readonly DiagramKind[] = [
+  "sequence",
+  "gantt",
+  "c4",
+  "state",
+  "mindmap",
+  "wbs",
+  "class",
+  "usecase",
+  "activity",
+  "component",
+  "plantuml",
+];
+
+/** The registry row. Throws for a string that is not a kind (a value that escaped the type system). */
+export function kindMeta(kind: DiagramKind): KindMeta {
+  const found = KIND_META[kind] as KindMeta | undefined;
+  if (!found) throw new Error(`Unknown diagram kind: ${String(kind)}`);
+  return found;
+}
+export const kindNoun = (kind: DiagramKind): string => kindMeta(kind).noun;
+export const kindCliLabel = (kind: DiagramKind): string => kindMeta(kind).cliLabel;
+export const kindTagSuffix = (kind: DiagramKind): DiagramTagSuffix => kindMeta(kind).tagSuffix;
+/** `["@startuml", "@enduml"]`, `["@startgantt", "@endgantt"]`... */
+export const kindTagMarkers = (kind: DiagramKind): [start: string, end: string] => {
+  const suffix = kindMeta(kind).tagSuffix;
+  return [`@start${suffix}`, `@end${suffix}`];
+};
