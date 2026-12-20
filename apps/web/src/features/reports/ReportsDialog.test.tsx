@@ -2,7 +2,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ReportsDialog } from "./ReportsDialog";
-import { copyReport } from "./report-clipboard";
+import { copyChart, copyPlain, copyReport } from "./report-clipboard";
+const files = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
+vi.mock("../../file-service", () => ({ downloadBlob: files.downloadBlob }));
+const charts = vi.hoisted(() => ({ renderReportCharts: vi.fn() }));
+vi.mock("./report-gantt-chart", () => ({ renderReportCharts: charts.renderReportCharts }));
 vi.mock("./report-clipboard", () => ({
   copyReport: vi.fn().mockResolvedValue(undefined),
   copyPlain: vi.fn().mockResolvedValue(undefined),
@@ -135,4 +139,155 @@ it("distinguishes dates from individual exclusions and restores the selected sco
   expect(screen.getByText("All candidate tasks are individually excluded.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Reset exclusions" }));
   expect(screen.getByLabelText("Report text")).toBeTruthy();
+});
+
+const ready = async () =>
+  waitFor(() =>
+    expect((screen.getByRole("button", { name: "Copy for email" }) as HTMLButtonElement).disabled).toBe(false),
+  );
+
+describe("reports footer actions", () => {
+  it("copies the subject and plain text, downloads HTML and selects the fallback text", async () => {
+    render(<ReportsDialog {...props} />);
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "Copy subject" }));
+    await waitFor(() => expect(copyPlain).toHaveBeenCalledWith(expect.stringContaining("")));
+    await waitFor(() => expect(screen.getByRole("status", { name: "" }).textContent).toBe("Subject copied"));
+    fireEvent.click(screen.getByRole("button", { name: "Copy plain text" }));
+    await waitFor(() =>
+      expect(screen.getAllByRole("status").some((e) => e.textContent === "Plain text copied")).toBe(true),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Download HTML" }));
+    expect(files.downloadBlob).toHaveBeenCalledWith(expect.any(Blob), "task-check-in.html");
+    fireEvent.click(screen.getByRole("button", { name: "Select report text" }));
+    expect(document.activeElement).toBe(screen.getByLabelText("Report text", { selector: "textarea" }));
+    expect(document.querySelector("details")!.open).toBe(true);
+  });
+
+  it("tells the user to use another route when copying fails", async () => {
+    vi.mocked(copyReport).mockRejectedValueOnce(new Error("Clipboard blocked."));
+    render(<ReportsDialog {...props} />);
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "Copy for email" }));
+    expect(await screen.findByText(/Copy failed: Clipboard blocked\. Use plain text, HTML download/)).toBeTruthy();
+  });
+});
+
+describe("reports options", () => {
+  it("filters people, selects all or none, and reports when nobody is selected", () => {
+    render(<ReportsDialog {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.getByText(/No tasks match the selected people/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Search people"), { target: { value: "bo" } });
+    expect(screen.queryByLabelText(/Alice/)).toBeNull();
+    fireEvent.click(screen.getByLabelText(/Bob/));
+    expect(screen.queryByText(/No tasks match the selected people/)).toBeNull();
+    fireEvent.change(screen.getByLabelText("Search people"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+    expect((screen.getByLabelText(/Alice/) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByLabelText(/Alice/));
+    expect((screen.getByLabelText(/Alice/) as HTMLInputElement).checked).toBe(false);
+  });
+
+  it("toggles content options, the scope filter and the combined output", () => {
+    render(<ReportsDialog {...props} />);
+    for (const name of [
+      "Include milestones",
+      "Include notes",
+      "Include task links",
+      "Compact layout",
+      "Include schedule needing clarification",
+    ]) {
+      const box = screen.getByLabelText(name) as HTMLInputElement;
+      const before = box.checked;
+      fireEvent.click(box);
+      expect(box.checked).toBe(!before);
+    }
+    fireEvent.change(screen.getByLabelText("Tasks"), { target: { value: "Completed" } });
+    expect((screen.getByLabelText("Tasks") as HTMLSelectElement).value).toBe("Completed");
+    fireEvent.change(screen.getByLabelText("Output"), { target: { value: "combined" } });
+    fireEvent.click(screen.getByLabelText("Include unassigned tasks"));
+    fireEvent.change(screen.getByLabelText("Reply by (optional)"), { target: { value: "2026-10-20" } });
+    expect((screen.getByLabelText("Reply by (optional)") as HTMLInputElement).value).toBe("2026-10-20");
+    fireEvent.click(screen.getByRole("button", { name: "Delivery outlook · all tasks" }));
+    expect((screen.getByLabelText("Report type") as HTMLSelectElement).value).toBe("milestones");
+  });
+
+  it("offers type-specific settings for critical path and history reports", () => {
+    render(<ReportsDialog {...props} />);
+    fireEvent.change(screen.getByLabelText("Report type"), { target: { value: "critical-path" } });
+    fireEvent.change(screen.getByLabelText("Near-critical threshold (days)"), { target: { value: "4" } });
+    expect((screen.getByLabelText("Near-critical threshold (days)") as HTMLInputElement).value).toBe("4");
+    fireEvent.change(screen.getByLabelText("Report type"), { target: { value: "history" } });
+    fireEvent.change(screen.getByLabelText("History scope"), { target: { value: "dynamic" } });
+    expect((screen.getByLabelText("History scope") as HTMLSelectElement).value).toBe("dynamic");
+    expect(screen.getByLabelText("Baseline reference segment")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Report type"), { target: { value: "progress" } });
+    expect(screen.getByLabelText("Include progress chart")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Report type"), { target: { value: "forecast" } });
+    expect(screen.getByLabelText("Include plan and forecast chart")).toBeTruthy();
+  });
+
+  it("lets the user pick the baseline reference from recorded history", () => {
+    const history = [
+      { id: "h2", effectiveDate: "2026-10-05", capturedAt: "2026-10-05T10:00:00Z" },
+      { id: "h1", effectiveDate: "2026-10-01", capturedAt: "2026-10-01T10:00:00Z" },
+    ] as never;
+    render(<ReportsDialog {...props} history={history} />);
+    fireEvent.change(screen.getByLabelText("Report type"), { target: { value: "history" } });
+    const select = screen.getByLabelText("Baseline reference segment") as HTMLSelectElement;
+    expect(select.value).toBe("h1");
+    fireEvent.change(select, { target: { value: "h2" } });
+    expect(select.value).toBe("h2");
+  });
+});
+
+describe("reports chart", () => {
+  const panel = { blob: new Blob(["png"]), dataUrl: "data:image/png;base64,AAAA", caption: "Plan chart" };
+
+  it("renders, copies and downloads chart panels", async () => {
+    charts.renderReportCharts.mockResolvedValue([panel]);
+    render(<ReportsDialog {...props} />);
+    fireEvent.click(screen.getByLabelText("Include Gantt chart"));
+    expect(await screen.findByText(/Chart ready/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Copy chart 1" }));
+    await waitFor(() => expect(copyChart).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("button", { name: "Download chart PNG 1" }));
+    expect(files.downloadBlob).toHaveBeenCalledWith(expect.any(Blob), "task-check-in-1.png");
+  });
+
+  it("explains a chart failure and can retry or continue without the chart", async () => {
+    charts.renderReportCharts.mockRejectedValueOnce(new Error("Renderer offline")).mockResolvedValue([panel]);
+    render(<ReportsDialog {...props} />);
+    fireEvent.click(screen.getByLabelText("Include Gantt chart"));
+    expect(await screen.findByText(/Renderer offline/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Copy for email" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Retry chart" }));
+    expect(await screen.findByText(/Chart ready/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Continue without chart" }));
+    expect(screen.queryByText(/Chart ready/)).toBeNull();
+  });
+});
+
+describe("recording progress snapshots", () => {
+  const aliased =
+    "@startgantt\n[A] as [a] on {Alice} starts 2026-10-01\n[A] lasts 3 days\n[B] as [b] on {Bob} starts 2026-10-01\n[B] lasts 3 days\n@endgantt";
+
+  it("records an observation and reports it", async () => {
+    const onRecordProgress = vi.fn();
+    render(<ReportsDialog {...props} source={aliased} onRecordProgress={onRecordProgress} history={[]} />);
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "Record progress snapshot" }));
+    await waitFor(() => expect(onRecordProgress).toHaveBeenCalledOnce());
+    expect(await screen.findByText(/Progress snapshot recorded/)).toBeTruthy();
+  });
+
+  it("explains that tasks need stable aliases before a snapshot can be recorded", async () => {
+    const onRecordProgress = vi.fn();
+    render(<ReportsDialog {...props} onRecordProgress={onRecordProgress} history={[]} />);
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "Record progress snapshot" }));
+    expect(await screen.findByText(/require a unique stable alias/)).toBeTruthy();
+    expect(onRecordProgress).not.toHaveBeenCalled();
+  });
 });
