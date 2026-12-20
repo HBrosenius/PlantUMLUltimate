@@ -1,4 +1,5 @@
 import { diagramTagSuffix } from "./diagram-tags";
+import { kindText } from "@plantuml-studio/review-core";
 import type { DiagramKind } from "./model";
 import type { Diagnostic } from "@codemirror/lint";
 import type { DiagramQuickFix } from "./diagram-diagnostics";
@@ -16,26 +17,14 @@ export function manualErrorGuidance(
   const message = diagnostic.message;
   const suffix = diagramTagSuffix(kind);
   const tags = `@start${suffix} and @end${suffix}`;
-  const examples: Record<DiagramKind, string> = {
-    class: 'class "Order details" as Order',
-    component: 'component "Order details" as Order',
-    sequence: 'participant "Order details" as Order',
-    usecase: 'usecase "Order details" as Order',
-    activity: ":Order details;",
-    gantt: "[Order details] lasts 3 days",
-    wbs: "* Order details",
-    mindmap: "* Order details",
-    c4: 'Container(order, "Order service", "Java")',
-    state: 'state "Order details" as Order',
-    plantuml: "",
-  };
+  const example = kindText(kind).errorExample;
   // Block-closing repairs can insert text well after the diagnostic's header.
   if (/missing\s+\}|unclosed|unterminated/i.test(message) && fixes.some((fix) => /close|insert end/i.test(fix.message)))
     return undefined;
   if (/unmatched quote/i.test(message)) {
     if (kind === "gantt" || kind === "wbs" || kind === "mindmap" || kind === "activity")
-      return `Check the label syntax for this ${kind.toUpperCase()} diagram, for example: ${examples[kind]} Quotes are not needed around this label. Review the intended text before editing it manually.`;
-    return `Check where the label begins and ends, then add or remove the matching double quote. Keep aliases after the closing quote, for example: ${examples[kind]}. The intended label boundary is ambiguous, so it needs a manual edit.`;
+      return `Check the label syntax for this ${kind.toUpperCase()} diagram, for example: ${example} Quotes are not needed around this label. Review the intended text before editing it manually.`;
+    return `Check where the label begins and ends, then add or remove the matching double quote. Keep aliases after the closing quote, for example: ${example}. The intended label boundary is ambiguous, so it needs a manual edit.`;
   }
   if (/another opening tag/i.test(message))
     return "Check whether you intended one diagram or separate diagrams. Each @start tag needs its own matching @end tag before another diagram begins. Remove the extra opening tag or close the preceding diagram; the editor cannot choose which structure you intended.";
