@@ -2,13 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import type { DiagramKind } from "./model";
 import { PLANTUML_THEMES, setPlantUmlTheme } from "@plantuml-studio/review-core";
 import { rendererLayoutEngineForDiagramKind, useRenderer } from "./render/use-renderer";
-import { THEME_PREVIEW_SOURCES } from "./theme-preview-sources";
+import { themePreviewSource } from "./theme-preview-sources";
 
 const CURATED_THEMES = ["", "cerulean", "minty", "plain", "sketchy", "cyborg"] as const;
 // Small, fixed samples only. Share successful thumbnails across dialogs for this page session.
 const previewCache = new Map<string, string>();
-const sourceFor = (kind: DiagramKind, theme: string) =>
-  setPlantUmlTheme(THEME_PREVIEW_SOURCES[kind], theme || undefined);
+const sourceFor = (kind: DiagramKind, theme: string) => setPlantUmlTheme(themePreviewSource(kind), theme || undefined);
 const themeName = (theme: string) => theme || "Default PlantUML";
 const imageSource = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 

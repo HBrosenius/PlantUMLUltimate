@@ -1,56 +1,11 @@
+import { kindText } from "@plantuml-studio/review-core";
 import type { DiagramKind } from "./model";
 import type { DiagramQuickFix } from "./diagram-diagnostics";
 import { opensNoteBlock } from "./block-repair-safety";
 
 const common = ["skinparam", "title", "header", "footer", "legend", "caption"];
-const keywords: Record<DiagramKind, string[]> = {
-  plantuml: [],
-  sequence: [], // Sequence also exposes keyword diagnostics through its standalone language API.
-  class: ["class", "interface", "enum", "annotation", "abstract", "package", "namespace"],
-  component: [
-    "component",
-    "interface",
-    "package",
-    "node",
-    "database",
-    "cloud",
-    "folder",
-    "frame",
-    "rectangle",
-    "artifact",
-    "storage",
-    "queue",
-  ],
-  usecase: ["actor", "usecase", "rectangle", "package"],
-  activity: [
-    "start",
-    "stop",
-    "end",
-    "if",
-    "else",
-    "elseif",
-    "endif",
-    "while",
-    "endwhile",
-    "repeat",
-    "switch",
-    "case",
-    "endswitch",
-    "fork",
-    "split",
-    "partition",
-    "detach",
-    "kill",
-    "backward",
-    "label",
-    "goto",
-  ],
-  gantt: ["project", "printscale", "ganttscale", "projectscale", "language"],
-  wbs: [],
-  mindmap: [],
-  c4: [],
-  state: [],
-};
+/** The statement keywords the repair offers for a kind (on top of the shared ones). */
+export const diagramKeywords = (kind: DiagramKind): readonly string[] => kindText(kind).keywords;
 
 function oneEdit(a: string, b: string): boolean {
   if (Math.abs(a.length - b.length) > 1) return false;
@@ -84,7 +39,7 @@ function validTail(keyword: string, tail: string): boolean {
 
 /** Repair only unique near-matches in statement positions, preserving embedded languages and prose. */
 export function keywordRepairs(kind: DiagramKind, source: string): DiagramQuickFix[] {
-  const candidates = [...common, ...keywords[kind]];
+  const candidates = [...common, ...diagramKeywords(kind)];
   const repairs: DiagramQuickFix[] = [];
   let offset = 0;
   let comment = false;

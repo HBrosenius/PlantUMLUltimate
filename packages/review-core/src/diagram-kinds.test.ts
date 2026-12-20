@@ -58,3 +58,15 @@ describe("the KindMeta registry", () => {
     expect(KIND_META.usecase.capabilities.label).toBe("Use Case");
   });
 });
+
+describe("kind text", () => {
+  it("has a theme preview framed by the kind's own tags and an error example for every kind but the generic one", () => {
+    for (const kind of DIAGRAM_KIND_ORDER) {
+      const { themePreview, errorExample } = kindMeta(kind).text;
+      const [start, end] = kindTagMarkers(kind);
+      expect(themePreview.startsWith(start), kind).toBe(true);
+      expect(themePreview.endsWith(end), kind).toBe(true);
+      expect(errorExample === "", kind).toBe(kind === "plantuml");
+    }
+  });
+});
