@@ -68,6 +68,8 @@ describe("GitLabSettings", () => {
     fireEvent.change(tokenField(), { target: { value: TOKEN } });
     await act(async () => fireEvent.click(button("Save token")));
     await waitFor(() => expect(gitLabHasToken("https://gitlab.com")).toBe(true));
+    // The store updates before the component re-renders: a click while Forget is still disabled does nothing.
+    await waitFor(() => expect(button("Forget token").disabled).toBe(false));
     await act(async () => fireEvent.click(button("Forget token")));
     await waitFor(() => expect(status()).toBe("Token forgotten."));
     expect(gitLabHasToken("https://gitlab.com")).toBe(false);
