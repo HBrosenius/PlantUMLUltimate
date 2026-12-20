@@ -52,7 +52,7 @@ Other facts:
 - JSON output has `version: 1` and is additive-only (`src/model.ts:3-4`); shapes are `CheckResult` (`src/model.ts:62-75`) and `ReviewResult` (`src/model.ts:76-100`). A `Finding` has `file`, optional `line` and `column`, `severity` (`error|warning|note`), `code`, `message` (`src/model.ts:9-18`).
 - Finding codes seen in the checks: `missing-end`, `unmatched-end`, `remote-include`, `check-failed`, `project-manifest-invalid`, `project-document-missing` (`src/checks.ts:109-244`), plus parser codes and the team-rule codes (`src/rules.ts`).
 - Limits: 1 MiB per file (`src/model.ts:130`), 200 reviewed files (`src/model.ts:136`).
-- Syntax coverage: a file whose kind is unknown is reported "not checked" (`src/model.ts:20`). Sequence and C4 have source checks, not the editor's CodeMirror diagnostics, which still live in `apps/web` (`.trail/learnings/2026-12-04-b6-r2-cli-review-head-defaults-henrik.md`, "Tried and ruled out").
+- Syntax coverage: a file whose kind is unknown is reported "not checked" (`src/model.ts:20`). Sequence and C4 diagnostics were first missing from the CLI (learning `2026-12-04-b6-r2-cli-review-head-defaults-henrik.md`, "Tried and ruled out") and have since moved into `packages/diagram-sequence/src/diagnostics.ts` and `packages/diagram-c4/src/diagnostics.ts`; the CLI uses them (`src/checks.ts:43,50`).
 - Network and writes: `check` and `review` fetch nothing and write nothing; includes are never followed (CLI README intro; the learning above). Only `report` writes a file and needs Playwright's Chromium.
 
 **Workspace packages it bundles** (`package.json:15-28`): `diagram-activity`, `-c4`, `-class`, `-gantt`, `-mindmap`, `-sequence`, `-state`,
