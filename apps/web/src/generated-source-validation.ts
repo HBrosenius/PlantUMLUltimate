@@ -5,6 +5,7 @@ import { parseClassDiagram } from "@plantuml-studio/diagram-class";
 import { parseActivity } from "@plantuml-studio/diagram-activity";
 import { parseWbs } from "@plantuml-studio/diagram-wbs";
 import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
+import { kindTagMarkers } from "@plantuml-studio/review-core";
 import type { DiagramKind } from "./model";
 import { diagnosticsForDiagram } from "./diagram-diagnostics";
 
@@ -13,20 +14,6 @@ export interface GeneratedSourceValidation {
   introduced: Diagnostic[];
   message?: string;
 }
-
-const markers: Record<DiagramKind, [string, string]> = {
-  gantt: ["@startgantt", "@endgantt"],
-  wbs: ["@startwbs", "@endwbs"],
-  mindmap: ["@startmindmap", "@endmindmap"],
-  sequence: ["@startuml", "@enduml"],
-  usecase: ["@startuml", "@enduml"],
-  class: ["@startuml", "@enduml"],
-  component: ["@startuml", "@enduml"],
-  activity: ["@startuml", "@enduml"],
-  c4: ["@startuml", "@enduml"],
-  state: ["@startuml", "@enduml"],
-  plantuml: ["@startuml", "@enduml"],
-};
 
 const escaped = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const errors = (kind: DiagramKind, source: string) =>
@@ -68,7 +55,7 @@ const occurrences = (source: string, value: string): number =>
   value.length === 0 ? 0 : source.split(value).length - 1;
 
 export function validateGeneratedSource(kind: DiagramKind, before: string, after: string): GeneratedSourceValidation {
-  const [start, end] = markers[kind];
+  const [start, end] = kindTagMarkers(kind);
   if (
     !new RegExp(`^\\s*${escaped(start)}\\b`, "im").test(after) ||
     !new RegExp(`^\\s*${escaped(end)}\\b`, "im").test(after)
