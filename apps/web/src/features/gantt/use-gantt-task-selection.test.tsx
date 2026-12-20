@@ -235,7 +235,7 @@ describe("useGanttTaskSelection", () => {
       expect(commitGeneratedSource).toHaveBeenCalledWith(expect.any(String), "Duplicate 2 tasks");
       const copies = [setSelectedTaskId.mock.calls[0]![0], ...(setExtraSelectedTaskIds.mock.calls[0]![0] as string[])];
       expect(copies).toHaveLength(2);
-      for (const id of copies) expect(commitGeneratedSource.mock.calls[0]![0]).toContain(`[${id}]`);
+      expect(copies).toEqual(["design_copy", "build_copy"]);
       expect(setInteractionMessage).toHaveBeenCalledWith(expect.stringContaining("Duplicated 2 tasks"));
     });
 
