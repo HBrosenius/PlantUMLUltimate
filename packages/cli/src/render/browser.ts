@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import type { Browser, BrowserContext, Page } from "playwright-core";
 
 /**
- * Headless rendering for `plantuml-ultimate report` (B6 R3, plan section 4, option A).
+ * Headless rendering for `plantuml-studio report` (B6 R3, plan section 4, option A).
  *
  * Playwright's Chromium loads a harness page that is built from the web app's own renderer modules
  * (`apps/web/src/headless`, built into `dist/render`): the same `@plantuml/core` engine, worker, include
@@ -104,7 +104,7 @@ export async function createRenderer(options: CreateRendererOptions = {}): Promi
   const directory = options.directory ?? harnessDirectory();
   if (!directory) {
     throw new RendererUnavailableError(
-      "The render harness is not built. Run `npm run build -w @plantuml-ultimate/cli` first.",
+      "The render harness is not built. Run `npm run build -w plantuml-studio` first.",
     );
   }
   const timeoutMs = options.timeoutMs ?? 30_000;

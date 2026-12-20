@@ -5,7 +5,7 @@
 # (scripts/diagram-review-gitlab-note.test.mjs) and follows GitLab's documented REST API (v4); the YAML below is
 # checked only as YAML. Expect to adjust it on first use, and please report what you had to change.
 #
-# What it does: on each merge request pipeline it runs the plantuml-ultimate CLI (packages/cli in the PlantUML Ultimate
+# What it does: on each merge request pipeline it runs the plantuml-studio CLI (packages/cli in the PlantUML Ultimate
 # repository) over the PlantUML files the merge request changes, writes the Markdown and JSON review to
 # review-output/, and posts or updates ONE note on the merge request. The note starts with the marker
 # <!-- plantuml-ultimate:review --> (the same one the GitHub workflow uses), so each push edits the same note.
@@ -80,12 +80,17 @@ plantuml-ultimate-review:
     - git init --quiet "$PLANTUML_ULTIMATE_DIR"
     - git -C "$PLANTUML_ULTIMATE_DIR" fetch --quiet --depth 1 "$PLANTUML_ULTIMATE_REPO" "$PLANTUML_ULTIMATE_REF"
     - git -C "$PLANTUML_ULTIMATE_DIR" checkout --quiet FETCH_HEAD
-    - (cd "$PLANTUML_ULTIMATE_DIR" && npm ci --no-audit --no-fund && npm run build -w @plantuml-ultimate/cli)
+    - (cd "$PLANTUML_ULTIMATE_DIR" && npm ci --no-audit --no-fund && npm run build -w packages/cli)
     - |
       if [ "$PLANTUML_ULTIMATE_REPORT" = "true" ]; then
         (cd "$PLANTUML_ULTIMATE_DIR" && npx playwright install --with-deps chromium) || echo "Chromium could not be installed; there will be no offline report." >&2
       fi
-    - export PLANTUML_ULTIMATE_CLI="$PLANTUML_ULTIMATE_DIR/packages/cli/bin/plantuml-ultimate.mjs"
+    # The CLI's bin file was renamed with the package (plantuml-ultimate.mjs to plantuml-studio.mjs); use
+    # whichever the pinned commit has, so this template works on either side of the rename.
+    - |
+      PLANTUML_ULTIMATE_CLI="$PLANTUML_ULTIMATE_DIR/packages/cli/bin/plantuml-studio.mjs"
+      [ -f "$PLANTUML_ULTIMATE_CLI" ] || PLANTUML_ULTIMATE_CLI="$PLANTUML_ULTIMATE_DIR/packages/cli/bin/plantuml-ultimate.mjs"
+      export PLANTUML_ULTIMATE_CLI
     - node "$PLANTUML_ULTIMATE_DIR/scripts/diagram-review-gitlab.mjs"
   artifacts:
     when: always

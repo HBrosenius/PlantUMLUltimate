@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const bundle = fileURLToPath(new URL("../dist/cli.mjs", import.meta.url));
 if (!existsSync(bundle)) {
-  process.stderr.write("plantuml-ultimate: the CLI is not built. Run `npm run build` in packages/cli first.\n");
+  process.stderr.write("plantuml-studio: the CLI is not built. Run `npm run build` in packages/cli first.\n");
   process.exitCode = 2;
 } else {
   await import(pathToFileURL(bundle).href);

@@ -1,7 +1,11 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { parseGantt } from "@plantuml-studio/diagram-gantt";
 import {
   baselineBarGeometry,
+  decorateScheduleAnalysis,
+  decorateScheduleAnalysisInDocument,
+  extractRenderedTaskGeometry,
   analyzeCriticalPath,
   calculateTaskVariance,
   criticalPathTaskIds,
@@ -362,5 +366,273 @@ sunday are closed
     expect(timelineBaselineX(columns, "2026-09-01", 16, 2, 500)).toBe(2);
     expect(timelineBaselineX(columns, "2026-09-02", 16, 2, 500)).toBe(18);
     expect(timelineBaselineX(columns, "2026-08-31", 16, 2, 500)).toBe(500);
+  });
+});
+
+describe("rendered task geometry", () => {
+  const SVG = "http://www.w3.org/2000/svg";
+  const resolved = (start: string, end = start) => ({ start, end }) as never;
+  const header = (date: string, x: number) =>
+    `<text data-timeline-header="top" data-timeline-date="${date}" data-timeline-x="${x}"/>`;
+  const task = (id: string, x: number, width: number, extra = "") =>
+    `<g data-task-id="${id}" data-day-width="20"><rect class="bar" x="${x}" y="5" width="${width}" height="${extra || 12}"/></g>`;
+  const svgOf = (body: string) => `<svg xmlns="${SVG}">${body}</svg>`;
+
+  it("reads each bar's span in days and height", () => {
+    const geometry = extractRenderedTaskGeometry(
+      svgOf(header("2026-09-21", 100) + header("2026-09-22", 120) + task("a", 100, 56)),
+      new Map([["a", resolved("2026-09-21")]]),
+    );
+    expect(geometry.get("a")).toMatchObject({ span: 3, height: 12, startDate: "2026-09-21" });
+  });
+
+  it("finds the start date by the nearest column after correcting the common drift", () => {
+    const geometry = extractRenderedTaskGeometry(
+      svgOf(
+        header("2026-09-21", 100) +
+          header("2026-09-22", 120) +
+          header("2026-09-23", 140) +
+          task("a", 107, 16) +
+          task("b", 147, 16),
+      ),
+      new Map([
+        ["a", resolved("2026-09-21")],
+        ["b", resolved("2026-09-23")],
+      ]),
+    );
+    expect(geometry.get("a")!.startDate).toBe("2026-09-21");
+    expect(geometry.get("b")!.startDate).toBe("2026-09-23");
+  });
+
+  it("accepts an already parsed document", () => {
+    const doc = new DOMParser().parseFromString(svgOf(header("2026-09-21", 100) + task("a", 100, 36)), "image/svg+xml");
+    expect(extractRenderedTaskGeometry(doc, new Map()).get("a")!.span).toBe(2);
+  });
+
+  it("omits the height when the bar has none, and skips bars without a usable width or day width", () => {
+    const geometry = extractRenderedTaskGeometry(
+      svgOf(
+        `<g data-task-id="flat" data-day-width="20"><rect class="bar" x="0" width="16"/></g>` +
+          `<g data-task-id="nowidth" data-day-width="20"><rect class="bar" x="0" width="0" height="3"/></g>` +
+          `<g data-task-id="nodays"><rect class="bar" x="0" width="16" height="3"/></g>` +
+          `<g data-task-id="nobar" data-day-width="20"></g>`,
+      ),
+      new Map(),
+    );
+    expect(geometry.get("flat")).toEqual({ span: 1 });
+    expect(geometry.has("nowidth")).toBe(false);
+    expect(geometry.has("nodays")).toBe(false);
+    expect(geometry.has("nobar")).toBe(false);
+  });
+
+  it("returns nothing for missing, unparseable or header-less input", () => {
+    expect(extractRenderedTaskGeometry(undefined, new Map()).size).toBe(0);
+    expect(extractRenderedTaskGeometry("<svg><g></svg>", new Map()).size).toBe(0);
+    const noDates = extractRenderedTaskGeometry(svgOf(task("a", 0, 16)), new Map());
+    expect(noDates.get("a")).toEqual({ span: 1, height: 12 });
+  });
+
+  it("ignores headers without a numeric position", () => {
+    const geometry = extractRenderedTaskGeometry(
+      svgOf(
+        '<text data-timeline-header="top" data-timeline-date="2026-09-21" data-timeline-x="x"/>' +
+          header("2026-09-22", 120) +
+          task("a", 120, 16),
+      ),
+      new Map(),
+    );
+    expect(geometry.get("a")!.startDate).toBe("2026-09-22");
+  });
+});
+
+describe("task variance edge cases", () => {
+  const dates = (start: string, end: string) => ({ start, end }) as never;
+
+  it("classifies added, removed, unchanged and moved tasks", () => {
+    const current = new Map([
+      ["same", dates("2026-09-01", "2026-09-03")],
+      ["moved", dates("2026-09-05", "2026-09-07")],
+      ["new", dates("2026-09-01", "2026-09-02")],
+    ]);
+    const baseline = new Map([
+      ["same", dates("2026-09-01", "2026-09-03")],
+      ["moved", dates("2026-09-01", "2026-09-03")],
+      ["gone", dates("2026-09-01", "2026-09-03")],
+    ]);
+    const byId = new Map(calculateTaskVariance(current, baseline).map((item) => [item.taskId, item]));
+    expect(byId.get("same")).toMatchObject({ kind: "unchanged", startDays: 0, endDays: 0 });
+    expect(byId.get("moved")).toMatchObject({ kind: "changed", startDays: 4, endDays: 4 });
+    expect(byId.get("new")!.kind).toBe("added");
+    expect(byId.get("gone")!.kind).toBe("removed");
+  });
+
+  it("prefers rendered geometry for the start and the span", () => {
+    const current = new Map([["a", dates("2026-09-01", "2026-09-03")]]);
+    const baseline = new Map([["a", dates("2026-09-01", "2026-09-03")]]);
+    const variance = calculateTaskVariance(
+      current,
+      baseline,
+      new Map([["a", { span: 5, startDate: "2026-09-02" }]]),
+      new Map([["a", { span: 3, startDate: "2026-09-01" }]]),
+    );
+    expect(variance[0]).toEqual({ taskId: "a", kind: "changed", startDays: 1, endDays: 3 });
+  });
+
+  it("leaves a task out when a date is missing", () => {
+    const current = new Map([["a", { start: undefined, end: undefined } as never]]);
+    const baseline = new Map([["a", dates("2026-09-01", "2026-09-03")]]);
+    expect(calculateTaskVariance(current, baseline)).toEqual([]);
+  });
+});
+
+describe("decorating a rendered schedule", () => {
+  const SVG = "http://www.w3.org/2000/svg";
+  const day = (date: string, x: number) =>
+    `<text data-timeline-header="top" data-timeline-date="${date}" data-timeline-x="${x}"/>`;
+  const bar = (id: string, x: number) =>
+    `<g class="interaction-task" data-task-id="${id}" data-day-width="20"><rect class="bar" x="${x}" y="10" width="36" height="12"/></g>`;
+  const svg = (body: string, attributes = 'viewBox="0 0 400 100" height="100"') =>
+    `<svg xmlns="${SVG}" ${attributes}>${day("2026-09-21", 100)}${day("2026-09-22", 120)}${day("2026-09-23", 140)}${body}</svg>`;
+  const times = (start: string, end: string) => ({ start, end }) as never;
+  const parse = (text: string) => new DOMParser().parseFromString(text, "image/svg+xml");
+
+  it("returns the SVG unchanged when nothing is critical and nothing moved", () => {
+    const text = svg(bar("a", 100));
+    const same = decorateScheduleAnalysis(
+      text,
+      new Set(),
+      [
+        { taskId: "a", kind: "unchanged", startDays: 0, endDays: 0 },
+        { taskId: "b", kind: "added", startDays: 0, endDays: 0 },
+      ],
+      new Map(),
+      new Map(),
+    );
+    expect(same).toBe(text);
+  });
+
+  it("returns the input when it cannot be parsed", () => {
+    expect(decorateScheduleAnalysis("<svg><g></svg>", new Set(["a"]), [], new Map(), new Map())).toBe("<svg><g></svg>");
+  });
+
+  it("marks critical tasks and the dependency paths between two critical tasks", () => {
+    const body =
+      bar("a", 100) +
+      bar("b", 140) +
+      '<path data-predecessor-task-id="a" data-successor-task-id="b"/>' +
+      '<path data-predecessor-task-id="a" data-successor-task-id="z"/>' +
+      '<path data-predecessor-task-id="a"/>';
+    const out = parse(decorateScheduleAnalysis(svg(body), new Set(["a", "b"]), [], new Map(), new Map()));
+    expect(out.querySelectorAll('g[data-critical-path="true"]')).toHaveLength(2);
+    expect(out.querySelectorAll('path[data-critical-path="true"]')).toHaveLength(1);
+  });
+
+  it("draws a baseline bar behind the interaction layer for a moved task", () => {
+    const out = parse(
+      decorateScheduleAnalysis(
+        svg(bar("a", 140)),
+        new Set(),
+        [{ taskId: "a", kind: "changed", startDays: 2, endDays: 2 }],
+        new Map([["a", times("2026-09-23", "2026-09-24")]]),
+        new Map([["a", times("2026-09-21", "2026-09-22")]]),
+      ),
+    );
+    const marker = out.querySelector(".baseline-bar")!;
+    expect(marker.getAttribute("data-baseline-task-id")).toBe("a");
+    expect(marker.getAttribute("data-baseline-dates")).toBe("2026-09-21 – 2026-09-22");
+    expect(marker.getAttribute("data-baseline-visible")).toBe("true");
+    expect(marker.getAttribute("x")).toBe("100");
+    expect(marker.getAttribute("width")).toBe("36");
+    expect(marker.nextElementSibling?.classList.contains("interaction-task")).toBe(true);
+    expect(marker.querySelector("title")!.textContent).toBe("Baseline: 2026-09-21 – 2026-09-22");
+  });
+
+  it("appends the baseline bar to the root when there is no interaction layer, and flags a baseline start off the timeline", () => {
+    const body =
+      '<g data-task-id="a" data-day-width="20"><rect class="bar" x="140" y="10" width="36" height="12"/></g>';
+    const out = parse(
+      decorateScheduleAnalysis(
+        svg(body),
+        new Set(),
+        [{ taskId: "a", kind: "changed", startDays: 1, endDays: 1 }],
+        new Map([["a", times("2026-09-23", "2026-09-24")]]),
+        new Map([["a", times("2026-08-01", "2026-08-02")]]),
+        new Map([["a", { span: 2, startDate: "2026-08-01" }]]),
+      ),
+    );
+    const marker = out.querySelector(".baseline-bar")!;
+    expect(marker.getAttribute("data-baseline-visible")).toBe("false");
+    expect(out.documentElement.lastElementChild).toBe(marker);
+  });
+
+  it("does not draw baseline bars for tasks without bars or complete dates", () => {
+    const doc = parse(svg(bar("a", 100) + '<g data-task-id="b" data-day-width="20"></g>'));
+    decorateScheduleAnalysisInDocument(
+      doc,
+      new Set(["a"]),
+      [
+        { taskId: "a", kind: "changed", startDays: 1, endDays: 1 },
+        { taskId: "b", kind: "changed", startDays: 1, endDays: 1 },
+      ],
+      new Map([
+        ["a", times("2026-09-23", "2026-09-24")],
+        ["b", times("2026-09-23", "2026-09-24")],
+      ]),
+      new Map([
+        ["a", { start: "2026-09-21" } as never],
+        ["b", times("2026-09-21", "2026-09-22")],
+      ]),
+    );
+    expect(doc.querySelector(".baseline-bar")).toBeNull();
+  });
+
+  it("adds a lane for baseline tasks that were removed and grows the SVG to fit it", () => {
+    const doc = parse(svg(bar("a", 100)));
+    decorateScheduleAnalysisInDocument(
+      doc,
+      new Set(["a"]),
+      [
+        { taskId: "gone", kind: "removed", startDays: 0, endDays: 0 },
+        { taskId: "ghost", kind: "removed", startDays: 0, endDays: 0 },
+      ],
+      new Map([["a", times("2026-09-21", "2026-09-22")]]),
+      new Map([["gone", times("2026-09-22", "2026-09-23")]]),
+      new Map([["gone", { span: 2, startDate: "2026-09-22", height: 10 }]]),
+      new Map([["gone", "Removed work"]]),
+    );
+    const lane = doc.querySelector(".removed-baseline-lane")!;
+    expect(lane.querySelector(".removed-baseline-heading")!.textContent).toBe("Removed baseline tasks");
+    expect(lane.querySelector(".removed-baseline-label")!.textContent).toBe("Removed work");
+    const marker = lane.querySelector(".removed-baseline-bar")!;
+    expect(marker.getAttribute("x")).toBe("120");
+    expect(marker.getAttribute("width")).toBe("36");
+    expect(marker.getAttribute("height")).toBe("10");
+    // One drawn row: 22 for the heading plus 19 per removed task that has geometry.
+    expect(doc.documentElement.getAttribute("viewBox")).toBe("0 0 400 141");
+    expect(doc.documentElement.getAttribute("height")).toBe("141");
+  });
+
+  it("falls back to the task id as a label and a default height, and leaves a SVG without a viewBox alone", () => {
+    const doc = parse(svg(bar("a", 100)));
+    decorateScheduleAnalysisInDocument(
+      doc,
+      new Set(["a"]),
+      [{ taskId: "gone", kind: "removed", startDays: 0, endDays: 0 }],
+      new Map(),
+      new Map([["gone", times("2026-09-22", "2026-09-23")]]),
+      new Map([["gone", { span: 1 }]]),
+    );
+    expect(doc.querySelector(".removed-baseline-label")!.textContent).toBe("gone");
+    expect(doc.querySelector(".removed-baseline-bar")!.getAttribute("height")).toBe("13");
+    const flat = parse(svg(bar("a", 100), ""));
+    decorateScheduleAnalysisInDocument(
+      flat,
+      new Set(["a"]),
+      [{ taskId: "gone", kind: "removed", startDays: 0, endDays: 0 }],
+      new Map(),
+      new Map([["gone", times("2026-09-22", "2026-09-23")]]),
+      new Map([["gone", { span: 1 }]]),
+    );
+    expect(flat.querySelector(".removed-baseline-lane")).toBeNull();
   });
 });

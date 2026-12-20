@@ -45,13 +45,13 @@ export type ParsedArgs =
     };
 
 export const USAGE = `Usage:
-  plantuml-ultimate check [files...] [--format text|json|markdown] [--strict] [--no-ignore]
-  plantuml-ultimate review --base <ref> [--head <ref>] [--format text|json|markdown] [--strict]
+  plantuml-studio check [files...] [--format text|json|markdown] [--strict] [--no-ignore]
+  plantuml-studio review --base <ref> [--head <ref>] [--format text|json|markdown] [--strict]
                                   [--no-ignore] [open-link options]
-  plantuml-ultimate report --base <ref> [--head <ref>] --out <file.html> [--renderer chromium]
+  plantuml-studio report --base <ref> [--head <ref>] --out <file.html> [--renderer chromium]
                                   [--render-timeout <seconds>] [--allow-outside-repo] [--no-ignore]
                                   [open-link options]
-  plantuml-ultimate --help
+  plantuml-studio --help
 
 check    Parser diagnostics, unmatched @start/@end, remote includes and project manifests.
          Without files, every PlantUML file in the Git working tree (respecting .gitignore),

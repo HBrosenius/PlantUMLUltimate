@@ -422,7 +422,7 @@ describe("usage errors (exit 2)", () => {
     const outcome = await cli(repo.root, ...argv);
     expect(outcome.code).toBe(2);
     expect(outcome.stdout).toBe("");
-    expect(outcome.stderr).toContain("plantuml-ultimate:");
+    expect(outcome.stderr).toContain("plantuml-studio:");
   });
 
   it("never lets a ref act as a git option", async () => {
@@ -446,7 +446,7 @@ describe("usage errors (exit 2)", () => {
   it("prints usage for --help with exit 0", async () => {
     const outcome = await cli(repo.root, "--help");
     expect(outcome.code).toBe(0);
-    expect(outcome.stdout).toContain("plantuml-ultimate review --base <ref>");
+    expect(outcome.stdout).toContain("plantuml-studio review --base <ref>");
   });
 });
 

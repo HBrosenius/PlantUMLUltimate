@@ -1,18 +1,39 @@
 {
-  "name": "@plantuml-ultimate/cli",
+  "name": "plantuml-studio",
   "private": true,
   "version": "0.1.0",
-  "description": "Command line checks, semantic review and an offline HTML report for PlantUML files in a Git repository (B6 R2). Not published: publishing is gated on R4.",
+  "description": "Check and review PlantUML diagrams in a Git repository, from the command line or CI. Not yet published.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HBrosenius/PlantUMLUltimate.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://plantuml.brosenius.se/",
+  "bugs": {
+    "url": "https://github.com/HBrosenius/PlantUMLUltimate/issues"
+  },
   "type": "module",
   "bin": {
-    "plantuml-ultimate": "./bin/plantuml-ultimate.mjs"
+    "plantuml-studio": "./bin/plantuml-studio.mjs",
+    "plantuml-ultimate": "./bin/plantuml-studio.mjs"
+  },
+  "exports": {},
+  "files": [
+    "bin",
+    "dist/cli.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -b",
     "test": "vitest run"
   },
-  "dependencies": {
+  "devDependencies": {
     "@plantuml-studio/diagram-activity": "*",
     "@plantuml-studio/diagram-c4": "*",
     "@plantuml-studio/diagram-class": "*",
@@ -24,9 +45,7 @@
     "@plantuml-studio/diagram-wbs": "*",
     "@plantuml-studio/language-core": "*",
     "@plantuml-studio/project-model": "*",
-    "@plantuml-studio/review-core": "*"
-  },
-  "devDependencies": {
+    "@plantuml-studio/review-core": "*",
     "esbuild": "^0.28.2",
     "playwright-core": "1.62.1",
     "vite": "^7.3.8"

@@ -75,7 +75,7 @@ function rulesLine(info: RulesInfo | undefined): string | undefined {
 }
 
 function checkText(result: CheckResult): string {
-  const lines = [`plantuml-ultimate check: ${plural(result.summary.files, "diagram")} checked`, ""];
+  const lines = [`plantuml-studio check: ${plural(result.summary.files, "diagram")} checked`, ""];
   if (result.findings.length === 0) lines.push("No problems found.");
   else lines.push(...result.findings.map(findingLine));
   const unchecked = uncheckedKinds(result.files);
@@ -97,7 +97,7 @@ function fileHeading(file: ReviewedFile): string {
 
 function reviewText(result: ReviewResult): string {
   const head = result.head.type === "ref" ? result.head.ref : "working tree";
-  const lines = [`plantuml-ultimate review: ${clean(result.base.ref)} -> ${clean(head)}`, ""];
+  const lines = [`plantuml-studio review: ${clean(result.base.ref)} -> ${clean(head)}`, ""];
   if (result.files.length === 0) lines.push("No PlantUML files changed.");
   else lines.push(`${plural(result.summary.files, "PlantUML file")} changed`, "");
   for (const file of result.files) {

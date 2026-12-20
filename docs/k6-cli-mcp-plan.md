@@ -113,7 +113,17 @@ web app's modules). `bin/plantuml-ultimate.mjs:7-13` is a 13-line launcher that 
 | `playwright-core`                     | Not in release 1. Today an optional peer (`package.json:34-39`); keep external when `report` ships.           |
 | `esbuild`, `vite`                     | devDependencies only; never in the tarball.                                                                   |
 
-**Install size.** Not measured: the build could not be run in this worktree (no `node_modules`). _(Estimate, inferred: a few hundred KB to low MB for `dist/cli.mjs`; the MCP SDK adds roughly 0.5 to 1 MB bundled plus `zod`.)_ PR 1 records the real figures (`npm pack --dry-run --json`: packed and unpacked size) in the PR description, and adds a limit to CI (3.3) at about 1.5x the first measured number.
+**Install size (measured in PR 1, `npm pack --dry-run --json` in `packages/cli`, 20 December 2026).** Packed (tarball) 134,000 bytes (about 131 KB), unpacked 557,360 bytes (about 544 KB), 5 files:
+
+| File                      |   Bytes |
+| ------------------------- | ------: |
+| `dist/cli.mjs`            | 524,446 |
+| `README.md`               |  29,577 |
+| `package.json`            |   1,657 |
+| `LICENSE`                 |   1,086 |
+| `bin/plantuml-studio.mjs` |     594 |
+
+`dist/cli.mjs` has no import other than `node:` built-ins and no `@plantuml-studio` reference, so the 12 workspace packages are inlined and moved to `devDependencies` in PR 1. The CI limit (3.3) is about 1.5x the unpacked figure (about 840 KB) before the MCP SDK is added in PR 6. The MCP SDK will add to this.
 The user-visible cost is one tarball and no `node_modules` tree when everything is bundled, which makes `npx plantuml-studio` start fast.
 
 ### 3.3 Dry-run check in CI
