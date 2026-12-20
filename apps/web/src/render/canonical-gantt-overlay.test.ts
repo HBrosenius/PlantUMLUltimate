@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
 
 import { parseGantt } from "@plantuml-studio/diagram-gantt";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { parseGanttCalendar } from "../gantt-calendar";
-import { addCanonicalGanttOverlay, dayColumnBounds, timelineColumnWidth } from "./canonical-gantt-overlay";
+import {
+  addCanonicalGanttOverlay,
+  alignClosedDayHatching,
+  dayColumnBounds,
+  timelineColumnWidth,
+} from "./canonical-gantt-overlay";
 
 describe("shared timeline column geometry", () => {
   it.each([8, 16, 23.5, 31.25])("derives stable day width at %s SVG units", (width) => {
@@ -250,4 +255,253 @@ it("keeps same-row task hitboxes separate across a shortened month header", () =
   expect(owner?.getAttribute("width")).toBe("76");
   expect(added?.getAttribute("x")).toBe("220");
   expect(added?.getAttribute("width")).toBe("16");
+});
+
+describe("canonical Gantt overlay structure", () => {
+  const SOURCE = `@startgantt
+-- Delivery --
+[Design] lasts 2 days
+note bottom
+Task details
+end note
+[Build] starts at [Design]'s end
+note bottom
+Handoff details
+end note
+[Build] lasts 3 days
+Separator just at [Design]'s end
+Separator just 2 days before [Build]'s start
+@endgantt`;
+  const model = parseGantt(SOURCE).document;
+
+  /** Day columns every 16 units from x=100, two bars, a dependency arrow and a divider label. */
+  const svg = (
+    extra = "",
+    attributes = 'viewBox="0 0 500 200" width="500" height="200"',
+  ) => `<svg xmlns="http://www.w3.org/2000/svg" ${attributes}>
+    ${[100, 116, 132, 148, 164, 180, 196].map((x) => `<line x1="${x}" x2="${x}" y1="0" y2="180" stroke="#ccc"/>`).join("")}
+    <text x="10" y="30">Delivery</text>
+    <line x1="0" x2="400" y1="26" y2="26" stroke="#999"/>
+    <text x="10" y="62">Design</text>
+    <rect x="100" y="50" width="28" height="14" fill="#336699"/>
+    <text x="10" y="92">Build</text>
+    <rect x="132" y="80" width="44" height="14" fill="#996633"/>
+    <path d="M128 57 C 140 57, 120 87, 132 87" stroke="#000" fill="none"/>
+    <polygon points="132,87 126,84 126,90" stroke="#000" fill="#000"/>
+    ${extra}
+  </svg>`;
+  const render = (
+    extra = "",
+    attributes?: string,
+    overrides: {
+      dependencies?: typeof model.dependencies;
+      dividers?: typeof model.dividers;
+      separators?: typeof model.verticalSeparators;
+    } = {},
+  ) =>
+    new DOMParser().parseFromString(
+      addCanonicalGanttOverlay(
+        svg(extra, attributes),
+        model.tasks,
+        overrides.dependencies ?? model.dependencies,
+        overrides.dividers ?? model.dividers,
+        "",
+        undefined,
+        undefined,
+        undefined,
+        overrides.separators ?? model.verticalSeparators,
+      ),
+      "image/svg+xml",
+    );
+
+  it("makes each divider row a keyboard-reachable control and tags its label and rule", () => {
+    const doc = render();
+    const row = doc.querySelector(".interaction-divider")!;
+    expect(row.getAttribute("data-divider-index")).toBe("0");
+    expect(row.getAttribute("role")).toBe("button");
+    expect(row.getAttribute("aria-label")).toBe("Move divider Delivery");
+    expect(row.querySelector(".divider-hit")!.getAttribute("width")).toBe("500");
+    expect(row.querySelector(".divider-hit")!.getAttribute("y")).toBe("16");
+    expect(doc.querySelector('text[data-visual-divider-index="0"]')!.textContent).toBe("Delivery");
+    expect(doc.querySelectorAll('line[data-visual-divider-index="0"]')).toHaveLength(1);
+  });
+
+  it("falls back to the width attribute, then to a default, for the divider hit width", () => {
+    const byWidth = render("", 'width="640px" height="200"');
+    expect(byWidth.querySelector(".divider-hit")!.getAttribute("width")).toBe("640");
+    const none = render("", 'height="200"');
+    expect(none.querySelector(".divider-hit")!.getAttribute("width")).toBe("800");
+  });
+
+  it("skips a divider whose label is not in the drawing", () => {
+    const doc = render("", undefined, { dividers: [{ label: "Elsewhere" } as never] });
+    expect(doc.querySelector(".interaction-divider")).toBeNull();
+  });
+
+  it("places vertical separators from their anchor task and the day width", () => {
+    const doc = render();
+    const separators = [...doc.querySelectorAll(".interaction-vertical-separator")];
+    expect(separators).toHaveLength(2);
+    const x = separators.map((g) => Number(g.querySelector(".vertical-separator-guide")!.getAttribute("x1")));
+    // Bars span whole day columns, so Design ends at x=132; Build starts there too, and the second separator
+    // sits two 16-unit days before it.
+    expect(x).toEqual([132, 100]);
+    expect(separators[0]!.getAttribute("data-day-width")).toBe("16");
+    expect(separators[0]!.getAttribute("aria-label")).toBe("Move vertical separator at Design's end");
+    expect(separators[0]!.querySelector(".vertical-separator-guide")!.getAttribute("y2")).toBe("200");
+    expect(separators[0]!.querySelector(".vertical-separator-hit")).not.toBeNull();
+  });
+
+  it("measures separator height from the height attribute when there is no viewBox, and skips unknown anchors", () => {
+    const flat = render("", 'width="500" height="150"');
+    expect(flat.querySelector(".vertical-separator-guide")!.getAttribute("y2")).toBe("150");
+    const unknown = render("", undefined, {
+      separators: [{ taskLabel: "Nobody", anchor: "end", direction: "after", offset: 0 } as never],
+    });
+    expect(unknown.querySelector(".interaction-vertical-separator")).toBeNull();
+  });
+
+  it("draws each dependency as a selectable path from the end of one bar to the start of the next", () => {
+    const doc = render();
+    const path = doc.querySelector(".interaction-dependency")!;
+    expect(path.getAttribute("data-predecessor-task-id")).toBe("design");
+    expect(path.getAttribute("data-successor-task-id")).toBe("build");
+    expect(path.getAttribute("data-predecessor-anchor")).toBe("end");
+    expect(path.getAttribute("data-successor-anchor")).toBe("start");
+    expect([path.getAttribute("data-x1"), path.getAttribute("data-x2")]).toEqual(["132", "132"]);
+    expect(Number.isFinite(Number(path.getAttribute("data-y1")))).toBe(true);
+    expect(Number(path.getAttribute("data-y2"))).toBeGreaterThan(Number(path.getAttribute("data-y1")));
+    expect(path.getAttribute("aria-label")).toMatch(/^Select dependency from /);
+    // The drawn curve is kept when the renderer supplied one.
+    expect(path.getAttribute("d")).toBe("M128 57 C 140 57, 120 87, 132 87");
+    expect(path.getAttribute("data-original-d")).toBe(path.getAttribute("d"));
+    expect(path.getAttribute("data-preview-d")).toMatch(/^M 132 [\d.]+ C /);
+    const arrow = doc.querySelector("polygon[data-canonical-dependency-arrowhead]")!;
+    expect(arrow.getAttribute("data-dependency-index")).toBe("0");
+    expect(arrow.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it.each([
+    ["start-after-start", "start", "start"],
+    ["end-after-end", "end", "end"],
+    ["end-after-start", "start", "end"],
+  ] as const)(
+    "anchors a %s dependency at the %s of the predecessor and the %s of the successor",
+    (relation, from, to) => {
+      const dependency = { ...model.dependencies[0]!, relation };
+      const doc = render("", undefined, { dependencies: [dependency] });
+      const path = doc.querySelector(".interaction-dependency")!;
+      expect(path.getAttribute("data-predecessor-anchor")).toBe(from);
+      expect(path.getAttribute("data-successor-anchor")).toBe(to);
+    },
+  );
+
+  it("builds its own curve when the renderer drew none, and skips dependencies with no bars", () => {
+    const withoutCurve = svg().replace(/<path[^>]*stroke="#000"[^>]*\/>/, "");
+    const doc = new DOMParser().parseFromString(
+      addCanonicalGanttOverlay(withoutCurve, model.tasks, model.dependencies),
+      "image/svg+xml",
+    );
+    expect(doc.querySelector(".interaction-dependency")!.getAttribute("d")).toBe("M 128 57 C 140 57, 120 87, 132 87");
+    const orphan = render("", undefined, { dependencies: [{ ...model.dependencies[0]!, successorTaskId: "ghost" }] });
+    expect(orphan.querySelector(".interaction-dependency")).toBeNull();
+  });
+
+  it("collects task and dependency notes into a rail on the right and widens the drawing to hold it", () => {
+    const doc = render();
+    const notes = [...doc.querySelectorAll(".fallback-note")];
+    expect(notes.map((n) => n.getAttribute("data-note-owner")).sort()).toEqual(["dependency:0", "task:design"]);
+    expect(notes.map((n) => n.querySelector("text")!.textContent).sort()).toEqual(["Handoff details", "Task details"]);
+    expect(notes[0]!.querySelector(".note-connector")!.getAttribute("d")).toMatch(/^M [\d.]+ [\d.]+ L /);
+  });
+
+  it("widens the drawing when a note is wider than the room on the right", () => {
+    const tasks = [{ ...model.tasks[0]!, notes: [{ text: "w".repeat(60) }] }];
+    const doc = new DOMParser().parseFromString(addCanonicalGanttOverlay(svg(), tasks as never), "image/svg+xml");
+    const width = Number(doc.documentElement.getAttribute("viewBox")!.split(" ")[2]);
+    expect(width).toBeGreaterThan(500);
+    expect(doc.documentElement.getAttribute("width")).toBe(String(width));
+  });
+
+  it("anchors a note to its label when the task has no bar, and ignores blank notes", () => {
+    const noBars = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 200"><text x="10" y="62">Design</text></svg>`;
+    const doc = new DOMParser().parseFromString(addCanonicalGanttOverlay(noBars, model.tasks), "image/svg+xml");
+    const connector = doc.querySelector(".note-connector")!;
+    expect(connector.getAttribute("d")).toMatch(/^M 49 62 L /);
+    const blank = [{ ...model.tasks[0]!, notes: [{ text: "   " }] }];
+    const none = new DOMParser().parseFromString(addCanonicalGanttOverlay(svg(), blank as never), "image/svg+xml");
+    expect(none.querySelector(".fallback-note")).toBeNull();
+  });
+
+  it("splits multi-line notes into tspans", () => {
+    const tasks = [{ ...model.tasks[0]!, notes: [{ text: "one\ntwo" }] }];
+    const doc = new DOMParser().parseFromString(addCanonicalGanttOverlay(svg(), tasks as never), "image/svg+xml");
+    const spans = [...doc.querySelectorAll(".fallback-note tspan")];
+    expect(spans.map((span) => [span.textContent, span.getAttribute("dy")])).toEqual([
+      ["one", "0"],
+      ["two", "15"],
+    ]);
+  });
+
+  it("leaves the input alone without tasks or when it cannot be parsed", () => {
+    expect(addCanonicalGanttOverlay("<svg/>", [])).toBe("<svg/>");
+    expect(addCanonicalGanttOverlay("<svg><g></svg>", model.tasks)).toBe("<svg><g></svg>");
+  });
+
+  it("draws a ghost bar for tasks being dragged", () => {
+    const doc = new DOMParser().parseFromString(
+      addCanonicalGanttOverlay(svg(), model.tasks, [], [], "", { taskIds: ["design"], days: 2 }),
+      "image/svg+xml",
+    );
+    const ghost = doc.querySelector(".schedule-ghost")!;
+    expect(ghost.getAttribute("x")).toBe(String(100 + 2 * 16));
+    expect(ghost.getAttribute("width")).toBe("32");
+  });
+});
+
+describe("alignClosedDayHatching", () => {
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const originals = (SVGElement.prototype as unknown as { getBBox?: unknown }).getBBox;
+  afterEach(() => {
+    (SVGElement.prototype as unknown as { getBBox?: unknown }).getBBox = originals;
+  });
+
+  function build(closedDates: string[]) {
+    const svg = document.createElementNS(SVGNS, "svg") as SVGSVGElement;
+    const dates = ["21", "22", "23", "24"];
+    svg.innerHTML =
+      dates
+        .map(
+          (d, i) =>
+            `<text data-timeline-header="top" data-x="${100 + i * 20}" ${closedDates.includes(d) ? 'data-closed-date="true"' : ""}>${d}</text>`,
+        )
+        .join("") +
+      '<text data-y="150">Mo</text><text data-y="140">Tu</text>' +
+      '<g class="closed-day-hatching"><rect x="0" y="40" width="1" height="1"/><rect x="0" y="40" width="1" height="1"/></g>';
+    (SVGElement.prototype as unknown as { getBBox: unknown }).getBBox = function (this: Element) {
+      const x = Number(this.getAttribute("data-x") ?? 0);
+      return { x: x - 5, y: Number(this.getAttribute("data-y") ?? 0), width: 10, height: 10 };
+    };
+    return svg;
+  }
+
+  it("snaps each closed-day overlay onto its column and trims it above the lower weekday row", () => {
+    const svg = build(["22", "23"]);
+    alignClosedDayHatching(svg);
+    const rects = [...svg.querySelectorAll(".closed-day-hatching rect")];
+    expect(rects.map((r) => [r.getAttribute("x"), r.getAttribute("width"), r.getAttribute("height")])).toEqual([
+      ["110", "20", "110"],
+      ["130", "20", "110"],
+    ]);
+  });
+
+  it("does nothing without at least two day columns, and ignores closed days beyond the overlays", () => {
+    const one = build([]);
+    one.querySelectorAll("[data-timeline-header]").forEach((e, i) => i > 0 && e.remove());
+    alignClosedDayHatching(one);
+    expect(one.querySelector(".closed-day-hatching rect")!.getAttribute("x")).toBe("0");
+    const many = build(["21", "22", "23"]);
+    many.querySelector(".closed-day-hatching rect")!.remove();
+    expect(() => alignClosedDayHatching(many)).not.toThrow();
+  });
 });
