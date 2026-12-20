@@ -65,7 +65,7 @@ export function ProjectInspector({
       invalidDraft={Boolean(problem)}
     >
       <header>
-        <strong>Calendar &amp; schedule</strong>
+        <h2>Calendar &amp; schedule</h2>
         <button onClick={onClose} aria-label="Close project inspector">
           ×
         </button>

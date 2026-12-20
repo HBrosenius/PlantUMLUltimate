@@ -150,7 +150,7 @@ export function ProblemsPanel({
     <aside className="task-inspector problems-panel" aria-label="Issues" hidden={!open} ref={panel}>
       <header>
         <div>
-          <strong>Issues</strong>
+          <h2>Issues</h2>
           <small>
             {diagnostics.filter((item) => item.severity === "error").length} errors ·{" "}
             {diagnostics.filter((item) => item.severity === "warning").length} warnings · {preserved.length} preserved

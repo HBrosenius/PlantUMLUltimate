@@ -60,7 +60,7 @@ export function DependencyInspector({
   return (
     <InspectorPanel className="task-inspector dependency-inspector" aria-label="Dependency inspector">
       <header>
-        <strong>Dependency inspector</strong>
+        <h2>Dependency inspector</h2>
         <button onClick={onClose} aria-label="Close dependency inspector">
           ×
         </button>

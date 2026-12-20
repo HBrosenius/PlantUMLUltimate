@@ -40,7 +40,7 @@ export function BulkTaskInspector({
   return (
     <InspectorPanel className="task-inspector bulk-task-inspector" aria-label="Selected tasks inspector">
       <header>
-        <strong>{labels.length} tasks selected</strong>
+        <h2>{labels.length} tasks selected</h2>
         <button onClick={onClose} aria-label="Clear task selection">
           ×
         </button>
