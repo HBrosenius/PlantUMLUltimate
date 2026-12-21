@@ -56,6 +56,7 @@ import { startupChooserPolicy } from "./startup-chooser-policy";
 import { useWorkspaceLayout } from "./use-workspace-layout";
 
 import { useInspectorDismissal, useInspectorOutsideClick } from "./app/use-inspector-dismissal";
+import { useKindSelections } from "./app/use-kind-selections";
 import { useViewModeState } from "./app/use-view-mode-state";
 
 import { readStageTokens, useResolvedDark } from "./stage/stage-theme";
@@ -639,7 +640,6 @@ export function App() {
   const {
     selectedParticipantId: selectedSequenceParticipantId,
     selectedMessageId: selectedSequenceMessageId,
-    selectedStructureId: selectedSequenceStructureId,
     settingsOpen: sequenceSettingsOpen,
     selectedParticipant: selectedSequenceParticipant,
     selectedMessage: selectedSequenceMessage,
@@ -844,35 +844,18 @@ export function App() {
     setProjectNavigatorOpen,
     tasksView: { activeId: tabs.activeId, setTaskTableInspector, setTaskTablePane, setTaskViewDocument },
   });
-  const propertySelections = [
-    selectedTaskId,
-    selectedDependencyIndex,
-    selectedDividerIndex,
-    selectedVerticalSeparatorIndex,
-    selectedSequenceParticipantId,
-    selectedSequenceMessageId,
-    selectedSequenceStructureId,
-    selectedUseCaseObjectId,
-    selectedClassObjectId,
-    selectedActivityObjectId,
-    selectedWbsNodeId,
-    selectedWbsRelationshipId,
-    sequenceSettingsOpen || undefined,
-    useCaseSettingsOpen || undefined,
-    classSettingsOpen || undefined,
-    activitySettingsOpen || undefined,
-    wbsSettingsOpen || undefined,
-    mindmapSelection.selectedNodeId,
-    mindmapSelection.settingsOpen || undefined,
-    c4Selection.selectedKey,
-    c4Selection.settingsOpen || undefined,
-    stateSelection.selectedKey,
-    stateSelection.settingsOpen || undefined,
-    legendInspectorOpen || undefined,
-  ];
-  const propertySelection = propertySelections.some((value) => value !== undefined)
-    ? JSON.stringify(propertySelections)
-    : undefined;
+  const { open: kindOpenState, propertySelection } = useKindSelections({
+    diagram: diagramSelection,
+    sequence: sequenceController,
+    useCase: useCaseController,
+    classDiagram: classController,
+    activity: activityController,
+    wbs: wbsController,
+    mindmap: mindmapSelection,
+    c4: c4Selection,
+    state: stateSelection,
+    legendInspectorOpen,
+  });
   const {
     projectInspectorOpen,
     setProjectInspectorOpen,
@@ -883,26 +866,12 @@ export function App() {
     unsupportedOpen,
     setUnsupportedOpen,
   } = useSidePanelState(workspace.diagramKind, propertySelection, prepareUtilityPanel);
-  const dismissAllInspectors = useInspectorOutsideClick(dismissPropertyInspectors, setProjectInspectorOpen, {
-    selectedTaskId,
-    selectedDependencyIndex,
-    selectedDividerIndex,
-    selectedVerticalSeparatorIndex,
-    selectedSequenceParticipantId,
-    selectedSequenceMessageId,
-    selectedSequenceStructureId,
-    selectedUseCaseObjectId,
-    selectedClassObjectId,
-    selectedActivityObjectId,
+  const dismissAllInspectors = useInspectorOutsideClick(
+    dismissPropertyInspectors,
+    setProjectInspectorOpen,
     projectInspectorOpen,
-    useCaseSettingsOpen,
-    classSettingsOpen,
-    activitySettingsOpen,
-    c4SelectedKey: c4Selection.selectedKey,
-    c4SettingsOpen: c4Selection.settingsOpen,
-    stateSelectedKey: stateSelection.selectedKey,
-    stateSettingsOpen: stateSelection.settingsOpen,
-  });
+    kindOpenState,
+  );
 
   const showDocumentNavigator = useCallback(() => {
     dismissAllInspectors();

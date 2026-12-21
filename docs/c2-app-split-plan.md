@@ -56,6 +56,8 @@ Each PR keeps behaviour identical, lowers the `App` budget in `scripts/check-fil
 3. Step C: `useDialogFlags`. Target about 2,650.
 4. Step G part 1: `buildSourceEditor` reads the B object; `WorkspaceMain` gets `React.memo` once its props are stable. Check re-renders with a unit test that counts renders on cursor movement.
 5. Step E: `useInspectorDismissal` (done). `app/use-inspector-dismissal.ts` exports `useInspectorDismissal` (dismiss, `prepareUtilityPanel`, `openTasksView`) and `useInspectorOutsideClick` (`dismissAllInspectors` plus the click listener; split because the project-inspector setter comes from `useSidePanelState`, which needs `prepareUtilityPanel`). `App` 2,684 to 2,606 lines.
+   5b. Kind selection state (done). `app/use-kind-selections.ts` derives `open` (memoised `KindOpenState` for the outside-click listener) and `propertySelection` from the per-kind controllers; `useInspectorOutsideClick` takes it instead of 17 loose values. It does not own the state: each setter lives in its controller, bound to document parsing and reveal callbacks. `App` 2,606 to 2576 lines.
+   5b. Kind selection state (done). `app/use-kind-selections.ts` derives `open` (a memoised `KindOpenState` for the outside-click listener) and `propertySelection` from the per-kind controllers; `useInspectorOutsideClick` takes it instead of 17 loose values. It does not own the state: each setter lives in its controller, bound to document parsing and reveal callbacks. `App` 2,606 to 2,575 lines.
 6. Step F: project WBS mapping out of `App`. Target about 2,350.
 7. Step D: outline state (only if the ordering constraint allows it).
 8. Step H in three PRs, one per chrome component. Target about 1,800, the audit's goal.
