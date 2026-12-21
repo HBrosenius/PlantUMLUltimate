@@ -47,7 +47,7 @@ Package `packages/cli`, private, version 0.1.0, ESM (`package.json:2-6`). 3,725 
 Other facts:
 
 - Exit 2 is usage error, invalid `.plantuml-ultimate.json`, Git error, or unexpected error (`src/run.ts:17`, `src/run.ts:59-75`).
-- It must run inside a Git working tree, or it exits 2 (`src/run.ts:25-26`). **There is no stdin input and no path-outside-Git input today.** Files named on the command line must be inside the repository (CLI README, `check` section).
+- Before PR 4 it had to run inside a Git working tree, or it exited 2 (`src/run.ts:25-26`). **Before PR 4 there was no stdin input and no path-outside-Git input.** Files named on the command line must be inside the repository (CLI README, `check` section).
 - Refs are validated (no leading `-`, a character whitelist, 200 chars) and passed to Git without a shell (`src/args.ts:86-100`, `src/git.ts:72`). Head can be a commit or the working tree (`src/git.ts:106`).
 - JSON output has `version: 1` and is additive-only (`src/model.ts:3-4`); shapes are `CheckResult` (`src/model.ts:62-75`) and `ReviewResult` (`src/model.ts:76-100`). A `Finding` has `file`, optional `line` and `column`, `severity` (`error|warning|note`), `code`, `message` (`src/model.ts:9-18`).
 - Finding codes seen in the checks: `missing-end`, `unmatched-end`, `remote-include`, `check-failed`, `project-manifest-invalid`, `project-document-missing` (`src/checks.ts:109-244`), plus parser codes and the team-rule codes (`src/rules.ts`).
@@ -248,7 +248,17 @@ Each PR is independently mergeable and none publishes.
 1. **Rename and publishable manifest.** New name, `plantuml-studio` bin plus `plantuml-ultimate` alias, `license`, `repository`, `engines`, `files`, `exports`; workspace packages to devDependencies; `LICENSE` copied at build; usage and error prefixes updated; workflow and README references updated; `private` stays `true` until PR 9. Records install size.
 2. **Pack check.** `scripts/check-cli-pack.mjs` plus the `npm pack --dry-run` step in CI.
 3. **Tarball smoke test.** `scripts/smoke-cli-pack.mjs` in CI (`check` only at this stage).
-4. **`check` inputs and no-repo mode.** stdin, globs, running outside a Git repository.
+4. **`check` inputs and no-repo mode.** stdin, globs, running outside a Git repository. **Done (21 December 2026).** `check -` with
+   `--stdin-name` (default `<stdin>`, 1 MiB cap; a terminal on stdin is exit 2, no auto-detection of piped input),
+   globs through `fs.promises.glob`, and `check` without a repository for named files, directories, globs and `-`
+   (`src/inputs.ts`, `directorySource` in `src/source.ts`). `check` with no inputs outside Git is still exit 2, now with a
+   message that names the alternatives. Measured: `dist/cli.mjs` 530,659 bytes; tarball unpacked 564,061 bytes
+   (limit 700,000). `fs.promises.glob` on Node 22.23.2 (the only 22.x available here): present, no `ExperimentalWarning`,
+   handles `**`, `[ab]`, absolute patterns and names with spaces. **Not measured:** 22.0 to 22.16, which were not
+   installable offline; Node's documentation lists `glob` as experimental in early 22.x, so there the function exists
+   and may print one `ExperimentalWarning` to stderr (stdout and exit codes are not affected). `engines` stays `>=22`;
+   if the API is missing the CLI exits 2 with "glob patterns need Node 22 or newer" (`expandGlob`). The tarball smoke
+   test now runs without `git init` and adds one glob and one stdin invocation.
 5. **`review` two-file mode.**
 6. **MCP server, `check` and `review` tools** (`plantuml-studio mcp`), protocol test, SDK size decision.
 7. **`list_kinds` tool**, README sections for Claude Code, Cursor, VS Code, and the agent-instructions snippet.
@@ -279,7 +289,7 @@ Owner decisions on the open questions (20 December 2026):
 1. **SARIF:** include, in its own PR (PR 8), for GitHub code scanning.
 2. **Signing:** npm provenance only. No separate tarball signatures.
 3. **Node floor:** `>=22`. Node 20 reached end of life in April 2026. The smoke test runs on 22.
-4. **Globs:** use Node 22's built-in `fs.glob`, with no dependency. PR 4 checks that it behaves the same on the lowest supported 22.x (it was experimental in early 22 releases).
+4. **Globs:** use Node 22's built-in `fs.glob`, with no dependency. PR 4 checked it on 22.23.2 only (see section 8, item 4); the lowest 22.x still needs a run on Node 22.0 before publishing.
 5. **Windows:** best effort, said so in the README, until a Windows smoke job is green.
 6. **Programmatic API:** none in the first release. `exports` stays empty.
 7. **Repository URL:** `https://github.com/HBrosenius/PlantUMLUltimate` (filled in section 3).
