@@ -13,8 +13,8 @@ import { fileURLToPath } from "node:url";
 const cliDir = join(dirname(fileURLToPath(import.meta.url)), "..", "packages", "cli");
 const win = process.platform === "win32";
 
-function run(command, args, cwd) {
-  const result = spawnSync(command, args, { cwd, encoding: "utf8", shell: win });
+function run(command, args, cwd, input) {
+  const result = spawnSync(command, args, { cwd, encoding: "utf8", shell: win, input });
   return { status: result.status, out: `${result.stdout ?? ""}${result.stderr ?? ""}` };
 }
 
@@ -41,8 +41,7 @@ try {
 
   step("npm install <tarball>");
   writeFileSync(join(project, "package.json"), '{"name":"smoke-project","private":true,"version":"0.0.0"}\n');
-  // PR 4 removes the need for a Git repository; until then `check` without files requires one.
-  expect(run("git", ["init", "-q"], project).status === 0, "git init failed", { status: 1, out: "" });
+  // No `git init`: `check` with named files, globs and stdin works outside a Git repository (K6 PR 4).
   const install = run(
     "npm",
     ["install", tarball, "--no-audit", "--no-fund", "--no-update-notifier", "--offline"],
@@ -62,17 +61,30 @@ try {
   );
 
   step("plantuml-studio check (valid file)");
-  const good = run("npx", ["--no-install", "plantuml-studio", "check"], project);
+  const good = run("npx", ["--no-install", "plantuml-studio", "check", "good.puml"], project);
   expect(good.status === 0, "check of a valid diagram should exit 0", good);
 
   step("plantuml-studio check (invalid file)");
   writeFileSync(bad, "@startuml\nAlice -> Bob: hello\n");
-  const broken = run("npx", ["--no-install", "plantuml-studio", "check", "--format", "json"], project);
-  expect(broken.status === 1, "check of an unclosed @startuml should exit 1", broken);
+  const broken = run("npx", ["--no-install", "plantuml-studio", "check", "*.puml", "--format", "json"], project);
+  expect(broken.status === 1, "check of an unclosed @startuml (by glob) should exit 1", broken);
   expect(
     broken.out.includes("bad.puml") && broken.out.includes("missing-end"),
     "check should report missing-end for bad.puml",
     broken,
+  );
+
+  step("plantuml-studio check - (stdin)");
+  const piped = run(
+    "npx",
+    ["--no-install", "plantuml-studio", "check", "-", "--format", "json"],
+    project,
+    "@startuml\nAlice -> Bob: hi\n",
+  );
+  expect(
+    piped.status === 1 && piped.out.includes("<stdin>") && piped.out.includes("missing-end"),
+    "check - should report the stdin diagram as <stdin>",
+    piped,
   );
 
   step("plantuml-ultimate --help (alias)");

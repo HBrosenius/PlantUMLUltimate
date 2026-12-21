@@ -1,5 +1,6 @@
 import { UsageError, USAGE, parseArgs } from "./args";
-import { runCheck } from "./check";
+import { runCheck, type StdinDocument } from "./check";
+import { MAX_FILE_BYTES } from "./model";
 import { formatCheck, formatReview } from "./format";
 import { GitError, repositoryRoot } from "./git";
 import { CONFIG_FILE_NAME, ConfigError } from "./rules";
@@ -12,6 +13,8 @@ export interface Io {
   cwd: string;
   stdout(text: string): void;
   stderr(text: string): void;
+  /** Reads standard input (at most `maxBytes`). "tty": nothing is piped in; undefined: it was larger than the limit. */
+  readStdin?(maxBytes: number): Promise<Uint8Array | "tty" | undefined>;
 }
 
 /** Exit status: 0 clean, 1 errors (or warnings under `--strict`), 2 usage or environment error. */
@@ -23,12 +26,31 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
       return 0;
     }
     const root = await repositoryRoot(io.cwd);
-    if (!root) throw new UsageError("not inside a Git working tree");
     if (args.command === "check") {
-      const result = await runCheck({ root, cwd: io.cwd, files: args.files, strict: args.strict, ignore: args.ignore });
+      // Outside Git, `check` still works on named files, globs and standard input; only a whole-tree check needs Git.
+      if (!root && args.files.length === 0 && !args.stdin)
+        throw new UsageError(
+          'not inside a Git working tree; name files or a glob, or use "-" to read a diagram from standard input',
+        );
+      let stdin: StdinDocument | undefined;
+      if (args.stdin) {
+        const bytes = await io.readStdin?.(MAX_FILE_BYTES);
+        if (bytes === "tty" || (bytes === undefined && io.readStdin === undefined))
+          throw new UsageError('"-" reads a diagram from standard input, but nothing is piped in');
+        stdin = { name: args.stdinName, bytes };
+      }
+      const result = await runCheck({
+        root,
+        cwd: io.cwd,
+        files: args.files,
+        strict: args.strict,
+        ignore: args.ignore,
+        ...(stdin === undefined ? {} : { stdin }),
+      });
       io.stdout(formatCheck(result, args.format));
       return result.ok ? 0 : 1;
     }
+    if (!root) throw new UsageError("not inside a Git working tree");
     if (args.command === "report") {
       const out = await resolveOutputPath(io.cwd, root, args.out, args.allowOutside);
       const report = await runReport({

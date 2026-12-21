@@ -20,7 +20,8 @@ node packages/cli/bin/plantuml-studio.mjs --help
 ## Commands
 
 ```text
-plantuml-studio check  [files...] [--format text|json|markdown] [--strict] [--no-ignore]
+plantuml-studio check  [files|dirs|globs...|-] [--stdin-name <name>] [--format text|json|markdown]
+                         [--strict] [--no-ignore]
 plantuml-studio review --base <ref> [--head <ref>] [--format text|json|markdown] [--strict] [--no-ignore]
 plantuml-studio report --base <ref> [--head <ref>] --out <file.html> [--renderer chromium]
                          [--render-timeout <seconds>] [--allow-outside-repo] [--no-ignore]
@@ -32,6 +33,21 @@ plantuml-studio report --base <ref> [--head <ref>] --out <file.html> [--renderer
   `.gitignore` is respected). Extensions: `.puml`, `.plantuml`, `.pu`, `.iuml`, `.wsd` (the same list as the app).
 - With files or directories: only those. File names are resolved against the current directory and must be inside
   the repository.
+- **Globs:** an argument with `*`, `?`, `[...]` or `{...}` that is not an existing file is expanded by the CLI
+  (Node's built-in glob, no dependency), relative to the current directory: `plantuml-studio check "docs/**/*.puml"`.
+  Quote it so it works the same when your shell does not expand it (Windows `cmd`) and so a deep tree is not
+  expanded twice. Globs can be mixed with plain files and directories; a file is checked once. Matches that Git
+  ignores are left out, and `.plantuml-ultimate-ignore` applies to them (a plain path is always checked). A pattern
+  that matches nothing, or no PlantUML file, is exit status 2. `.git` and `node_modules` are never walked.
+- **Standard input:** `plantuml-studio check -` reads one diagram from stdin (at most 1 MiB) and reports it under the
+  name `<stdin>`, or the name you give with `--stdin-name scratch/new.puml`. For example
+  `printf '@startuml\nA -> B\n' | plantuml-studio check - --format json`. `-` can be combined with files. Team rules
+  apply; the output format, `version: 1` JSON shape and exit codes are the same as for a file.
+- **Outside a Git repository:** `check` works with named files, directories, globs or `-`, with no Git needed
+  (names are then relative to the current directory; a file elsewhere is reported by its absolute path, and may be
+  anywhere). Team rules and the ignore file are read from the current directory. Without any of these inputs it
+  exits 2 with a message saying so, because "every file in the working tree" needs Git. `review` and `report`
+  always need a Git repository.
 - What it checks, and nothing else:
   - **Syntax diagnostics** from the app's own checks: the parsers for Gantt, State, Class and Component, Use case,
     Activity, Mindmap and WBS, and the source checks for Sequence (unclosed or unexpected `end`, unknown keywords,

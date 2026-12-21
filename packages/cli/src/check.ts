@@ -1,5 +1,3 @@
-import { lstat, realpath } from "node:fs/promises";
-import { isAbsolute, relative, resolve, sep } from "node:path";
 import { UsageError } from "./args";
 import { checkManifest, checkSource } from "./checks";
 import {
@@ -9,6 +7,7 @@ import {
   isOk,
   isPlantUmlPath,
   JSON_VERSION,
+  MAX_FILE_BYTES,
   summarize,
   type CheckedDiagram,
   type CheckResult,
@@ -16,57 +15,34 @@ import {
 } from "./model";
 import { ignoredBy, loadIgnore, NO_IGNORE } from "./ignore";
 import { CONFIG_FILE_NAME, loadRules } from "./rules";
-import { workingTreeSource } from "./source";
+import { resolveTargets } from "./inputs";
+import { decode, directorySource, workingTreeSource } from "./source";
 
-/** Turn the file arguments into repository-relative paths, refusing anything outside the repository. */
-async function resolveTargets(
-  root: string,
-  cwd: string,
-  files: readonly string[],
-  tree: readonly string[],
-): Promise<{ path: string; explicit: boolean }[]> {
-  const realRoot = await realpath(root);
-  const targets = new Map<string, boolean>();
-  for (const argument of files) {
-    let real: string;
-    try {
-      real = await realpath(resolve(cwd, argument));
-    } catch {
-      throw new UsageError(`no such file: ${argument}`);
-    }
-    const inner = relative(realRoot, real);
-    if (inner === ".." || inner.startsWith(`..${sep}`) || isAbsolute(inner)) {
-      throw new UsageError(`${argument} is outside the repository`);
-    }
-    const path = inner.split(sep).join("/");
-    const info = await lstat(real);
-    if (info.isDirectory()) {
-      const prefix = path === "" ? "" : `${path}/`;
-      for (const candidate of tree)
-        if (candidate.startsWith(prefix)) targets.set(candidate, targets.get(candidate) ?? false);
-    } else if (isPlantUmlPath(path) || isManifestPath(path)) {
-      targets.set(path, true);
-    } else {
-      throw new UsageError(`${argument} is not a PlantUML file (${path})`);
-    }
-  }
-  return [...targets].map(([path, explicit]) => ({ path, explicit }));
+/** One document read from standard input, reported under `name`. `bytes` is undefined when it was too large. */
+export interface StdinDocument {
+  name: string;
+  bytes: Uint8Array | undefined;
 }
 
 export async function runCheck(options: {
-  root: string;
+  /** The Git repository root, or undefined outside Git (files and stdin only, read from disk). */
+  root: string | undefined;
   cwd: string;
   files: readonly string[];
+  stdin?: StdinDocument;
   strict: boolean;
   /** False for `--no-ignore`. */
   ignore: boolean;
 }): Promise<CheckResult> {
-  const source = workingTreeSource(options.root);
+  const source = options.root === undefined ? directorySource(options.cwd) : workingTreeSource(options.root);
   const tree = await source.list();
+  const stdin = options.stdin;
   const candidates =
     options.files.length > 0
-      ? await resolveTargets(options.root, options.cwd, options.files, tree)
-      : tree.map((path) => ({ path, explicit: false }));
+      ? await resolveTargets({ root: options.root, cwd: options.cwd, tree }, options.files)
+      : stdin === undefined
+        ? tree.map((path) => ({ path, explicit: false }))
+        : [];
   const ignore = options.ignore ? await loadIgnore(source) : NO_IGNORE;
   const ignoredReasons: string[] = [];
   const paths: string[] = [];
@@ -77,6 +53,10 @@ export async function runCheck(options: {
     if (reason === undefined) paths.push(path);
     else ignoredReasons.push(reason);
   }
+  if (stdin !== undefined) {
+    if (paths.includes(stdin.name)) throw new UsageError(`--stdin-name ${stdin.name} is also a file to check`);
+    paths.push(stdin.name);
+  }
   paths.sort(compareStrings);
 
   // A bad configuration file stops the command (exit status 2) before anything is reported.
@@ -84,13 +64,18 @@ export async function runCheck(options: {
   const findings: Finding[] = [...ignore.findings];
   const files: CheckedDiagram[] = [];
   for (const path of paths) {
-    const read = await source.read(path);
+    const read =
+      stdin !== undefined && path === stdin.name
+        ? stdin.bytes === undefined
+          ? ({ state: "skipped", reason: `input is larger than ${MAX_FILE_BYTES / 1024 / 1024} MiB` } as const)
+          : ({ state: "ok", text: decode(stdin.bytes) } as const)
+        : await source.read(path);
     if (read.state === "missing") continue;
     if (read.state === "skipped") {
       findings.push({ file: path, severity: "warning", code: "file-skipped", message: `Skipped: ${read.reason}` });
       continue;
     }
-    if (isManifestPath(path)) {
+    if (isManifestPath(path) && path !== stdin?.name) {
       for (const { document: _document, ...finding } of await checkManifest(path, read.text, (item) =>
         source.exists(item),
       )) {

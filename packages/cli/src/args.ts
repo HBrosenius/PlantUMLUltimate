@@ -23,7 +23,16 @@ export interface OpenInApp {
 
 export type ParsedArgs =
   | { command: "help" }
-  | { command: "check"; files: string[]; format: OutputFormat; strict: boolean; ignore: boolean }
+  | {
+      command: "check";
+      files: string[];
+      /** `check -`: read one diagram from standard input. */
+      stdin: boolean;
+      stdinName: string;
+      format: OutputFormat;
+      strict: boolean;
+      ignore: boolean;
+    }
   | {
       command: "review";
       base: string;
@@ -45,7 +54,8 @@ export type ParsedArgs =
     };
 
 export const USAGE = `Usage:
-  plantuml-studio check [files...] [--format text|json|markdown] [--strict] [--no-ignore]
+  plantuml-studio check [files|dirs|globs...|-] [--stdin-name <name>] [--format text|json|markdown]
+                                  [--strict] [--no-ignore]
   plantuml-studio review --base <ref> [--head <ref>] [--format text|json|markdown] [--strict]
                                   [--no-ignore] [open-link options]
   plantuml-studio report --base <ref> [--head <ref>] --out <file.html> [--renderer chromium]
@@ -56,7 +66,10 @@ export const USAGE = `Usage:
 check    Parser diagnostics, unmatched @start/@end, remote includes and project manifests.
          Without files, every PlantUML file in the Git working tree (respecting .gitignore),
          except stdlib directories and the patterns in .plantuml-ultimate-ignore.
-         Files named on the command line are always checked.
+         Files named on the command line are always checked. A glob (for example "docs/**/*.puml",
+         quote it so the shell leaves it alone) is expanded by the CLI; files it matches that Git
+         ignores are left out. "-" reads one diagram from standard input and reports it as <stdin>
+         (or --stdin-name). Outside a Git repository, name files, globs or "-"; nothing else is needed.
 review   Semantic review of the PlantUML files that changed between --base and --head
          (default: the working tree), plus the checks on the changed files (ignored files are
          reviewed, but their checks are dropped).
@@ -82,6 +95,8 @@ forbid-skinparam, forbid-include, max-elements). A bad file is exit status 2. Se
 Exit status: 0 clean, 1 errors (or warnings with --strict), 2 usage error or invalid configuration.
 `;
 
+/** The name standard input is reported under unless `--stdin-name` says otherwise. */
+export const STDIN_NAME = "<stdin>";
 const FORMATS: readonly OutputFormat[] = ["text", "json", "markdown"];
 const MAX_REF_LENGTH = 200;
 /** One character class, anchored: letters, digits and the punctuation Git allows in branch, tag and revision names. */
@@ -155,7 +170,12 @@ const OPTIONS: Record<string, Record<string, OptionSpec>> = {
     "--no-ignore": { value: false },
     ...OPEN_OPTIONS,
   },
-  check: { "--format": { value: true }, "--strict": { value: false }, "--no-ignore": { value: false } },
+  check: {
+    "--format": { value: true },
+    "--stdin-name": { value: true },
+    "--strict": { value: false },
+    "--no-ignore": { value: false },
+  },
   review: {
     "--base": { value: true },
     "--head": { value: true },
@@ -240,7 +260,23 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
   const strict = flags.has("--strict");
   const ignore = !flags.has("--no-ignore");
 
-  if (command === "check") return { command: "check", files: positionals, format, strict, ignore };
+  if (command === "check") {
+    const stdinCount = positionals.filter((item) => item === "-").length;
+    if (stdinCount > 1) throw new UsageError('"-" (standard input) can be given only once');
+    const stdinName = values.get("--stdin-name");
+    if (stdinName !== undefined && stdinCount === 0) throw new UsageError('--stdin-name needs "-" (standard input)');
+    if (stdinName !== undefined && (stdinName.trim() === "" || stdinName.includes("\0") || stdinName.length > 500))
+      throw new UsageError("--stdin-name must be a non-empty name");
+    return {
+      command: "check",
+      files: positionals.filter((item) => item !== "-"),
+      stdin: stdinCount === 1,
+      stdinName: stdinName ?? STDIN_NAME,
+      format,
+      strict,
+      ignore,
+    };
+  }
 
   if (positionals.length > 0) throw new UsageError(`review takes no file arguments (got "${positionals[0]}")`);
   const base = values.get("--base");

@@ -19,7 +19,7 @@ export function isSafeRelativePath(path: string): boolean {
   return path.split("/").every((part) => part !== "" && part !== "." && part !== "..");
 }
 
-function decode(bytes: Uint8Array): string {
+export function decode(bytes: Uint8Array): string {
   // Line endings are normalised so a checkout with CRLF does not turn every line into a change.
   return new TextDecoder("utf-8").decode(bytes).split("\r\n").join("\n");
 }
@@ -59,6 +59,43 @@ export function workingTreeSource(root: string): TreeSource {
         if (info.size > MAX_FILE_BYTES) return { state: "skipped", reason: TOO_LARGE };
         if (!isInside(await realRoot(), await realpath(absolute)))
           return { state: "skipped", reason: "outside the repository" };
+        return { state: "ok", text: decode(await readFile(absolute)) };
+      } catch {
+        return { state: "missing" };
+      }
+    },
+  };
+}
+
+/**
+ * No-repository mode (`check` outside Git): files are read straight from disk. A relative path is read from `base`
+ * (the current directory); an absolute path is read as it is, so a scratch file in a temporary directory works.
+ * Symbolic links are skipped like in the working-tree source. `list()` is empty: nothing walks the directory.
+ */
+export function directorySource(base: string): TreeSource {
+  const locate = (path: string) => (isAbsolute(path) ? path : join(base, ...path.split("/")));
+  return {
+    async list() {
+      return [];
+    },
+    async exists(path) {
+      if (!path || path.includes("\0") || (!isAbsolute(path) && !isSafeRelativePath(path))) return false;
+      try {
+        const info = await lstat(locate(path));
+        return info.isFile() || info.isSymbolicLink();
+      } catch {
+        return false;
+      }
+    },
+    async read(path) {
+      if (!path || path.includes("\0") || (!isAbsolute(path) && !isSafeRelativePath(path)))
+        return { state: "skipped", reason: "unsafe path" };
+      try {
+        const absolute = locate(path);
+        const info = await lstat(absolute);
+        if (info.isSymbolicLink()) return { state: "skipped", reason: "symbolic link" };
+        if (!info.isFile()) return { state: "missing" };
+        if (info.size > MAX_FILE_BYTES) return { state: "skipped", reason: TOO_LARGE };
         return { state: "ok", text: decode(await readFile(absolute)) };
       } catch {
         return { state: "missing" };
