@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from "react";
 import type { MutableRefObject } from "react";
 import { requestSidePanelChange } from "../side-panel-events";
+import { isKindOpen, type KindOpenState } from "./use-kind-selections";
 
 /** Per-kind callbacks that close one kind's property inspector. All are stable in `App`. */
 export interface InspectorDismissers {
@@ -122,28 +123,6 @@ export function useInspectorDismissal({
 const INSPECTOR_TRIGGER =
   "[data-inspector-trigger], [data-view-control], [data-task-id], [data-dependency-index], [data-divider-index], [data-vertical-separator-index], [data-sequence-participant-id], [data-sequence-message-id], [data-sequence-message-endpoint], [data-sequence-structure-id], [data-sequence-structure-endpoint], [data-usecase-object-id], [data-usecase-connect-from], [data-usecase-move-id], [data-usecase-relationship-endpoint], [data-class-object-id], [data-class-connect-from], [data-activity-object-id], [data-wbs-node-id], [data-wbs-connect-from], [data-wbs-relationship-id], [data-wbs-relationship-endpoint], [data-c4-object-id], [data-c4-connect-from], [data-c4-move-id], [data-c4-relationship-endpoint], [data-state-object-id], [data-state-move-id], [data-state-transition-id]";
 
-/** The inspector-opening state that arms the outside-click listener (undefined or false when nothing is open). */
-export interface InspectorOpenState {
-  selectedTaskId: string | undefined;
-  selectedDependencyIndex: number | undefined;
-  selectedDividerIndex: number | undefined;
-  selectedVerticalSeparatorIndex: number | undefined;
-  selectedSequenceParticipantId: string | undefined;
-  selectedSequenceMessageId: string | undefined;
-  selectedSequenceStructureId: string | undefined;
-  selectedUseCaseObjectId: string | undefined;
-  selectedClassObjectId: string | undefined;
-  selectedActivityObjectId: string | undefined;
-  projectInspectorOpen: boolean;
-  useCaseSettingsOpen: boolean;
-  classSettingsOpen: boolean;
-  activitySettingsOpen: boolean;
-  c4SelectedKey: string | undefined;
-  c4SettingsOpen: boolean;
-  stateSelectedKey: string | undefined;
-  stateSettingsOpen: boolean;
-}
-
 /**
  * `dismissAllInspectors` (property inspectors plus the project inspector) and the document click listener that calls
  * it. Separate from `useInspectorDismissal` because the project-inspector setter comes from the side-panel state,
@@ -152,55 +131,16 @@ export interface InspectorOpenState {
 export function useInspectorOutsideClick(
   dismissPropertyInspectors: () => void,
   setProjectInspectorOpen: (open: boolean) => void,
-  open: InspectorOpenState,
+  projectInspectorOpen: boolean,
+  open: KindOpenState,
 ) {
   const dismissAllInspectors = useCallback(() => {
     dismissPropertyInspectors();
     setProjectInspectorOpen(false);
   }, [dismissPropertyInspectors, setProjectInspectorOpen]);
 
-  const {
-    selectedTaskId,
-    selectedDependencyIndex,
-    selectedDividerIndex,
-    selectedVerticalSeparatorIndex,
-    selectedSequenceParticipantId,
-    selectedSequenceMessageId,
-    selectedSequenceStructureId,
-    selectedUseCaseObjectId,
-    selectedClassObjectId,
-    selectedActivityObjectId,
-    projectInspectorOpen,
-    useCaseSettingsOpen,
-    classSettingsOpen,
-    activitySettingsOpen,
-    c4SelectedKey,
-    c4SettingsOpen,
-    stateSelectedKey,
-    stateSettingsOpen,
-  } = open;
   useEffect(() => {
-    if (
-      !selectedTaskId &&
-      selectedDependencyIndex === undefined &&
-      selectedDividerIndex === undefined &&
-      selectedVerticalSeparatorIndex === undefined &&
-      !selectedSequenceParticipantId &&
-      !selectedSequenceMessageId &&
-      !selectedSequenceStructureId &&
-      !selectedUseCaseObjectId &&
-      !selectedClassObjectId &&
-      !selectedActivityObjectId &&
-      !projectInspectorOpen &&
-      !useCaseSettingsOpen &&
-      !classSettingsOpen &&
-      !activitySettingsOpen &&
-      !c4SelectedKey &&
-      !c4SettingsOpen &&
-      !stateSelectedKey &&
-      !stateSettingsOpen
-    )
-      return;
+    if (!projectInspectorOpen && !isKindOpen(open)) return;
     // An inspector opened by a click (a palette command, a toolbar button) registers this listener while that
     // same click is still bubbling; it would reach document and close the inspector it just opened.
     const registeredAt = performance.now();
@@ -217,27 +157,7 @@ export function useInspectorOutsideClick(
     };
     document.addEventListener("click", dismissInspector);
     return () => document.removeEventListener("click", dismissInspector);
-  }, [
-    projectInspectorOpen,
-    useCaseSettingsOpen,
-    selectedDependencyIndex,
-    selectedDividerIndex,
-    selectedSequenceMessageId,
-    selectedSequenceParticipantId,
-    selectedSequenceStructureId,
-    selectedUseCaseObjectId,
-    selectedClassObjectId,
-    selectedActivityObjectId,
-    classSettingsOpen,
-    activitySettingsOpen,
-    dismissAllInspectors,
-    selectedTaskId,
-    selectedVerticalSeparatorIndex,
-    c4SelectedKey,
-    c4SettingsOpen,
-    stateSelectedKey,
-    stateSettingsOpen,
-  ]);
+  }, [projectInspectorOpen, open, dismissAllInspectors]);
 
   return dismissAllInspectors;
 }
