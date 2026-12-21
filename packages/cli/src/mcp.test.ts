@@ -7,6 +7,10 @@ import { build } from "esbuild";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createFixtureRepo, type FixtureRepo } from "./fixture-repo";
 import { serveMcp } from "./mcp";
+import { checkSource } from "./checks";
+import { listKinds } from "./mcp-kinds";
+import { REVIEWED_KINDS } from "./model";
+import { DIAGRAM_KIND_ORDER, kindsWith, kindText } from "@plantuml-studio/review-core";
 import { run } from "./run";
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -77,10 +81,49 @@ describe("MCP server (in memory)", () => {
     });
     expect(byId(2).result).toEqual({});
     const tools = byId(3).result.tools as Array<Message>;
-    expect(tools.map((tool) => tool.name)).toEqual(["check", "review"]);
+    expect(tools.map((tool) => tool.name)).toEqual(["check", "review", "list_kinds"]);
     for (const tool of tools) {
       expect(tool.inputSchema).toMatchObject({ type: "object", additionalProperties: false });
       expect(tool.annotations.readOnlyHint).toBe(true);
+    }
+  });
+
+  it("lists every diagram kind from the registry with list_kinds", async () => {
+    const { byId } = await session(plain, [
+      request(1, "tools/list"),
+      call(2, "list_kinds", {}),
+      call(3, "list_kinds", undefined),
+      call(4, "list_kinds", { kind: "gantt" }),
+    ]);
+    const tool = (byId(1).result.tools as Message[]).find((item) => item.name === "list_kinds")!;
+    expect(tool.inputSchema).toEqual({ type: "object", properties: {}, additionalProperties: false });
+    expect(tool.inputSchema.required).toBeUndefined();
+    const { structuredContent, content, isError } = byId(2).result;
+    expect(isError).toBe(false);
+    expect(structuredContent).toEqual(JSON.parse(JSON.stringify(listKinds())));
+    const kinds = structuredContent.kinds as Array<Message>;
+    expect(kinds.map((kind) => kind.id)).toEqual([...DIAGRAM_KIND_ORDER]);
+    expect(kinds.filter((kind) => kind.semanticReview).map((kind) => kind.id)).toEqual(kindsWith("semanticReview"));
+    expect(new Set(kinds.filter((kind) => kind.semanticReview).map((kind) => kind.id))).toEqual(REVIEWED_KINDS);
+    expect(kinds.find((kind) => kind.id === "gantt")).toEqual({
+      id: "gantt",
+      label: "Gantt",
+      markers: ["@startgantt", "@endgantt"],
+      syntaxChecks: true,
+      semanticReview: true,
+    });
+    expect(kinds.find((kind) => kind.id === "plantuml")).toMatchObject({ syntaxChecks: false, semanticReview: false });
+    expect(structuredContent.extensions).toContain(".puml");
+    expect(content[0].text).toContain("gantt: Gantt (@startgantt); syntax checks yes, semantic review yes");
+    expect(content[0].text.split("\n")).toHaveLength(kinds.length + 1);
+    expect(byId(3).result.structuredContent).toEqual(structuredContent);
+    expect(byId(4).error.code).toBe(-32602);
+  });
+
+  it("reports syntaxChecks as the check command behaves on each kind's sample diagram", () => {
+    for (const kind of listKinds().kinds) {
+      const { diagram } = checkSource("sample.puml", kindText(kind.id).themePreview);
+      expect(diagram.syntax === "checked", kind.id).toBe(kind.syntaxChecks);
     }
   });
 
@@ -299,6 +342,7 @@ describe("plantuml-studio mcp (the bundled process)", () => {
         call(7, "check", { paths: ["../nowhere.puml"] }),
         request(8, "nope"),
         call(9, "nope", {}),
+        call(10, "list_kinds", {}),
         "not json",
       ],
     );
@@ -309,7 +353,7 @@ describe("plantuml-studio mcp (the bundled process)", () => {
     for (const message of messages) expect(message.jsonrpc).toBe("2.0");
     const byId = (id: number) => messages.find((message) => message.id === id)!;
     expect(byId(1).result.serverInfo).toEqual({ name: "plantuml-studio", version: "1.2.3" });
-    expect((byId(2).result.tools as Message[]).map((tool) => tool.name)).toEqual(["check", "review"]);
+    expect((byId(2).result.tools as Message[]).map((tool) => tool.name)).toEqual(["check", "review", "list_kinds"]);
     expect(byId(3).result.structuredContent.ok).toBe(true);
     expect(byId(4).result.structuredContent.findings[0].code).toBe("missing-end");
     expect(byId(5).result.structuredContent.command).toBe("review");
@@ -317,6 +361,7 @@ describe("plantuml-studio mcp (the bundled process)", () => {
     expect(byId(7).result.isError).toBe(true);
     expect(byId(8).error.code).toBe(-32601);
     expect(byId(9).error.code).toBe(-32602);
+    expect(byId(10).result.structuredContent.kinds.map((kind: Message) => kind.id)).toEqual([...DIAGRAM_KIND_ORDER]);
     expect(messages.filter((m) => m.error?.code === -32700)).toHaveLength(1);
   });
 

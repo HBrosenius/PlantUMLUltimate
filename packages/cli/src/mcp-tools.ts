@@ -4,6 +4,7 @@ import { UsageError } from "./args";
 import { formatCheck, formatReview } from "./format";
 import { MAX_FILE_BYTES, type CheckResult, type ReviewResult } from "./model";
 import { run } from "./run";
+import { listKindsTool } from "./mcp-kinds";
 import { reviewTexts } from "./review-files";
 
 /** What a tool call returns: JSON for the agent's code, a short text for its reader, `isError` for a failed call. */
@@ -238,6 +239,16 @@ export const TOOLS: readonly ToolDefinition[] = [
     },
     annotations: READ_ONLY,
     call: (input, cwd) => reviewTool(input as ReviewToolInput, cwd),
+  },
+  {
+    name: "list_kinds",
+    title: "List diagram kinds",
+    description:
+      "Lists the diagram kinds this server understands (id, label, @start marker) and, for each, whether `check` runs kind-specific syntax checks and `review` explains changes in terms of meaning. Takes no input. Use it before writing a diagram to know how much of it is checked." +
+      NOTE,
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: READ_ONLY,
+    call: () => listKindsTool(),
   },
 ];
 
