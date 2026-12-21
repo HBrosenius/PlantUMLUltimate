@@ -4,9 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   useInspectorDismissal,
   useInspectorOutsideClick,
-  type InspectorOpenState,
   type UseInspectorDismissalInputs,
 } from "./use-inspector-dismissal";
+import type { KindOpenState } from "./use-kind-selections";
+
+type InspectorOpenState = KindOpenState & { projectInspectorOpen: boolean };
 
 function makeInputs() {
   const fns = {
@@ -157,7 +159,7 @@ describe("useInspectorDismissal", () => {
   });
 });
 
-const CLOSED: InspectorOpenState = {
+const CLOSED: KindOpenState = {
   selectedTaskId: undefined,
   selectedDependencyIndex: undefined,
   selectedDividerIndex: undefined,
@@ -168,7 +170,6 @@ const CLOSED: InspectorOpenState = {
   selectedUseCaseObjectId: undefined,
   selectedClassObjectId: undefined,
   selectedActivityObjectId: undefined,
-  projectInspectorOpen: false,
   useCaseSettingsOpen: false,
   classSettingsOpen: false,
   activitySettingsOpen: false,
@@ -192,7 +193,10 @@ describe("useInspectorOutsideClick", () => {
     const setProject = vi.fn();
     const hook = renderHook(
       (state: Partial<InspectorOpenState>) =>
-        useInspectorOutsideClick(dismissProperty, setProject, { ...CLOSED, ...state }),
+        useInspectorOutsideClick(dismissProperty, setProject, state.projectInspectorOpen ?? false, {
+          ...CLOSED,
+          ...state,
+        }),
       { initialProps: open },
     );
     return { dismissProperty, setProject, ...hook };
