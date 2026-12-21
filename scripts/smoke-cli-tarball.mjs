@@ -124,6 +124,7 @@ try {
       }),
       rpc(2, "tools/list"),
       rpc(3, "tools/call", { name: "check", arguments: { source: "@startuml\nAlice -> Bob\n" } }),
+      rpc(4, "tools/call", { name: "list_kinds", arguments: {} }),
     ].join("\n") + "\n",
   );
   expect(mcp.status === 0, "mcp should exit 0 when stdin closes", mcp);
@@ -132,7 +133,7 @@ try {
     .filter((line) => line.trim() !== "")
     .map((line) => JSON.parse(line));
   expect(
-    replies.length === 3 && replies.every((reply) => reply.jsonrpc === "2.0"),
+    replies.length === 4 && replies.every((reply) => reply.jsonrpc === "2.0"),
     "mcp should print only JSON-RPC messages",
     mcp,
   );
@@ -141,13 +142,19 @@ try {
   expect(
     byId(2)
       ?.result?.tools?.map((tool) => tool.name)
-      .join() === "check,review",
-    "mcp tools/list should list check and review",
+      .join() === "check,review,list_kinds",
+    "mcp tools/list should list check, review and list_kinds",
     mcp,
   );
   expect(
     byId(3)?.result?.structuredContent?.findings?.[0]?.code === "missing-end",
     "mcp check should report missing-end",
+    mcp,
+  );
+
+  expect(
+    byId(4)?.result?.structuredContent?.kinds?.some((kind) => kind.id === "sequence"),
+    "mcp list_kinds should list the sequence kind",
     mcp,
   );
 
