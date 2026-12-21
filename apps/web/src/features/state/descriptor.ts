@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { previewSlot } from "../../kind-ui-types";
+import { featureSlot, previewSlot } from "../../kind-ui-types";
 
 type Props = ComponentProps<typeof import("../../StateDiagramPreview").StateDiagramPreview>;
 
@@ -9,4 +9,11 @@ export const stateDescriptor = {
     () => import("../../StateDiagramPreview").then((module) => ({ default: module.StateDiagramPreview })),
     "the state preview",
   ),
+  dialogs: {
+    panels: featureSlot<ComponentProps<typeof import("./StatePanels").StatePanels>>(
+      () => import("./StatePanels").then((module) => ({ default: module.StatePanels })),
+      "the state editor",
+    ),
+  },
+  inspector: "with-dialogs" as const,
 };

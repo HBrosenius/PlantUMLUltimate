@@ -1,88 +1,26 @@
 import type { ComponentProps } from "react";
-import { lazyFeature } from "../lazy-feature";
+import { lazyFeature, lazySlot } from "../lazy-feature";
+import { activityDescriptor } from "../features/activity/descriptor";
+import { c4Descriptor } from "../features/c4/descriptor";
+import { mindmapDescriptor } from "../features/mindmap/descriptor";
+import { sequenceDescriptor } from "../features/sequence/descriptor";
+import { stateDescriptor } from "../features/state/descriptor";
+import { usecaseDescriptor } from "../features/usecase/descriptor";
+import { wbsDescriptor } from "../features/wbs/descriptor";
 
-export const AddWbsNodeDialog = lazyFeature<
-  ComponentProps<typeof import("../features/wbs/WbsDialogs").AddWbsNodeDialog>
->(
-  () => import("../features/wbs/WbsDialogs").then((module) => ({ default: module.AddWbsNodeDialog })),
-  "the WBS node form",
-);
-
-export const MindmapPanels = lazyFeature<
-  ComponentProps<typeof import("../features/mindmap/MindmapPanels").MindmapPanels>
->(
-  () => import("../features/mindmap/MindmapPanels").then((module) => ({ default: module.MindmapPanels })),
-  "the mindmap editor",
-);
-
-export const C4Panels = lazyFeature<ComponentProps<typeof import("../features/c4/C4Panels").C4Panels>>(
-  () => import("../features/c4/C4Panels").then((module) => ({ default: module.C4Panels })),
-  "the C4 editor",
-);
-
-export const StatePanels = lazyFeature<ComponentProps<typeof import("../features/state/StatePanels").StatePanels>>(
-  () => import("../features/state/StatePanels").then((module) => ({ default: module.StatePanels })),
-  "the state editor",
-);
-
-export const WbsSettingsInspector = lazyFeature<
-  ComponentProps<typeof import("../features/wbs/WbsInspectors").WbsSettingsInspector>
->(
-  () => import("../features/wbs/WbsInspectors").then((module) => ({ default: module.WbsSettingsInspector })),
-  "WBS settings",
-);
-
-export const WbsNodeInspector = lazyFeature<
-  ComponentProps<typeof import("../features/wbs/WbsInspectors").WbsNodeInspector>
->(
-  () => import("../features/wbs/WbsInspectors").then((module) => ({ default: module.WbsNodeInspector })),
-  "the WBS node inspector",
-);
-
-export const WbsRelinkDialog = lazyFeature<
-  ComponentProps<typeof import("../features/wbs/WbsRelinkDialog").WbsRelinkDialog>
->(
-  () => import("../features/wbs/WbsRelinkDialog").then((module) => ({ default: module.WbsRelinkDialog })),
-  "the relink review",
-);
-
-export const WbsLinkedDeleteDialog = lazyFeature<
-  ComponentProps<typeof import("../features/wbs/WbsLinkedDeleteDialog").WbsLinkedDeleteDialog>
->(
-  () => import("../features/wbs/WbsLinkedDeleteDialog").then((module) => ({ default: module.WbsLinkedDeleteDialog })),
-  "the linked delete review",
-);
-
-export const WbsRelationshipInspector = lazyFeature<
-  ComponentProps<typeof import("../features/wbs/WbsInspectors").WbsRelationshipInspector>
->(
-  () => import("../features/wbs/WbsInspectors").then((module) => ({ default: module.WbsRelationshipInspector })),
-  "the WBS relationship inspector",
-);
-
-export const ActivityDialogs = lazyFeature<
-  ComponentProps<typeof import("../features/activity/ActivityDialogs").ActivityDialogs>
->(
-  () => import("../features/activity/ActivityDialogs").then((module) => ({ default: module.ActivityDialogs })),
-  "activity forms",
-  { silent: true },
-);
-
-export const SequenceDialogs = lazyFeature<
-  ComponentProps<typeof import("../features/sequence/SequenceDialogs").SequenceDialogs>
->(
-  () => import("../features/sequence/SequenceDialogs").then((module) => ({ default: module.SequenceDialogs })),
-  "sequence forms",
-  { silent: true },
-);
-
-export const UseCaseDialogs = lazyFeature<
-  ComponentProps<typeof import("../features/usecase/UseCaseDialogs").UseCaseDialogs>
->(
-  () => import("../features/usecase/UseCaseDialogs").then((module) => ({ default: module.UseCaseDialogs })),
-  "use case forms",
-  { silent: true },
-);
+// Per-kind dialogs and inspectors come from the descriptors' slots (C1, PR 5); the wrappers below keep the old names.
+export const AddWbsNodeDialog = lazySlot(wbsDescriptor.dialogs.addNode);
+export const MindmapPanels = lazySlot(mindmapDescriptor.dialogs.panels);
+export const C4Panels = lazySlot(c4Descriptor.dialogs.panels);
+export const StatePanels = lazySlot(stateDescriptor.dialogs.panels);
+export const WbsSettingsInspector = lazySlot(wbsDescriptor.inspector.settings);
+export const WbsNodeInspector = lazySlot(wbsDescriptor.inspector.node);
+export const WbsRelinkDialog = lazySlot(wbsDescriptor.dialogs.relink);
+export const WbsLinkedDeleteDialog = lazySlot(wbsDescriptor.dialogs.linkedDelete);
+export const WbsRelationshipInspector = lazySlot(wbsDescriptor.inspector.relationship);
+export const ActivityDialogs = lazySlot(activityDescriptor.dialogs.forms);
+export const SequenceDialogs = lazySlot(sequenceDescriptor.dialogs.forms);
+export const UseCaseDialogs = lazySlot(usecaseDescriptor.dialogs.forms);
 
 export const LinkedWorkPreviewDialog = lazyFeature<
   ComponentProps<typeof import("../projects/LinkedWorkPreviewDialog").LinkedWorkPreviewDialog>

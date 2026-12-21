@@ -9,4 +9,6 @@ export const plantumlDescriptor = {
     () => import("../../PlantUmlPreview").then((module) => ({ default: module.PlantUmlPreview })),
     "the PlantUML preview",
   ),
+  dialogs: "none" as const,
+  inspector: "none" as const,
 };
