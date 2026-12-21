@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 import { featureSlot, kindMenus, previewSlot } from "../../kind-ui-types";
+import { classWiring } from "./kind-wiring";
 
 type Props = ComponentProps<typeof import("../../ClassDiagramPreview").ClassDiagramPreview>;
 
@@ -23,6 +24,7 @@ export const classDescriptor = {
       { silent: true },
     ),
   },
+  ...classWiring,
   menus: kindMenus({
     add: ({ kind }) => [
       {
