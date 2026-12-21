@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { featureSlot, previewSlot } from "../../kind-ui-types";
+import { featureSlot, kindMenus, previewSlot } from "../../kind-ui-types";
 
 type Props = ComponentProps<typeof import("../../C4DiagramPreview").C4DiagramPreview>;
 
@@ -16,4 +16,62 @@ export const c4Descriptor = {
     ),
   },
   inspector: "with-dialogs" as const,
+  menus: kindMenus({
+    add: () => [
+      { id: "c4Person", label: "Person…", dialog: { kind: "add-c4-element", elementKind: "person" } },
+      { id: "c4System", label: "Software system…", dialog: { kind: "add-c4-element", elementKind: "system" } },
+      { id: "c4Container", label: "Container…", dialog: { kind: "add-c4-element", elementKind: "container" } },
+      { id: "c4Component", label: "Component…", dialog: { kind: "add-c4-element", elementKind: "component" } },
+      { id: "c4Boundary", label: "Boundary…", dialog: { kind: "add-c4-boundary" } },
+      { id: "c4Node", label: "Deployment node…", dialog: { kind: "add-c4-boundary", boundaryKind: "Deployment_Node" } },
+      { id: "c4Relationship", label: "Relationship…", dialog: { kind: "add-c4-relationship" } },
+    ],
+    commands: {
+      lead: [],
+      plan: [],
+      creation: [
+        {
+          id: "edit.add-c4-person",
+          label: "Add person…",
+          category: "Edit",
+          dialog: { kind: "add-c4-element", elementKind: "person" },
+        },
+        {
+          id: "edit.add-c4-system",
+          label: "Add system…",
+          category: "Edit",
+          dialog: { kind: "add-c4-element", elementKind: "system" },
+        },
+        {
+          id: "edit.add-c4-container",
+          label: "Add container…",
+          category: "Edit",
+          dialog: { kind: "add-c4-element", elementKind: "container" },
+        },
+        {
+          id: "edit.add-c4-component",
+          label: "Add component…",
+          category: "Edit",
+          dialog: { kind: "add-c4-element", elementKind: "component" },
+        },
+        { id: "edit.add-c4-boundary", label: "Add boundary…", category: "Edit", dialog: { kind: "add-c4-boundary" } },
+        {
+          id: "edit.add-c4-relationship",
+          label: "Add relationship…",
+          category: "Edit",
+          dialog: { kind: "add-c4-relationship" },
+        },
+      ],
+    },
+    stageAdd: [
+      { id: "person", label: "Person", dialog: { kind: "add-c4-element", elementKind: "person" } },
+      { id: "system", label: "System", dialog: { kind: "add-c4-element", elementKind: "system" } },
+      { id: "container", label: "Container", dialog: { kind: "add-c4-element", elementKind: "container" } },
+      { id: "component", label: "Component", dialog: { kind: "add-c4-element", elementKind: "component" } },
+      { id: "boundary", label: "Boundary", dialog: { kind: "add-c4-boundary" } },
+      { id: "relationship", label: "Relationship", dialog: { kind: "add-c4-relationship" } },
+    ],
+    stageRelate: () => ({ kind: "add-c4-relationship" }),
+    settings: { ribbon: "c4-settings", command: "c4-settings" },
+  }),
 };

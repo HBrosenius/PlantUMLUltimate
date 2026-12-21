@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { featureSlot, previewSlot } from "../../kind-ui-types";
+import { featureSlot, kindMenus, previewSlot } from "../../kind-ui-types";
 
 type Props = ComponentProps<typeof import("../../MindmapDiagramPreview").MindmapDiagramPreview>;
 
@@ -16,4 +16,25 @@ export const mindmapDescriptor = {
     ),
   },
   inspector: "with-dialogs" as const,
+  menus: kindMenus({
+    add: () => [{ id: "mindmapNode", label: "Mindmap node…", key: "N", dialog: { kind: "add-mindmap-node" } }],
+    commands: {
+      lead: [
+        {
+          id: "edit.add-mindmap-node",
+          label: "Add mindmap node…",
+          category: "Edit",
+          key: "N",
+          dialog: { kind: "add-mindmap-node" },
+        },
+        { id: "edit.mindmap-settings", label: "Mindmap settings…", category: "Edit", action: "mindmap-settings" },
+      ],
+      plan: [],
+      creation: [],
+    },
+    // Source-only until visual editing exists: nothing to add from the stage.
+    stageAdd: [],
+    stageRelate: "none",
+    settings: { ribbon: "mindmap-settings-toolbar" },
+  }),
 };

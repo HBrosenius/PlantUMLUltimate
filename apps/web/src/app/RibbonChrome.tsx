@@ -1,4 +1,3 @@
-import { usesClassModel } from "@plantuml-studio/review-core";
 import { useMemo } from "react";
 import { PageHeadingAndSkipLinks } from "./SkipLinks";
 import { parseState } from "@plantuml-studio/diagram-state";
@@ -8,6 +7,8 @@ import { FileMenu } from "../FileMenu";
 import { FileSaveStatus, type FileSaveState } from "../FileSaveStatus";
 import { HistoryMenu } from "../HistoryMenu";
 import { AddMenu } from "../AddMenu";
+import { kindUi } from "../diagram-kinds";
+import type { KindActionId } from "../kind-ui-types";
 import { GitOriginLabel } from "../features/git/GitOriginLabel";
 import { useIdenticalList, useStableHandlers } from "../use-stable-handlers";
 
@@ -232,59 +233,24 @@ export function RibbonChrome({
     [workspace.diagramKind, workspace.source],
   );
   // Stable identities let the memoised menus skip re-rendering on every edit.
-  const addMenuHandlers = useStableHandlers({
-    onTask: () => openDialog({ kind: "add-task" }),
-    onMilestone: () => openDialog({ kind: "add-milestone" }),
-    onDivider: () => openDialog({ kind: "add-divider" }),
-    onClosedDay: () => {
+  const ribbonSettingsHandlers: Partial<Record<KindActionId, () => void>> = {
+    "sequence-settings": openSequenceSettings,
+    "usecase-settings": openUseCaseSettingsFromToolbar,
+    "class-settings": openClassSettingsFromToolbar,
+    "activity-settings": openActivitySettingsFromToolbar,
+    "c4-settings": openC4SettingsFromToolbar,
+    "state-settings": openStateSettingsFromToolbar,
+    "mindmap-settings-toolbar": openMindmapSettingsFromToolbar,
+    "wbs-settings-toolbar": openWbsSettingsFromToolbar,
+  };
+  const ribbonSettings = kindUi(workspace.diagramKind).menus.settings.ribbon;
+  const settingsHandler = ribbonSettings ? ribbonSettingsHandlers[ribbonSettings] : undefined;
+  const addMenuActions = useStableHandlers({
+    openDialog: (dialog: AppDialog) => openDialog(dialog),
+    "closed-day": () => {
       openProjectInspector();
       setClosedDayFocus((value) => value + 1);
     },
-    onParticipant: () => openDialog({ kind: "add-sequence-participant" }),
-    onMessage: () => openDialog({ kind: "add-sequence-message" }),
-    onFragment: () => openDialog({ kind: "add-sequence-structure", structureKind: "fragment" }),
-    onActivation: () => openDialog({ kind: "add-sequence-structure", structureKind: "activation" }),
-    onNote: () => openDialog({ kind: "add-sequence-structure", structureKind: "note" }),
-    onSequenceSpacing: () => openDialog({ kind: "add-sequence-structure", structureKind: "separator" }),
-    onReference: () => openDialog({ kind: "add-sequence-structure", structureKind: "reference" }),
-    onParticipantBox: () => openDialog({ kind: "add-sequence-structure", structureKind: "box" }),
-    onUseCaseActor: () => openDialog({ kind: "add-usecase-element", elementKind: "actor" }),
-    onUseCase: () => openDialog({ kind: "add-usecase-element", elementKind: "usecase" }),
-    onUseCaseRelationship: () => openDialog({ kind: "add-usecase-relationship" }),
-    onUseCasePackage: () => openDialog({ kind: "add-usecase-package" }),
-    onUseCaseNote: () => openDialog({ kind: "add-usecase-note" }),
-    onClassEntity: () => openDialog({ kind: "add-class-entity" }),
-    onClassRelationship: () => openDialog({ kind: "add-class-relationship" }),
-    onClassPackage: () => openDialog({ kind: "add-class-package" }),
-    onClassNote: () => openDialog({ kind: "add-class-note" }),
-    onActivityAction: () => openDialog({ kind: "add-activity-action" }),
-    onActivityPartition: () => openDialog({ kind: "add-activity-partition" }),
-    onActivityNote: () => openDialog({ kind: "add-activity-note" }),
-    onActivityStructure: () => openDialog({ kind: "add-activity-structure" }),
-    onActivityTerminal: () => openDialog({ kind: "add-activity-terminal" }),
-    onActivityArrow: () => openDialog({ kind: "add-activity-arrow" }),
-    onWbsNode: () => openDialog({ kind: "add-wbs-node" }),
-    onMindmapNode: () => openDialog({ kind: "add-mindmap-node" }),
-    onC4Person: () => openDialog({ kind: "add-c4-element", elementKind: "person" }),
-    onC4System: () => openDialog({ kind: "add-c4-element", elementKind: "system" }),
-    onC4Container: () => openDialog({ kind: "add-c4-element", elementKind: "container" }),
-    onC4Component: () => openDialog({ kind: "add-c4-element", elementKind: "component" }),
-    onC4Boundary: () => openDialog({ kind: "add-c4-boundary" }),
-    onC4Node: () => openDialog({ kind: "add-c4-boundary", boundaryKind: "Deployment_Node" }),
-    onC4Relationship: () => openDialog({ kind: "add-c4-relationship" }),
-    onStateState: () => openDialog({ kind: "add-state-node", nodeKind: "state" }),
-    onStateComposite: () => openDialog({ kind: "add-state-node", nodeKind: "composite" }),
-    onStateInitial: () => openDialog({ kind: "add-state-transition", from: "[*]" }),
-    onStateFinal: () => openDialog({ kind: "add-state-transition", to: "[*]" }),
-    onStateChoice: () => openDialog({ kind: "add-state-node", nodeKind: "choice" }),
-    onStateForkJoin: () => openDialog({ kind: "add-state-node", nodeKind: "fork" }),
-    onStateTransition: () => openDialog({ kind: "add-state-transition" }),
-    onStateNote: () => openDialog({ kind: "add-state-note" }),
-    onStateHistory: () => openDialog({ kind: "add-state-history" }),
-    onStateDeepHistory: () => openDialog({ kind: "add-state-history", deep: true }),
-    onStateEntryPoint: () => openDialog({ kind: "add-state-node", nodeKind: "entryPoint" }),
-    onStateExitPoint: () => openDialog({ kind: "add-state-node", nodeKind: "exitPoint" }),
-    onIcon: () => openDialog({ kind: "insert-icon" }),
   });
   const undoSteps = useIdenticalList(commandReadOnly ? NO_HISTORY_STEPS : activeHistory.undoDescriptions);
   const redoSteps = useIdenticalList(commandReadOnly ? NO_HISTORY_STEPS : activeHistory.redoDescriptions);
@@ -503,7 +469,7 @@ export function RibbonChrome({
                 diagramKind={workspace.diagramKind}
                 stateHasComposite={stateHasComposite}
                 disabled={collaborationAppliesToActiveDiagram && collaboration?.role === "viewer"}
-                {...addMenuHandlers}
+                actions={addMenuActions}
               />
               {workspace.diagramKind === "gantt" && (
                 <button
@@ -606,84 +572,12 @@ export function RibbonChrome({
               </RibbonGroup>
               <RibbonGroup label="Diagram settings">
                 <div className="ribbon-settings">
-                  {workspace.diagramKind === "sequence" && (
+                  {settingsHandler && (
                     <button
                       disabled={commandReadOnly}
                       title={commandReadOnly ? "Viewing only" : undefined}
                       data-inspector-trigger
-                      onClick={openSequenceSettings}
-                    >
-                      Diagram settings
-                    </button>
-                  )}
-                  {workspace.diagramKind === "usecase" && (
-                    <button
-                      disabled={commandReadOnly}
-                      title={commandReadOnly ? "Viewing only" : undefined}
-                      data-inspector-trigger
-                      onClick={openUseCaseSettingsFromToolbar}
-                    >
-                      Diagram settings
-                    </button>
-                  )}
-                  {usesClassModel(workspace.diagramKind) && (
-                    <button
-                      disabled={commandReadOnly}
-                      title={commandReadOnly ? "Viewing only" : undefined}
-                      data-inspector-trigger
-                      onClick={openClassSettingsFromToolbar}
-                    >
-                      Diagram settings
-                    </button>
-                  )}
-                  {workspace.diagramKind === "activity" && (
-                    <button
-                      disabled={commandReadOnly}
-                      title={commandReadOnly ? "Viewing only" : undefined}
-                      data-inspector-trigger
-                      onClick={openActivitySettingsFromToolbar}
-                    >
-                      Diagram settings
-                    </button>
-                  )}
-                  {workspace.diagramKind === "mindmap" && (
-                    <button
-                      disabled={commandReadOnly}
-                      title={commandReadOnly ? "Viewing only" : undefined}
-                      data-inspector-trigger
-                      onClick={openMindmapSettingsFromToolbar}
-                    >
-                      Diagram settings
-                    </button>
-                  )}
-                  {workspace.diagramKind === "c4" && (
-                    <button
-                      disabled={commandReadOnly}
-                      title={commandReadOnly ? "Viewing only" : undefined}
-                      data-inspector-trigger
-                      onClick={openC4SettingsFromToolbar}
-                    >
-                      Diagram settings
-                    </button>
-                  )}
-                  {workspace.diagramKind === "state" && (
-                    <button
-                      disabled={commandReadOnly}
-                      title={commandReadOnly ? "Viewing only" : undefined}
-                      data-inspector-trigger
-                      onClick={openStateSettingsFromToolbar}
-                    >
-                      Diagram settings
-                    </button>
-                  )}
-                  {workspace.diagramKind === "wbs" && (
-                    <button
-                      disabled={commandReadOnly}
-                      title={commandReadOnly ? "Viewing only" : undefined}
-                      data-inspector-trigger
-                      onClick={() => {
-                        openWbsSettingsFromToolbar();
-                      }}
+                      onClick={settingsHandler}
                     >
                       Diagram settings
                     </button>

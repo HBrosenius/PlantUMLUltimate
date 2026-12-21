@@ -11,57 +11,7 @@ import { FileMenu } from "./FileMenu";
 
 afterEach(cleanup);
 
-const actions = () => ({
-  onTask: vi.fn(),
-  onMilestone: vi.fn(),
-  onDivider: vi.fn(),
-  onClosedDay: vi.fn(),
-  onParticipant: vi.fn(),
-  onMessage: vi.fn(),
-  onFragment: vi.fn(),
-  onActivation: vi.fn(),
-  onNote: vi.fn(),
-  onSequenceSpacing: vi.fn(),
-  onReference: vi.fn(),
-  onParticipantBox: vi.fn(),
-  onUseCaseActor: vi.fn(),
-  onUseCase: vi.fn(),
-  onUseCaseRelationship: vi.fn(),
-  onUseCasePackage: vi.fn(),
-  onUseCaseNote: vi.fn(),
-  onClassEntity: vi.fn(),
-  onClassRelationship: vi.fn(),
-  onClassPackage: vi.fn(),
-  onClassNote: vi.fn(),
-  onActivityAction: vi.fn(),
-  onActivityPartition: vi.fn(),
-  onActivityNote: vi.fn(),
-  onActivityStructure: vi.fn(),
-  onActivityTerminal: vi.fn(),
-  onActivityArrow: vi.fn(),
-  onMindmapNode: vi.fn(),
-  onWbsNode: vi.fn(),
-  onC4Person: vi.fn(),
-  onC4System: vi.fn(),
-  onC4Container: vi.fn(),
-  onC4Component: vi.fn(),
-  onC4Boundary: vi.fn(),
-  onC4Node: vi.fn(),
-  onC4Relationship: vi.fn(),
-  onStateState: vi.fn(),
-  onStateComposite: vi.fn(),
-  onStateInitial: vi.fn(),
-  onStateFinal: vi.fn(),
-  onStateChoice: vi.fn(),
-  onStateForkJoin: vi.fn(),
-  onStateTransition: vi.fn(),
-  onStateNote: vi.fn(),
-  onStateHistory: vi.fn(),
-  onStateDeepHistory: vi.fn(),
-  onStateEntryPoint: vi.fn(),
-  onStateExitPoint: vi.fn(),
-  onIcon: vi.fn(),
-});
+const actions = () => ({ openDialog: vi.fn(), "closed-day": vi.fn() });
 
 const fileActions = (): Omit<ComponentProps<typeof FileMenu>, "canExport"> => ({
   onNew: vi.fn(),
@@ -86,21 +36,21 @@ describe("application menus", () => {
     const user = userEvent.setup();
     const first = actions();
     const second = actions();
-    const view = render(<AddMenu inline diagramKind="gantt" disabled {...first} />);
+    const view = render(<AddMenu inline diagramKind="gantt" disabled actions={first} />);
     for (const button of screen.getAllByRole("button")) expect(button).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Task…" }));
-    expect(first.onTask).not.toHaveBeenCalled();
-    view.rerender(<AddMenu inline diagramKind="sequence" {...second} />);
+    expect(first.openDialog).not.toHaveBeenCalled();
+    view.rerender(<AddMenu inline diagramKind="sequence" actions={second} />);
     expect(screen.queryByRole("button", { name: "Task…" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Participant…" }));
-    expect(second.onParticipant).toHaveBeenCalledOnce();
-    expect(first.onParticipant).not.toHaveBeenCalled();
+    expect(second.openDialog).toHaveBeenCalledExactlyOnceWith({ kind: "add-sequence-participant" });
+    expect(first.openDialog).not.toHaveBeenCalled();
   });
 
   it("opens Add from the keyboard, cycles through its items, and restores focus on Escape", async () => {
     const user = userEvent.setup();
     const callbacks = actions();
-    render(<AddMenu diagramKind="gantt" {...callbacks} />);
+    render(<AddMenu diagramKind="gantt" actions={callbacks} />);
     const trigger = screen.getByRole("button", { name: "Add" });
 
     trigger.focus();
