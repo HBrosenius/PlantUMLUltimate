@@ -28,47 +28,21 @@ import type { ClassDialogKind } from "../features/class/ClassDialogs";
 import type { useDiagramMultiSelection } from "../use-diagram-multi-selection";
 import type { DiagramParseResult } from "../../../../packages/language-core/src/index";
 import type { GanttDocument } from "../../../../packages/diagram-gantt/src/model";
-import type { Dispatch, SetStateAction, ComponentProps } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import type { DocumentSnapshot, WorkspaceSession, WorkspaceSnapshot } from "../workspace-storage";
 import type { ViewMode } from "../model";
 import { FeatureErrorBoundary } from "../FeatureErrorBoundary";
-import { lazyFeature } from "../lazy-feature";
+import { lazySlot } from "../lazy-feature";
+import { activityDescriptor } from "../features/activity/descriptor";
+import { classDescriptor } from "../features/class/descriptor";
+import { sequenceDescriptor } from "../features/sequence/descriptor";
+import { usecaseDescriptor } from "../features/usecase/descriptor";
 
-const UseCaseInspectors = lazyFeature<
-  ComponentProps<typeof import("../features/usecase/UseCaseInspectors").UseCaseInspectors>
->(
-  () => import("../features/usecase/UseCaseInspectors").then((module) => ({ default: module.UseCaseInspectors })),
-  "use case inspectors",
-  { silent: true },
-);
-
-const ClassInspectors = lazyFeature<ComponentProps<typeof import("../features/class/ClassInspectors").ClassInspectors>>(
-  () => import("../features/class/ClassInspectors").then((module) => ({ default: module.ClassInspectors })),
-  "class inspectors",
-  { silent: true },
-);
-
-const ActivityInspectors = lazyFeature<
-  ComponentProps<typeof import("../features/activity/ActivityInspectors").ActivityInspectors>
->(
-  () => import("../features/activity/ActivityInspectors").then((module) => ({ default: module.ActivityInspectors })),
-  "activity inspectors",
-  { silent: true },
-);
-
-const ClassDialogs = lazyFeature<ComponentProps<typeof import("../features/class/ClassDialogs").ClassDialogs>>(
-  () => import("../features/class/ClassDialogs").then((module) => ({ default: module.ClassDialogs })),
-  "class forms",
-  { silent: true },
-);
-
-const SequenceInspectors = lazyFeature<
-  ComponentProps<typeof import("../features/sequence/SequenceInspectors").SequenceInspectors>
->(
-  () => import("../features/sequence/SequenceInspectors").then((module) => ({ default: module.SequenceInspectors })),
-  "sequence inspectors",
-  { silent: true },
-);
+const UseCaseInspectors = lazySlot(usecaseDescriptor.inspector.inspectors);
+const ClassInspectors = lazySlot(classDescriptor.inspector.inspectors);
+const ActivityInspectors = lazySlot(activityDescriptor.inspector.inspectors);
+const ClassDialogs = lazySlot(classDescriptor.dialogs.forms);
+const SequenceInspectors = lazySlot(sequenceDescriptor.inspector.inspectors);
 
 export interface DiagramInspectorsProps {
   activity: ActivityWorkspace;

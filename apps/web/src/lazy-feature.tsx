@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ComponentType } from "react";
 import { FeatureErrorBoundary } from "./FeatureErrorBoundary";
+import type { FeatureSlot } from "./kind-ui-types";
 
 type Loaded<P> = { default: ComponentType<P> };
 
@@ -70,4 +71,9 @@ export function lazyFeature<P extends object>(
       </Suspense>
     );
   };
+}
+
+/** Wraps a registry slot (preview, dialog or inspector) in the shared Suspense and error boundary. Props stay typed per kind. */
+export function lazySlot<P extends object>(slot: FeatureSlot<P>) {
+  return lazyFeature<P>(slot.load, slot.name, { silent: slot.silent ?? false });
 }

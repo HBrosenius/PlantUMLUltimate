@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { previewSlot } from "../../kind-ui-types";
+import { featureSlot, previewSlot } from "../../kind-ui-types";
 
 type Props = ComponentProps<typeof import("../../C4DiagramPreview").C4DiagramPreview>;
 
@@ -9,4 +9,11 @@ export const c4Descriptor = {
     () => import("../../C4DiagramPreview").then((module) => ({ default: module.C4DiagramPreview })),
     "the C4 preview",
   ),
+  dialogs: {
+    panels: featureSlot<ComponentProps<typeof import("./C4Panels").C4Panels>>(
+      () => import("./C4Panels").then((module) => ({ default: module.C4Panels })),
+      "the C4 editor",
+    ),
+  },
+  inspector: "with-dialogs" as const,
 };
