@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
-import { formatSource } from "./source-format";
+import { DIAGRAM_KIND_ORDER } from "@plantuml-studio/document-format";
+import { beforeAll, describe, expect, it } from "vitest";
+import { formatRulesFor, formatSource } from "./source-format";
 import { parseProjectSettings } from "./project-settings";
 import {
   DEFAULT_ACTIVITY_SOURCE,
@@ -13,6 +14,10 @@ import {
 } from "./model";
 import { parseClassDiagram } from "@plantuml-studio/diagram-class";
 import { parseGantt } from "@plantuml-studio/diagram-gantt";
+
+beforeAll(async () => {
+  await Promise.all(DIAGRAM_KIND_ORDER.map(formatRulesFor));
+});
 
 const classSource = `  @startuml  
 package "Orders" {

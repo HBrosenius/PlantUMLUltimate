@@ -45,3 +45,40 @@ export function mergeRanges(ranges: Range[]): Range[] {
   }
   return merged;
 }
+
+/** A symbol a paste may have to rename: the shared shape of the per-kind symbol occurrences. */
+export interface BulkOccurrence {
+  kind: string;
+  key: string;
+  value: string;
+  role: string;
+  range: Range;
+  declaration?: string | undefined;
+}
+
+/** Collects the hit targets of one parse: `add` appends an item for a parsed object under the given attribute. */
+export function bulkCollector() {
+  const items: DiagramBulkItem[] = [];
+  const add = (
+    attribute: string,
+    item: { id: string; sourceRange: Range; label?: string; text?: string },
+    color = true,
+    stereotype = false,
+    copyRange = item.sourceRange,
+    changeColor?: (color: string) => string,
+    range = item.sourceRange,
+  ) => {
+    items.push({
+      key: key(attribute, item.id),
+      id: item.id,
+      attribute,
+      label: item.label ?? item.text ?? item.id,
+      range,
+      copyRange,
+      color,
+      stereotype,
+      ...(changeColor ? { changeColor } : {}),
+    });
+  };
+  return { items, add };
+}

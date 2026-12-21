@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { DIAGRAM_KIND_ORDER } from "@plantuml-studio/document-format";
+import { beforeAll, describe, expect, it } from "vitest";
 import { decodeProject, encodeProject, projectFromPlantUml } from "@plantuml-studio/document-format";
 import { diagnosticsForDiagram, quickFixesForDiagram } from "./diagram-diagnostics";
 import { detectDiagramKind, normalizeDiagramKind } from "@plantuml-studio/review-core";
@@ -9,7 +10,7 @@ import { manualErrorGuidance } from "./manual-error-guidance";
 import { MINDMAP_STYLE_SNIPPETS, mindmapCompletions, mindmapDiagnostics, mindmapQuickFixes } from "./mindmap-language";
 import { DEFAULT_MINDMAP_SOURCE, type DiagramKind } from "./model";
 import { createSemanticSymbolProvider } from "./semantic-symbol-provider";
-import { formatSource } from "./source-format";
+import { formatRulesFor, formatSource } from "./source-format";
 import { diagramKindDisplayName, starterSource } from "./use-workspace-documents";
 import { validateGeneratedSource } from "./generated-source-validation";
 import { validateStarterSource } from "./personal-starters";
@@ -25,6 +26,10 @@ import { parseUseCase } from "@plantuml-studio/diagram-usecase";
 import { parseClassDiagram } from "@plantuml-studio/diagram-class";
 import { parseActivity } from "@plantuml-studio/diagram-activity";
 import { parseWbs } from "@plantuml-studio/diagram-wbs";
+
+beforeAll(async () => {
+  await Promise.all(DIAGRAM_KIND_ORDER.map(formatRulesFor));
+});
 
 const MARKDOWN = "@startmindmap\n# Root\n## Child\n### Leaf\n@endmindmap";
 const ORG = "@startmindmap\n* Root\n** Child\n*** Leaf\n@endmindmap";

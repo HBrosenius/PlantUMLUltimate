@@ -1,5 +1,5 @@
 import { c4OutlineEntries } from "../../c4-outline";
-import { deleteC4Items } from "../../diagram-bulk-operations";
+import { deleteC4Items } from "../../diagram-bulk-c4";
 import { COMMON_MULTI_SELECT, kindWiring, type KindMultiSelect } from "../../kind-wiring-types";
 import { c4SelectionAtPosition } from "./c4-forms";
 

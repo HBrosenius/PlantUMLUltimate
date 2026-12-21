@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { featureSlot, kindMenus, previewSlot } from "../../kind-ui-types";
 import { activityWiring } from "./kind-wiring";
+import { activityAnalysis } from "./kind-analysis";
 
 type Props = ComponentProps<typeof import("../../ActivityDiagramPreview").ActivityDiagramPreview>;
 
@@ -25,6 +26,7 @@ export const activityDescriptor = {
     ),
   },
   ...activityWiring,
+  analysis: activityAnalysis,
   menus: kindMenus({
     add: () => [
       { id: "activityAction", label: "Action…", dialog: { kind: "add-activity-action" } },

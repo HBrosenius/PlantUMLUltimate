@@ -1,6 +1,6 @@
 import { findMindmapNodeAt, parseMindmap } from "@plantuml-studio/diagram-mindmap";
 import { COMMON_MULTI_SELECT, kindWiring, type KindMultiSelect } from "../../kind-wiring-types";
-import { deleteMindmapItems } from "../../diagram-bulk-operations";
+import { deleteMindmapItems } from "../../diagram-bulk-mindmap";
 
 const noun = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 

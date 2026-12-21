@@ -10,7 +10,8 @@ import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
 import { forceLinting, forEachDiagnostic } from "@codemirror/lint";
-import { describe, expect, it } from "vitest";
+import { DIAGRAM_KIND_ORDER } from "@plantuml-studio/document-format";
+import { beforeAll, describe, expect, it } from "vitest";
 import { parseSequence } from "@plantuml-studio/diagram-sequence";
 import { parseUseCase } from "@plantuml-studio/diagram-usecase";
 import { parseClassDiagram } from "@plantuml-studio/diagram-class";
@@ -35,8 +36,12 @@ import {
   setMindmapItemsSide,
   type BulkDiagramKind,
 } from "./diagram-bulk-operations";
-import { formatSource } from "./source-format";
+import { formatRulesFor, formatSource } from "./source-format";
 import type { DiagramKind } from "./model";
+
+beforeAll(async () => {
+  await Promise.all(DIAGRAM_KIND_ORDER.map(formatRulesFor));
+});
 
 const SOURCES: Record<DiagramKind, string> = {
   gantt: [
@@ -291,7 +296,7 @@ function aiRecord(kind: DiagramKind, source: string) {
     useCase: context.useCaseDocument,
     classDiagram: context.classDocument,
     activity: context.activityDocument,
-    wbs: context.wbs.document,
+    wbs: docsFor(kind, source).wbsDocument,
   });
   for (const o of provider.occurrences) keys.add(o.key);
   for (const e of context.c4.document.elements) keys.add(e.id);

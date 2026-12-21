@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { NO_KIND_MENUS, previewSlot } from "../../kind-ui-types";
 import { plantumlWiring } from "./kind-wiring";
+import { plantumlAnalysis } from "./kind-analysis";
 
 type Props = ComponentProps<typeof import("../../PlantUmlPreview").PlantUmlPreview>;
 
@@ -13,5 +14,6 @@ export const plantumlDescriptor = {
   dialogs: "none" as const,
   inspector: "none" as const,
   ...plantumlWiring,
+  analysis: plantumlAnalysis,
   menus: NO_KIND_MENUS,
 };

@@ -8,16 +8,8 @@ import { syntaxRepairs } from "./diagram-syntax-repairs";
 import { hasKindDiagnostics } from "@plantuml-studio/review-core";
 import type { Diagnostic } from "@codemirror/lint";
 import type { DiagramKind } from "./model";
-import { ganttDiagnostics, ganttQuickFixes } from "./gantt-language";
+import { kindUi } from "./diagram-kinds";
 import { parseGantt } from "@plantuml-studio/diagram-gantt";
-import { sequenceDiagnostics, sequenceQuickFixes } from "./sequence-language";
-import { getUseCaseQuickFixes, useCaseDiagnostics as collectUseCaseDiagnostics } from "./usecase-language";
-import { classDiagnostics, classQuickFixes } from "./class-language";
-import { activityDiagnostics, activityQuickFixes } from "./activity-language";
-import { wbsDiagnostics, wbsQuickFixes } from "./wbs-language";
-import { mindmapDiagnostics, mindmapQuickFixes } from "./mindmap-language";
-import { c4Diagnostics, c4QuickFixes } from "./c4-language";
-import { stateDiagnostics, stateQuickFixes } from "./state-language";
 
 export interface DiagramQuickFix {
   choiceGroup?: string;
@@ -29,70 +21,13 @@ export interface DiagramQuickFix {
 }
 
 const languageDiagnostics = (kind: DiagramKind, source: string, parse = parseGantt): Diagnostic[] => {
-  if (kind === "gantt") {
-    const parsed = parse(source);
-    const preserved = new Set(
-      parsed.diagnostics
-        .filter((item) => item.code === "unsupported-syntax")
-        .map((item) => `${item.range.from}:${item.range.to}`),
-    );
-    return ganttDiagnostics(source, parsed).filter((item) => !preserved.has(`${item.from}:${item.to}`));
-  }
-  switch (kind) {
-    case "sequence":
-      return sequenceDiagnostics(source);
-    case "usecase":
-      return collectUseCaseDiagnostics(source);
-    case "class":
-    case "component":
-      return classDiagnostics(source);
-    case "activity":
-      return activityDiagnostics(source);
-    case "wbs":
-      return wbsDiagnostics(source);
-    case "mindmap":
-      return mindmapDiagnostics(source);
-    case "c4":
-      return c4Diagnostics(source);
-    case "state":
-      return stateDiagnostics(source);
-    case "plantuml":
-      return [];
-    default: {
-      const unreachable: never = kind;
-      throw new Error(`Unknown diagram kind: ${String(unreachable)}`);
-    }
-  }
+  const slot = kindUi(kind).analysis.diagnostics;
+  return slot === "none" ? [] : slot.diagnostics(source, parse);
 };
 
 function quickFixesForKind(kind: DiagramKind, source: string, parse: typeof parseGantt): DiagramQuickFix[] {
-  switch (kind) {
-    case "gantt":
-      return ganttQuickFixes(source, parse(source));
-    case "sequence":
-      return sequenceQuickFixes(source);
-    case "usecase":
-      return getUseCaseQuickFixes(source);
-    case "class":
-    case "component":
-      return classQuickFixes(source);
-    case "activity":
-      return activityQuickFixes(source);
-    case "wbs":
-      return wbsQuickFixes(source);
-    case "mindmap":
-      return mindmapQuickFixes(source);
-    case "c4":
-      return c4QuickFixes(source);
-    case "state":
-      return stateQuickFixes(source);
-    case "plantuml":
-      return [];
-    default: {
-      const unreachable: never = kind;
-      throw new Error(`Unknown diagram kind: ${String(unreachable)}`);
-    }
-  }
+  const slot = kindUi(kind).analysis.diagnostics;
+  return slot === "none" ? [] : slot.quickFixes(source, parse);
 }
 
 const languageQuickFixes = (kind: DiagramKind, source: string, parse = parseGantt): DiagramQuickFix[] => {

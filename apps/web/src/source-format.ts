@@ -1,19 +1,34 @@
-import { supportsFormatSource } from "@plantuml-studio/review-core";
-import { diagramTagSuffix, isTreeKind } from "./diagram-tags";
+import { diagramTagSuffix } from "./diagram-tags";
+import { kindUi } from "./diagram-kinds";
+import type { KindFormat, KindFormatUnavailable } from "./kind-analysis-types";
 import type { DiagramKind } from "./model";
 import { diagnosticsForDiagram } from "./diagram-diagnostics";
 import { validateGeneratedSource } from "./generated-source-validation";
 
-// Compose task clauses so combined scheduling, assignments, colours and progress
-// use the same conservative grammar instead of separate whole-line exceptions.
-const ganttDate = String.raw`\d{4}[-/]\d{2}[-/]\d{2}`;
-const ganttReference = String.raw`\[[^\]]+\][’']s\s+(?:start|end)`;
-const ganttDateExpression = String.raw`(?:${ganttDate}|at\s+${ganttReference}|(?:\d+\s+(?:days?|weeks?)\s+)?(?:after|before)\s+${ganttReference})`;
-const ganttTaskClause = String.raw`(?:(?:starts|ends)\s+${ganttDateExpression}|lasts\s+\d+\s+(?:days?|weeks?)|is\s+(?:colou?red\s+in\s+\S+|\d+%\s+completed))`;
-const ganttTaskStatement = new RegExp(
-  String.raw`^\[[^\]]+\](?:\s+on(?:\s+\{[^{}]+\})+)?\s+(?:happens\s+${ganttDateExpression}|${ganttTaskClause}(?:\s+and\s+${ganttTaskClause})*)$`,
-  "i",
-);
+type Rules = KindFormat | KindFormatUnavailable;
+type TrackedRules = Promise<Rules> & { status?: "fulfilled"; value?: Rules };
+const loaded: Partial<Record<DiagramKind, TrackedRules>> = {};
+
+/**
+ * The kind's formatter rules from the registry. The promise is cached and records its result the way React's
+ * `use()` reads it, so a component that suspends on it renders without waiting once the rules have loaded.
+ */
+export function formatRulesFor(kind: DiagramKind): Promise<Rules> {
+  return (loaded[kind] ??= (() => {
+    const slot = kindUi(kind).analysis.format;
+    const promise: TrackedRules =
+      "unavailable" in slot
+        ? Promise.resolve(slot)
+        : slot.hooks
+          ? slot.hooks().then((hooks) => ({ ...slot, ...hooks }))
+          : Promise.resolve(slot);
+    void promise.then((value) => {
+      promise.status = "fulfilled";
+      promise.value = value;
+    });
+    return promise;
+  })());
+}
 
 export interface FormatChange {
   line: number;
@@ -26,14 +41,14 @@ export interface FormatResult {
   reason?: string;
 }
 /** Normalizes indentation and recognized Gantt task separators; label/text whitespace stays authored. */
-export function formatSource(kind: DiagramKind, source: string): FormatResult {
+export function formatSource(kind: DiagramKind, source: string, given?: Rules): FormatResult {
+  const rules = given ?? loaded[kind]?.value;
+  if (!rules) throw new Error(`The ${kind} formatter rules are not loaded. Await formatRulesFor(kind) first.`);
   const unchanged = (reason: string): FormatResult => ({ source, changes: [], reason });
   if (source.length > 500_000) return unchanged("Source is too large for this formatter. Nothing was changed.");
   if (/\r(?!\n)/.test(source)) return unchanged("Standalone CR line endings are not supported. Nothing was changed.");
-  if (!supportsFormatSource(kind))
-    return unchanged(
-      `${kind === "activity" ? "Activity" : "This diagram type's"} formatting is not supported yet. Nothing was changed.`,
-    );
+  if ("unavailable" in rules)
+    return unchanged(`${rules.unavailable} formatting is not supported yet. Nothing was changed.`);
   const parts = source.split(/(\r\n|\r|\n)/);
   if (parts.length > 10_001) return unchanged("Formatting is limited to 5,000 lines. Nothing was changed.");
   const stack: Array<{ type: string; members?: boolean }> = [];
@@ -93,9 +108,10 @@ export function formatSource(kind: DiagramKind, source: string): FormatResult {
         /^(?:(?:abstract\s+)?class|interface|enum|annotation|entity|package|namespace|rectangle|frame|folder|cloud|node|artifact|component|database|queue|storage)\s+(?:"[^"]+"|[\w.]+)(?:\s+as\s+[\w.]+)?\s*\{\s*$/.test(
           text,
         );
-      const sequenceOpen = kind === "sequence" && /^(?:alt|opt|loop|par|break|critical|group|box)\b/.test(text);
-      const sequenceBranch = kind === "sequence" && /^(?:else|and)\b/.test(text);
-      const sequenceClose = kind === "sequence" && /^(?:end|end box)$/.test(text);
+      const ownStatement = rules.statement?.(text);
+      const sequenceOpen = rules.controlBlocks && /^(?:alt|opt|loop|par|break|critical|group|box)\b/.test(text);
+      const sequenceBranch = rules.controlBlocks && /^(?:else|and)\b/.test(text);
+      const sequenceClose = rules.controlBlocks && /^(?:end|end box)$/.test(text);
       if (text === "}") {
         if (stack.at(-1)?.type !== "brace") return fail("Unbalanced braces are not formatted");
         stack.pop();
@@ -107,38 +123,16 @@ export function formatSource(kind: DiagramKind, source: string): FormatResult {
       } else if (sequenceBranch) {
         if (!stack.length || !["alt", "par"].includes(stack.at(-1)!.type)) return fail("Unsupported sequence branch");
       } else if (braceDeclaration) {
-        if (
-          kind === "gantt" ||
-          isTreeKind(kind) ||
-          kind === "sequence" ||
-          (withoutStrings.match(/[{}]/g)?.length ?? 0) !== 1
-        )
+        if (!rules.braceBlocks || (withoutStrings.match(/[{}]/g)?.length ?? 0) !== 1)
           return fail("Unsupported brace block");
       } else if (sequenceOpen) {
         // Indentation only; control-flow text and arrow spelling stay authored.
-      } else if (/[{}]/.test(withoutStrings) && kind !== "gantt") {
+      } else if (/[{}]/.test(withoutStrings) && !rules.looseBraces) {
         return fail("Inline or unknown brace syntax is not formatted");
-      } else if (kind === "wbs" && /^(?:\*+|[+-]+)\s+\S/.test(text)) {
-        continue; // WBS prefixes and label whitespace remain exactly authored.
-      } else if (kind === "mindmap" && /^(?:\*+|[+-]+|#+)(?:\[#?\w+\]|_)*(?::|\s+)\S/.test(text)) {
-        continue; // Mindmap markers and indentation (significant in the Markdown form) remain exactly authored.
-      } else if (
-        kind === "mindmap" &&
-        /^(?:(?:left|right) side|(?:left to right|top to bottom|right to left|bottom to top) direction)$/i.test(text)
-      ) {
-        // Side and direction lines: indentation only.
-      } else if (
-        kind === "gantt" &&
-        (ganttTaskStatement.test(text) ||
-          /^(?:Project starts\s+\d{4}-\d{2}-\d{2}|(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\s+are\s+(?:closed|open)|today is colored in\s+#[\da-f]{3,8}|printscale\s+(?:daily|weekly|monthly|quarterly|yearly))$/i.test(
-            text,
-          ) ||
-          /^--\s*(.*?)\s*--$/.test(text) ||
-          /^\d{4}[-/]\d{2}[-/]\d{2}(?:\s+to\s+\d{4}[-/]\d{2}[-/]\d{2})?\s+(?:is|are)\s+colou?red\s+in\s+\S+$/i.test(
-            text,
-          ))
-      ) {
-        // Known single-line Gantt statements; only their leading whitespace changes.
+      } else if (ownStatement === "keep") {
+        continue;
+      } else if (ownStatement === "indent") {
+        // The kind's own single-line statements: only their leading whitespace changes.
       } else if (
         /^(?:skinparam\s+[\w]+\s+[^{}]+|(?:left to right|top to bottom) direction|hide\s+[\w ]+|show\s+[\w ]+|autonumber(?:\s+\d+(?:\s+\d+)?)?)$/.test(
           text,
@@ -146,8 +140,7 @@ export function formatSource(kind: DiagramKind, source: string): FormatResult {
       ) {
         // Simple display directives; multiline skinparam/style blocks are not handled.
       } else if (
-        kind !== "gantt" &&
-        !isTreeKind(kind) &&
+        rules.declarations &&
         /^(?:participant|actor|boundary|control|entity|database|collections|queue|component|interface|usecase|class|abstract class|enum|annotation|rectangle|node|artifact)\s+(?:"[^"]+"|[\w.]+)(?:\s+as\s+[\w.]+)?(?:\s+<<[^>]+>>)?(?:\s+#[\w]+)?$/.test(
           text,
         )
@@ -156,8 +149,7 @@ export function formatSource(kind: DiagramKind, source: string): FormatResult {
       } else if (stack.at(-1)?.members && /^[+\-#~]?[\w][^{}]*$/.test(text)) {
         // Class members are single-line text; visibility, types and spacing are preserved.
       } else if (
-        kind !== "gantt" &&
-        !isTreeKind(kind) &&
+        rules.declarations &&
         /^(?:[\w.]+|"[^"]+"|\[[^\]]+\]|\([^)]*\))(?:\s+"[^"]*")?\s+(?:<\||\|>|[<>*o])?[-.]{1,3}(?:<\||\|>|[<>*o])?(?:\s+"[^"]*")?\s+(?:[\w.]+|"[^"]+"|\[[^\]]+\]|\([^)]*\))(?:\s*:\s*.*)?$/.test(
           text,
         )
@@ -166,8 +158,7 @@ export function formatSource(kind: DiagramKind, source: string): FormatResult {
       } else return fail("Formatter does not yet support this syntax");
       const depth = stack.length - (sequenceBranch ? 1 : 0);
       let after = "  ".repeat(Math.max(0, depth)) + line.replace(/^[ \t]*/, "");
-      if (kind === "gantt")
-        after = after.replace(/^(\[[^\]]+\])[ \t]+(?=(?:starts|ends|lasts|on|is|happens)\b)/i, "$1 ");
+      if (rules.tidy) after = rules.tidy(after);
       if (after !== line) changes.push({ line: index / 2 + 1, before: line, after });
       parts[index] = after;
       if (braceDeclaration)

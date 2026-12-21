@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { featureSlot, kindMenus, previewSlot } from "../../kind-ui-types";
 import { c4Wiring } from "./kind-wiring";
+import { c4Analysis } from "./kind-analysis";
 
 type Props = ComponentProps<typeof import("../../C4DiagramPreview").C4DiagramPreview>;
 
@@ -18,6 +19,7 @@ export const c4Descriptor = {
   },
   inspector: "with-dialogs" as const,
   ...c4Wiring,
+  analysis: c4Analysis,
   menus: kindMenus({
     add: () => [
       { id: "c4Person", label: "Person…", dialog: { kind: "add-c4-element", elementKind: "person" } },
