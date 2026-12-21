@@ -2,14 +2,9 @@ import { CodeEditor } from "../CodeEditor";
 import { setLiveCursor } from "./cursor-store";
 import { reportEditorSelection } from "../features/ai-edits/ai-edit-bridge";
 import { SOURCE_EDIT_DESCRIPTION, type SourceProblemPreview } from "../features/documents/use-source-commands";
-import { findTaskAt, parseGantt } from "@plantuml-studio/diagram-gantt";
-import { supportsSymbolRename, usesClassModel } from "@plantuml-studio/review-core";
-import { findSequenceObjectAt } from "@plantuml-studio/diagram-sequence";
-import { findUseCaseObjectAt } from "@plantuml-studio/diagram-usecase";
-import { findClassObjectAt } from "@plantuml-studio/diagram-class";
-import { findActivityObjectAt } from "@plantuml-studio/diagram-activity";
-import { findWbsNodeAt } from "@plantuml-studio/diagram-wbs";
-import { findMindmapNodeAt } from "@plantuml-studio/diagram-mindmap";
+import type { parseGantt } from "@plantuml-studio/diagram-gantt";
+import { supportsSymbolRename } from "@plantuml-studio/review-core";
+import { kindUi } from "../diagram-kinds";
 import type { C4Editor } from "../features/c4/use-c4-editor";
 import type { StateEditor } from "../features/state/use-state-editor";
 import type { MindmapEditor } from "../features/mindmap/use-mindmap-editor";
@@ -217,80 +212,34 @@ export function useSourceEditorRenderer({
           if (collaborationAppliesToActiveDiagram) updateCollaborationSelection(line, column, anchor, head);
           // Cursor navigation in a utility panel must not replace it with object properties.
           if (problemsOpen || unsupportedOpen || projectInspectorOpen || resourcePanelOpen) return;
-          if (workspace.diagramKind === "gantt") {
-            const occurrence = symbolAt(position);
-            setSourceSymbol(occurrence ? { kind: occurrence.kind, key: occurrence.key } : undefined);
-            setSourceSymbolPosition(occurrence ? position : undefined);
-            setSourceHighlightedTaskId(
-              occurrence?.kind === "task" ? occurrence.key : findTaskAt(parseResult.document, position)?.id,
-            );
-          } else if (workspace.diagramKind === "sequence") {
-            // A source transaction reports its cursor before React has parsed the
-            // new source. Let the controller reconcile selection instead of
-            // looking up the new offset in the previous document.
-            if (sourceChanged) return;
-            const occurrence = symbolAt(position);
-            setSourceSymbol(occurrence ? { kind: occurrence.kind, key: occurrence.key } : undefined);
-            setSourceSymbolPosition(occurrence ? position : undefined);
-            setSourceHighlightedSequenceParticipantId(occurrence?.key);
-            const object = findSequenceObjectAt(sequenceDocument, position);
-            if (
-              object &&
-              sequenceDocument.participants.includes(object as (typeof sequenceDocument.participants)[number])
-            )
-              selectSequenceParticipant(object.id, false);
-            else if (object && "from" in object) selectSequenceMessage(object.id, false);
-            else if (object) selectSequenceStructure(object.id, false);
-            else if (!occurrence) clearSequenceSelection();
-          } else if (workspace.diagramKind === "usecase") {
-            const occurrence = symbolAt(position);
-            setSourceSymbol(occurrence ? { kind: occurrence.kind, key: occurrence.key } : undefined);
-            setSourceSymbolPosition(occurrence ? position : undefined);
-            selectUseCaseFromSource(occurrence?.key, findUseCaseObjectAt(useCaseDocument, position)?.id);
-          } else if (usesClassModel(workspace.diagramKind)) {
-            const occurrence = symbolAt(position);
-            setSourceSymbol(occurrence ? { kind: occurrence.kind, key: occurrence.key } : undefined);
-            setSourceSymbolPosition(occurrence ? position : undefined);
-            const member = classDocument.entities
-              .flatMap((entity) => entity.members.map((item) => ({ entity, item })))
-              .find(({ item }) => position >= item.sourceRange.from && position <= item.sourceRange.to);
-            selectClassFromSource(
-              occurrence?.key ?? member?.entity.id,
-              member?.item.id,
-              findClassObjectAt(classDocument, position)?.id,
-            );
-          } else if (workspace.diagramKind === "activity") {
-            const occurrence = symbolAt(position);
-            setSourceSymbol(occurrence ? { kind: occurrence.kind, key: occurrence.key } : undefined);
-            setSourceSymbolPosition(occurrence ? position : undefined);
-            selectActivityFromSource(occurrence?.key, findActivityObjectAt(activityDocument, position)?.id);
-          } else if (workspace.diagramKind === "mindmap") {
-            const occurrence = symbolAt(position);
-            setSourceSymbol(occurrence ? { kind: occurrence.kind, key: occurrence.key } : undefined);
-            setSourceSymbolPosition(occurrence ? position : undefined);
-            // A source transaction reports its cursor before React has parsed the new source, so the
-            // position would be looked up in the previous document. Leave the selection alone then.
-            if (!sourceChanged) mindmap.selectFromSource(findMindmapNodeAt(mindmap.document, position)?.id);
-          } else if (workspace.diagramKind === "c4") {
-            // The shape under the cursor is highlighted on the canvas. A source edit reports its cursor before the new
-            // source is parsed, so the position is only looked up in the document it belongs to.
-            const occurrence = sourceChanged ? undefined : symbolAt(position);
-            setSourceSymbol(occurrence ? { kind: occurrence.kind, key: occurrence.key } : undefined);
-            setSourceSymbolPosition(occurrence ? position : undefined);
-            c4.selectFromSource(sourceChanged ? undefined : position);
-          } else if (workspace.diagramKind === "state") {
-            // The shape under the cursor is highlighted on the canvas; a source edit reports its cursor before the new
-            // source is parsed, so the position is only looked up in the document it belongs to.
-            const occurrence = sourceChanged ? undefined : symbolAt(position);
-            setSourceSymbol(occurrence ? { kind: occurrence.kind, key: occurrence.key } : undefined);
-            setSourceSymbolPosition(occurrence ? position : undefined);
-            state.selectFromSource(sourceChanged ? undefined : position);
-          } else {
-            const occurrence = symbolAt(position);
-            setSourceSymbol(occurrence ? { kind: occurrence.kind, key: occurrence.key } : undefined);
-            setSourceSymbolPosition(occurrence ? position : undefined);
-            selectWbsFromSource(occurrence?.key, findWbsNodeAt(wbsDocument, position)?.id);
-          }
+          kindUi(workspace.diagramKind).editor.onCursor({
+            position,
+            sourceChanged: Boolean(sourceChanged),
+            symbolAt,
+            trackSymbol: (occurrence) => {
+              setSourceSymbol(occurrence ? { kind: occurrence.kind, key: occurrence.key } : undefined);
+              setSourceSymbolPosition(occurrence ? position : undefined);
+            },
+            parseResult,
+            sequenceDocument,
+            useCaseDocument,
+            classDocument,
+            activityDocument,
+            wbsDocument,
+            setSourceHighlightedTaskId,
+            setSourceHighlightedSequenceParticipantId,
+            clearSequenceSelection,
+            selectSequenceParticipant,
+            selectSequenceMessage,
+            selectSequenceStructure,
+            selectUseCaseFromSource,
+            selectClassFromSource,
+            selectActivityFromSource,
+            selectWbsFromSource,
+            mindmap,
+            c4,
+            state,
+          });
         }}
       />
     ),

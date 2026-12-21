@@ -1,11 +1,6 @@
 import { useMemo, useEffect, useRef, type Dispatch, type SetStateAction } from "react";
+import { kindUi } from "../diagram-kinds";
 import { describeStageSelection, type StageSelectionInput } from "../stage/stage-selection";
-import { findTaskAt } from "@plantuml-studio/diagram-gantt";
-import { findSequenceObjectAt } from "@plantuml-studio/diagram-sequence";
-import { findUseCaseObjectAt } from "@plantuml-studio/diagram-usecase";
-import { findClassObjectAt } from "@plantuml-studio/diagram-class";
-import { findActivityObjectAt } from "@plantuml-studio/diagram-activity";
-import { findWbsNodeAt } from "@plantuml-studio/diagram-wbs";
 import type {
   ActivityDocument,
   ActivityNode,
@@ -21,15 +16,8 @@ import type {
   ClassPackage,
   ClassRelationship,
 } from "../../../../packages/diagram-class/src/model";
-import { c4SelectionAtPosition } from "../features/c4/c4-forms";
 import type { C4SelectionState } from "../features/c4/use-c4-editor";
-import {
-  stateDisplayName,
-  stateNoteKey,
-  stateKey,
-  stateSelectionAtPosition,
-  stateTransitionKey,
-} from "../features/state/state-forms";
+import { stateDisplayName, stateNoteKey, stateKey, stateTransitionKey } from "../features/state/state-forms";
 import type { StateSelectionState } from "../features/state/use-state-editor";
 import type { useDiagramMultiSelection } from "../use-diagram-multi-selection";
 import type { DiagramParseResult } from "../../../../packages/language-core/src/index";
@@ -340,48 +328,28 @@ export function useStageSelection({
     stageLastRange.current = undefined;
     if (!range || !stageLensFocusRef.current) return;
     const position = Math.min(range.from + 1, workspace.source.length);
-    switch (workspace.diagramKind) {
-      case "gantt": {
-        const task = findTaskAt(parseResult.document, position);
-        if (task) selectTask(task.id);
-        break;
-      }
-      case "sequence": {
-        const object = findSequenceObjectAt(sequenceDocument, position);
-        if (!object) break;
-        if (sequenceDocument.participants.includes(object as (typeof sequenceDocument.participants)[number]))
-          selectSequenceParticipant(object.id, false);
-        else if ("from" in object) selectSequenceMessage(object.id, false);
-        else selectSequenceStructure(object.id, false);
-        break;
-      }
-      case "usecase":
-        selectUseCaseFromSource(symbolAt(position)?.key, findUseCaseObjectAt(useCaseDocument, position)?.id);
-        break;
-      case "class":
-      case "component":
-        selectClassFromSource(symbolAt(position)?.key, undefined, findClassObjectAt(classDocument, position)?.id);
-        break;
-      case "activity":
-        selectActivityFromSource(symbolAt(position)?.key, findActivityObjectAt(activityDocument, position)?.id);
-        break;
-      case "wbs":
-        selectWbsFromSource(symbolAt(position)?.key, findWbsNodeAt(wbsDocument, position)?.id);
-        break;
-      case "c4": {
-        const restored = c4SelectionAtPosition(c4Selection.document, position);
-        if (restored) c4Selection.select(restored);
-        break;
-      }
-      case "state": {
-        const restored = stateSelectionAtPosition(stateSelection.document, position);
-        if (restored) stateSelection.select(restored);
-        break;
-      }
-      case "mindmap":
-        // Source-only: there is no visual selection to restore.
-        break;
-    }
+    kindUi(workspace.diagramKind).selection.restore?.(
+      {
+        parseResult,
+        sequenceDocument,
+        useCaseDocument,
+        classDocument,
+        activityDocument,
+        wbsDocument,
+        symbolAt,
+        selectTask,
+        selectSequenceParticipant,
+        selectSequenceMessage,
+        selectSequenceStructure,
+        selectUseCaseFromSource,
+        selectClassFromSource,
+        selectActivityFromSource,
+        selectWbsFromSource,
+        c4Selection,
+        stateSelection,
+      },
+      position,
+    );
     // Re-resolution is driven only by the selection being lost.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stageActive, stageSelection]);

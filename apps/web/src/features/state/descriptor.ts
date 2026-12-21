@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 import { featureSlot, kindMenus, previewSlot } from "../../kind-ui-types";
+import { stateWiring } from "./kind-wiring";
 
 type Props = ComponentProps<typeof import("../../StateDiagramPreview").StateDiagramPreview>;
 
@@ -16,6 +17,7 @@ export const stateDescriptor = {
     ),
   },
   inspector: "with-dialogs" as const,
+  ...stateWiring,
   menus: kindMenus({
     add: ({ stateHasComposite }) => [
       { id: "stateState", label: "State…", dialog: { kind: "add-state-node", nodeKind: "state" } },

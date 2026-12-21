@@ -24,7 +24,7 @@ import { useDiagramMultiSelection } from "./use-diagram-multi-selection";
 import { diagramBulkItems } from "./diagram-bulk-operations";
 import type { DiagramKind } from "./model";
 
-const editorMock = vi.hoisted(() => ({ props: undefined as any })); // eslint-disable-line @typescript-eslint/no-explicit-any
+const editorMock = vi.hoisted(() => ({ props: undefined as any }));
 vi.mock("./CodeEditor", () => ({
   CodeEditor: (props: unknown) => {
     editorMock.props = props;
@@ -180,7 +180,6 @@ function docsFor(kind: DiagramKind) {
 }
 
 const targetKey = (target: Record<string, any>) =>
-  // eslint-disable-line @typescript-eslint/no-explicit-any
   target.type === "semantic"
     ? `semantic:${target.occurrence.kind}:${target.occurrence.key}`
     : `${target.type}:${target.id ?? target.index}`;
