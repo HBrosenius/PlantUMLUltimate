@@ -37,6 +37,7 @@ import { DiagramDialogs } from "./app/DiagramDialogs";
 import { OpenFromLinkDialog } from "./features/git/OpenFromLinkDialog";
 import { startNewDocumentFromShortcut } from "./features/git/open-link-startup";
 import { DocumentDialogs } from "./app/DocumentDialogs";
+import { buildDocumentDialogsProps } from "./app/document-dialogs-props";
 import { SnapshotDialog } from "./features/snapshot/SnapshotDialog";
 import { DiagramInspectors } from "./app/DiagramInspectors";
 import { GanttSideInspectors } from "./app/GanttSideInspectors";
@@ -557,19 +558,7 @@ export function App() {
     storageGet("plantuml-studio.collaboration-server") ??
     import.meta.env.VITE_COLLABORATION_URL ??
     "https://collaboration.plantuml.brosenius.se";
-  const {
-    collaboration,
-    collaborationAppliesToActiveDiagram,
-    activeParticipants,
-    pendingCollaboration,
-    remoteEditFlash,
-    collaborationDialogOpen,
-    setCollaborationDialogOpen,
-    startCollaboration,
-    rotateCollaborationRoom,
-    leaveCollaboration,
-    updateSelection: updateCollaborationSelection,
-  } = useCollaborationLifecycle({
+  const collaborationState = useCollaborationLifecycle({
     hydrated,
     onboarded: tabs.session.onboarded,
     defaultEndpoint: defaultCollaborationEndpoint,
@@ -580,6 +569,14 @@ export function App() {
     reportError: reportFileError,
     setInteractionMessage,
   });
+  const {
+    collaboration,
+    collaborationAppliesToActiveDiagram,
+    activeParticipants,
+    remoteEditFlash,
+    setCollaborationDialogOpen,
+    updateSelection: updateCollaborationSelection,
+  } = collaborationState;
   useEffect(() => {
     if (!hydrated || startupSplashShown.current) return;
     if (!tabs.session.onboarded) tabs.setOnboarded();
@@ -988,19 +985,7 @@ export function App() {
     [commitGeneratedSource, linkedWbs],
   );
 
-  const {
-    versionHistoryOpen,
-    setVersionHistoryOpen,
-    documentVersions,
-    baselineVersion,
-    setBaseline,
-    clearBaseline,
-    recordDocumentVersion,
-    openVersionHistory,
-    editDocumentVersion,
-    removeDocumentVersion,
-    restoreDocumentVersion,
-  } = useDocumentVersions({
+  const versionsState = useDocumentVersions({
     activeDocument,
     workspace,
     setBaselineVersionId: tabs.setDocumentBaselineVersionId,
@@ -1008,6 +993,7 @@ export function App() {
     reportError: reportFileError,
     setInteractionMessage,
   });
+  const { baselineVersion, clearBaseline, recordDocumentVersion, openVersionHistory } = versionsState;
   recordDocumentVersionRef.current = recordDocumentVersion;
   const baselineParseResult = useMemo(
     () => (baselineVersion ? parseGantt(baselineVersion.source) : undefined),
@@ -1018,20 +1004,7 @@ export function App() {
     setSelectedTaskId(undefined);
     setSelectedDependencyIndex(undefined);
   }, [setSelectedDependencyIndex, setSelectedTaskId]);
-  const {
-    importDocumentFile,
-    fileSaveState: standaloneSaveState,
-    externalConflict,
-    openDocument,
-    saveDocument,
-    saveDocumentAs,
-    dismissExternalConflict,
-    keepLocalExternalConflict,
-    reloadExternalConflict,
-    openExternalConflictCopy,
-    applyExternalConflictMerge,
-    configureDocumentFormat,
-  } = useDocumentFiles({
+  const filesState = useDocumentFiles({
     hydrated,
     workspace,
     setWorkspace,
@@ -1048,36 +1021,13 @@ export function App() {
     onProjectLaunch: async (opened) => projectLaunchRef.current?.(opened) ?? false,
   });
   const {
-    openLegacyMember,
-    singleFileProject,
-    usingSingleFileProject,
-    activeInLegacyProject,
-    activeInSingleFileProject,
-    project,
-    openMember,
-    addProjectDiagram,
-    isProjectMemberTab,
-    portable,
-    portableWbsDiagramId,
-    existingProjectGantt,
-    projectWbsGanttLinks,
-    projectWbsGanttMissing,
-    addMissingProjectItem,
-    projectWbsGanttIssues,
-    updateLinks,
-    updateElements,
-    applyActiveProjectRenameMappings,
-    saveActiveProject,
-    currentFileSaveState,
-    fileSaving,
-    fileDirty,
-    fileCopy,
-    saveNeeded,
-    saveCurrentDocument,
-    saveCurrentDocumentAs,
-    linkedGanttTaskIds,
-    projectDiagramLinks,
-  } = useProjectState({
+    importDocumentFile,
+    fileSaveState: standaloneSaveState,
+    openDocument,
+    saveDocument,
+    saveDocumentAs,
+  } = filesState;
+  const projectState = useProjectState({
     activeDocument,
     collaboration,
     documentCollaborationBridge,
@@ -1098,6 +1048,31 @@ export function App() {
     updateLinkedSource,
     workspace,
   });
+  const {
+    openLegacyMember,
+    singleFileProject,
+    usingSingleFileProject,
+    activeInLegacyProject,
+    activeInSingleFileProject,
+    project,
+    openMember,
+    addProjectDiagram,
+    isProjectMemberTab,
+    portable,
+    existingProjectGantt,
+    projectWbsGanttIssues,
+    applyActiveProjectRenameMappings,
+    saveActiveProject,
+    currentFileSaveState,
+    fileSaving,
+    fileDirty,
+    fileCopy,
+    saveNeeded,
+    saveCurrentDocument,
+    saveCurrentDocumentAs,
+    linkedGanttTaskIds,
+    projectDiagramLinks,
+  } = projectState;
   useIncludeEnvironment({
     portable,
     project,
@@ -2296,80 +2271,44 @@ export function App() {
           />
         )}
         <DocumentDialogs
-          gantt={gantt}
-          activeDocument={activeDocument}
-          aiEdit={aiEdit}
-          closeAiEdit={closeAiEdit}
-          addMissingProjectItem={addMissingProjectItem}
-          addProjectDiagram={addProjectDiagram}
-          applyExternalConflictMerge={applyExternalConflictMerge}
-          closeDialog={closeDialog}
-          collaboration={collaboration}
-          collaborationAppliesToActiveDiagram={collaborationAppliesToActiveDiagram}
-          collaborationDialogOpen={collaborationDialogOpen}
-          commandReadOnly={commandReadOnly}
-          commitGeneratedSource={commitGeneratedSource}
-          commitSource={commitSource}
-          configureDocumentFormat={configureDocumentFormat}
-          defaultCollaborationEndpoint={defaultCollaborationEndpoint}
-          defaultJiraEndpoint={defaultJiraEndpoint}
-          diagramMulti={diagramMulti}
-          dialog={dialog}
-          dismissExternalConflict={dismissExternalConflict}
-          documentSettingsOpen={documentSettingsOpen}
-          documentVersions={documentVersions}
-          editDocumentVersion={editDocumentVersion}
-          externalConflict={externalConflict}
-          fileSaving={fileSaving}
-          jiraBinding={jiraBinding}
-          jiraLinkTaskId={dialogs.jiraLinkTaskId ?? selectedTaskId}
-          onJiraDialogClose={() => setJiraLinkTaskId(undefined)}
-          jiraDialogOpen={jiraDialogOpen}
-          keepLocalExternalConflict={keepLocalExternalConflict}
-          leaveCollaboration={leaveCollaboration}
-          openExternalConflictCopy={openExternalConflictCopy}
-          openMember={openMember}
-          pendingCollaboration={pendingCollaboration}
-          portable={portable}
-          portableWbsDiagramId={portableWbsDiagramId}
-          project={project}
-          projectNavigatorOpen={projectNavigatorOpen}
-          projectWbsGanttIssues={projectWbsGanttIssues}
-          projectWbsGanttLinks={projectWbsGanttLinks}
-          projectWbsGanttMissing={projectWbsGanttMissing}
-          recordDocumentVersion={recordDocumentVersion}
-          reloadExternalConflict={reloadExternalConflict}
-          removeDocumentVersion={removeDocumentVersion}
-          reportFileError={reportFileError}
-          resourceWarningsEnabled={resourceWarningsEnabled}
-          restoreDocumentVersion={restoreDocumentVersion}
-          reviewApplyContext={reviewApplyContext}
-          rotateCollaborationRoom={rotateCollaborationRoom}
-          saveCurrentDocumentAs={saveCurrentDocumentAs}
-          selectWbsNode={selectWbsNode}
-          selectWbsRelationship={selectWbsRelationship}
-          setBaseline={setBaseline}
-          setCollaborationDialogOpen={setCollaborationDialogOpen}
-          setDocumentSettingsOpen={setDocumentSettingsOpen}
-          setInteractionMessage={setInteractionMessage}
-          setJiraDialogOpen={setJiraDialogOpen}
-          setPendingProjectWbsSelection={setPendingProjectWbsSelection}
-          setProjectNavigatorOpen={setProjectNavigatorOpen}
-          setResourceWarningsEnabled={setResourceWarningsEnabled}
-          setSettingsOpen={dialogs.setSettingsOpen}
-          setVersionHistoryOpen={setVersionHistoryOpen}
-          setWorkspace={setWorkspace}
-          settingsCategory={dialogs.settingsCategory}
-          settingsOpen={dialogs.settingsOpen}
-          sideInspectorOpen={sideInspectorOpen}
-          singleFileProject={singleFileProject}
-          startCollaboration={startCollaboration}
-          tabs={tabs}
-          updateElements={updateElements}
-          updateLinks={updateLinks}
-          usingSingleFileProject={usingSingleFileProject}
-          versionHistoryOpen={versionHistoryOpen}
-          workspace={workspace}
+          {...buildDocumentDialogsProps({
+            versions: versionsState,
+            files: filesState,
+            collaborationState,
+            projectState,
+            flags: dialogs,
+            jira: { jiraBinding, jiraDialogOpen, setJiraDialogOpen, defaultJiraEndpoint },
+            editing: {
+              aiEdit,
+              closeAiEdit,
+              commandReadOnly,
+              commitGeneratedSource,
+              commitSource,
+              reportFileError,
+              reviewApplyContext,
+              setInteractionMessage,
+              setWorkspace,
+            },
+            panels: {
+              diagramMulti,
+              documentSettingsOpen,
+              projectNavigatorOpen,
+              resourceWarningsEnabled,
+              setDocumentSettingsOpen,
+              setProjectNavigatorOpen,
+              setResourceWarningsEnabled,
+              sideInspectorOpen,
+            },
+            wbs: { selectWbsNode, selectWbsRelationship, setPendingProjectWbsSelection },
+            activeDocument,
+            closeDialog,
+            defaultCollaborationEndpoint,
+            dialog,
+            gantt,
+            selectedTaskId,
+            tabs,
+            workspace,
+          })}
         />
         <DiagramInspectors
           useCase={useCase}

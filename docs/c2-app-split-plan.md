@@ -61,6 +61,7 @@ Each PR keeps behaviour identical, lowers the `App` budget in `scripts/check-fil
 6. Step F: project WBS mapping out of `App` (done). `app/use-project-wbs-mapping.ts` owns `mapProjectRename`, `mapWbsProjectEdit` and `openProjectWbsNode` (all `useCallback`, so `mapWbsProjectEdit` is now stable too). `App` 2,575 to 2,510 lines; the 2,350 target was optimistic because the call still needs 11 lines of grouped inputs.
 7. Step D: outline state (only if the ordering constraint allows it).
 8. Step H in three PRs, one per chrome component. Target about 1,800, the audit's goal.
+   8a. Step H part 1: `DocumentDialogs` props (done). `app/document-dialogs-props.ts` exports `buildDocumentDialogsProps`, a pure function that takes the whole return values of `useDocumentVersions`, `useDocumentFiles`, `useCollaborationLifecycle`, `useProjectState` and `useDialogFlags` plus four small literal groups, and returns the 74 props member by member (identities kept, so `memoStable` skips as before). `App` 2,510 to 2,449 lines (about 30 from the JSX, 30 from loose destructured names that only the dialogs used); the saving is small because the literal groups still name 25 values.
 
 ## 4. What C1 PR 7 needs
 
