@@ -259,7 +259,7 @@ Each PR is independently mergeable and none publishes.
    and may print one `ExperimentalWarning` to stderr (stdout and exit codes are not affected). `engines` stays `>=22`;
    if the API is missing the CLI exits 2 with "glob patterns need Node 22 or newer" (`expandGlob`). The tarball smoke
    test now runs without `git init` and adds one glob and one stdin invocation.
-5. **`review` two-file mode.**
+5. **`review` two-file mode.** _Done (PR 5)._ `review --base-file <before> --head-file <after>`, files only (`-` exits 2 with a message), works outside Git. One `TreeSource`-free path: `src/review-files.ts` reads the two files with `directorySource`, reuses `compare` and `checkSource`, and builds the same `ReviewResult` (base `{ ref: <before path> }`, head `{ type: "ref", ref: <after path> }`; different names show as a rename, so no JSON shape change). Different diagram kinds exit 2 (Git mode keeps listing them as "not reviewed"). Ignore rules, team rules and open-link options do not apply. Text, JSON and Markdown output reuse the existing formatters; Git-mode output is untouched. The tarball smoke test runs one two-file review.
 6. **MCP server, `check` and `review` tools** (`plantuml-studio mcp`), protocol test, SDK size decision.
 7. **`list_kinds` tool**, README sections for Claude Code, Cursor, VS Code, and the agent-instructions snippet.
 8. **SARIF output for `check`** (can move earlier or be dropped, open question 1).

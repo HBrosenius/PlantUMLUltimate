@@ -87,6 +87,29 @@ try {
     piped,
   );
 
+  step("plantuml-studio review --base-file --head-file (two files, no Git)");
+  writeFileSync(join(project, "after.puml"), "@startuml\nAlice -> Bob: hello\nBob -> Alice: hi\n@enduml\n");
+  const twoFiles = run(
+    "npx",
+    [
+      "--no-install",
+      "plantuml-studio",
+      "review",
+      "--base-file",
+      "good.puml",
+      "--head-file",
+      "after.puml",
+      "--format",
+      "json",
+    ],
+    project,
+  );
+  expect(
+    twoFiles.status === 0 && twoFiles.out.includes('"command": "review"') && twoFiles.out.includes('"after.puml"'),
+    "review of two files should exit 0 and report after.puml",
+    twoFiles,
+  );
+
   step("plantuml-ultimate --help (alias)");
   const alias = run("npx", ["--no-install", "plantuml-ultimate", "--help"], project);
   expect(
