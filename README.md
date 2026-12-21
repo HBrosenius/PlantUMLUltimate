@@ -422,7 +422,7 @@ The official PlantUML engine runs in a hidden browser iframe and communicates wi
 
 Source is not sent to an external rendering service. The renderer is unloaded in code-only view to reduce resource usage.
 
-See [Architecture](docs/architecture.md) and [Rendering](docs/rendering.md) for more detail.
+See [Architecture](docs/architecture.md) and [Rendering](docs/rendering.md) for more detail. To add a diagram kind, see [How to add a diagram kind](docs/adding-a-diagram-kind.md).
 
 ## Browser behavior
 
