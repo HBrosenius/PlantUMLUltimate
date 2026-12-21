@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from "react";
+import { use, useMemo, useRef, useState } from "react";
 import type { DiagramKind } from "./model";
-import { formatSource } from "./source-format";
+import { formatRulesFor, formatSource } from "./source-format";
 import { useDialogFocus } from "./use-dialog-focus";
 const visibleIndent = (line: string) =>
   line.replace(/^[ \t]+/, (whitespace) => whitespace.replaceAll(" ", "·").replaceAll("\t", "→"));
@@ -21,7 +21,9 @@ export function FormatSourceDialog({
 }) {
   const dialog = useRef<HTMLDivElement>(null);
   useDialogFocus(dialog, onClose);
-  const result = useMemo(() => formatSource(kind, source), [kind, source]);
+  // The kind's formatter rules load with this chunk's first render; the lazy boundary around the dialog covers the wait.
+  const rules = use(formatRulesFor(kind));
+  const result = useMemo(() => formatSource(kind, source, rules), [kind, source, rules]);
   const [limit, setLimit] = useState(200);
   const [error, setError] = useState("");
   return (

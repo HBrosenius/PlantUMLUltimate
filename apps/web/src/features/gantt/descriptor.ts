@@ -1,5 +1,6 @@
 import { kindMenus } from "../../kind-ui-types";
 import { ganttWiring } from "./kind-wiring";
+import { ganttAnalysis } from "./kind-analysis";
 
 /** UI descriptor for the gantt kind. Its preview, dialogs and inspectors are the default view, so they ship in the main chunk. */
 export const ganttDescriptor = {
@@ -7,6 +8,7 @@ export const ganttDescriptor = {
   dialogs: "eager",
   inspector: "eager",
   ...ganttWiring,
+  analysis: ganttAnalysis,
   menus: kindMenus({
     add: () => [
       { id: "task", label: "Task…", key: "T", dialog: { kind: "add-task" } },

@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { featureSlot, kindMenus, previewSlot } from "../../kind-ui-types";
 import { wbsWiring } from "./kind-wiring";
+import { wbsAnalysis } from "./kind-analysis";
 
 type Props = ComponentProps<typeof import("../../WbsDiagramPreview").WbsDiagramPreview>;
 
@@ -39,6 +40,7 @@ export const wbsDescriptor = {
     ),
   },
   ...wbsWiring,
+  analysis: wbsAnalysis,
   menus: kindMenus({
     add: () => [{ id: "wbsNode", label: "WBS node…", key: "N", dialog: { kind: "add-wbs-node" } }],
     commands: {

@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import type { DiagramKind } from "./model";
 import type { StageSelection } from "./stage/stage-selection";
+import type { KindAnalysis } from "./kind-analysis-types";
 import type { KindWiring } from "./kind-wiring-types";
 import type { AppDialog } from "./use-app-dialog";
 
@@ -51,6 +52,8 @@ export type KindUi = {
   inspector: FeatureSlotGroup | "eager" | "none" | "with-dialogs";
   /** Add menu, command palette, stage dock and ribbon settings as data (C1, PR 6). */
   menus: KindMenus;
+  /** Diagnostics, editor language, symbols, AI ranges, bulk operations and the formatter (C1, PR 8). */
+  analysis: KindAnalysis;
 } & KindWiring;
 
 /**

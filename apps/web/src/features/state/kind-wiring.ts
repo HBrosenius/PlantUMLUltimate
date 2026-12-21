@@ -1,4 +1,4 @@
-import { deleteStateItems } from "../../diagram-bulk-operations";
+import { deleteStateItems } from "../../diagram-bulk-state";
 import { COMMON_MULTI_SELECT, kindWiring, type KindMultiSelect } from "../../kind-wiring-types";
 import { stateOutlineEntries } from "../../state-outline";
 import { stateSelectionAtPosition } from "./state-forms";

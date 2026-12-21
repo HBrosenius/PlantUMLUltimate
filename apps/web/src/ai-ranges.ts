@@ -1,10 +1,11 @@
 import type { DiagramKind } from "./model";
-import { activityAiEditRange, activityAiSelectionRange } from "./features/activity/activity-ai";
-import { c4AiEditRange } from "./features/c4/c4-forms";
-import { classAiEditRange, classAiSelectionRange } from "./features/class/class-ai";
-import { mindmapAiEditRange, treeAiEditRange } from "./features/mindmap/mindmap-ai";
-import { stateAiEditRange } from "./features/state/state-forms";
-import { usecaseAiEditRange, usecaseAiSelectionRange } from "./features/usecase/usecase-ai";
+import { kindUi } from "./diagram-kinds";
+import type { activityAiEditRange, activityAiSelectionRange } from "./features/activity/activity-ai";
+import type { c4AiEditRange } from "./features/c4/c4-forms";
+import type { classAiEditRange, classAiSelectionRange } from "./features/class/class-ai";
+import type { mindmapAiEditRange, treeAiEditRange } from "./features/mindmap/mindmap-ai";
+import type { stateAiEditRange } from "./features/state/state-forms";
+import type { usecaseAiEditRange, usecaseAiSelectionRange } from "./features/usecase/usecase-ai";
 
 export type AiSourceRange = { from: number; to: number };
 
@@ -32,59 +33,14 @@ export type AiRangeContext = {
   };
 };
 
-/** The source range the AI assistant should focus on for the current selection. Exhaustive per kind. */
+/** The source range the AI assistant should focus on for the current selection (the kind's `aiRange` slot). */
 export function selectedAiRange(kind: DiagramKind, context: AiRangeContext): AiSourceRange | undefined {
-  switch (kind) {
-    case "gantt":
-      return context.selectedTaskRange;
-    case "c4":
-      return c4AiEditRange(context.c4.document, context.c4.selectedKey);
-    case "state":
-      return stateAiEditRange(context.state.document, context.state.selectedKey);
-    case "mindmap":
-      return mindmapAiEditRange(context.mindmap.document, context.mindmap.selectedNodeId);
-    case "wbs":
-      return treeAiEditRange(context.wbs.document, context.wbs.selectedNodeId);
-    case "class":
-    case "component":
-      return classAiSelectionRange(context.classSelection);
-    case "usecase":
-      return usecaseAiSelectionRange(context.useCaseSelection);
-    case "activity":
-      return activityAiSelectionRange(context.activitySelection);
-    case "sequence":
-      return (
-        context.sequence.messages.find((item) => item.id === context.sequence.selectedMessageId) ??
-        context.sequence.participants.find((item) => item.id === context.sequence.selectedParticipantId)
-      )?.sourceRange;
-    case "plantuml":
-      return undefined;
-  }
+  const slot = kindUi(kind).analysis.aiRange;
+  return slot === "none" ? undefined : slot.selected(context);
 }
 
-/** The source range of one symbol (by key) for "ask the AI about this". Exhaustive per kind. */
+/** The source range of one symbol (by key) for "ask the AI about this" (the kind's `aiRange` slot). */
 export function symbolAiRange(kind: DiagramKind, key: string, context: AiRangeContext): AiSourceRange | undefined {
-  switch (kind) {
-    case "gantt":
-      return context.ganttTaskRanges.get(key)?.sourceRange;
-    case "c4":
-      return c4AiEditRange(context.c4.document, key);
-    case "state":
-      return stateAiEditRange(context.state.document, key);
-    case "mindmap":
-      return mindmapAiEditRange(context.mindmap.document, key);
-    case "wbs":
-      return treeAiEditRange(context.wbs.document, key);
-    case "class":
-    case "component":
-      return classAiEditRange(context.classDocument, key);
-    case "usecase":
-      return usecaseAiEditRange(context.useCaseDocument, key);
-    case "activity":
-      return activityAiEditRange(context.activityDocument, key);
-    case "sequence":
-      return context.sequence.participants.find((item) => item.id === key || item.alias === key)?.sourceRange;
-    case "plantuml":
-      return undefined;
-  }
+  const slot = kindUi(kind).analysis.aiRange;
+  return slot === "none" ? undefined : slot.symbol(key, context);
 }

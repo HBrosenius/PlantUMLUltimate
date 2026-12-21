@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { featureSlot, kindMenus, previewSlot } from "../../kind-ui-types";
 import { sequenceWiring } from "./kind-wiring";
+import { sequenceAnalysis } from "./kind-analysis";
 
 type Props = ComponentProps<typeof import("../../SequenceDiagramPreview").SequenceDiagramPreview>;
 
@@ -25,6 +26,7 @@ export const sequenceDescriptor = {
     ),
   },
   ...sequenceWiring,
+  analysis: sequenceAnalysis,
   menus: kindMenus({
     add: () => [
       { id: "participant", label: "Participant…", key: "P", dialog: { kind: "add-sequence-participant" } },

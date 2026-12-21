@@ -1,6 +1,5 @@
 import {
   applySourceEdits,
-  ganttSymbolOccurrences,
   normalizeTaskId,
   renameResource,
   renameTask,
@@ -9,7 +8,6 @@ import {
   type GanttSymbolOccurrence,
 } from "@plantuml-studio/diagram-gantt";
 import {
-  sequenceParticipantOccurrences,
   renameSequenceAnchor,
   updateSequenceStructure,
   updateSequenceParticipant,
@@ -17,7 +15,6 @@ import {
   type SequenceParticipantOccurrence,
 } from "@plantuml-studio/diagram-sequence";
 import {
-  collectUseCaseSymbolOccurrences,
   updateUseCaseElement,
   updateUseCasePackage,
   type UseCaseDocument,
@@ -30,7 +27,6 @@ import {
   type ClassSymbolOccurrence,
 } from "@plantuml-studio/diagram-class";
 import {
-  collectActivitySymbolOccurrences,
   parseActivity,
   updateActivityAction,
   updateActivityPartition,
@@ -38,27 +34,15 @@ import {
   type ActivitySymbolOccurrence,
 } from "@plantuml-studio/diagram-activity";
 import {
-  collectWbsSymbolOccurrences,
   renameWbsNodeAlias,
   updateWbsNode,
   type WbsDocument,
   type WbsSymbolOccurrence,
 } from "@plantuml-studio/diagram-wbs";
-import {
-  collectMindmapSymbolOccurrences,
-  parseMindmap,
-  updateMindmapNode,
-  type MindmapSymbolOccurrence,
-} from "@plantuml-studio/diagram-mindmap";
-import {
-  collectC4SymbolOccurrences,
-  parseC4,
-  renameC4Alias,
-  type C4SymbolOccurrence,
-} from "@plantuml-studio/diagram-c4";
+import { parseMindmap, updateMindmapNode, type MindmapSymbolOccurrence } from "@plantuml-studio/diagram-mindmap";
+import { parseC4, renameC4Alias, type C4SymbolOccurrence } from "@plantuml-studio/diagram-c4";
 import {
   STATE_NAME_PATTERN,
-  collectStateSymbolOccurrences,
   parseState,
   renameState,
   updateState,
@@ -66,6 +50,7 @@ import {
 } from "@plantuml-studio/diagram-state";
 import type { DiagramKind } from "./model";
 import { validateRenameValue } from "./rename-symbol-validation";
+import { kindUi } from "./diagram-kinds";
 
 export type SemanticSymbolOccurrence =
   | GanttSymbolOccurrence
@@ -117,7 +102,8 @@ export interface SemanticRenameResult {
   personRename?: { from: string; to: string };
 }
 
-interface ProviderContext {
+/** What the symbol provider reads: the source and the documents App derives for the active kind. */
+export interface ProviderContext {
   diagramKind: DiagramKind;
   source: string;
   gantt: GanttDocument;
@@ -158,33 +144,8 @@ export function createSemanticSymbolProvider(context: ProviderContext): Semantic
 }
 
 function collectOccurrences(context: ProviderContext): SemanticSymbolOccurrence[] {
-  switch (context.diagramKind) {
-    case "gantt":
-      return ganttSymbolOccurrences(context.source, context.gantt);
-    case "sequence":
-      return sequenceParticipantOccurrences(context.source, context.sequence);
-    case "usecase":
-      return collectUseCaseSymbolOccurrences(context.source, context.useCase);
-    case "class":
-    case "component":
-      return collectClassSymbolOccurrences(context.source, context.classDiagram);
-    case "activity":
-      return collectActivitySymbolOccurrences(context.source, context.activity);
-    case "wbs":
-      return collectWbsSymbolOccurrences(context.source, context.wbs);
-    case "mindmap":
-      return collectMindmapSymbolOccurrences(context.source, parseMindmap(context.source));
-    case "c4":
-      return collectC4SymbolOccurrences(context.source);
-    case "state":
-      return collectStateSymbolOccurrences(context.source, parseState(context.source));
-    case "plantuml":
-      return [];
-    default: {
-      const unreachable: never = context.diagramKind;
-      throw new Error(`Unknown diagram kind: ${String(unreachable)}`);
-    }
-  }
+  const slot = kindUi(context.diagramKind).analysis.symbols;
+  return slot === "none" ? [] : slot(context);
 }
 
 function renameRequest(

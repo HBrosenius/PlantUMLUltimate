@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { DIAGRAM_KIND_ORDER } from "@plantuml-studio/document-format";
 import { FormatSourceDialog } from "./FormatSourceDialog";
+import { formatRulesFor } from "./source-format";
 vi.mock("./use-dialog-focus", () => ({ useDialogFocus: vi.fn() }));
 afterEach(cleanup);
+beforeAll(async () => {
+  await Promise.all(DIAGRAM_KIND_ORDER.map(formatRulesFor));
+});
 const source = "@startuml\n participant A\n participant B\n A -> B: hello\n@enduml";
 it("shows whitespace diff and applies only after explicit acceptance", () => {
   const onApply = vi.fn<(source: string) => boolean>(() => true),
