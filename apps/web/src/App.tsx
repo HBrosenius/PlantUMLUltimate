@@ -47,7 +47,6 @@ import type { ComponentProps } from "react";
 import type { LinkedWorkPreview } from "./projects/LinkedWorkPreviewDialog";
 
 import { useEditorPreferences } from "./editor-preferences";
-import { requestSidePanelChange } from "./side-panel-events";
 import { useSidePanelState } from "./use-side-panel-state";
 
 import { useInteractionMessage } from "./use-interaction-message";
@@ -56,6 +55,7 @@ import { startupChooserPolicy } from "./startup-chooser-policy";
 
 import { useWorkspaceLayout } from "./use-workspace-layout";
 
+import { useInspectorDismissal, useInspectorOutsideClick } from "./app/use-inspector-dismissal";
 import { useViewModeState } from "./app/use-view-mode-state";
 
 import { readStageTokens, useResolvedDark } from "./stage/stage-theme";
@@ -825,57 +825,25 @@ export function App() {
   }, [tabMenu]);
 
   const clearDiagramMultiSelection = useRef<() => void>(() => {});
-  const dismissMindmapInspectors = mindmapSelection.dismissInspectors;
-  const dismissC4Inspector = c4Selection.dismissInspector;
-  const dismissStateInspector = stateSelection.dismissInspector;
-  const dismissPropertyInspectors = useCallback(() => {
-    dismissInspectorSelection();
-    dismissSequenceInspector();
-    dismissUseCaseInspector();
-    dismissClassInspector();
-    dismissActivityInspector();
-    dismissMindmapInspectors();
-    dismissC4Inspector();
-    dismissStateInspector();
-    setFocusNoteTaskId(undefined);
-  }, [
-    dismissActivityInspector,
-    dismissC4Inspector,
-    dismissStateInspector,
-    dismissMindmapInspectors,
-    dismissClassInspector,
-    dismissInspectorSelection,
-    dismissSequenceInspector,
-    dismissUseCaseInspector,
-    setFocusNoteTaskId,
-  ]);
-
-  const prepareUtilityPanel = useCallback(() => {
-    if (!requestSidePanelChange()) return false;
-    dismissPropertyInspectors();
-    setLegendInspectorOpen(false);
-    setLegendFocusColor(undefined);
-    setExtraSelectedTaskIds([]);
-    clearDiagramMultiSelection.current();
-    clearSelectedWbsNode();
-    clearSelectedWbsRelationship();
-    closeWbsSettings();
-    setProjectNavigatorOpen(false);
-    return true;
-  }, [
-    dismissPropertyInspectors,
-    clearSelectedWbsNode,
-    clearSelectedWbsRelationship,
-    closeWbsSettings,
-    setLegendInspectorOpen,
-    setLegendFocusColor,
-  ]);
-  const openTasksView = useCallback(() => {
-    if (!requestSidePanelChange()) return;
-    setTaskTableInspector(false);
-    setTaskTablePane("table");
-    setTaskViewDocument(tabs.activeId);
-  }, [tabs.activeId]);
+  const { dismissPropertyInspectors, prepareUtilityPanel, openTasksView } = useInspectorDismissal({
+    dismissers: {
+      dismissInspectorSelection,
+      dismissSequenceInspector,
+      dismissUseCaseInspector,
+      dismissClassInspector,
+      dismissActivityInspector,
+      dismissMindmapInspectors: mindmapSelection.dismissInspectors,
+      dismissC4Inspector: c4Selection.dismissInspector,
+      dismissStateInspector: stateSelection.dismissInspector,
+      setFocusNoteTaskId,
+    },
+    legend: { setLegendInspectorOpen, setLegendFocusColor },
+    wbs: { clearSelectedWbsNode, clearSelectedWbsRelationship, closeWbsSettings },
+    setExtraSelectedTaskIds,
+    clearDiagramMultiSelection,
+    setProjectNavigatorOpen,
+    tasksView: { activeId: tabs.activeId, setTaskTableInspector, setTaskTablePane, setTaskViewDocument },
+  });
   const propertySelections = [
     selectedTaskId,
     selectedDependencyIndex,
@@ -915,10 +883,26 @@ export function App() {
     unsupportedOpen,
     setUnsupportedOpen,
   } = useSidePanelState(workspace.diagramKind, propertySelection, prepareUtilityPanel);
-  const dismissAllInspectors = useCallback(() => {
-    dismissPropertyInspectors();
-    setProjectInspectorOpen(false);
-  }, [dismissPropertyInspectors, setProjectInspectorOpen]);
+  const dismissAllInspectors = useInspectorOutsideClick(dismissPropertyInspectors, setProjectInspectorOpen, {
+    selectedTaskId,
+    selectedDependencyIndex,
+    selectedDividerIndex,
+    selectedVerticalSeparatorIndex,
+    selectedSequenceParticipantId,
+    selectedSequenceMessageId,
+    selectedSequenceStructureId,
+    selectedUseCaseObjectId,
+    selectedClassObjectId,
+    selectedActivityObjectId,
+    projectInspectorOpen,
+    useCaseSettingsOpen,
+    classSettingsOpen,
+    activitySettingsOpen,
+    c4SelectedKey: c4Selection.selectedKey,
+    c4SettingsOpen: c4Selection.settingsOpen,
+    stateSelectedKey: stateSelection.selectedKey,
+    stateSettingsOpen: stateSelection.settingsOpen,
+  });
 
   const showDocumentNavigator = useCallback(() => {
     dismissAllInspectors();
@@ -937,68 +921,6 @@ export function App() {
     setResourcePanelOpen,
     setProblemsOpen,
     setUnsupportedOpen,
-  ]);
-
-  useEffect(() => {
-    if (
-      !selectedTaskId &&
-      selectedDependencyIndex === undefined &&
-      selectedDividerIndex === undefined &&
-      selectedVerticalSeparatorIndex === undefined &&
-      !selectedSequenceParticipantId &&
-      !selectedSequenceMessageId &&
-      !selectedSequenceStructureId &&
-      !selectedUseCaseObjectId &&
-      !selectedClassObjectId &&
-      !selectedActivityObjectId &&
-      !projectInspectorOpen &&
-      !useCaseSettingsOpen &&
-      !classSettingsOpen &&
-      !activitySettingsOpen &&
-      !c4Selection.selectedKey &&
-      !c4Selection.settingsOpen &&
-      !stateSelection.selectedKey &&
-      !stateSelection.settingsOpen
-    )
-      return;
-    // An inspector opened by a click (a palette command, a toolbar button) registers this listener while that
-    // same click is still bubbling; it would reach document and close the inspector it just opened.
-    const registeredAt = performance.now();
-    const dismissInspector = (event: MouseEvent) => {
-      if (event.timeStamp < registeredAt) return;
-      if (event.defaultPrevented) return;
-      const target = event.target;
-      if (target instanceof Element && target.closest(".task-inspector")) return;
-      if (event.composedPath().some((item) => item instanceof Element && item.matches(".task-inspector"))) return;
-      // View-only controls (fit, zoom) adjust the view around the selection and must not dismiss its inspector.
-      const inspectorTrigger =
-        "[data-inspector-trigger], [data-view-control], [data-task-id], [data-dependency-index], [data-divider-index], [data-vertical-separator-index], [data-sequence-participant-id], [data-sequence-message-id], [data-sequence-message-endpoint], [data-sequence-structure-id], [data-sequence-structure-endpoint], [data-usecase-object-id], [data-usecase-connect-from], [data-usecase-move-id], [data-usecase-relationship-endpoint], [data-class-object-id], [data-class-connect-from], [data-activity-object-id], [data-wbs-node-id], [data-wbs-connect-from], [data-wbs-relationship-id], [data-wbs-relationship-endpoint], [data-c4-object-id], [data-c4-connect-from], [data-c4-move-id], [data-c4-relationship-endpoint], [data-state-object-id], [data-state-move-id], [data-state-transition-id]";
-      if (target instanceof Element && target.closest(inspectorTrigger)) return;
-      if (event.composedPath().some((item) => item instanceof Element && item.matches(inspectorTrigger))) return;
-      dismissAllInspectors();
-    };
-    document.addEventListener("click", dismissInspector);
-    return () => document.removeEventListener("click", dismissInspector);
-  }, [
-    projectInspectorOpen,
-    useCaseSettingsOpen,
-    selectedDependencyIndex,
-    selectedDividerIndex,
-    selectedSequenceMessageId,
-    selectedSequenceParticipantId,
-    selectedSequenceStructureId,
-    selectedUseCaseObjectId,
-    selectedClassObjectId,
-    selectedActivityObjectId,
-    classSettingsOpen,
-    activitySettingsOpen,
-    dismissAllInspectors,
-    selectedTaskId,
-    selectedVerticalSeparatorIndex,
-    c4Selection.selectedKey,
-    c4Selection.settingsOpen,
-    stateSelection.selectedKey,
-    stateSelection.settingsOpen,
   ]);
 
   const outlineVisible = dialog?.kind === "diagram-outline" || outlineMode !== undefined;
