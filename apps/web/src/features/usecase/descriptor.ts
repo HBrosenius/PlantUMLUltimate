@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { previewSlot } from "../../kind-ui-types";
+import { featureSlot, previewSlot } from "../../kind-ui-types";
 
 type Props = ComponentProps<typeof import("../../UseCaseDiagramPreview").UseCaseDiagramPreview>;
 
@@ -9,4 +9,18 @@ export const usecaseDescriptor = {
     () => import("../../UseCaseDiagramPreview").then((module) => ({ default: module.UseCaseDiagramPreview })),
     "the use case preview",
   ),
+  dialogs: {
+    forms: featureSlot<ComponentProps<typeof import("./UseCaseDialogs").UseCaseDialogs>>(
+      () => import("./UseCaseDialogs").then((module) => ({ default: module.UseCaseDialogs })),
+      "use case forms",
+      { silent: true },
+    ),
+  },
+  inspector: {
+    inspectors: featureSlot<ComponentProps<typeof import("./UseCaseInspectors").UseCaseInspectors>>(
+      () => import("./UseCaseInspectors").then((module) => ({ default: module.UseCaseInspectors })),
+      "use case inspectors",
+      { silent: true },
+    ),
+  },
 };

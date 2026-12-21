@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { previewSlot } from "../../kind-ui-types";
+import { featureSlot, previewSlot } from "../../kind-ui-types";
 
 type Props = ComponentProps<typeof import("../../ClassDiagramPreview").ClassDiagramPreview>;
 
@@ -9,4 +9,18 @@ export const classDescriptor = {
     () => import("../../ClassDiagramPreview").then((module) => ({ default: module.ClassDiagramPreview })),
     "the class preview",
   ),
+  dialogs: {
+    forms: featureSlot<ComponentProps<typeof import("./ClassDialogs").ClassDialogs>>(
+      () => import("./ClassDialogs").then((module) => ({ default: module.ClassDialogs })),
+      "class forms",
+      { silent: true },
+    ),
+  },
+  inspector: {
+    inspectors: featureSlot<ComponentProps<typeof import("./ClassInspectors").ClassInspectors>>(
+      () => import("./ClassInspectors").then((module) => ({ default: module.ClassInspectors })),
+      "class inspectors",
+      { silent: true },
+    ),
+  },
 };
