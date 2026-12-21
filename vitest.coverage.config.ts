@@ -27,12 +27,12 @@ export default defineConfig({
       // lower it. Set a little under the measured values so a refactor that moves code around
       // does not fail on rounding. Measured 66.63 / 59.59 / 60.61 / 68.27 on 20 December 2026,
       // 73.95 / 66.10 / 67.49 / 75.48 after wave 1 of the unit tests, and 79.48 / 71.99 /
-      // 77.53 / 81.36 after wave 2. The goal is 80% statements.
+      // 77.53 / 81.36 after wave 2, and 80.46 / 73.00 / 79.13 / 82.35 after wave 3.
       thresholds: {
-        statements: 79.3,
-        branches: 71.8,
-        functions: 77.3,
-        lines: 81.2,
+        statements: 80.3,
+        branches: 72.8,
+        functions: 79.0,
+        lines: 82.2,
       },
     },
   },

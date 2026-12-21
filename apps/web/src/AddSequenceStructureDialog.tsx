@@ -94,8 +94,9 @@ export function AddSequenceStructureDialog({
       return {
         kind,
         command: autonumberCommand,
-        ...(Number(pixels) > 0 ? { start: Number(pixels) } : {}),
-        ...(secondary.trim() ? { format: secondary } : {}),
+        // Start number and Format are only shown for "start"; other commands must not submit stale values.
+        ...(autonumberCommand === "start" && Number(pixels) > 0 ? { start: Number(pixels) } : {}),
+        ...(autonumberCommand === "start" && secondary.trim() ? { format: secondary } : {}),
       };
     if (kind === "create") return { kind, participantKind, participant: label };
     if (kind === "duration") return { kind, fromAnchor, toAnchor, arrow: durationArrow, label };

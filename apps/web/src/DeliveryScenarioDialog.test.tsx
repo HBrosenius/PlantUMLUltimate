@@ -414,8 +414,9 @@ Project starts 2026-09-01
     editScenario(twoTasks.replace("[Test] starts at [Build]'s end", "[Test] starts at [Missing]'s end"));
     expect(screen.getByRole("alert").textContent).toContain("Fix the scenario source to compare reliably");
     fireEvent.click(screen.getByRole("button", { name: "Review and apply…" }));
-    const apply = screen.queryByRole("button", { name: "Apply scenario" }) as HTMLButtonElement | null;
-    if (apply) expect(apply.disabled).toBe(true);
+    const apply = screen.getByRole("button", { name: "Apply scenario" }) as HTMLButtonElement;
+    expect(apply.disabled).toBe(true);
+    fireEvent.click(apply);
     expect(onApply).not.toHaveBeenCalled();
   });
 
