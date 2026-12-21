@@ -23,6 +23,7 @@ export interface OpenInApp {
 
 export type ParsedArgs =
   | { command: "help" }
+  | { command: "mcp" }
   | {
       command: "check";
       files: string[];
@@ -66,6 +67,7 @@ export const USAGE = `Usage:
   plantuml-studio report --base <ref> [--head <ref>] --out <file.html> [--renderer chromium]
                                   [--render-timeout <seconds>] [--allow-outside-repo] [--no-ignore]
                                   [open-link options]
+  plantuml-studio mcp
   plantuml-studio --help
 
 check    Parser diagnostics, unmatched @start/@end, remote includes and project manifests.
@@ -85,6 +87,8 @@ report   One offline HTML file: before and after pictures (drawn by headless Chr
          Needs Playwright's Chromium (npx playwright install chromium). A picture that cannot be
          drawn becomes a placeholder; the file is still written (exit 0). --out must end in .html and
          stay inside the repository or the current directory unless --allow-outside-repo is given.
+mcp      Starts an MCP server on standard input and output, for AI coding agents. Tools: check and
+         review (read-only). Nothing but protocol messages is written to standard output.
 --no-ignore  Turn off the built-in ignores and .plantuml-ultimate-ignore.
 
 Open-link options (review --format markdown, and report): add an "Open in PlantUML Ultimate" link to each
@@ -199,6 +203,11 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
   const [command, ...rest] = argv;
   if (command === undefined || command === "--help" || command === "-h" || command === "help") {
     return { command: "help" };
+  }
+  if (command === "mcp") {
+    if (rest.includes("--help") || rest.includes("-h")) return { command: "help" };
+    if (rest.length > 0) throw new UsageError(`mcp takes no arguments (got "${rest[0]}")`);
+    return { command: "mcp" };
   }
   const specs = OPTIONS[command];
   if (!specs || !Object.hasOwn(OPTIONS, command)) throw new UsageError(`unknown command "${command}"`);

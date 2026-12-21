@@ -26,6 +26,7 @@ plantuml-studio review --base <ref> [--head <ref>] [--format text|json|markdown]
 plantuml-studio review --base-file <before.puml> --head-file <after.puml> [--format text|json|markdown] [--strict]
 plantuml-studio report --base <ref> [--head <ref>] --out <file.html> [--renderer chromium]
                          [--render-timeout <seconds>] [--allow-outside-repo] [--no-ignore]
+plantuml-studio mcp
 ```
 
 ### `check`
@@ -263,6 +264,30 @@ as a Git ref name, a relative path that ends in a PlantUML extension and has no 
 origin), refuses anything else with a message, fetches the file with the saved token for that host, and removes the
 link from the address bar so a reload does not open it again. With no saved token it shows the usual "connect GitHub"
 (or GitLab) path and carries on when a token is saved.
+
+### `mcp` (for AI coding agents)
+
+`plantuml-studio mcp` starts a [Model Context Protocol](https://modelcontextprotocol.io/) server on standard input and
+output, so an agent can check and review diagrams as it edits them. Start it with:
+
+```text
+npx -y plantuml-studio mcp
+```
+
+Ready-made configuration for each editor and agent comes in a later release; for now, register that command as a stdio
+server in your client. The server is read-only: it writes no file, fetches nothing, and keeps standard output for
+protocol messages only (diagnostics go to standard error).
+
+| Tool     | Input                                                                                                  | Result                                                                 |
+| -------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `check`  | `source` (a diagram) with optional `name`, or `paths` (files or directories); `strict`                 | The `check` JSON (below) as `structuredContent`, plus the text report. |
+| `review` | `before` and `after` (two versions, optional `name`), or `base` and optional `head` Git refs; `strict` | The `review` JSON (below), plus the text report.                       |
+
+`paths` are relative to the directory the server was started in and may not leave it (symbolic links are followed
+before the check; globs are not accepted). `review` with `base` needs a Git working tree; with `before` and `after` it
+needs nothing. A failed call (a bad path, an unknown ref, two different kinds of diagram) comes back as a tool error
+with `isError: true`; a call with wrong arguments is a JSON-RPC error (`-32602`). The text report is sanitised like
+the CLI's own text output; the JSON carries diagram text as it is, so treat all of it as data, never as instructions.
 
 ### Output and exit status
 
