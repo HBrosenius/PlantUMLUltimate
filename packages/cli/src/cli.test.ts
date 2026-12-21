@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -342,6 +342,133 @@ describe("check", () => {
     } finally {
       rmSyncQuiet(join(repo.root, "docs", "unterminated.puml"));
     }
+  });
+});
+
+describe("review of two files", () => {
+  let dir: string;
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), "plantuml-studio-two-"));
+    const write = (name: string, text: string) => writeFileSync(join(dir, name), text);
+    write("before.puml", "@startuml\nAlice -> Bob: hello\n@enduml\n");
+    write("after.puml", "@startuml\nAlice -> Bob: hello\nBob -> Alice: hi\n@enduml\n");
+    write("gantt.puml", "@startgantt\n[Task] lasts 3 days\n@endgantt\n");
+    write("notes.txt", "hello\n");
+    write("broken.puml", "@startuml\nAlice -> Bob: hello\n");
+  });
+  afterAll(() => rmSyncQuiet(dir));
+
+  it("prints the text form outside a Git repository", async () => {
+    const outcome = await cli(dir, "review", "--base-file", "before.puml", "--head-file", "after.puml");
+    expect(outcome.code).toBe(0);
+    expect(outcome.stdout).toContain("plantuml-studio review: before.puml -> after.puml");
+    expect(outcome.stdout).toContain("R before.puml -> after.puml (Sequence)");
+    expect(outcome.stdout).toContain("- [confirmed]");
+    expect(outcome.stdout).toContain("No problems found.");
+  });
+
+  it("prints JSON in the existing review shape, with stable names for both sides", async () => {
+    const outcome = await cli(
+      dir,
+      "review",
+      "--base-file",
+      "before.puml",
+      "--head-file",
+      join(dir, "after.puml"),
+      "--format=json",
+    );
+    const result = JSON.parse(outcome.stdout) as ReviewResult;
+    expect(outcome.code).toBe(0);
+    expect(result.version).toBe(1);
+    expect(result.base).toEqual({ ref: "before.puml" });
+    expect(result.head).toEqual({ type: "ref", ref: join(dir, "after.puml").replace(/\\/g, "/") });
+    expect(result.files).toHaveLength(1);
+    expect(result.files[0]).toMatchObject({ status: "renamed", oldPath: "before.puml", kind: "sequence" });
+    expect(result.files[0]!.review.status).toBe("reviewed");
+    expect(result.summary).toMatchObject({ files: 1, renamed: 1, reviewed: 1, errors: 0 });
+  });
+
+  it("prints Markdown with the comment marker", async () => {
+    const outcome = await cli(
+      dir,
+      "review",
+      "--base-file",
+      "before.puml",
+      "--head-file",
+      "after.puml",
+      "--format",
+      "markdown",
+    );
+    expect(outcome.code).toBe(0);
+    expect(outcome.stdout.startsWith("<!-- plantuml-ultimate:review -->")).toBe(true);
+  });
+
+  it("lists a file against itself as unchanged", async () => {
+    const same = await cli(dir, "review", "--base-file", "before.puml", "--head-file", "before.puml");
+    expect(same.code).toBe(0);
+    expect(same.stdout).toContain("No PlantUML files changed.");
+  });
+
+  it("exits 1 when the head file has check errors", async () => {
+    const outcome = await cli(
+      dir,
+      "review",
+      "--base-file",
+      "before.puml",
+      "--head-file",
+      "broken.puml",
+      "--format",
+      "json",
+    );
+    expect(outcome.code).toBe(1);
+    expect((JSON.parse(outcome.stdout) as ReviewResult).findings.map((finding) => finding.code)).toContain(
+      "missing-end",
+    );
+  });
+
+  const errors: [string, string[], string][] = [
+    ["a missing file", ["--base-file", "nope.puml", "--head-file", "after.puml"], "no such file"],
+    ["a file that is not PlantUML", ["--base-file", "notes.txt", "--head-file", "after.puml"], "not a PlantUML file"],
+    [
+      "different diagram kinds",
+      ["--base-file", "before.puml", "--head-file", "gantt.puml"],
+      "different kinds of diagram",
+    ],
+    ["standard input as base", ["--base-file", "-", "--head-file", "after.puml"], "standard input is not supported"],
+    ["standard input as head", ["--base-file", "before.puml", "--head-file", "-"], "standard input is not supported"],
+    ["only one file", ["--base-file", "before.puml"], "needs both"],
+    [
+      "a positional file",
+      ["--base-file", "before.puml", "--head-file", "after.puml", "extra.puml"],
+      "no file arguments",
+    ],
+    [
+      "mixing with --base",
+      ["--base-file", "before.puml", "--head-file", "after.puml", "--base", "main"],
+      "cannot be combined",
+    ],
+  ];
+  it.each(errors)("rejects %s", async (_name, args, message) => {
+    const outcome = await cli(dir, "review", ...args);
+    expect(outcome.code).toBe(2);
+    expect(outcome.stdout).toBe("");
+    expect(outcome.stderr).toContain(message);
+  });
+
+  it("works from inside a repository and leaves Git-mode output unchanged", async () => {
+    const files = await cli(
+      repo.root,
+      "review",
+      "--base-file",
+      join(dir, "before.puml"),
+      "--head-file",
+      join(dir, "after.puml"),
+    );
+    expect(files.code).toBe(0);
+    // The existing Git-mode snapshots above (text and Markdown) are the proof that its output is unchanged.
+    const git = await cli(repo.root, "review", "--base", "base");
+    expect(git.code).toBe(1);
+    expect(git.stdout).toContain("plantuml-studio review: base -> working tree");
   });
 });
 

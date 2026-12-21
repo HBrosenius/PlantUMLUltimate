@@ -23,6 +23,7 @@ node packages/cli/bin/plantuml-studio.mjs --help
 plantuml-studio check  [files|dirs|globs...|-] [--stdin-name <name>] [--format text|json|markdown]
                          [--strict] [--no-ignore]
 plantuml-studio review --base <ref> [--head <ref>] [--format text|json|markdown] [--strict] [--no-ignore]
+plantuml-studio review --base-file <before.puml> --head-file <after.puml> [--format text|json|markdown] [--strict]
 plantuml-studio report --base <ref> [--head <ref>] --out <file.html> [--renderer chromium]
                          [--render-timeout <seconds>] [--allow-outside-repo] [--no-ignore]
 ```
@@ -176,6 +177,18 @@ Compares the PlantUML files that changed between `--base` and `--head`, using th
 - Review depth is what `review-core` offers. A change that mixes kinds (for example a message retargeted while a
   participant is added) can come out as one `unclassified` group that points at the source lines. The output shows
   the confidence of every group: `confirmed`, `probable` or `unclassified`.
+
+**Two files.** `plantuml-studio review --base-file before.puml --head-file after.puml` compares two files directly,
+with no Git repository needed (for an agent that holds a diagram before and after an edit, or a project outside Git).
+The output is the review above for one file, in all three formats, and the exit codes are the same. Details:
+
+- Files only: `-` (standard input) is not supported and exits 2. Both options are required and cannot be mixed with
+  `--base` or `--head`. Paths are relative to the current directory, or absolute.
+- The two sides are reported under the paths as given (`/` as separator). Different names list the file as
+  renamed (`R before.puml -> after.puml`); identical text and name lists "No PlantUML files changed".
+- Both files must be PlantUML files (by extension) of the same kind of diagram (Class and Component count as the
+  same); otherwise exit 2. The checks run on the head file. `.plantuml-ultimate-ignore`, `.plantuml-ultimate.json`
+  and the open-link options belong to a repository and do not apply.
 
 ### `report`
 

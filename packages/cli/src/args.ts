@@ -35,8 +35,11 @@ export type ParsedArgs =
     }
   | {
       command: "review";
+      /** Git mode: `--base`. Two-file mode (`--base-file`/`--head-file`) sets `baseFile`/`headFile` instead. */
       base: string;
       head?: string;
+      baseFile?: string;
+      headFile?: string;
       format: OutputFormat;
       strict: boolean;
       ignore: boolean;
@@ -58,6 +61,8 @@ export const USAGE = `Usage:
                                   [--strict] [--no-ignore]
   plantuml-studio review --base <ref> [--head <ref>] [--format text|json|markdown] [--strict]
                                   [--no-ignore] [open-link options]
+  plantuml-studio review --base-file <before.puml> --head-file <after.puml>
+                                  [--format text|json|markdown] [--strict]
   plantuml-studio report --base <ref> [--head <ref>] --out <file.html> [--renderer chromium]
                                   [--render-timeout <seconds>] [--allow-outside-repo] [--no-ignore]
                                   [open-link options]
@@ -73,6 +78,8 @@ check    Parser diagnostics, unmatched @start/@end, remote includes and project 
 review   Semantic review of the PlantUML files that changed between --base and --head
          (default: the working tree), plus the checks on the changed files (ignored files are
          reviewed, but their checks are dropped).
+         With --base-file and --head-file it compares two files directly (files only, not "-"),
+         also outside a Git repository; no ignore rules or team rules apply.
 report   One offline HTML file: before and after pictures (drawn by headless Chromium with the
          app's own renderer), review groups and check findings of each changed diagram.
          Needs Playwright's Chromium (npx playwright install chromium). A picture that cannot be
@@ -179,6 +186,8 @@ const OPTIONS: Record<string, Record<string, OptionSpec>> = {
   review: {
     "--base": { value: true },
     "--head": { value: true },
+    "--base-file": { value: true },
+    "--head-file": { value: true },
     "--format": { value: true },
     "--strict": { value: false },
     "--no-ignore": { value: false },
@@ -278,6 +287,28 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
     };
   }
 
+  const baseFile = values.get("--base-file");
+  const headFile = values.get("--head-file");
+  if (baseFile !== undefined || headFile !== undefined) {
+    if (baseFile === undefined || headFile === undefined)
+      throw new UsageError("review needs both --base-file <before.puml> and --head-file <after.puml>");
+    if (values.has("--base") || values.has("--head"))
+      throw new UsageError("--base-file and --head-file cannot be combined with --base or --head");
+    if (positionals.length > 0)
+      throw new UsageError(
+        `review takes no file arguments (got "${positionals[0]}"); name the files with --base-file and --head-file`,
+      );
+    for (const [option, value] of [
+      ["--base-file", baseFile],
+      ["--head-file", headFile],
+    ] as const) {
+      if (value === "-") throw new UsageError(`${option}: standard input is not supported; name a file`);
+      if (value.trim() === "" || value.includes("\0")) throw new UsageError(`${option} needs a file name`);
+    }
+    if (parseOpenInApp(values) !== undefined)
+      throw new UsageError("the open-link options need a Git comparison (--base); they do not apply to two files");
+    return { command: "review", base: baseFile, baseFile, headFile, format, strict, ignore };
+  }
   if (positionals.length > 0) throw new UsageError(`review takes no file arguments (got "${positionals[0]}")`);
   const base = values.get("--base");
   if (base === undefined) throw new UsageError("review needs --base <ref>");
