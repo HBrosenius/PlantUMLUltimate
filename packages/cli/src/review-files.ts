@@ -33,8 +33,27 @@ async function readSide(option: string, argument: string, cwd: string) {
 export async function runReviewFiles(options: ReviewFilesOptions): Promise<ReviewResult> {
   const before = await readSide("--base-file", options.baseFile, options.cwd);
   const after = await readSide("--head-file", options.headFile, options.cwd);
-  const baseName = displayName(options.baseFile);
-  const headName = displayName(options.headFile);
+  return reviewTexts({
+    before,
+    after,
+    baseName: displayName(options.baseFile),
+    headName: displayName(options.headFile),
+    strict: options.strict,
+  });
+}
+
+export interface ReviewTextsOptions {
+  before: string;
+  after: string;
+  /** The names the two sides are reported under; different names show as a rename. */
+  baseName: string;
+  headName: string;
+  strict: boolean;
+}
+
+/** The review of two documents held in memory (the two-file mode after reading, and the MCP `review` tool). */
+export function reviewTexts(options: ReviewTextsOptions): ReviewResult {
+  const { before, after, baseName, headName } = options;
   const beforeKind = detectDiagramKind(before);
   const afterKind = detectDiagramKind(after);
   const same = (kind: typeof beforeKind) => (kind === "class" ? "component" : kind);

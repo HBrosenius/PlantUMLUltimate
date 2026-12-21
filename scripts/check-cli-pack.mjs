@@ -11,8 +11,8 @@ import { fileURLToPath } from "node:url";
 
 /**
  * Ceiling for `unpackedSize`, in bytes. Measured 2026-12-20: 557,848 (the bundle is 524 KB, the README 30 KB).
- * 700,000 leaves about 25% headroom for README and bundle growth. The MCP SDK (plan PR 6) will need this raised
- * on purpose, with the reason in the commit.
+ * 700,000 leaves about 25% headroom for README and bundle growth. 2026-12-21 (K6 PR 6, MCP server): 616,993. The
+ * official MCP SDK would have made it 2,310,586, so the server is hand-written (plan section 6.3); keep it that way.
  */
 export const UNPACKED_SIZE_LIMIT_BYTES = 700_000;
 

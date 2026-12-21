@@ -110,6 +110,47 @@ try {
     twoFiles,
   );
 
+  step("plantuml-studio mcp (initialize, tools/list, tools/call over stdio)");
+  const rpc = (id, method, params) => JSON.stringify({ jsonrpc: "2.0", id, method, params });
+  const mcp = run(
+    "npx",
+    ["--no-install", "plantuml-studio", "mcp"],
+    project,
+    [
+      rpc(1, "initialize", {
+        protocolVersion: "2025-06-18",
+        capabilities: {},
+        clientInfo: { name: "smoke", version: "0" },
+      }),
+      rpc(2, "tools/list"),
+      rpc(3, "tools/call", { name: "check", arguments: { source: "@startuml\nAlice -> Bob\n" } }),
+    ].join("\n") + "\n",
+  );
+  expect(mcp.status === 0, "mcp should exit 0 when stdin closes", mcp);
+  const replies = mcp.out
+    .split("\n")
+    .filter((line) => line.trim() !== "")
+    .map((line) => JSON.parse(line));
+  expect(
+    replies.length === 3 && replies.every((reply) => reply.jsonrpc === "2.0"),
+    "mcp should print only JSON-RPC messages",
+    mcp,
+  );
+  const byId = (id) => replies.find((reply) => reply.id === id);
+  expect(byId(1)?.result?.serverInfo?.name === "plantuml-studio", "mcp initialize should name the server", mcp);
+  expect(
+    byId(2)
+      ?.result?.tools?.map((tool) => tool.name)
+      .join() === "check,review",
+    "mcp tools/list should list check and review",
+    mcp,
+  );
+  expect(
+    byId(3)?.result?.structuredContent?.findings?.[0]?.code === "missing-end",
+    "mcp check should report missing-end",
+    mcp,
+  );
+
   step("plantuml-ultimate --help (alias)");
   const alias = run("npx", ["--no-install", "plantuml-ultimate", "--help"], project);
   expect(
