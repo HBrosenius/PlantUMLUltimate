@@ -1,5 +1,6 @@
-import { formatSourceUnavailableReason, supportsFormatSource, usesClassModel } from "@plantuml-studio/review-core";
-import type { DiagramKind } from "../model";
+import { formatSourceUnavailableReason, supportsFormatSource } from "@plantuml-studio/review-core";
+import { kindUi } from "../diagram-kinds";
+import { runKindAction, type KindActionHandlers, type KindCommand } from "../kind-ui-types";
 import { useMemo, type Dispatch, type SetStateAction } from "react";
 import { useStableList } from "../use-stable-value";
 import { diagramAcceptsIcons } from "../icon-picker";
@@ -176,231 +177,37 @@ export function useAppCommands({
       if (viewMode !== "split") update("viewMode", targetView);
       requestAnimationFrame(() => window.dispatchEvent(new Event(eventName)));
     };
-    const diagramCommands: Command[] =
-      workspace.diagramKind === "gantt"
-        ? [
-            {
-              id: "edit.add-task",
-              label: "Add task…",
-              category: "Edit",
-              shortcut: optionShortcut("T"),
-              run: () => openDialog({ kind: "add-task" }),
-            },
-            {
-              id: "edit.add-dependency",
-              label: "Add dependency…",
-              category: "Insert",
-              enabled: !commandReadOnly && dependencyTaskCount >= 2,
-              run: () => openDialog({ kind: "add-dependency" }),
-            },
-            {
-              id: "edit.add-milestone",
-              label: "Add milestone…",
-              category: "Edit",
-              shortcut: optionShortcut("M"),
-              run: () => openDialog({ kind: "add-milestone" }),
-            },
-            {
-              id: "edit.add-divider",
-              label: "Add divider…",
-              category: "Edit",
-              shortcut: optionShortcut("D"),
-              run: () => openDialog({ kind: "add-divider" }),
-            },
-            { id: "edit.project-calendar", label: "Calendar & schedule…", category: "Edit", run: openProjectInspector },
-            { id: "edit.legend", label: "Legend labels…", category: "Edit", run: () => setLegendInspectorOpen(true) },
-            {
-              id: "view.reports",
-              label: "Reports…",
-              category: "View",
-              run: openReports,
-            },
-            { id: "view.resource-workload", label: "Resource workload…", category: "View", run: openResourcePanel },
-            {
-              id: "view.delivery-scenario",
-              label: "What-if scenario…",
-              category: "View",
-              run: () => openDialog({ kind: "delivery-scenario" }),
-            },
-          ]
-        : workspace.diagramKind === "mindmap"
-          ? [
-              {
-                id: "edit.add-mindmap-node",
-                label: "Add mindmap node…",
-                category: "Edit",
-                shortcut: optionShortcut("N"),
-                run: () => openDialog({ kind: "add-mindmap-node" }),
-              },
-              {
-                id: "edit.mindmap-settings",
-                label: "Mindmap settings…",
-                category: "Edit",
-                run: openMindmapSettings,
-              },
-            ]
-          : workspace.diagramKind === "wbs"
-            ? [
-                {
-                  id: "edit.add-wbs-node",
-                  label: "Add WBS node…",
-                  category: "Edit",
-                  shortcut: optionShortcut("N"),
-                  run: () => openDialog({ kind: "add-wbs-node" }),
-                },
-                {
-                  id: "edit.wbs-settings",
-                  label: "WBS settings…",
-                  category: "Edit",
-                  run: openWbsSettings,
-                },
-              ]
-            : workspace.diagramKind === "sequence"
-              ? [
-                  {
-                    id: "edit.add-participant",
-                    label: "Add participant…",
-                    category: "Edit",
-                    shortcut: optionShortcut("P"),
-                    run: () => openDialog({ kind: "add-sequence-participant" }),
-                  },
-                  {
-                    id: "edit.add-message",
-                    label: "Add message…",
-                    category: "Edit",
-                    shortcut: optionShortcut("M"),
-                    run: () => openDialog({ kind: "add-sequence-message" }),
-                  },
-                  {
-                    id: "edit.add-fragment",
-                    label: "Add combined fragment…",
-                    category: "Edit",
-                    run: () => openDialog({ kind: "add-sequence-structure", structureKind: "fragment" }),
-                  },
-                  {
-                    id: "edit.add-activation",
-                    label: "Add activation…",
-                    category: "Edit",
-                    run: () => openDialog({ kind: "add-sequence-structure", structureKind: "activation" }),
-                  },
-                  {
-                    id: "edit.add-note",
-                    label: "Add Sequence note…",
-                    category: "Edit",
-                    run: () => openDialog({ kind: "add-sequence-structure", structureKind: "note" }),
-                  },
-                ]
-              : [];
-    const creationCommands: Command[] =
-      workspace.diagramKind === "usecase"
-        ? [
-            {
-              id: "edit.add-usecase-actor",
-              label: "Add actor…",
-              category: "Edit",
-              run: () => openDialog({ kind: "add-usecase-element", elementKind: "actor" }),
-            },
-            {
-              id: "edit.add-usecase",
-              label: "Add use case…",
-              category: "Edit",
-              run: () => openDialog({ kind: "add-usecase-element", elementKind: "usecase" }),
-            },
-            ...(["relationship", "package", "note"] as const).map((kind) => ({
-              id: `edit.add-usecase-${kind}`,
-              label: `Add ${kind}…`,
-              category: "Edit",
-              run: () => openDialog({ kind: `add-usecase-${kind}` }),
-            })),
-          ]
-        : usesClassModel(workspace.diagramKind)
-          ? (["entity", "relationship", "package", "note"] as const).map((kind) => ({
-              id: `edit.add-class-${kind}`,
-              label: `Add ${kind}…`,
-              category: "Edit",
-              run: () => openDialog({ kind: `add-class-${kind}` }),
-            }))
-          : workspace.diagramKind === "activity"
-            ? (["action", "partition", "note", "structure", "terminal", "arrow"] as const).map((kind) => ({
-                id: `edit.add-activity-${kind}`,
-                label: `Add ${kind}…`,
-                category: "Edit",
-                run: () => openDialog({ kind: `add-activity-${kind}` }),
-              }))
-            : workspace.diagramKind === "sequence"
-              ? (["separator", "reference", "box"] as const).map((kind) => ({
-                  id: `edit.add-sequence-${kind}`,
-                  label: `Add Sequence ${kind}…`,
-                  category: "Edit",
-                  run: () => openDialog({ kind: "add-sequence-structure", structureKind: kind }),
-                }))
-              : workspace.diagramKind === "c4"
-                ? [
-                    ...(["person", "system", "container", "component"] as const).map((elementKind) => ({
-                      id: `edit.add-c4-${elementKind}`,
-                      label: `Add ${elementKind}…`,
-                      category: "Edit",
-                      run: () => openDialog({ kind: "add-c4-element", elementKind }),
-                    })),
-                    {
-                      id: "edit.add-c4-boundary",
-                      label: "Add boundary…",
-                      category: "Edit",
-                      run: () => openDialog({ kind: "add-c4-boundary" }),
-                    },
-                    {
-                      id: "edit.add-c4-relationship",
-                      label: "Add relationship…",
-                      category: "Edit",
-                      run: () => openDialog({ kind: "add-c4-relationship" }),
-                    },
-                  ]
-                : workspace.diagramKind === "state"
-                  ? (
-                      [
-                        ["state", "Add state…", { kind: "add-state-node", nodeKind: "state" }],
-                        ["composite", "Add composite state…", { kind: "add-state-node", nodeKind: "composite" }],
-                        ["initial", "Add initial state…", { kind: "add-state-transition", from: "[*]" }],
-                        ["final", "Add final state…", { kind: "add-state-transition", to: "[*]" }],
-                        ["choice", "Add choice…", { kind: "add-state-node", nodeKind: "choice" }],
-                        ["forkjoin", "Add fork or join…", { kind: "add-state-node", nodeKind: "fork" }],
-                        ["transition", "Add transition…", { kind: "add-state-transition" }],
-                        ["note", "Add state note…", { kind: "add-state-note" }],
-                        ["history", "Add history…", { kind: "add-state-history" }],
-                        ["deephistory", "Add deep history…", { kind: "add-state-history", deep: true }],
-                        ["entrypoint", "Add entry point…", { kind: "add-state-node", nodeKind: "entryPoint" }],
-                        ["exitpoint", "Add exit point…", { kind: "add-state-node", nodeKind: "exitPoint" }],
-                      ] as const
-                    ).map(([id, label, dialog]) => ({
-                      id: `edit.add-state-${id}`,
-                      label,
-                      category: "Edit",
-                      run: () => openDialog(dialog),
-                    }))
-                  : [];
-    const settingsCommandFor = (kind: DiagramKind) => {
-      switch (kind) {
-        case "sequence":
-          return openSequenceSettings;
-        case "usecase":
-          return openUseCaseSettingsFromToolbar;
-        case "class":
-        case "component":
-          return openClassSettingsFromToolbar;
-        case "activity":
-          return openActivitySettingsFromToolbar;
-        case "c4":
-          return openC4SettingsFromToolbar;
-        case "state":
-          return openStateSettingsFromToolbar;
-        case "gantt":
-        case "mindmap":
-        case "wbs":
-        case "plantuml":
-          return undefined;
-      }
+    const kindMenus = kindUi(workspace.diagramKind).menus;
+    const kindHandlers: KindActionHandlers = {
+      openDialog,
+      "project-inspector": openProjectInspector,
+      "legend-inspector": () => setLegendInspectorOpen(true),
+      reports: openReports,
+      "resource-panel": openResourcePanel,
+      jira: () => setJiraDialogOpen(true),
+      "sequence-settings": openSequenceSettings,
+      "usecase-settings": openUseCaseSettingsFromToolbar,
+      "class-settings": openClassSettingsFromToolbar,
+      "activity-settings": openActivitySettingsFromToolbar,
+      "c4-settings": openC4SettingsFromToolbar,
+      "state-settings": openStateSettingsFromToolbar,
+      "mindmap-settings": openMindmapSettings,
+      "wbs-settings": openWbsSettings,
     };
-    const settingsCommand = settingsCommandFor(workspace.diagramKind);
+    const kindCommandContext = { readOnly: commandReadOnly, taskCount: dependencyTaskCount };
+    const toCommand = (command: KindCommand): Command => ({
+      id: command.id,
+      label: command.label,
+      category: command.category,
+      ...(command.key ? { shortcut: optionShortcut(command.key) } : {}),
+      ...(command.enabled ? { enabled: command.enabled(kindCommandContext) } : {}),
+      run: () => runKindAction(command, kindHandlers),
+    });
+    const diagramCommands = kindMenus.commands.lead.map(toCommand);
+    const creationCommands = kindMenus.commands.creation.map(toCommand);
+    const planCommands = kindMenus.commands.plan.map(toCommand);
+    const settingsAction = kindMenus.settings.command;
+    const settingsCommand = settingsAction ? () => runKindAction({ action: settingsAction }, kindHandlers) : undefined;
     return [
       { id: "file.version-history", label: "Version history…", category: "File", run: () => void openVersionHistory() },
       {
@@ -479,9 +286,7 @@ export function useAppCommands({
             },
           ]
         : []),
-      ...(workspace.diagramKind === "gantt"
-        ? [{ id: "plan.jira", label: "Jira…", category: "Plan", run: () => setJiraDialogOpen(true) }]
-        : []),
+      ...planCommands,
       ...(diagramAcceptsIcons(workspace.diagramKind)
         ? [
             {

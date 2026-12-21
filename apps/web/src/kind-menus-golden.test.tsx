@@ -39,75 +39,15 @@ afterEach(() => {
 });
 
 // ---- Add menu adapter -------------------------------------------------------------------------------------
-// Old wiring: the handler each AddMenu prop had in RibbonChrome (copied from there before the move).
-const openDialog = (dialog: unknown) => dialog;
-const MENU_HANDLERS: Record<string, () => unknown> = {
-  onTask: () => openDialog({ kind: "add-task" }),
-  onMilestone: () => openDialog({ kind: "add-milestone" }),
-  onClosedDay: () => "closed-day",
-  onDivider: () => openDialog({ kind: "add-divider" }),
-  onParticipant: () => openDialog({ kind: "add-sequence-participant" }),
-  onMessage: () => openDialog({ kind: "add-sequence-message" }),
-  onFragment: () => openDialog({ kind: "add-sequence-structure", structureKind: "fragment" }),
-  onActivation: () => openDialog({ kind: "add-sequence-structure", structureKind: "activation" }),
-  onNote: () => openDialog({ kind: "add-sequence-structure", structureKind: "note" }),
-  onSequenceSpacing: () => openDialog({ kind: "add-sequence-structure", structureKind: "separator" }),
-  onReference: () => openDialog({ kind: "add-sequence-structure", structureKind: "reference" }),
-  onParticipantBox: () => openDialog({ kind: "add-sequence-structure", structureKind: "box" }),
-  onUseCaseActor: () => openDialog({ kind: "add-usecase-element", elementKind: "actor" }),
-  onUseCase: () => openDialog({ kind: "add-usecase-element", elementKind: "usecase" }),
-  onUseCaseRelationship: () => openDialog({ kind: "add-usecase-relationship" }),
-  onUseCasePackage: () => openDialog({ kind: "add-usecase-package" }),
-  onUseCaseNote: () => openDialog({ kind: "add-usecase-note" }),
-  onClassEntity: () => openDialog({ kind: "add-class-entity" }),
-  onClassRelationship: () => openDialog({ kind: "add-class-relationship" }),
-  onClassPackage: () => openDialog({ kind: "add-class-package" }),
-  onClassNote: () => openDialog({ kind: "add-class-note" }),
-  onActivityAction: () => openDialog({ kind: "add-activity-action" }),
-  onActivityPartition: () => openDialog({ kind: "add-activity-partition" }),
-  onActivityNote: () => openDialog({ kind: "add-activity-note" }),
-  onActivityStructure: () => openDialog({ kind: "add-activity-structure" }),
-  onActivityTerminal: () => openDialog({ kind: "add-activity-terminal" }),
-  onActivityArrow: () => openDialog({ kind: "add-activity-arrow" }),
-  onWbsNode: () => openDialog({ kind: "add-wbs-node" }),
-  onMindmapNode: () => openDialog({ kind: "add-mindmap-node" }),
-  onC4Person: () => openDialog({ kind: "add-c4-element", elementKind: "person" }),
-  onC4System: () => openDialog({ kind: "add-c4-element", elementKind: "system" }),
-  onC4Container: () => openDialog({ kind: "add-c4-element", elementKind: "container" }),
-  onC4Component: () => openDialog({ kind: "add-c4-element", elementKind: "component" }),
-  onC4Boundary: () => openDialog({ kind: "add-c4-boundary" }),
-  onC4Node: () => openDialog({ kind: "add-c4-boundary", boundaryKind: "Deployment_Node" }),
-  onC4Relationship: () => openDialog({ kind: "add-c4-relationship" }),
-  onStateState: () => openDialog({ kind: "add-state-node", nodeKind: "state" }),
-  onStateComposite: () => openDialog({ kind: "add-state-node", nodeKind: "composite" }),
-  onStateInitial: () => openDialog({ kind: "add-state-transition", from: "[*]" }),
-  onStateFinal: () => openDialog({ kind: "add-state-transition", to: "[*]" }),
-  onStateChoice: () => openDialog({ kind: "add-state-node", nodeKind: "choice" }),
-  onStateForkJoin: () => openDialog({ kind: "add-state-node", nodeKind: "fork" }),
-  onStateTransition: () => openDialog({ kind: "add-state-transition" }),
-  onStateNote: () => openDialog({ kind: "add-state-note" }),
-  onStateHistory: () => openDialog({ kind: "add-state-history" }),
-  onStateDeepHistory: () => openDialog({ kind: "add-state-history", deep: true }),
-  onStateEntryPoint: () => openDialog({ kind: "add-state-node", nodeKind: "entryPoint" }),
-  onStateExitPoint: () => openDialog({ kind: "add-state-node", nodeKind: "exitPoint" }),
-  onIcon: () => openDialog({ kind: "insert-icon" }),
-  onNewProject: () => openDialog({ kind: "new-project" }),
-};
+// The registry-driven menu reports the dialog it opens, or "closed-day"; the recording from the old code listed the
+// dialog each removed `onX` prop opened in RibbonChrome (or "closed-day" for `onClosedDay`).
 
 type MenuRecord = { text: string; shortcut: string | null; keys: string | null; disabled: boolean; opens: unknown };
 
 function recordAddMenu(kind: DiagramKind, stateHasComposite: boolean, disabled: boolean): MenuRecord[] {
-  const handlers = Object.fromEntries(
-    Object.entries(MENU_HANDLERS).map(([name, make]) => [name, vi.fn(() => make())]),
-  ) as Record<string, ReturnType<typeof vi.fn>>;
+  const handlers = { openDialog: vi.fn((dialog: unknown) => dialog), "closed-day": vi.fn(() => "closed-day") };
   const view = render(
-    <AddMenu
-      inline
-      diagramKind={kind}
-      stateHasComposite={stateHasComposite}
-      disabled={disabled}
-      {...(handlers as object as never)}
-    />,
+    <AddMenu inline diagramKind={kind} stateHasComposite={stateHasComposite} disabled={disabled} actions={handlers} />,
   );
   const group = screen.getByRole("group", { name: "New diagram elements" });
   const records = (within(group).getAllByRole("button") as HTMLButtonElement[]).map((button) => {
