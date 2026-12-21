@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { previewSlot } from "../../kind-ui-types";
+import { NO_KIND_MENUS, previewSlot } from "../../kind-ui-types";
 
 type Props = ComponentProps<typeof import("../../PlantUmlPreview").PlantUmlPreview>;
 
@@ -11,4 +11,5 @@ export const plantumlDescriptor = {
   ),
   dialogs: "none" as const,
   inspector: "none" as const,
+  menus: NO_KIND_MENUS,
 };

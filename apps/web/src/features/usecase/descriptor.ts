@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { featureSlot, previewSlot } from "../../kind-ui-types";
+import { featureSlot, kindMenus, previewSlot } from "../../kind-ui-types";
 
 type Props = ComponentProps<typeof import("../../UseCaseDiagramPreview").UseCaseDiagramPreview>;
 
@@ -23,4 +23,51 @@ export const usecaseDescriptor = {
       { silent: true },
     ),
   },
+  menus: kindMenus({
+    add: () => [
+      { id: "useCaseActor", label: "Actor…", key: "A", dialog: { kind: "add-usecase-element", elementKind: "actor" } },
+      { id: "useCase", label: "Use case…", key: "U", dialog: { kind: "add-usecase-element", elementKind: "usecase" } },
+      { id: "useCaseRelationship", label: "Relationship…", dialog: { kind: "add-usecase-relationship" } },
+      { id: "useCasePackage", label: "Package or boundary…", dialog: { kind: "add-usecase-package" } },
+      { id: "useCaseNote", label: "Note…", dialog: { kind: "add-usecase-note" } },
+    ],
+    commands: {
+      lead: [],
+      plan: [],
+      creation: [
+        {
+          id: "edit.add-usecase-actor",
+          label: "Add actor…",
+          category: "Edit",
+          dialog: { kind: "add-usecase-element", elementKind: "actor" },
+        },
+        {
+          id: "edit.add-usecase",
+          label: "Add use case…",
+          category: "Edit",
+          dialog: { kind: "add-usecase-element", elementKind: "usecase" },
+        },
+        {
+          id: "edit.add-usecase-relationship",
+          label: "Add relationship…",
+          category: "Edit",
+          dialog: { kind: "add-usecase-relationship" },
+        },
+        {
+          id: "edit.add-usecase-package",
+          label: "Add package…",
+          category: "Edit",
+          dialog: { kind: "add-usecase-package" },
+        },
+        { id: "edit.add-usecase-note", label: "Add note…", category: "Edit", dialog: { kind: "add-usecase-note" } },
+      ],
+    },
+    stageAdd: [
+      { id: "actor", label: "Actor", dialog: { kind: "add-usecase-element", elementKind: "actor" } },
+      { id: "usecase", label: "Use case", dialog: { kind: "add-usecase-element", elementKind: "usecase" } },
+      { id: "relationship", label: "Relationship", dialog: { kind: "add-usecase-relationship" } },
+    ],
+    stageRelate: () => ({ kind: "add-usecase-relationship" }),
+    settings: { ribbon: "usecase-settings", command: "usecase-settings" },
+  }),
 };

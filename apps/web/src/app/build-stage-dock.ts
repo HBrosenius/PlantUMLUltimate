@@ -1,3 +1,4 @@
+import { kindUi } from "../diagram-kinds";
 import {
   type DockAction,
   type DockHandlers,
@@ -105,6 +106,7 @@ export function buildStageDock({
   stageSelection,
   workspace,
 }: buildStageDockInputs) {
+  const kindMenus = kindUi(workspace.diagramKind).menus;
   const dockHandlers: DockHandlers = {
     readOnly: commandReadOnly,
     resizeTask: (id, days) => resizeGanttTask(id, days),
@@ -135,13 +137,8 @@ export function buildStageDock({
     deleteSequenceStructure: removeSequenceStructure,
     renameInLens: () => window.dispatchEvent(new Event("stage-focus-lens")),
     addLinked: () => {
-      if (workspace.diagramKind === "c4") openDialog({ kind: "add-c4-relationship" });
-      else if (workspace.diagramKind === "state") {
-        const from = stageSelection?.kind === "state-node" ? stageSelection.id.slice("state:".length) : undefined;
-        openDialog({ kind: "add-state-transition", ...(from ? { from } : {}) });
-      } else if (workspace.diagramKind === "usecase") openDialog({ kind: "add-usecase-relationship" });
-      else if (workspace.diagramKind === "activity") openDialog({ kind: "add-activity-arrow" });
-      else openDialog({ kind: "add-class-relationship" });
+      const relate = kindMenus.stageRelate;
+      if (relate !== "none") openDialog(relate({ selection: stageSelection }));
     },
     addClassMember: () => addClassMember({ kind: "field", name: "newField", type: "String", visibility: "-" }),
     addWbsNode: (position) => addWbsNode({ label: "New item" }, position),
@@ -172,68 +169,10 @@ export function buildStageDock({
     },
   };
   const stageDockActions = stageSelection ? dockActionsFor(stageSelection, dockHandlers) : [];
-  const stageAddItems: AddItem[] = (() => {
-    const item = (id: string, label: string, run: () => void): AddItem => ({ id, label, run });
-    switch (workspace.diagramKind) {
-      case "gantt":
-        return [
-          item("task", "Task", () => openDialog({ kind: "add-task" })),
-          item("milestone", "Milestone", () => openDialog({ kind: "add-milestone" })),
-          item("divider", "Divider", () => openDialog({ kind: "add-divider" })),
-          ...(parseResult.document.tasks.length >= 2
-            ? [item("dependency", "Dependency", () => openDialog({ kind: "add-dependency" }))]
-            : []),
-        ];
-      case "sequence":
-        return [
-          item("participant", "Participant", () => openDialog({ kind: "add-sequence-participant" })),
-          item("message", "Message", () => openDialog({ kind: "add-sequence-message" })),
-          item("fragment", "Fragment", () => openDialog({ kind: "add-sequence-structure", structureKind: "fragment" })),
-          item("note", "Note", () => openDialog({ kind: "add-sequence-structure", structureKind: "note" })),
-        ];
-      case "usecase":
-        return [
-          item("actor", "Actor", () => openDialog({ kind: "add-usecase-element", elementKind: "actor" })),
-          item("usecase", "Use case", () => openDialog({ kind: "add-usecase-element", elementKind: "usecase" })),
-          item("relationship", "Relationship", () => openDialog({ kind: "add-usecase-relationship" })),
-        ];
-      case "class":
-      case "component":
-        return [
-          item("entity", "Element", () => openDialog({ kind: "add-class-entity" })),
-          item("relationship", "Relationship", () => openDialog({ kind: "add-class-relationship" })),
-        ];
-      case "activity":
-        return [
-          item("action", "Action", () => openDialog({ kind: "add-activity-action" })),
-          item("arrow", "Arrow", () => openDialog({ kind: "add-activity-arrow" })),
-        ];
-      case "wbs":
-        return [item("node", "Node", () => openDialog({ kind: "add-wbs-node" }))];
-      case "c4":
-        return [
-          item("person", "Person", () => openDialog({ kind: "add-c4-element", elementKind: "person" })),
-          item("system", "System", () => openDialog({ kind: "add-c4-element", elementKind: "system" })),
-          item("container", "Container", () => openDialog({ kind: "add-c4-element", elementKind: "container" })),
-          item("component", "Component", () => openDialog({ kind: "add-c4-element", elementKind: "component" })),
-          item("boundary", "Boundary", () => openDialog({ kind: "add-c4-boundary" })),
-          item("relationship", "Relationship", () => openDialog({ kind: "add-c4-relationship" })),
-        ];
-      case "state":
-        return [
-          item("state", "State", () => openDialog({ kind: "add-state-node", nodeKind: "state" })),
-          item("composite", "Composite", () => openDialog({ kind: "add-state-node", nodeKind: "composite" })),
-          item("choice", "Choice", () => openDialog({ kind: "add-state-node", nodeKind: "choice" })),
-          item("transition", "Transition", () => openDialog({ kind: "add-state-transition" })),
-          item("note", "Note", () => openDialog({ kind: "add-state-note" })),
-        ];
-      case "mindmap":
-        // Source-only until visual editing exists: nothing to add from the stage.
-        return [];
-      default:
-        return [];
-    }
-  })();
+  const taskCount = parseResult.document.tasks.length;
+  const stageAddItems: AddItem[] = kindMenus.stageAdd
+    .filter((item) => !item.when || item.when({ taskCount }))
+    .map((item) => ({ id: item.id, label: item.label, run: () => openDialog(item.dialog) }));
 
   return { stageDockActions, stageAddItems };
 }

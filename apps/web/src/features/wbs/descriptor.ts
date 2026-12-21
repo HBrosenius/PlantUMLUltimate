@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { featureSlot, previewSlot } from "../../kind-ui-types";
+import { featureSlot, kindMenus, previewSlot } from "../../kind-ui-types";
 
 type Props = ComponentProps<typeof import("../../WbsDiagramPreview").WbsDiagramPreview>;
 
@@ -37,4 +37,24 @@ export const wbsDescriptor = {
       "the WBS relationship inspector",
     ),
   },
+  menus: kindMenus({
+    add: () => [{ id: "wbsNode", label: "WBS node…", key: "N", dialog: { kind: "add-wbs-node" } }],
+    commands: {
+      lead: [
+        {
+          id: "edit.add-wbs-node",
+          label: "Add WBS node…",
+          category: "Edit",
+          key: "N",
+          dialog: { kind: "add-wbs-node" },
+        },
+        { id: "edit.wbs-settings", label: "WBS settings…", category: "Edit", action: "wbs-settings" },
+      ],
+      plan: [],
+      creation: [],
+    },
+    stageAdd: [{ id: "node", label: "Node", dialog: { kind: "add-wbs-node" } }],
+    stageRelate: "none",
+    settings: { ribbon: "wbs-settings-toolbar" },
+  }),
 };

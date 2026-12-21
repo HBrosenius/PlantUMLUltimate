@@ -1,0 +1,6518 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`kind menus golden record > Add menu items per kind 1`] = `
+{
+  "activity": [
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-activity-action",
+      },
+      "shortcut": null,
+      "text": "Action…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-activity-structure",
+      },
+      "shortcut": null,
+      "text": "Flow structure…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-activity-terminal",
+      },
+      "shortcut": null,
+      "text": "Terminal…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-activity-arrow",
+      },
+      "shortcut": null,
+      "text": "Flow arrow…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-activity-partition",
+      },
+      "shortcut": null,
+      "text": "Partition…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-activity-note",
+      },
+      "shortcut": null,
+      "text": "Note…",
+    },
+  ],
+  "activity (viewer)": [
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Action…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Flow structure…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Terminal…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Flow arrow…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Partition…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Note…",
+    },
+  ],
+  "c4": [
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "elementKind": "person",
+        "kind": "add-c4-element",
+      },
+      "shortcut": null,
+      "text": "Person…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "elementKind": "system",
+        "kind": "add-c4-element",
+      },
+      "shortcut": null,
+      "text": "Software system…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "elementKind": "container",
+        "kind": "add-c4-element",
+      },
+      "shortcut": null,
+      "text": "Container…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "elementKind": "component",
+        "kind": "add-c4-element",
+      },
+      "shortcut": null,
+      "text": "Component…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-c4-boundary",
+      },
+      "shortcut": null,
+      "text": "Boundary…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "boundaryKind": "Deployment_Node",
+        "kind": "add-c4-boundary",
+      },
+      "shortcut": null,
+      "text": "Deployment node…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-c4-relationship",
+      },
+      "shortcut": null,
+      "text": "Relationship…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "insert-icon",
+      },
+      "shortcut": null,
+      "text": "Icon…",
+    },
+  ],
+  "c4 (viewer)": [
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Person…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Software system…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Container…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Component…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Boundary…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Deployment node…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Relationship…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Icon…",
+    },
+  ],
+  "class": [
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-class-entity",
+      },
+      "shortcut": null,
+      "text": "Class, interface, or enum…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-class-relationship",
+      },
+      "shortcut": null,
+      "text": "Relationship…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-class-package",
+      },
+      "shortcut": null,
+      "text": "Package or namespace…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-class-note",
+      },
+      "shortcut": null,
+      "text": "Note…",
+    },
+  ],
+  "class (viewer)": [
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Class, interface, or enum…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Relationship…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Package or namespace…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Note…",
+    },
+  ],
+  "component": [
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-class-entity",
+      },
+      "shortcut": null,
+      "text": "Component or infrastructure…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-class-relationship",
+      },
+      "shortcut": null,
+      "text": "Relationship…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-class-package",
+      },
+      "shortcut": null,
+      "text": "Package or node…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-class-note",
+      },
+      "shortcut": null,
+      "text": "Note…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "insert-icon",
+      },
+      "shortcut": null,
+      "text": "Icon…",
+    },
+  ],
+  "component (viewer)": [
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Component or infrastructure…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Relationship…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Package or node…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Note…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Icon…",
+    },
+  ],
+  "gantt": [
+    {
+      "disabled": false,
+      "keys": "Alt+T",
+      "opens": {
+        "kind": "add-task",
+      },
+      "shortcut": "Alt+T",
+      "text": "Task…Alt+T",
+    },
+    {
+      "disabled": false,
+      "keys": "Alt+M",
+      "opens": {
+        "kind": "add-milestone",
+      },
+      "shortcut": "Alt+M",
+      "text": "Milestone…Alt+M",
+    },
+    {
+      "disabled": false,
+      "keys": "Alt+D",
+      "opens": {
+        "kind": "add-divider",
+      },
+      "shortcut": "Alt+D",
+      "text": "Divider…Alt+D",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": "closed-day",
+      "shortcut": null,
+      "text": "Closed day…",
+    },
+  ],
+  "gantt (viewer)": [
+    {
+      "disabled": true,
+      "keys": "Alt+T",
+      "opens": null,
+      "shortcut": "Alt+T",
+      "text": "Task…Alt+T",
+    },
+    {
+      "disabled": true,
+      "keys": "Alt+M",
+      "opens": null,
+      "shortcut": "Alt+M",
+      "text": "Milestone…Alt+M",
+    },
+    {
+      "disabled": true,
+      "keys": "Alt+D",
+      "opens": null,
+      "shortcut": "Alt+D",
+      "text": "Divider…Alt+D",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Closed day…",
+    },
+  ],
+  "mindmap": [
+    {
+      "disabled": false,
+      "keys": "Alt+N",
+      "opens": {
+        "kind": "add-mindmap-node",
+      },
+      "shortcut": "Alt+N",
+      "text": "Mindmap node…Alt+N",
+    },
+  ],
+  "mindmap (viewer)": [
+    {
+      "disabled": true,
+      "keys": "Alt+N",
+      "opens": null,
+      "shortcut": "Alt+N",
+      "text": "Mindmap node…Alt+N",
+    },
+  ],
+  "plantuml": [
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "No insert tools for this diagram",
+    },
+  ],
+  "plantuml (viewer)": [
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "No insert tools for this diagram",
+    },
+  ],
+  "sequence": [
+    {
+      "disabled": false,
+      "keys": "Alt+P",
+      "opens": {
+        "kind": "add-sequence-participant",
+      },
+      "shortcut": "Alt+P",
+      "text": "Participant…Alt+P",
+    },
+    {
+      "disabled": false,
+      "keys": "Alt+M",
+      "opens": {
+        "kind": "add-sequence-message",
+      },
+      "shortcut": "Alt+M",
+      "text": "Message…Alt+M",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-sequence-structure",
+        "structureKind": "fragment",
+      },
+      "shortcut": null,
+      "text": "Combined fragment…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-sequence-structure",
+        "structureKind": "activation",
+      },
+      "shortcut": null,
+      "text": "Activation…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-sequence-structure",
+        "structureKind": "note",
+      },
+      "shortcut": null,
+      "text": "Note…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-sequence-structure",
+        "structureKind": "separator",
+      },
+      "shortcut": null,
+      "text": "Flow controls and page breaks…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-sequence-structure",
+        "structureKind": "reference",
+      },
+      "shortcut": null,
+      "text": "Reference…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-sequence-structure",
+        "structureKind": "box",
+      },
+      "shortcut": null,
+      "text": "Participant box…",
+    },
+  ],
+  "sequence (viewer)": [
+    {
+      "disabled": true,
+      "keys": "Alt+P",
+      "opens": null,
+      "shortcut": "Alt+P",
+      "text": "Participant…Alt+P",
+    },
+    {
+      "disabled": true,
+      "keys": "Alt+M",
+      "opens": null,
+      "shortcut": "Alt+M",
+      "text": "Message…Alt+M",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Combined fragment…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Activation…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Note…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Flow controls and page breaks…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Reference…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Participant box…",
+    },
+  ],
+  "state": [
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-state-node",
+        "nodeKind": "state",
+      },
+      "shortcut": null,
+      "text": "State…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-state-node",
+        "nodeKind": "composite",
+      },
+      "shortcut": null,
+      "text": "Composite state…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "from": "[*]",
+        "kind": "add-state-transition",
+      },
+      "shortcut": null,
+      "text": "Initial state",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-state-transition",
+        "to": "[*]",
+      },
+      "shortcut": null,
+      "text": "Final state",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-state-node",
+        "nodeKind": "choice",
+      },
+      "shortcut": null,
+      "text": "Choice…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-state-node",
+        "nodeKind": "fork",
+      },
+      "shortcut": null,
+      "text": "Fork/Join…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-state-transition",
+      },
+      "shortcut": null,
+      "text": "Transition…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-state-note",
+      },
+      "shortcut": null,
+      "text": "Note…",
+    },
+  ],
+  "state (viewer)": [
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "State…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Composite state…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Initial state",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Final state",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Choice…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Fork/Join…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Transition…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Note…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "History…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Deep history…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Entry point…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Exit point…",
+    },
+  ],
+  "state+composite": [
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-state-node",
+        "nodeKind": "state",
+      },
+      "shortcut": null,
+      "text": "State…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-state-node",
+        "nodeKind": "composite",
+      },
+      "shortcut": null,
+      "text": "Composite state…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "from": "[*]",
+        "kind": "add-state-transition",
+      },
+      "shortcut": null,
+      "text": "Initial state",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-state-transition",
+        "to": "[*]",
+      },
+      "shortcut": null,
+      "text": "Final state",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-state-node",
+        "nodeKind": "choice",
+      },
+      "shortcut": null,
+      "text": "Choice…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-state-node",
+        "nodeKind": "fork",
+      },
+      "shortcut": null,
+      "text": "Fork/Join…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-state-transition",
+      },
+      "shortcut": null,
+      "text": "Transition…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-state-note",
+      },
+      "shortcut": null,
+      "text": "Note…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-state-history",
+      },
+      "shortcut": null,
+      "text": "History…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "deep": true,
+        "kind": "add-state-history",
+      },
+      "shortcut": null,
+      "text": "Deep history…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-state-node",
+        "nodeKind": "entryPoint",
+      },
+      "shortcut": null,
+      "text": "Entry point…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-state-node",
+        "nodeKind": "exitPoint",
+      },
+      "shortcut": null,
+      "text": "Exit point…",
+    },
+  ],
+  "usecase": [
+    {
+      "disabled": false,
+      "keys": "Alt+A",
+      "opens": {
+        "elementKind": "actor",
+        "kind": "add-usecase-element",
+      },
+      "shortcut": "Alt+A",
+      "text": "Actor…Alt+A",
+    },
+    {
+      "disabled": false,
+      "keys": "Alt+U",
+      "opens": {
+        "elementKind": "usecase",
+        "kind": "add-usecase-element",
+      },
+      "shortcut": "Alt+U",
+      "text": "Use case…Alt+U",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-usecase-relationship",
+      },
+      "shortcut": null,
+      "text": "Relationship…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-usecase-package",
+      },
+      "shortcut": null,
+      "text": "Package or boundary…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "add-usecase-note",
+      },
+      "shortcut": null,
+      "text": "Note…",
+    },
+    {
+      "disabled": false,
+      "keys": null,
+      "opens": {
+        "kind": "insert-icon",
+      },
+      "shortcut": null,
+      "text": "Icon…",
+    },
+  ],
+  "usecase (viewer)": [
+    {
+      "disabled": true,
+      "keys": "Alt+A",
+      "opens": null,
+      "shortcut": "Alt+A",
+      "text": "Actor…Alt+A",
+    },
+    {
+      "disabled": true,
+      "keys": "Alt+U",
+      "opens": null,
+      "shortcut": "Alt+U",
+      "text": "Use case…Alt+U",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Relationship…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Package or boundary…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Note…",
+    },
+    {
+      "disabled": true,
+      "keys": null,
+      "opens": null,
+      "shortcut": null,
+      "text": "Icon…",
+    },
+  ],
+  "wbs": [
+    {
+      "disabled": false,
+      "keys": "Alt+N",
+      "opens": {
+        "kind": "add-wbs-node",
+      },
+      "shortcut": "Alt+N",
+      "text": "WBS node…Alt+N",
+    },
+  ],
+  "wbs (viewer)": [
+    {
+      "disabled": true,
+      "keys": "Alt+N",
+      "opens": null,
+      "shortcut": "Alt+N",
+      "text": "WBS node…Alt+N",
+    },
+  ],
+}
+`;
+
+exports[`kind menus golden record > per-kind commands in the command palette 1`] = `
+{
+  "activity readOnly=false tasks=1": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openActivitySettingsFromToolbar",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.diagram-settings",
+        "label": "Diagram settings…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-activity-action",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-activity-action",
+        "label": "Add action…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-activity-partition",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-activity-partition",
+        "label": "Add partition…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-activity-note",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-activity-note",
+        "label": "Add note…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-activity-structure",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-activity-structure",
+        "label": "Add structure…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-activity-terminal",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-activity-terminal",
+        "label": "Add terminal…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-activity-arrow",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-activity-arrow",
+        "label": "Add arrow…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "edit.diagram-settings",
+      "edit.add-activity-action",
+      "edit.add-activity-partition",
+      "edit.add-activity-note",
+      "edit.add-activity-structure",
+      "edit.add-activity-terminal",
+      "edit.add-activity-arrow",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "activity readOnly=false tasks=2": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openActivitySettingsFromToolbar",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.diagram-settings",
+        "label": "Diagram settings…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-activity-action",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-activity-action",
+        "label": "Add action…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-activity-partition",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-activity-partition",
+        "label": "Add partition…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-activity-note",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-activity-note",
+        "label": "Add note…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-activity-structure",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-activity-structure",
+        "label": "Add structure…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-activity-terminal",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-activity-terminal",
+        "label": "Add terminal…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-activity-arrow",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-activity-arrow",
+        "label": "Add arrow…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "edit.diagram-settings",
+      "edit.add-activity-action",
+      "edit.add-activity-partition",
+      "edit.add-activity-note",
+      "edit.add-activity-structure",
+      "edit.add-activity-terminal",
+      "edit.add-activity-arrow",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "activity readOnly=true tasks=2": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openActivitySettingsFromToolbar",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.diagram-settings",
+        "label": "Diagram settings…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-activity-action",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-activity-action",
+        "label": "Add action…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-activity-partition",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-activity-partition",
+        "label": "Add partition…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-activity-note",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-activity-note",
+        "label": "Add note…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-activity-structure",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-activity-structure",
+        "label": "Add structure…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-activity-terminal",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-activity-terminal",
+        "label": "Add terminal…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-activity-arrow",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-activity-arrow",
+        "label": "Add arrow…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "edit.diagram-settings",
+      "edit.add-activity-action",
+      "edit.add-activity-partition",
+      "edit.add-activity-note",
+      "edit.add-activity-structure",
+      "edit.add-activity-terminal",
+      "edit.add-activity-arrow",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "c4 readOnly=false tasks=1": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openC4SettingsFromToolbar",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.diagram-settings",
+        "label": "Diagram settings…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "insert-icon",
+            },
+          ],
+        ],
+        "category": "Insert",
+        "enabled": true,
+        "id": "edit.insert-icon",
+        "label": "Insert icon…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "elementKind": "person",
+              "kind": "add-c4-element",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-c4-person",
+        "label": "Add person…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "elementKind": "system",
+              "kind": "add-c4-element",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-c4-system",
+        "label": "Add system…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "elementKind": "container",
+              "kind": "add-c4-element",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-c4-container",
+        "label": "Add container…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "elementKind": "component",
+              "kind": "add-c4-element",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-c4-component",
+        "label": "Add component…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-c4-boundary",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-c4-boundary",
+        "label": "Add boundary…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-c4-relationship",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-c4-relationship",
+        "label": "Add relationship…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "edit.diagram-settings",
+      "edit.insert-icon",
+      "edit.add-c4-person",
+      "edit.add-c4-system",
+      "edit.add-c4-container",
+      "edit.add-c4-component",
+      "edit.add-c4-boundary",
+      "edit.add-c4-relationship",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "c4 readOnly=false tasks=2": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openC4SettingsFromToolbar",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.diagram-settings",
+        "label": "Diagram settings…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "insert-icon",
+            },
+          ],
+        ],
+        "category": "Insert",
+        "enabled": true,
+        "id": "edit.insert-icon",
+        "label": "Insert icon…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "elementKind": "person",
+              "kind": "add-c4-element",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-c4-person",
+        "label": "Add person…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "elementKind": "system",
+              "kind": "add-c4-element",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-c4-system",
+        "label": "Add system…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "elementKind": "container",
+              "kind": "add-c4-element",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-c4-container",
+        "label": "Add container…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "elementKind": "component",
+              "kind": "add-c4-element",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-c4-component",
+        "label": "Add component…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-c4-boundary",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-c4-boundary",
+        "label": "Add boundary…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-c4-relationship",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-c4-relationship",
+        "label": "Add relationship…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "edit.diagram-settings",
+      "edit.insert-icon",
+      "edit.add-c4-person",
+      "edit.add-c4-system",
+      "edit.add-c4-container",
+      "edit.add-c4-component",
+      "edit.add-c4-boundary",
+      "edit.add-c4-relationship",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "c4 readOnly=true tasks=2": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openC4SettingsFromToolbar",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.diagram-settings",
+        "label": "Diagram settings…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "insert-icon",
+            },
+          ],
+        ],
+        "category": "Insert",
+        "enabled": false,
+        "id": "edit.insert-icon",
+        "label": "Insert icon…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "elementKind": "person",
+              "kind": "add-c4-element",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-c4-person",
+        "label": "Add person…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "elementKind": "system",
+              "kind": "add-c4-element",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-c4-system",
+        "label": "Add system…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "elementKind": "container",
+              "kind": "add-c4-element",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-c4-container",
+        "label": "Add container…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "elementKind": "component",
+              "kind": "add-c4-element",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-c4-component",
+        "label": "Add component…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-c4-boundary",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-c4-boundary",
+        "label": "Add boundary…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-c4-relationship",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-c4-relationship",
+        "label": "Add relationship…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "edit.diagram-settings",
+      "edit.insert-icon",
+      "edit.add-c4-person",
+      "edit.add-c4-system",
+      "edit.add-c4-container",
+      "edit.add-c4-component",
+      "edit.add-c4-boundary",
+      "edit.add-c4-relationship",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "class readOnly=false tasks=1": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openClassSettingsFromToolbar",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.diagram-settings",
+        "label": "Diagram settings…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-entity",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-class-entity",
+        "label": "Add entity…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-relationship",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-class-relationship",
+        "label": "Add relationship…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-package",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-class-package",
+        "label": "Add package…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-note",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-class-note",
+        "label": "Add note…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "edit.diagram-settings",
+      "edit.add-class-entity",
+      "edit.add-class-relationship",
+      "edit.add-class-package",
+      "edit.add-class-note",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "class readOnly=false tasks=2": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openClassSettingsFromToolbar",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.diagram-settings",
+        "label": "Diagram settings…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-entity",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-class-entity",
+        "label": "Add entity…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-relationship",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-class-relationship",
+        "label": "Add relationship…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-package",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-class-package",
+        "label": "Add package…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-note",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-class-note",
+        "label": "Add note…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "edit.diagram-settings",
+      "edit.add-class-entity",
+      "edit.add-class-relationship",
+      "edit.add-class-package",
+      "edit.add-class-note",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "class readOnly=true tasks=2": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openClassSettingsFromToolbar",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.diagram-settings",
+        "label": "Diagram settings…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-entity",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-class-entity",
+        "label": "Add entity…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-relationship",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-class-relationship",
+        "label": "Add relationship…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-package",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-class-package",
+        "label": "Add package…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-note",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-class-note",
+        "label": "Add note…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "edit.diagram-settings",
+      "edit.add-class-entity",
+      "edit.add-class-relationship",
+      "edit.add-class-package",
+      "edit.add-class-note",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "component readOnly=false tasks=1": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openClassSettingsFromToolbar",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.diagram-settings",
+        "label": "Diagram settings…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "insert-icon",
+            },
+          ],
+        ],
+        "category": "Insert",
+        "enabled": true,
+        "id": "edit.insert-icon",
+        "label": "Insert icon…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-entity",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-class-entity",
+        "label": "Add entity…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-relationship",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-class-relationship",
+        "label": "Add relationship…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-package",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-class-package",
+        "label": "Add package…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-note",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-class-note",
+        "label": "Add note…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "edit.diagram-settings",
+      "edit.insert-icon",
+      "edit.add-class-entity",
+      "edit.add-class-relationship",
+      "edit.add-class-package",
+      "edit.add-class-note",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "component readOnly=false tasks=2": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openClassSettingsFromToolbar",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.diagram-settings",
+        "label": "Diagram settings…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "insert-icon",
+            },
+          ],
+        ],
+        "category": "Insert",
+        "enabled": true,
+        "id": "edit.insert-icon",
+        "label": "Insert icon…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-entity",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-class-entity",
+        "label": "Add entity…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-relationship",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-class-relationship",
+        "label": "Add relationship…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-package",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-class-package",
+        "label": "Add package…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-note",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-class-note",
+        "label": "Add note…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "edit.diagram-settings",
+      "edit.insert-icon",
+      "edit.add-class-entity",
+      "edit.add-class-relationship",
+      "edit.add-class-package",
+      "edit.add-class-note",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "component readOnly=true tasks=2": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openClassSettingsFromToolbar",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.diagram-settings",
+        "label": "Diagram settings…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "insert-icon",
+            },
+          ],
+        ],
+        "category": "Insert",
+        "enabled": false,
+        "id": "edit.insert-icon",
+        "label": "Insert icon…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-entity",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-class-entity",
+        "label": "Add entity…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-relationship",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-class-relationship",
+        "label": "Add relationship…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-package",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-class-package",
+        "label": "Add package…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-class-note",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-class-note",
+        "label": "Add note…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "edit.diagram-settings",
+      "edit.insert-icon",
+      "edit.add-class-entity",
+      "edit.add-class-relationship",
+      "edit.add-class-package",
+      "edit.add-class-note",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "gantt readOnly=false tasks=1": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "setJiraDialogOpen",
+            true,
+          ],
+        ],
+        "category": "Plan",
+        "enabled": true,
+        "id": "plan.jira",
+        "label": "Jira…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-task",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-task",
+        "label": "Add task…",
+        "shortcut": "Alt+T",
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-dependency",
+            },
+          ],
+        ],
+        "category": "Insert",
+        "enabled": false,
+        "id": "edit.add-dependency",
+        "label": "Add dependency…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-milestone",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-milestone",
+        "label": "Add milestone…",
+        "shortcut": "Alt+M",
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-divider",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-divider",
+        "label": "Add divider…",
+        "shortcut": "Alt+D",
+      },
+      {
+        "calls": [
+          [
+            "openProjectInspector",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.project-calendar",
+        "label": "Calendar & schedule…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "setLegendInspectorOpen",
+            true,
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.legend",
+        "label": "Legend labels…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openReports",
+          ],
+        ],
+        "category": "View",
+        "enabled": true,
+        "id": "view.reports",
+        "label": "Reports…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openResourcePanel",
+          ],
+        ],
+        "category": "View",
+        "enabled": true,
+        "id": "view.resource-workload",
+        "label": "Resource workload…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "delivery-scenario",
+            },
+          ],
+        ],
+        "category": "View",
+        "enabled": true,
+        "id": "view.delivery-scenario",
+        "label": "What-if scenario…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "plan.jira",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "edit.add-task",
+      "edit.add-dependency",
+      "edit.add-milestone",
+      "edit.add-divider",
+      "edit.project-calendar",
+      "edit.legend",
+      "view.reports",
+      "view.resource-workload",
+      "view.delivery-scenario",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.tasks",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "gantt readOnly=false tasks=2": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "setJiraDialogOpen",
+            true,
+          ],
+        ],
+        "category": "Plan",
+        "enabled": true,
+        "id": "plan.jira",
+        "label": "Jira…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-task",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-task",
+        "label": "Add task…",
+        "shortcut": "Alt+T",
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-dependency",
+            },
+          ],
+        ],
+        "category": "Insert",
+        "enabled": true,
+        "id": "edit.add-dependency",
+        "label": "Add dependency…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-milestone",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-milestone",
+        "label": "Add milestone…",
+        "shortcut": "Alt+M",
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-divider",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-divider",
+        "label": "Add divider…",
+        "shortcut": "Alt+D",
+      },
+      {
+        "calls": [
+          [
+            "openProjectInspector",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.project-calendar",
+        "label": "Calendar & schedule…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "setLegendInspectorOpen",
+            true,
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.legend",
+        "label": "Legend labels…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openReports",
+          ],
+        ],
+        "category": "View",
+        "enabled": true,
+        "id": "view.reports",
+        "label": "Reports…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openResourcePanel",
+          ],
+        ],
+        "category": "View",
+        "enabled": true,
+        "id": "view.resource-workload",
+        "label": "Resource workload…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "delivery-scenario",
+            },
+          ],
+        ],
+        "category": "View",
+        "enabled": true,
+        "id": "view.delivery-scenario",
+        "label": "What-if scenario…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "plan.jira",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "edit.add-task",
+      "edit.add-dependency",
+      "edit.add-milestone",
+      "edit.add-divider",
+      "edit.project-calendar",
+      "edit.legend",
+      "view.reports",
+      "view.resource-workload",
+      "view.delivery-scenario",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.tasks",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "gantt readOnly=true tasks=2": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "setJiraDialogOpen",
+            true,
+          ],
+        ],
+        "category": "Plan",
+        "enabled": true,
+        "id": "plan.jira",
+        "label": "Jira…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-task",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-task",
+        "label": "Add task…",
+        "shortcut": "Alt+T",
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-dependency",
+            },
+          ],
+        ],
+        "category": "Insert",
+        "enabled": false,
+        "id": "edit.add-dependency",
+        "label": "Add dependency…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-milestone",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-milestone",
+        "label": "Add milestone…",
+        "shortcut": "Alt+M",
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-divider",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-divider",
+        "label": "Add divider…",
+        "shortcut": "Alt+D",
+      },
+      {
+        "calls": [
+          [
+            "openProjectInspector",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.project-calendar",
+        "label": "Calendar & schedule…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "setLegendInspectorOpen",
+            true,
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.legend",
+        "label": "Legend labels…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openReports",
+          ],
+        ],
+        "category": "View",
+        "enabled": true,
+        "id": "view.reports",
+        "label": "Reports…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openResourcePanel",
+          ],
+        ],
+        "category": "View",
+        "enabled": true,
+        "id": "view.resource-workload",
+        "label": "Resource workload…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "delivery-scenario",
+            },
+          ],
+        ],
+        "category": "View",
+        "enabled": true,
+        "id": "view.delivery-scenario",
+        "label": "What-if scenario…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "plan.jira",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "edit.add-task",
+      "edit.add-dependency",
+      "edit.add-milestone",
+      "edit.add-divider",
+      "edit.project-calendar",
+      "edit.legend",
+      "view.reports",
+      "view.resource-workload",
+      "view.delivery-scenario",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.tasks",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "mindmap readOnly=false tasks=1": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-mindmap-node",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-mindmap-node",
+        "label": "Add mindmap node…",
+        "shortcut": "Alt+N",
+      },
+      {
+        "calls": [
+          [
+            "openMindmapSettings",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.mindmap-settings",
+        "label": "Mindmap settings…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "edit.add-mindmap-node",
+      "edit.mindmap-settings",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "mindmap readOnly=false tasks=2": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-mindmap-node",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-mindmap-node",
+        "label": "Add mindmap node…",
+        "shortcut": "Alt+N",
+      },
+      {
+        "calls": [
+          [
+            "openMindmapSettings",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.mindmap-settings",
+        "label": "Mindmap settings…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "edit.add-mindmap-node",
+      "edit.mindmap-settings",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "mindmap readOnly=true tasks=2": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-mindmap-node",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-mindmap-node",
+        "label": "Add mindmap node…",
+        "shortcut": "Alt+N",
+      },
+      {
+        "calls": [
+          [
+            "openMindmapSettings",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.mindmap-settings",
+        "label": "Mindmap settings…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "edit.add-mindmap-node",
+      "edit.mindmap-settings",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "plantuml readOnly=false tasks=1": {
+    "kindSpecific": [],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "plantuml readOnly=false tasks=2": {
+    "kindSpecific": [],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "plantuml readOnly=true tasks=2": {
+    "kindSpecific": [],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "sequence readOnly=false tasks=1": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openSequenceSettings",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.diagram-settings",
+        "label": "Diagram settings…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-structure",
+              "structureKind": "separator",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-sequence-separator",
+        "label": "Add Sequence separator…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-structure",
+              "structureKind": "reference",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-sequence-reference",
+        "label": "Add Sequence reference…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-structure",
+              "structureKind": "box",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-sequence-box",
+        "label": "Add Sequence box…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-participant",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-participant",
+        "label": "Add participant…",
+        "shortcut": "Alt+P",
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-message",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-message",
+        "label": "Add message…",
+        "shortcut": "Alt+M",
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-structure",
+              "structureKind": "fragment",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-fragment",
+        "label": "Add combined fragment…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-structure",
+              "structureKind": "activation",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-activation",
+        "label": "Add activation…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-structure",
+              "structureKind": "note",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-note",
+        "label": "Add Sequence note…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "edit.diagram-settings",
+      "edit.add-sequence-separator",
+      "edit.add-sequence-reference",
+      "edit.add-sequence-box",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "edit.add-participant",
+      "edit.add-message",
+      "edit.add-fragment",
+      "edit.add-activation",
+      "edit.add-note",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "sequence readOnly=false tasks=2": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openSequenceSettings",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.diagram-settings",
+        "label": "Diagram settings…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-structure",
+              "structureKind": "separator",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-sequence-separator",
+        "label": "Add Sequence separator…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-structure",
+              "structureKind": "reference",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-sequence-reference",
+        "label": "Add Sequence reference…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-structure",
+              "structureKind": "box",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-sequence-box",
+        "label": "Add Sequence box…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-participant",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-participant",
+        "label": "Add participant…",
+        "shortcut": "Alt+P",
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-message",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-message",
+        "label": "Add message…",
+        "shortcut": "Alt+M",
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-structure",
+              "structureKind": "fragment",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-fragment",
+        "label": "Add combined fragment…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-structure",
+              "structureKind": "activation",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-activation",
+        "label": "Add activation…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-structure",
+              "structureKind": "note",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-note",
+        "label": "Add Sequence note…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "edit.diagram-settings",
+      "edit.add-sequence-separator",
+      "edit.add-sequence-reference",
+      "edit.add-sequence-box",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "edit.add-participant",
+      "edit.add-message",
+      "edit.add-fragment",
+      "edit.add-activation",
+      "edit.add-note",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "sequence readOnly=true tasks=2": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openSequenceSettings",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.diagram-settings",
+        "label": "Diagram settings…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-structure",
+              "structureKind": "separator",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-sequence-separator",
+        "label": "Add Sequence separator…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-structure",
+              "structureKind": "reference",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-sequence-reference",
+        "label": "Add Sequence reference…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-structure",
+              "structureKind": "box",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-sequence-box",
+        "label": "Add Sequence box…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-participant",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-participant",
+        "label": "Add participant…",
+        "shortcut": "Alt+P",
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-message",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-message",
+        "label": "Add message…",
+        "shortcut": "Alt+M",
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-structure",
+              "structureKind": "fragment",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-fragment",
+        "label": "Add combined fragment…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-structure",
+              "structureKind": "activation",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-activation",
+        "label": "Add activation…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-sequence-structure",
+              "structureKind": "note",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-note",
+        "label": "Add Sequence note…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "edit.diagram-settings",
+      "edit.add-sequence-separator",
+      "edit.add-sequence-reference",
+      "edit.add-sequence-box",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "edit.add-participant",
+      "edit.add-message",
+      "edit.add-fragment",
+      "edit.add-activation",
+      "edit.add-note",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "state readOnly=false tasks=1": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openStateSettingsFromToolbar",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.diagram-settings",
+        "label": "Diagram settings…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-node",
+              "nodeKind": "state",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-state",
+        "label": "Add state…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-node",
+              "nodeKind": "composite",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-composite",
+        "label": "Add composite state…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "from": "[*]",
+              "kind": "add-state-transition",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-initial",
+        "label": "Add initial state…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-transition",
+              "to": "[*]",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-final",
+        "label": "Add final state…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-node",
+              "nodeKind": "choice",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-choice",
+        "label": "Add choice…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-node",
+              "nodeKind": "fork",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-forkjoin",
+        "label": "Add fork or join…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-transition",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-transition",
+        "label": "Add transition…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-note",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-note",
+        "label": "Add state note…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-history",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-history",
+        "label": "Add history…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "deep": true,
+              "kind": "add-state-history",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-deephistory",
+        "label": "Add deep history…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-node",
+              "nodeKind": "entryPoint",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-entrypoint",
+        "label": "Add entry point…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-node",
+              "nodeKind": "exitPoint",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-exitpoint",
+        "label": "Add exit point…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "edit.diagram-settings",
+      "edit.add-state-state",
+      "edit.add-state-composite",
+      "edit.add-state-initial",
+      "edit.add-state-final",
+      "edit.add-state-choice",
+      "edit.add-state-forkjoin",
+      "edit.add-state-transition",
+      "edit.add-state-note",
+      "edit.add-state-history",
+      "edit.add-state-deephistory",
+      "edit.add-state-entrypoint",
+      "edit.add-state-exitpoint",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "state readOnly=false tasks=2": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openStateSettingsFromToolbar",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.diagram-settings",
+        "label": "Diagram settings…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-node",
+              "nodeKind": "state",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-state",
+        "label": "Add state…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-node",
+              "nodeKind": "composite",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-composite",
+        "label": "Add composite state…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "from": "[*]",
+              "kind": "add-state-transition",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-initial",
+        "label": "Add initial state…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-transition",
+              "to": "[*]",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-final",
+        "label": "Add final state…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-node",
+              "nodeKind": "choice",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-choice",
+        "label": "Add choice…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-node",
+              "nodeKind": "fork",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-forkjoin",
+        "label": "Add fork or join…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-transition",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-transition",
+        "label": "Add transition…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-note",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-note",
+        "label": "Add state note…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-history",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-history",
+        "label": "Add history…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "deep": true,
+              "kind": "add-state-history",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-deephistory",
+        "label": "Add deep history…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-node",
+              "nodeKind": "entryPoint",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-entrypoint",
+        "label": "Add entry point…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-node",
+              "nodeKind": "exitPoint",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-state-exitpoint",
+        "label": "Add exit point…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "edit.diagram-settings",
+      "edit.add-state-state",
+      "edit.add-state-composite",
+      "edit.add-state-initial",
+      "edit.add-state-final",
+      "edit.add-state-choice",
+      "edit.add-state-forkjoin",
+      "edit.add-state-transition",
+      "edit.add-state-note",
+      "edit.add-state-history",
+      "edit.add-state-deephistory",
+      "edit.add-state-entrypoint",
+      "edit.add-state-exitpoint",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "state readOnly=true tasks=2": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openStateSettingsFromToolbar",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.diagram-settings",
+        "label": "Diagram settings…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-node",
+              "nodeKind": "state",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-state-state",
+        "label": "Add state…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-node",
+              "nodeKind": "composite",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-state-composite",
+        "label": "Add composite state…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "from": "[*]",
+              "kind": "add-state-transition",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-state-initial",
+        "label": "Add initial state…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-transition",
+              "to": "[*]",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-state-final",
+        "label": "Add final state…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-node",
+              "nodeKind": "choice",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-state-choice",
+        "label": "Add choice…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-node",
+              "nodeKind": "fork",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-state-forkjoin",
+        "label": "Add fork or join…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-transition",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-state-transition",
+        "label": "Add transition…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-note",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-state-note",
+        "label": "Add state note…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-history",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-state-history",
+        "label": "Add history…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "deep": true,
+              "kind": "add-state-history",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-state-deephistory",
+        "label": "Add deep history…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-node",
+              "nodeKind": "entryPoint",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-state-entrypoint",
+        "label": "Add entry point…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-state-node",
+              "nodeKind": "exitPoint",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-state-exitpoint",
+        "label": "Add exit point…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "edit.diagram-settings",
+      "edit.add-state-state",
+      "edit.add-state-composite",
+      "edit.add-state-initial",
+      "edit.add-state-final",
+      "edit.add-state-choice",
+      "edit.add-state-forkjoin",
+      "edit.add-state-transition",
+      "edit.add-state-note",
+      "edit.add-state-history",
+      "edit.add-state-deephistory",
+      "edit.add-state-entrypoint",
+      "edit.add-state-exitpoint",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "usecase readOnly=false tasks=1": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openUseCaseSettingsFromToolbar",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.diagram-settings",
+        "label": "Diagram settings…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "insert-icon",
+            },
+          ],
+        ],
+        "category": "Insert",
+        "enabled": true,
+        "id": "edit.insert-icon",
+        "label": "Insert icon…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "elementKind": "actor",
+              "kind": "add-usecase-element",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-usecase-actor",
+        "label": "Add actor…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "elementKind": "usecase",
+              "kind": "add-usecase-element",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-usecase",
+        "label": "Add use case…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-usecase-relationship",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-usecase-relationship",
+        "label": "Add relationship…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-usecase-package",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-usecase-package",
+        "label": "Add package…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-usecase-note",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-usecase-note",
+        "label": "Add note…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "edit.diagram-settings",
+      "edit.insert-icon",
+      "edit.add-usecase-actor",
+      "edit.add-usecase",
+      "edit.add-usecase-relationship",
+      "edit.add-usecase-package",
+      "edit.add-usecase-note",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "usecase readOnly=false tasks=2": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openUseCaseSettingsFromToolbar",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.diagram-settings",
+        "label": "Diagram settings…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "insert-icon",
+            },
+          ],
+        ],
+        "category": "Insert",
+        "enabled": true,
+        "id": "edit.insert-icon",
+        "label": "Insert icon…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "elementKind": "actor",
+              "kind": "add-usecase-element",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-usecase-actor",
+        "label": "Add actor…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "elementKind": "usecase",
+              "kind": "add-usecase-element",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-usecase",
+        "label": "Add use case…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-usecase-relationship",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-usecase-relationship",
+        "label": "Add relationship…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-usecase-package",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-usecase-package",
+        "label": "Add package…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-usecase-note",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-usecase-note",
+        "label": "Add note…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "edit.diagram-settings",
+      "edit.insert-icon",
+      "edit.add-usecase-actor",
+      "edit.add-usecase",
+      "edit.add-usecase-relationship",
+      "edit.add-usecase-package",
+      "edit.add-usecase-note",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "usecase readOnly=true tasks=2": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openUseCaseSettingsFromToolbar",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.diagram-settings",
+        "label": "Diagram settings…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "insert-icon",
+            },
+          ],
+        ],
+        "category": "Insert",
+        "enabled": false,
+        "id": "edit.insert-icon",
+        "label": "Insert icon…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "elementKind": "actor",
+              "kind": "add-usecase-element",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-usecase-actor",
+        "label": "Add actor…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "elementKind": "usecase",
+              "kind": "add-usecase-element",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-usecase",
+        "label": "Add use case…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-usecase-relationship",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-usecase-relationship",
+        "label": "Add relationship…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-usecase-package",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-usecase-package",
+        "label": "Add package…",
+        "shortcut": null,
+      },
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-usecase-note",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-usecase-note",
+        "label": "Add note…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "edit.diagram-settings",
+      "edit.insert-icon",
+      "edit.add-usecase-actor",
+      "edit.add-usecase",
+      "edit.add-usecase-relationship",
+      "edit.add-usecase-package",
+      "edit.add-usecase-note",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "wbs readOnly=false tasks=1": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-wbs-node",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-wbs-node",
+        "label": "Add WBS node…",
+        "shortcut": "Alt+N",
+      },
+      {
+        "calls": [
+          [
+            "openWbsSettings",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.wbs-settings",
+        "label": "WBS settings…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "edit.add-wbs-node",
+      "edit.wbs-settings",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "wbs readOnly=false tasks=2": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-wbs-node",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.add-wbs-node",
+        "label": "Add WBS node…",
+        "shortcut": "Alt+N",
+      },
+      {
+        "calls": [
+          [
+            "openWbsSettings",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": true,
+        "id": "edit.wbs-settings",
+        "label": "WBS settings…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "edit.add-wbs-node",
+      "edit.wbs-settings",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+  "wbs readOnly=true tasks=2": {
+    "kindSpecific": [
+      {
+        "calls": [
+          [
+            "openDialog",
+            {
+              "kind": "add-wbs-node",
+            },
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.add-wbs-node",
+        "label": "Add WBS node…",
+        "shortcut": "Alt+N",
+      },
+      {
+        "calls": [
+          [
+            "openWbsSettings",
+          ],
+        ],
+        "category": "Edit",
+        "enabled": false,
+        "id": "edit.wbs-settings",
+        "label": "WBS settings…",
+        "shortcut": null,
+      },
+    ],
+    "order": [
+      "file.version-history",
+      "file.document-settings",
+      "file.close-tab",
+      "view.previous-tab",
+      "view.next-tab",
+      "view.fit",
+      "edit.go-to-line",
+      "edit.format-source",
+      "edit.ask-ai",
+      "edit.rename-symbol",
+      "file.new",
+      "file.open",
+      "file.open-github",
+      "file.save",
+      "settings.open",
+      "appearance.light",
+      "appearance.dark",
+      "appearance.system",
+      "view.issues",
+      "file.save-as",
+      "file.backup",
+      "file.restore",
+      "collaboration.open",
+      "view.diagram-outline",
+      "edit.add-wbs-node",
+      "edit.wbs-settings",
+      "help.reference",
+      "edit.undo",
+      "edit.redo",
+      "view.code",
+      "view.split",
+      "view.diagram",
+      "view.zoom-in",
+      "view.zoom-out",
+      "export.source",
+      "export.svg",
+      "export.png",
+      "export.pdf",
+      "export.snapshot",
+      "export.copy-image",
+      "export.copy-markdown",
+      "export.copy-confluence",
+    ],
+  },
+}
+`;
+
+exports[`kind menus golden record > stage dock add items and the relate action per kind 1`] = `
+{
+  "activity tasks=0": {
+    "items": [
+      {
+        "id": "action",
+        "label": "Action",
+        "opens": [
+          {
+            "kind": "add-activity-action",
+          },
+        ],
+      },
+      {
+        "id": "arrow",
+        "label": "Arrow",
+        "opens": [
+          {
+            "kind": "add-activity-arrow",
+          },
+        ],
+      },
+    ],
+    "relate": [
+      {
+        "kind": "add-activity-arrow",
+      },
+    ],
+  },
+  "activity tasks=2": {
+    "items": [
+      {
+        "id": "action",
+        "label": "Action",
+        "opens": [
+          {
+            "kind": "add-activity-action",
+          },
+        ],
+      },
+      {
+        "id": "arrow",
+        "label": "Arrow",
+        "opens": [
+          {
+            "kind": "add-activity-arrow",
+          },
+        ],
+      },
+    ],
+    "relate": [
+      {
+        "kind": "add-activity-arrow",
+      },
+    ],
+  },
+  "c4 tasks=0": {
+    "items": [
+      {
+        "id": "person",
+        "label": "Person",
+        "opens": [
+          {
+            "elementKind": "person",
+            "kind": "add-c4-element",
+          },
+        ],
+      },
+      {
+        "id": "system",
+        "label": "System",
+        "opens": [
+          {
+            "elementKind": "system",
+            "kind": "add-c4-element",
+          },
+        ],
+      },
+      {
+        "id": "container",
+        "label": "Container",
+        "opens": [
+          {
+            "elementKind": "container",
+            "kind": "add-c4-element",
+          },
+        ],
+      },
+      {
+        "id": "component",
+        "label": "Component",
+        "opens": [
+          {
+            "elementKind": "component",
+            "kind": "add-c4-element",
+          },
+        ],
+      },
+      {
+        "id": "boundary",
+        "label": "Boundary",
+        "opens": [
+          {
+            "kind": "add-c4-boundary",
+          },
+        ],
+      },
+      {
+        "id": "relationship",
+        "label": "Relationship",
+        "opens": [
+          {
+            "kind": "add-c4-relationship",
+          },
+        ],
+      },
+    ],
+    "relate": [
+      {
+        "kind": "add-c4-relationship",
+      },
+    ],
+  },
+  "c4 tasks=2": {
+    "items": [
+      {
+        "id": "person",
+        "label": "Person",
+        "opens": [
+          {
+            "elementKind": "person",
+            "kind": "add-c4-element",
+          },
+        ],
+      },
+      {
+        "id": "system",
+        "label": "System",
+        "opens": [
+          {
+            "elementKind": "system",
+            "kind": "add-c4-element",
+          },
+        ],
+      },
+      {
+        "id": "container",
+        "label": "Container",
+        "opens": [
+          {
+            "elementKind": "container",
+            "kind": "add-c4-element",
+          },
+        ],
+      },
+      {
+        "id": "component",
+        "label": "Component",
+        "opens": [
+          {
+            "elementKind": "component",
+            "kind": "add-c4-element",
+          },
+        ],
+      },
+      {
+        "id": "boundary",
+        "label": "Boundary",
+        "opens": [
+          {
+            "kind": "add-c4-boundary",
+          },
+        ],
+      },
+      {
+        "id": "relationship",
+        "label": "Relationship",
+        "opens": [
+          {
+            "kind": "add-c4-relationship",
+          },
+        ],
+      },
+    ],
+    "relate": [
+      {
+        "kind": "add-c4-relationship",
+      },
+    ],
+  },
+  "class tasks=0": {
+    "items": [
+      {
+        "id": "entity",
+        "label": "Element",
+        "opens": [
+          {
+            "kind": "add-class-entity",
+          },
+        ],
+      },
+      {
+        "id": "relationship",
+        "label": "Relationship",
+        "opens": [
+          {
+            "kind": "add-class-relationship",
+          },
+        ],
+      },
+    ],
+    "relate": [
+      {
+        "kind": "add-class-relationship",
+      },
+    ],
+  },
+  "class tasks=2": {
+    "items": [
+      {
+        "id": "entity",
+        "label": "Element",
+        "opens": [
+          {
+            "kind": "add-class-entity",
+          },
+        ],
+      },
+      {
+        "id": "relationship",
+        "label": "Relationship",
+        "opens": [
+          {
+            "kind": "add-class-relationship",
+          },
+        ],
+      },
+    ],
+    "relate": [
+      {
+        "kind": "add-class-relationship",
+      },
+    ],
+  },
+  "component tasks=0": {
+    "items": [
+      {
+        "id": "entity",
+        "label": "Element",
+        "opens": [
+          {
+            "kind": "add-class-entity",
+          },
+        ],
+      },
+      {
+        "id": "relationship",
+        "label": "Relationship",
+        "opens": [
+          {
+            "kind": "add-class-relationship",
+          },
+        ],
+      },
+    ],
+    "relate": [
+      {
+        "kind": "add-class-relationship",
+      },
+    ],
+  },
+  "component tasks=2": {
+    "items": [
+      {
+        "id": "entity",
+        "label": "Element",
+        "opens": [
+          {
+            "kind": "add-class-entity",
+          },
+        ],
+      },
+      {
+        "id": "relationship",
+        "label": "Relationship",
+        "opens": [
+          {
+            "kind": "add-class-relationship",
+          },
+        ],
+      },
+    ],
+    "relate": [
+      {
+        "kind": "add-class-relationship",
+      },
+    ],
+  },
+  "gantt tasks=0": {
+    "items": [
+      {
+        "id": "task",
+        "label": "Task",
+        "opens": [
+          {
+            "kind": "add-task",
+          },
+        ],
+      },
+      {
+        "id": "milestone",
+        "label": "Milestone",
+        "opens": [
+          {
+            "kind": "add-milestone",
+          },
+        ],
+      },
+      {
+        "id": "divider",
+        "label": "Divider",
+        "opens": [
+          {
+            "kind": "add-divider",
+          },
+        ],
+      },
+    ],
+    "relate": [],
+  },
+  "gantt tasks=2": {
+    "items": [
+      {
+        "id": "task",
+        "label": "Task",
+        "opens": [
+          {
+            "kind": "add-task",
+          },
+        ],
+      },
+      {
+        "id": "milestone",
+        "label": "Milestone",
+        "opens": [
+          {
+            "kind": "add-milestone",
+          },
+        ],
+      },
+      {
+        "id": "divider",
+        "label": "Divider",
+        "opens": [
+          {
+            "kind": "add-divider",
+          },
+        ],
+      },
+      {
+        "id": "dependency",
+        "label": "Dependency",
+        "opens": [
+          {
+            "kind": "add-dependency",
+          },
+        ],
+      },
+    ],
+    "relate": [],
+  },
+  "mindmap tasks=0": {
+    "items": [],
+    "relate": [],
+  },
+  "mindmap tasks=2": {
+    "items": [],
+    "relate": [],
+  },
+  "plantuml tasks=0": {
+    "items": [],
+    "relate": [],
+  },
+  "plantuml tasks=2": {
+    "items": [],
+    "relate": [],
+  },
+  "sequence tasks=0": {
+    "items": [
+      {
+        "id": "participant",
+        "label": "Participant",
+        "opens": [
+          {
+            "kind": "add-sequence-participant",
+          },
+        ],
+      },
+      {
+        "id": "message",
+        "label": "Message",
+        "opens": [
+          {
+            "kind": "add-sequence-message",
+          },
+        ],
+      },
+      {
+        "id": "fragment",
+        "label": "Fragment",
+        "opens": [
+          {
+            "kind": "add-sequence-structure",
+            "structureKind": "fragment",
+          },
+        ],
+      },
+      {
+        "id": "note",
+        "label": "Note",
+        "opens": [
+          {
+            "kind": "add-sequence-structure",
+            "structureKind": "note",
+          },
+        ],
+      },
+    ],
+    "relate": [],
+  },
+  "sequence tasks=2": {
+    "items": [
+      {
+        "id": "participant",
+        "label": "Participant",
+        "opens": [
+          {
+            "kind": "add-sequence-participant",
+          },
+        ],
+      },
+      {
+        "id": "message",
+        "label": "Message",
+        "opens": [
+          {
+            "kind": "add-sequence-message",
+          },
+        ],
+      },
+      {
+        "id": "fragment",
+        "label": "Fragment",
+        "opens": [
+          {
+            "kind": "add-sequence-structure",
+            "structureKind": "fragment",
+          },
+        ],
+      },
+      {
+        "id": "note",
+        "label": "Note",
+        "opens": [
+          {
+            "kind": "add-sequence-structure",
+            "structureKind": "note",
+          },
+        ],
+      },
+    ],
+    "relate": [],
+  },
+  "state tasks=0": {
+    "items": [
+      {
+        "id": "state",
+        "label": "State",
+        "opens": [
+          {
+            "kind": "add-state-node",
+            "nodeKind": "state",
+          },
+        ],
+      },
+      {
+        "id": "composite",
+        "label": "Composite",
+        "opens": [
+          {
+            "kind": "add-state-node",
+            "nodeKind": "composite",
+          },
+        ],
+      },
+      {
+        "id": "choice",
+        "label": "Choice",
+        "opens": [
+          {
+            "kind": "add-state-node",
+            "nodeKind": "choice",
+          },
+        ],
+      },
+      {
+        "id": "transition",
+        "label": "Transition",
+        "opens": [
+          {
+            "kind": "add-state-transition",
+          },
+        ],
+      },
+      {
+        "id": "note",
+        "label": "Note",
+        "opens": [
+          {
+            "kind": "add-state-note",
+          },
+        ],
+      },
+    ],
+    "relate": [
+      {
+        "from": "Idle",
+        "kind": "add-state-transition",
+      },
+    ],
+  },
+  "state tasks=2": {
+    "items": [
+      {
+        "id": "state",
+        "label": "State",
+        "opens": [
+          {
+            "kind": "add-state-node",
+            "nodeKind": "state",
+          },
+        ],
+      },
+      {
+        "id": "composite",
+        "label": "Composite",
+        "opens": [
+          {
+            "kind": "add-state-node",
+            "nodeKind": "composite",
+          },
+        ],
+      },
+      {
+        "id": "choice",
+        "label": "Choice",
+        "opens": [
+          {
+            "kind": "add-state-node",
+            "nodeKind": "choice",
+          },
+        ],
+      },
+      {
+        "id": "transition",
+        "label": "Transition",
+        "opens": [
+          {
+            "kind": "add-state-transition",
+          },
+        ],
+      },
+      {
+        "id": "note",
+        "label": "Note",
+        "opens": [
+          {
+            "kind": "add-state-note",
+          },
+        ],
+      },
+    ],
+    "relate": [
+      {
+        "from": "Idle",
+        "kind": "add-state-transition",
+      },
+    ],
+  },
+  "usecase tasks=0": {
+    "items": [
+      {
+        "id": "actor",
+        "label": "Actor",
+        "opens": [
+          {
+            "elementKind": "actor",
+            "kind": "add-usecase-element",
+          },
+        ],
+      },
+      {
+        "id": "usecase",
+        "label": "Use case",
+        "opens": [
+          {
+            "elementKind": "usecase",
+            "kind": "add-usecase-element",
+          },
+        ],
+      },
+      {
+        "id": "relationship",
+        "label": "Relationship",
+        "opens": [
+          {
+            "kind": "add-usecase-relationship",
+          },
+        ],
+      },
+    ],
+    "relate": [
+      {
+        "kind": "add-usecase-relationship",
+      },
+    ],
+  },
+  "usecase tasks=2": {
+    "items": [
+      {
+        "id": "actor",
+        "label": "Actor",
+        "opens": [
+          {
+            "elementKind": "actor",
+            "kind": "add-usecase-element",
+          },
+        ],
+      },
+      {
+        "id": "usecase",
+        "label": "Use case",
+        "opens": [
+          {
+            "elementKind": "usecase",
+            "kind": "add-usecase-element",
+          },
+        ],
+      },
+      {
+        "id": "relationship",
+        "label": "Relationship",
+        "opens": [
+          {
+            "kind": "add-usecase-relationship",
+          },
+        ],
+      },
+    ],
+    "relate": [
+      {
+        "kind": "add-usecase-relationship",
+      },
+    ],
+  },
+  "wbs tasks=0": {
+    "items": [
+      {
+        "id": "node",
+        "label": "Node",
+        "opens": [
+          {
+            "kind": "add-wbs-node",
+          },
+        ],
+      },
+    ],
+    "relate": [],
+  },
+  "wbs tasks=2": {
+    "items": [
+      {
+        "id": "node",
+        "label": "Node",
+        "opens": [
+          {
+            "kind": "add-wbs-node",
+          },
+        ],
+      },
+    ],
+    "relate": [],
+  },
+}
+`;

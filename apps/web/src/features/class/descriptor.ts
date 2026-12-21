@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { featureSlot, previewSlot } from "../../kind-ui-types";
+import { featureSlot, kindMenus, previewSlot } from "../../kind-ui-types";
 
 type Props = ComponentProps<typeof import("../../ClassDiagramPreview").ClassDiagramPreview>;
 
@@ -23,4 +23,46 @@ export const classDescriptor = {
       { silent: true },
     ),
   },
+  menus: kindMenus({
+    add: ({ kind }) => [
+      {
+        id: "classEntity",
+        label: kind === "component" ? "Component or infrastructure…" : "Class, interface, or enum…",
+        dialog: { kind: "add-class-entity" },
+      },
+      { id: "classRelationship", label: "Relationship…", dialog: { kind: "add-class-relationship" } },
+      {
+        id: "classPackage",
+        label: kind === "component" ? "Package or node…" : "Package or namespace…",
+        dialog: { kind: "add-class-package" },
+      },
+      { id: "classNote", label: "Note…", dialog: { kind: "add-class-note" } },
+    ],
+    commands: {
+      lead: [],
+      plan: [],
+      creation: [
+        { id: "edit.add-class-entity", label: "Add entity…", category: "Edit", dialog: { kind: "add-class-entity" } },
+        {
+          id: "edit.add-class-relationship",
+          label: "Add relationship…",
+          category: "Edit",
+          dialog: { kind: "add-class-relationship" },
+        },
+        {
+          id: "edit.add-class-package",
+          label: "Add package…",
+          category: "Edit",
+          dialog: { kind: "add-class-package" },
+        },
+        { id: "edit.add-class-note", label: "Add note…", category: "Edit", dialog: { kind: "add-class-note" } },
+      ],
+    },
+    stageAdd: [
+      { id: "entity", label: "Element", dialog: { kind: "add-class-entity" } },
+      { id: "relationship", label: "Relationship", dialog: { kind: "add-class-relationship" } },
+    ],
+    stageRelate: () => ({ kind: "add-class-relationship" }),
+    settings: { ribbon: "class-settings", command: "class-settings" },
+  }),
 };
