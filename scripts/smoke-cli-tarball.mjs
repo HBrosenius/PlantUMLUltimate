@@ -87,6 +87,20 @@ try {
     piped,
   );
 
+  step("plantuml-studio check --format sarif");
+  const sarif = run("npx", ["--no-install", "plantuml-studio", "check", "*.puml", "--format", "sarif"], project);
+  expect(sarif.status === 1, "check --format sarif of an unclosed @startuml should exit 1", sarif);
+  const log = JSON.parse(sarif.out);
+  expect(
+    log.version === "2.1.0" &&
+      log.runs?.[0]?.tool?.driver?.name === "plantuml-studio" &&
+      /^\d+\.\d+\.\d+/.test(log.runs[0].tool.driver.version) &&
+      log.runs[0].results?.[0]?.ruleId === "missing-end" &&
+      log.runs[0].results[0].locations?.[0]?.physicalLocation?.artifactLocation?.uri === "bad.puml",
+    "check --format sarif should print a SARIF 2.1.0 log with the missing-end result for bad.puml",
+    sarif,
+  );
+
   step("plantuml-studio review --base-file --head-file (two files, no Git)");
   writeFileSync(join(project, "after.puml"), "@startuml\nAlice -> Bob: hello\nBob -> Alice: hi\n@enduml\n");
   const twoFiles = run(
