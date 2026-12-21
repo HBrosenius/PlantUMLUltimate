@@ -1,5 +1,7 @@
 import { kindNoun } from "@plantuml-studio/review-core";
+import { kindUi } from "../diagram-kinds";
 import type { DiagramKind } from "../model";
+import { cssEscape as escape, rangeOf, unionRange as union, type RangedItem } from "./stage-shape";
 
 export interface TextRange {
   from: number;
@@ -65,11 +67,6 @@ export interface StageSelection {
   neighbours?: string | undefined;
 }
 
-interface RangedItem {
-  sourceRange?: TextRange | undefined;
-  range?: TextRange | undefined;
-}
-
 export interface StageSelectionInput {
   diagramKind: DiagramKind;
   /** The app's existing selection→source mapping (the range it highlights in the editor). */
@@ -99,87 +96,9 @@ const FAMILY_ANCHORS: Record<string, { attribute: string; neighbours: string }> 
   state: { attribute: "data-state-object-id", neighbours: "[data-state-object-id]" },
 };
 
-const escape = (value: string) => (typeof CSS !== "undefined" && CSS.escape ? CSS.escape(value) : value);
-
-function union(ranges: Array<TextRange | undefined>): TextRange | undefined {
-  const present = ranges.filter((range): range is TextRange => Boolean(range));
-  if (!present.length) return undefined;
-  return { from: Math.min(...present.map((range) => range.from)), to: Math.max(...present.map((range) => range.to)) };
-}
-
-const rangeOf = (item: RangedItem | undefined) => item?.sourceRange ?? item?.range;
-
 export function describeStageSelection(input: StageSelectionInput): StageSelection | undefined {
-  if (input.diagramKind === "gantt") {
-    if (input.task) {
-      const { task } = input;
-      return {
-        kind: task.milestone ? "gantt-milestone" : "gantt-task",
-        id: task.id,
-        label: task.label,
-        range: union([rangeOf(task), ...task.declarations.map(rangeOf)]),
-        anchor: `[data-task-id="${escape(task.id)}"]`,
-        neighbours: "[data-task-id]",
-      };
-    }
-    if (input.dependency && input.dependencyIndex !== undefined) {
-      const { dependency } = input;
-      return {
-        kind: "gantt-dependency",
-        id: String(input.dependencyIndex),
-        label: `${dependency.predecessorTaskId} → ${dependency.successorTaskId}`,
-        range: union([rangeOf(dependency)]),
-        anchor: `[data-dependency-index="${input.dependencyIndex}"]`,
-        neighbours: "[data-task-id]",
-      };
-    }
-    if (input.dividerIndex !== undefined) {
-      return {
-        kind: "gantt-divider",
-        id: String(input.dividerIndex),
-        label: "Divider",
-        range: union([rangeOf(input.divider), input.selectionRange]),
-      };
-    }
-    const separator = input.items?.["gantt-separator"];
-    if (separator)
-      return {
-        kind: "gantt-separator",
-        id: separator.id ?? "separator",
-        label: "Separator",
-        range: union([rangeOf(separator), input.selectionRange]),
-      };
-    return undefined;
-  }
-  if (input.diagramKind === "sequence") {
-    if (input.message)
-      return {
-        kind: "sequence-message",
-        id: input.message.id,
-        label: input.message.label || "Message",
-        range: union([rangeOf(input.message)]),
-        anchor: `[data-sequence-drag-hit][data-sequence-message-id="${escape(input.message.id)}"]`,
-        neighbours: "[data-sequence-drag-hit]",
-      };
-    if (input.participant)
-      return {
-        kind: "sequence-participant",
-        id: input.participant.id,
-        label: input.participant.label,
-        range: union([rangeOf(input.participant)]),
-        anchor: ".sequence-selected-participant",
-        neighbours: "[data-sequence-drag-hit]",
-      };
-    if (input.structure)
-      return {
-        kind: "sequence-structure",
-        id: input.structure.id,
-        label: "Element",
-        range: union([rangeOf(input.structure)]),
-        anchor: `[data-sequence-structure-id="${escape(input.structure.id)}"]`,
-      };
-    return undefined;
-  }
+  const own = kindUi(input.diagramKind).selection.describe;
+  if (own) return own(input);
   for (const [kind, item] of Object.entries(input.items ?? {})) {
     if (!item || kind === "gantt-separator") continue;
     const anchors = FAMILY_ANCHORS[kind.split("-")[0]!];

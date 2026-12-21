@@ -1,13 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useStableActions } from "./use-stable-value";
-import { parseWbs } from "@plantuml-studio/diagram-wbs";
-import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
+import { kindUi } from "./diagram-kinds";
 import {
   changeDiagramItems,
   copyDiagramItems,
-  deleteC4Items,
-  deleteMindmapItems,
-  deleteStateItems,
   setMindmapItemsBoxless,
   setMindmapItemsSide,
   diagramBulkItems,
@@ -58,7 +54,13 @@ export function useDiagramMultiSelection({
   const pressedItem = useRef<{ key: string; source: string; x: number; y: number; toggled: boolean } | undefined>(
     undefined,
   );
-  const items = useMemo(() => (kind === "gantt" ? [] : diagramBulkItems(kind, source)), [kind, source]);
+  const rules = kindUi(kind).multiSelect;
+  // Every bulk operation first checks `rules.enabled`, which is false only for Gantt, the one kind with no bulk items.
+  const bulkKind = kind as BulkDiagramKind;
+  const items = useMemo(
+    () => (!rules.enabled ? [] : diagramBulkItems(bulkKind, source)),
+    [bulkKind, source, rules.enabled],
+  );
   const pendingPlainKey =
     plainSelection.current?.documentId === documentId &&
     plainSelection.current.kind === kind &&
@@ -97,18 +99,18 @@ export function useDiagramMultiSelection({
     plainSelection.current = undefined;
     setSelection({ documentId, kind, source: nextSource, keys: next, reveal });
   };
-  // A click on a mindmap node's box misses its label, so the nearest label within reach stands for it.
-  const mindmapLabelAt = (point: { clientX: number; clientY: number } | undefined) => {
+  // A click on a node's box can miss its label (mindmap), so the nearest label within reach stands for it.
+  const nearestLabelAt = (attribute: string, point: { clientX: number; clientY: number } | undefined) => {
     let closest: string | undefined;
     let closestDistance = 48;
-    for (const text of root.current?.querySelectorAll<SVGTextElement>(".diagram text[data-mindmap-node-id]") ?? []) {
+    for (const text of root.current?.querySelectorAll<SVGTextElement>(`.diagram text[${attribute}]`) ?? []) {
       const bounds = text.getBoundingClientRect();
       const distance = Math.hypot(
         (point?.clientX ?? 0) - (bounds.left + bounds.width / 2),
         (point?.clientY ?? 0) - (bounds.top + bounds.height / 2),
       );
       if (point && distance <= closestDistance) {
-        closest = text.getAttribute("data-mindmap-node-id") ?? undefined;
+        closest = text.getAttribute(attribute) ?? undefined;
         closestDistance = distance;
       }
     }
@@ -116,8 +118,8 @@ export function useDiagramMultiSelection({
   };
   const targetItem = (target: EventTarget | null, point?: { clientX: number; clientY: number }) => {
     if (!(target instanceof Element) || !target.closest(".diagram")) return undefined;
-    if (kind === "mindmap" && !target.closest("[data-mindmap-node-id]")) {
-      const id = target.closest("svg") ? mindmapLabelAt(point) : undefined;
+    if (rules.nearestLabelAttribute && !target.closest(`[${rules.nearestLabelAttribute}]`)) {
+      const id = target.closest("svg") ? nearestLabelAt(rules.nearestLabelAttribute, point) : undefined;
       return id ? items.find((item) => item.id === id) : undefined;
     }
     return items.find((item) => {
@@ -134,7 +136,7 @@ export function useDiagramMultiSelection({
   };
   const onPointerDownCapture = (event: React.PointerEvent) => {
     pressedItem.current = undefined;
-    if (kind === "gantt" || event.button !== 0) return;
+    if (!rules.enabled || event.button !== 0) return;
     const item = targetItem(event.target, event);
     if (!item) return;
     pressedItem.current = { key: item.key, source, x: event.clientX, y: event.clientY, toggled: modifier(event) };
@@ -143,7 +145,7 @@ export function useDiagramMultiSelection({
       plainSelection.current = { documentId, kind, source, key: item.key };
       return;
     }
-    if ((kind === "wbs" || kind === "mindmap") && event.shiftKey && !event.ctrlKey && !event.metaKey) {
+    if (rules.shiftDragReorders && event.shiftKey && !event.ctrlKey && !event.metaKey) {
       // WBS and mindmap Shift-drag places a branch before its target. Toggle only on a click.
       pressedItem.current.toggled = false;
       return;
@@ -153,7 +155,7 @@ export function useDiagramMultiSelection({
     event.stopPropagation();
   };
   const onClickCapture = (event: React.MouseEvent) => {
-    if (kind === "gantt") return;
+    if (!rules.enabled) return;
     // Preview selection can recreate SVG hit targets between pointerdown and click.
     const pressed = pressedItem.current;
     pressedItem.current = undefined;
@@ -177,7 +179,7 @@ export function useDiagramMultiSelection({
   const onPointerUp = (event: PointerEvent) => {
     const pressed = pressedItem.current;
     if (
-      (kind !== "wbs" && kind !== "mindmap") ||
+      !rules.shiftDragReorders ||
       !pressed ||
       pressed.toggled ||
       !modifier(event) ||
@@ -198,11 +200,11 @@ export function useDiagramMultiSelection({
     return () => window.removeEventListener("pointerup", handle, true);
   }, []);
   const onKeyDownCapture = (event: React.KeyboardEvent) => {
-    if (kind === "gantt" || !["Enter", " "].includes(event.key)) return;
+    if (!rules.enabled || !["Enter", " "].includes(event.key)) return;
     const item = targetItem(event.target);
     if (!item) return;
     // In a mindmap Shift+Enter adds a sibling, so Enter toggles only with Ctrl or Cmd.
-    if (kind === "mindmap" && event.key === "Enter" ? event.ctrlKey || event.metaKey : modifier(event)) {
+    if (rules.enterNeedsCtrl && event.key === "Enter" ? event.ctrlKey || event.metaKey : modifier(event)) {
       event.preventDefault();
       event.stopPropagation();
       toggle(item.key);
@@ -216,11 +218,11 @@ export function useDiagramMultiSelection({
     }
   };
   const copy = () => {
-    if (kind === "gantt") return;
+    if (!rules.enabled) return;
     const currentKeys = selectionKeys();
     let copied: ReturnType<typeof copyDiagramItems>;
     try {
-      copied = copyDiagramItems(kind, source, currentKeys);
+      copied = copyDiagramItems(bulkKind, source, currentKeys);
     } catch (error) {
       report(error instanceof Error ? error.message : "Could not copy the selection.");
       return;
@@ -232,22 +234,19 @@ export function useDiagramMultiSelection({
   };
   const paste = (duplicate = false, duplicateKeys = selectionKeys()) =>
     attempt(() => {
-      if (readOnly || kind === "gantt") return;
-      const copied = duplicate ? copyDiagramItems(kind, source, duplicateKeys) : clipboard.current;
+      if (readOnly || !rules.enabled) return;
+      const copied = duplicate ? copyDiagramItems(bulkKind, source, duplicateKeys) : clipboard.current;
       if (!copied) return;
       const selectedNode = (duplicate ? items.filter((item) => duplicateKeys.includes(item.key)) : selected).find(
-        (item) => item.attribute === "data-wbs-node-id" || item.attribute === "data-mindmap-node-id",
+        (item) => item.attribute === rules.pasteNode?.attribute,
       );
       // A duplicate goes next to the original, under its parent; a paste goes under the selected node.
-      const parent =
-        kind === "wbs" || kind === "mindmap"
-          ? duplicate
-            ? (kind === "wbs" ? parseWbs(source) : parseMindmap(source)).nodes.find(
-                (node) => node.id === selectedNode?.id,
-              )?.parentId
-            : selectedNode?.id
-          : undefined;
-      const result = pasteDiagramItems(kind, source, copied, parent);
+      const parent = rules.pasteNode
+        ? duplicate
+          ? rules.pasteNode.parentOf(source, selectedNode?.id)
+          : selectedNode?.id
+        : undefined;
+      const result = pasteDiagramItems(bulkKind, source, copied, parent);
       if (!result.keys.length || !commit(result.source, `${duplicate ? "Duplicate" : "Paste"} diagram elements`))
         return;
       choose(result.keys, result.source);
@@ -259,12 +258,12 @@ export function useDiagramMultiSelection({
       .sort((a, b) => a.range.to - a.range.from - (b.range.to - b.range.from))[0];
   const change = (mode: "color" | "stereotype" | "tags", value: string) =>
     attempt(() => {
-      if (readOnly || kind === "gantt") return;
-      const result = changeDiagramItems(kind as BulkDiagramKind, source, keys, mode, value);
+      if (readOnly || !rules.enabled) return;
+      const result = changeDiagramItems(bulkKind, source, keys, mode, value);
       if (!result.applied || !commit(result.source, `Set ${mode} on ${result.applied} elements`)) return;
       // Resolve positional IDs after style edits from the unchanged semantic ordering.
       const indexes = selected.map((item) => items.indexOf(item));
-      const nextItems = diagramBulkItems(kind, result.source);
+      const nextItems = diagramBulkItems(bulkKind, result.source);
       choose(
         indexes.flatMap((index) => (nextItems[index] ? [nextItems[index]!.key] : [])),
         result.source,
@@ -275,7 +274,7 @@ export function useDiagramMultiSelection({
     });
   const setBoxless = (boxless: boolean) =>
     attempt(() => {
-      if (readOnly || kind !== "mindmap") return;
+      if (readOnly || !rules.branchStyle) return;
       const result = setMindmapItemsBoxless(source, keys, boxless);
       if (!result.applied || result.source === source) {
         report(`Nothing to change: the selected nodes already ${boxless ? "have no box" : "have a box"}`);
@@ -288,7 +287,7 @@ export function useDiagramMultiSelection({
     });
   const setSide = (side: "left" | "right") =>
     attempt(() => {
-      if (readOnly || kind !== "mindmap") return;
+      if (readOnly || !rules.branchStyle) return;
       const result = setMindmapItemsSide(source, keys, side);
       if (!result.applied || result.source === source) {
         report(`Nothing to change: the selected branches are already on the ${side}`);
@@ -296,7 +295,7 @@ export function useDiagramMultiSelection({
       }
       if (!commit(result.source, `Move ${result.applied} mindmap branches to the ${side}`)) return;
       // A branch with a multi-line label moves in the source, so keep the selection by label, not by id.
-      const nextItems = diagramBulkItems(kind, result.source);
+      const nextItems = diagramBulkItems(bulkKind, result.source);
       const occurrence = (list: readonly DiagramBulkItem[], item: DiagramBulkItem) =>
         list.filter((other) => other.label === item.label).indexOf(item);
       choose(
@@ -315,61 +314,21 @@ export function useDiagramMultiSelection({
   const remove = () =>
     attempt(() => {
       if (readOnly) return;
-      if (kind === "c4") {
-        const result = deleteC4Items(source, keys);
-        if (!result.applied) return;
-        const extra = result.removed - result.applied;
-        if (
-          !window.confirm(
-            `Delete ${result.applied} selected ${result.applied === 1 ? "item" : "items"}${
-              extra > 0 ? ` and ${extra} connected ${extra === 1 ? "relationship" : "relationships"}` : ""
-            }?`,
-          )
-        )
-          return;
-        if (!commit(result.source, `Delete ${result.applied} C4 ${result.applied === 1 ? "item" : "items"}`)) return;
-        clear();
-        report(`Deleted ${result.removed} C4 ${result.removed === 1 ? "item" : "items"}`);
-        return;
-      }
-      if (kind === "state") {
-        const result = deleteStateItems(source, keys);
-        if (!result.applied) return;
-        const extra = result.removed - result.applied;
-        if (
-          !window.confirm(
-            `Delete ${result.applied} selected ${result.applied === 1 ? "item" : "items"}${
-              extra > 0 ? ` and ${extra} connected or contained ${extra === 1 ? "item" : "items"}` : ""
-            }?`,
-          )
-        )
-          return;
-        if (!commit(result.source, `Delete ${result.applied} state ${result.applied === 1 ? "item" : "items"}`)) return;
-        clear();
-        report(`Deleted ${result.removed} state ${result.removed === 1 ? "item" : "items"}`);
-        return;
-      }
-      if (kind !== "mindmap") return;
-      const result = deleteMindmapItems(source, keys);
+      const plan = rules.remove;
+      if (!plan) return;
+      const result = plan.run(source, keys);
       if (!result.applied) return;
-      const extra = result.removed - result.applied;
-      const noun = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
-      if (
-        !window.confirm(
-          `Delete ${noun(result.applied, "selected node")}${extra > 0 ? ` and ${noun(extra, "descendant")}` : ""}?`,
-        )
-      )
-        return;
-      if (!commit(result.source, `Delete ${noun(result.applied, "mindmap node")}`)) return;
+      if (!window.confirm(plan.confirm(result.applied, result.removed))) return;
+      if (!commit(result.source, plan.describe(result.applied))) return;
       clear();
-      report(`Deleted ${noun(result.removed, "mindmap node")}`);
+      report(plan.report(result.removed));
     });
-  const current = useRef({ kind, selectionKeys, items, readOnly, copy, paste, clear, choose });
-  current.current = { kind, selectionKeys, items, readOnly, copy, paste, clear, choose };
+  const current = useRef({ rules, selectionKeys, items, readOnly, copy, paste, clear, choose });
+  current.current = { rules, selectionKeys, items, readOnly, copy, paste, clear, choose };
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
       const state = current.current;
-      if (state.kind === "gantt") return;
+      if (!state.rules.enabled) return;
       const target = event.target;
       if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"], .cm-editor'))
         return;
@@ -406,7 +365,7 @@ export function useDiagramMultiSelection({
   }, []);
   useLayoutEffect(() => {
     const workspace = root.current;
-    if (!workspace || kind === "gantt") return;
+    if (!workspace || !rules.enabled) return;
     const highlight = () => {
       workspace.querySelectorAll(".diagram-bulk-selected").forEach((element) => {
         element.classList.remove("diagram-bulk-selected");
@@ -423,7 +382,7 @@ export function useDiagramMultiSelection({
     const observer = new MutationObserver(highlight);
     observer.observe(workspace, { childList: true, subtree: true });
     return () => observer.disconnect();
-  }, [root, kind, source, selection, selected]);
+  }, [root, rules.enabled, source, selection, selected]);
   return useStableActions({
     selected,
     multiple: selected.length > 1,

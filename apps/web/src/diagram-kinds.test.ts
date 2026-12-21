@@ -75,4 +75,47 @@ describe("web UI registry", () => {
       }
     }
   }, 60_000);
+  it("gives every kind outline, editor, selection and multi-select wiring", () => {
+    for (const kind of DIAGRAM_KIND_ORDER) {
+      const { outline, editor, selection, multiSelect } = kindUi(kind);
+      expect(typeof editor.onCursor, `${kind} editor`).toBe("function");
+      expect(typeof outline, `${kind} outline`).toBe("object");
+      expect(typeof selection, `${kind} selection`).toBe("object");
+      expect(typeof multiSelect.enabled, `${kind} multi-select`).toBe("boolean");
+    }
+  });
+
+  it("turns multi-select off only for gantt, and shares the class wiring with component", () => {
+    for (const kind of DIAGRAM_KIND_ORDER) expect(kindUi(kind).multiSelect.enabled, kind).toBe(kind !== "gantt");
+    expect(kindUi("component").outline).toBe(kindUi("class").outline);
+    expect(kindUi("component").editor).toBe(kindUi("class").editor);
+  });
+
+  it("describes gantt and sequence selections through the registry, and leaves the other kinds generic", () => {
+    expect(kindUi("gantt").selection.describe).toBeTypeOf("function");
+    expect(kindUi("sequence").selection.describe).toBeTypeOf("function");
+    for (const kind of DIAGRAM_KIND_ORDER.filter((item) => item !== "gantt" && item !== "sequence")) {
+      expect(kindUi(kind).selection.describe, kind).toBeUndefined();
+    }
+  });
+
+  it("restores a Stage selection for every kind that has a visual selection", () => {
+    const restoring = DIAGRAM_KIND_ORDER.filter((kind) => kindUi(kind).selection.restore);
+    expect(restoring.sort()).toEqual(
+      ["activity", "c4", "class", "component", "gantt", "sequence", "state", "usecase", "wbs"].sort(),
+    );
+  });
+
+  it("has a bulk delete plan for c4, state and mindmap only", () => {
+    const deleting = DIAGRAM_KIND_ORDER.filter((kind) => kindUi(kind).multiSelect.remove);
+    expect(deleting.sort()).toEqual(["c4", "mindmap", "state"]);
+    const plan = kindUi("c4").multiSelect.remove!;
+    expect(plan.confirm(2, 5)).toBe("Delete 2 selected items and 3 connected relationships?");
+    expect(plan.describe(1)).toBe("Delete 1 C4 item");
+    expect(kindUi("state").multiSelect.remove!.confirm(1, 2)).toBe(
+      "Delete 1 selected item and 1 connected or contained item?",
+    );
+    expect(kindUi("mindmap").multiSelect.remove!.confirm(1, 3)).toBe("Delete 1 selected node and 2 descendants?");
+    expect(kindUi("mindmap").multiSelect.remove!.report(2)).toBe("Deleted 2 mindmap nodes");
+  });
 });
