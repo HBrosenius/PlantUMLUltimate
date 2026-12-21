@@ -106,12 +106,12 @@ web app's modules). `bin/plantuml-ultimate.mjs:7-13` is a 13-line launcher that 
 
 ### 3.2 Bundled versus runtime dependencies
 
-| Item                                  | Decision                                                                                                      |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| 12 workspace packages                 | **Bundled** into `dist/cli.mjs` (already done, `scripts/build.mjs:12-13`).                                    |
-| `@modelcontextprotocol/sdk` (+ `zod`) | **Bundled** too if esbuild handles it cleanly; otherwise a runtime `dependency`. Decide in PR 4 by measuring. |
-| `playwright-core`                     | Not in release 1. Today an optional peer (`package.json:34-39`); keep external when `report` ships.           |
-| `esbuild`, `vite`                     | devDependencies only; never in the tarball.                                                                   |
+| Item                                  | Decision                                                                                                        |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| 12 workspace packages                 | **Bundled** into `dist/cli.mjs` (already done, `scripts/build.mjs:12-13`).                                      |
+| `@modelcontextprotocol/sdk` (+ `zod`) | **Not used.** Measured in PR 6: bundling it makes `dist/cli.mjs` 2.27 MB. The MCP server is hand-written (6.3). |
+| `playwright-core`                     | Not in release 1. Today an optional peer (`package.json:34-39`); keep external when `report` ships.             |
+| `esbuild`, `vite`                     | devDependencies only; never in the tarball.                                                                     |
 
 **Install size (measured in PR 1, `npm pack --dry-run --json` in `packages/cli`, 20 December 2026).** Packed (tarball) 134,000 bytes (about 131 KB), unpacked 557,360 bytes (about 544 KB), 5 files:
 
@@ -123,7 +123,7 @@ web app's modules). `bin/plantuml-ultimate.mjs:7-13` is a 13-line launcher that 
 | `LICENSE`                 |   1,086 |
 | `bin/plantuml-studio.mjs` |     594 |
 
-`dist/cli.mjs` has no import other than `node:` built-ins and no `@plantuml-studio` reference, so the 12 workspace packages are inlined and moved to `devDependencies` in PR 1. The CI limit (3.3) is about 1.5x the unpacked figure (about 840 KB) before the MCP SDK is added in PR 6. The MCP SDK will add to this.
+`dist/cli.mjs` has no import other than `node:` built-ins and no `@plantuml-studio` reference, so the 12 workspace packages are inlined and moved to `devDependencies` in PR 1. The CI limit (3.3) is about 1.5x the unpacked figure (about 840 KB) before the MCP server of PR 6 (which added about 48 KB; see 6.3).
 The user-visible cost is one tarball and no `node_modules` tree when everything is bundled, which makes `npx plantuml-studio` start fast.
 
 ### 3.3 Dry-run check in CI
@@ -209,6 +209,27 @@ Not in release 1: `fix`, `render` (section 9). Tool names are stable API once pu
 
 ### 6.3 SDK dependency and size
 
+**Decided in PR 6, by measurement (21 December 2026): no SDK; a hand-written JSON-RPC loop** (`src/mcp.ts`, `src/mcp-tools.ts`).
+`@modelcontextprotocol/sdk` 1.32.3 and `zod` 4.6.7 were added as devDependencies, with only `server/mcp.js` and `server/stdio.js` imported, and
+bundled by the existing esbuild build (esbuild resolved everything without errors):
+
+| Variant                                        | `dist/cli.mjs` (bytes) | Tarball unpacked (bytes) | Tarball packed (bytes) |
+| ---------------------------------------------- | ---------------------: | -----------------------: | ---------------------: |
+| Before MCP (PR 4, for reference)               |                530,659 |                  564,061 |                      - |
+| With the SDK (unminified, as the build does)   |              2,274,324 |                2,310,586 |                423,606 |
+| With the SDK, minified (not shipped, measured) |              1,142,489 |                        - |                      - |
+| **Hand-written server (shipped)**              |            **578,856** |              **616,993** |                146,850 |
+
+The SDK variant is 3.3 times the 700,000 limit, and even minified it would be over it, so it fails the rule above. The hand-written server adds about
+48 KB to the bundle (it includes PR 5's two-file review) and leaves the unpacked size at 616,993, 88% of the limit; the limit stays 700,000 and
+nothing is added at runtime (`dependencies` stays empty). It speaks newline-delimited JSON-RPC 2.0: `initialize` (negotiates
+2025-06-18, 2025-03-26 or 2024-11-05), `ping`, `tools/list`, `tools/call`, notifications ignored, `-32700` parse error, `-32600` invalid
+request, `-32601` unknown method, `-32602` unknown tool or invalid arguments (checked against each tool's JSON Schema, no extra keys), `-32603` for a
+bug; a tool that fails returns `isError: true`. Batches are not supported (removed from the 2025-06-18 spec). Cost of dropping the SDK: no
+Streamable HTTP, no resources/prompts, and protocol upgrades are ours to follow; this is accepted for a stdio, tools-only server.
+
+Original text of this section, kept for the record:
+
 `@modelcontextprotocol/sdk` (official TypeScript SDK) with `zod` for input schemas. It is not in the repository today (`grep` of `package.json` files: none) _(inferred: version and bundled size to be measured in PR 4)_. To limit weight, import only `server/mcp.js` and `server/stdio.js`, and bundle with esbuild's tree shaking. If the bundle exceeds the limit set in 3.3, fall back to a hand-written minimal JSON-RPC loop (initialize, tools/list, tools/call is about 150 lines) rather than shipping the full SDK; decide on the measured number.
 
 ### 6.4 Registering it
@@ -260,7 +281,14 @@ Each PR is independently mergeable and none publishes.
    if the API is missing the CLI exits 2 with "glob patterns need Node 22 or newer" (`expandGlob`). The tarball smoke
    test now runs without `git init` and adds one glob and one stdin invocation.
 5. **`review` two-file mode.** _Done (PR 5)._ `review --base-file <before> --head-file <after>`, files only (`-` exits 2 with a message), works outside Git. One `TreeSource`-free path: `src/review-files.ts` reads the two files with `directorySource`, reuses `compare` and `checkSource`, and builds the same `ReviewResult` (base `{ ref: <before path> }`, head `{ type: "ref", ref: <after path> }`; different names show as a rename, so no JSON shape change). Different diagram kinds exit 2 (Git mode keeps listing them as "not reviewed"). Ignore rules, team rules and open-link options do not apply. Text, JSON and Markdown output reuse the existing formatters; Git-mode output is untouched. The tarball smoke test runs one two-file review.
-6. **MCP server, `check` and `review` tools** (`plantuml-studio mcp`), protocol test, SDK size decision.
+6. **MCP server, `check` and `review` tools** (`plantuml-studio mcp`), protocol test, SDK size decision. **Done (21 December 2026).**
+   Hand-written server, no SDK (6.3: the SDK made the bundle 2.27 MB against the 700,000 limit). `dist/cli.mjs` 578,856 bytes,
+   tarball unpacked 616,993 (packed 146,850). Tools take `source`/`paths` (`check`) and `before`+`after` or `base`/`head` (`review`), plus
+   `strict`, per 6.2; `check` runs through the CLI's own `run()` (so rules, ignore files and the file limits match) and `review` of two
+   texts through `reviewTexts` in `src/review-files.ts`. `paths` are confined to the working directory (symlinks followed, globs and `-`
+   refused). Tool failures are `isError` results; wrong arguments are `-32602`. Tests: in-memory protocol tests and a spawned-process test in
+   `src/mcp.test.ts` (it bundles `src/cli.ts` with esbuild into a temp directory, so it needs no prior build); the tarball smoke test does
+   an initialize, tools/list and tools/call round trip. Editor configuration snippets are PR 7; the README has the command and a tool table.
 7. **`list_kinds` tool**, README sections for Claude Code, Cursor, VS Code, and the agent-instructions snippet.
 8. **SARIF output for `check`** (can move earlier or be dropped, open question 1).
 9. **Publish workflow** `publish-cli.yml` (tag `cli-v*`, environment `npm-publish`), set `private` to false, and the owner-steps README (`docs/releasing-cli.md` or a section here). Merging this does not publish; the owner tag does.

@@ -16,6 +16,8 @@ export interface Io {
   stderr(text: string): void;
   /** Reads standard input (at most `maxBytes`). "tty": nothing is piped in; undefined: it was larger than the limit. */
   readStdin?(maxBytes: number): Promise<Uint8Array | "tty" | undefined>;
+  /** Serves MCP on standard input and output until the client disconnects; resolves with the exit status. */
+  serveMcp?(): Promise<number>;
 }
 
 /** Exit status: 0 clean, 1 errors (or warnings under `--strict`), 2 usage or environment error. */
@@ -25,6 +27,11 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     if (args.command === "help") {
       io.stdout(USAGE);
       return 0;
+    }
+    if (args.command === "mcp") {
+      if (io.serveMcp !== undefined) return await io.serveMcp();
+      io.stderr("plantuml-studio: mcp is not available here\n");
+      return 2;
     }
     const root = await repositoryRoot(io.cwd);
     if (args.command === "check") {
