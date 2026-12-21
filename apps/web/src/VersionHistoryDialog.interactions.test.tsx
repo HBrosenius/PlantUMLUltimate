@@ -312,12 +312,19 @@ describe("VersionHistoryDialog per-change inspection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
     fireEvent.click(screen.getByRole("button", { name: "Show all in diagram" }));
     expect(document.querySelectorAll(".semantic-render-highlight").length).toBeGreaterThan(0);
-    // Pressing a single highlighted change again narrows then toggles it.
+    // A single highlighted change is toggled off, and on again, by its own button (which also opens the rendered view).
+    const pressedToggle = () =>
+      screen
+        .getAllByRole("button")
+        .filter((b) => b.hasAttribute("aria-pressed") && /diagram/i.test(b.getAttribute("aria-label") ?? ""));
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
-    for (const button of screen
-      .getAllByRole("button")
-      .filter((b) => b.hasAttribute("aria-pressed") && /diagram/i.test(b.getAttribute("aria-label") ?? ""))) {
-      fireEvent.click(button);
-    }
+    expect(pressedToggle()).toHaveLength(1);
+    expect(pressedToggle()[0]!.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(pressedToggle()[0]!);
+    expect(screen.getByText("0 changes highlighted")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    expect(pressedToggle()[0]!.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(pressedToggle()[0]!);
+    expect(screen.getByText("1 change highlighted")).toBeInTheDocument();
   });
 });

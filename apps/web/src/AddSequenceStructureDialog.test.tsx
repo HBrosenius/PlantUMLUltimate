@@ -206,9 +206,7 @@ describe("AddSequenceStructureDialog", () => {
     expect(added(onAdd)).toMatchObject({ kind: "autonumber", command: "stop" });
   });
 
-  // BUG: Start number and Format are hidden for non-start commands but their stale values are
-  // still submitted, so "stop" emits `start: 10, format: "000"` typed earlier for "start".
-  it.skip("does not leak a hidden start number or format into a non-start autonumber command", () => {
+  it("does not leak a hidden start number or format into a non-start autonumber command", () => {
     const { onAdd } = setup("autonumber");
     type("Start number", "10");
     type("Format", "000");
