@@ -14,6 +14,7 @@ import { useLinkedDiagramSummary } from "./app/use-linked-diagram-summary";
 import { useDialogKinds } from "./app/use-dialog-kinds";
 import { useSymbolNavigation } from "./app/use-symbol-navigation";
 import { useProjectState } from "./app/use-project-state";
+import { useProjectWbsMapping } from "./app/use-project-wbs-mapping";
 import { useExportActions } from "./app/use-export-actions";
 import { useFocusRestoration } from "./app/use-focus-restoration";
 import { useDiagramOutlineEntries } from "./app/use-diagram-outline-entries";
@@ -92,8 +93,6 @@ import { useGanttController } from "./features/gantt/use-gantt-controller";
 import { type DiagramOutlineEntry } from "./diagram-outline";
 import { synchronizeLegend } from "./legend";
 
-import { projectElementForEdit } from "./projects/project-edit-mapping";
-
 import { useSequenceWorkspace } from "./features/sequence/use-sequence-workspace";
 import { useSequenceController } from "./features/sequence/use-sequence-controller";
 import { parseSequenceSettings } from "./sequence-settings";
@@ -115,8 +114,6 @@ import { parseGantt } from "@plantuml-studio/diagram-gantt";
 import { usePwa } from "./pwa";
 
 import { type WritableFileHandle, type FileSnapshot, type OpenedFileBytes } from "./file-service";
-import { parseWbs } from "@plantuml-studio/diagram-wbs";
-import { hashSource } from "@plantuml-studio/document-format";
 import { useUseCaseWorkspace } from "./features/usecase/use-usecase-workspace";
 import { useUseCaseController } from "./features/usecase/use-usecase-controller";
 import { useDocumentHistory } from "./use-document-history";
@@ -1128,66 +1125,17 @@ export function App() {
   useEffect(() => {
     if (activeProjectId) setProjectNavigatorOpen(true);
   }, [activeProjectId]);
-  const mapProjectRename = useCallback(
-    async (
-      kind: "class-entity" | "sequence-participant" | "gantt-task" | "wbs-node",
-      from: number,
-      declaration: { symbolKey: string; from: number; to: number },
-      source: string,
-      previousSymbolKey?: string,
-    ) => {
-      const projectHistoryPrefix = project && `project-history-${project.manifest.projectId}-`;
-      const memberId =
-        projectHistoryPrefix && activeDocument.historyId.startsWith(projectHistoryPrefix)
-          ? activeDocument.historyId.slice(projectHistoryPrefix.length)
-          : undefined;
-      const document = project?.manifest.documents.find(
-        (item) => item.id === memberId || (!memberId && item.path === workspace.fileName),
-      );
-      const element =
-        document &&
-        project &&
-        projectElementForEdit(
-          project.manifest.elements,
-          project.resolutions,
-          document.id,
-          kind,
-          from,
-          previousSymbolKey,
-        );
-      if (!document || !element) return;
-      await applyActiveProjectRenameMappings(
-        document.id,
-        [
-          {
-            elementId: element.id,
-            declaration: {
-              kind,
-              ...declaration,
-              declarationHash: await hashSource(source.slice(declaration.from, declaration.to)),
-            },
-          },
-        ],
-        source,
-      );
+  const { mapProjectRename, mapWbsProjectEdit, openProjectWbsNode } = useProjectWbsMapping({
+    active: { project, historyId: activeDocument.historyId, fileName: workspace.fileName },
+    applyRenameMappings: applyActiveProjectRenameMappings,
+    members: {
+      usingSingleFileProject,
+      openSingleFileMember: singleFileProject.openMember,
+      openLegacyMember,
     },
-    [activeDocument.historyId, applyActiveProjectRenameMappings, project, workspace.fileName],
-  );
-  const mapWbsProjectEdit = (node: (typeof wbsDocument.nodes)[number], source: string) => {
-    const nextNode = parseWbs(source).nodes.find((item) => item.sourceRange.from === node.sourceRange.from);
-    if (!nextNode) return;
-    void mapProjectRename(
-      "wbs-node",
-      node.sourceRange.from,
-      {
-        symbolKey: nextNode.alias ?? nextNode.label,
-        from: nextNode.sourceRange.from,
-        to: nextNode.sourceRange.to,
-      },
-      source,
-      node.alias ?? node.label,
-    );
-  };
+    selectWbsNode,
+    setPendingProjectWbsSelection,
+  });
 
   const {
     exportSource,
@@ -1623,19 +1571,6 @@ export function App() {
     ? activeDocument.wbsGanttLinks?.find((link) => link.ganttAlias.toLowerCase() === menuGanttTask.id)
     : undefined;
   const menuProjectWbsLinks = projectWbsLinksFor(project, activeDocument.historyId, workspace.fileName, menuWbsNode);
-  const openProjectWbsNode = async (link: (typeof menuProjectWbsLinks)[number]) => {
-    const member = project?.members.find((item) => item.documentId === link.documentId);
-    const node =
-      member?.source && parseWbs(member.source).nodes.find((item) => item.sourceRange.from === link.declaration.from);
-    if (!node) return;
-    if (usingSingleFileProject) {
-      const tabId = await singleFileProject.openMember(link.documentId);
-      if (tabId) setPendingProjectWbsSelection({ tabId, nodeId: node.id });
-    } else {
-      await openLegacyMember(link.documentId);
-      window.setTimeout(() => selectWbsNode(node.id), 100);
-    }
-  };
   const diagramMulti = useDiagramMultiSelection({
     kind: workspace.diagramKind,
     source: workspace.source,
