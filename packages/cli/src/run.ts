@@ -8,6 +8,7 @@ import { writeFile } from "node:fs/promises";
 import { resolveOutputPath } from "./report/output";
 import { runReport } from "./report/run";
 import { runReview } from "./review";
+import { runReviewFiles } from "./review-files";
 
 export interface Io {
   cwd: string;
@@ -48,6 +49,17 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
         ...(stdin === undefined ? {} : { stdin }),
       });
       io.stdout(formatCheck(result, args.format));
+      return result.ok ? 0 : 1;
+    }
+    if (args.command === "review" && args.baseFile !== undefined && args.headFile !== undefined) {
+      // Two files on disk: no repository needed.
+      const result = await runReviewFiles({
+        cwd: io.cwd,
+        baseFile: args.baseFile,
+        headFile: args.headFile,
+        strict: args.strict,
+      });
+      io.stdout(formatReview(result, args.format));
       return result.ok ? 0 : 1;
     }
     if (!root) throw new UsageError("not inside a Git working tree");
