@@ -18,6 +18,8 @@ export interface Io {
   readStdin?(maxBytes: number): Promise<Uint8Array | "tty" | undefined>;
   /** Serves MCP on standard input and output until the client disconnects; resolves with the exit status. */
   serveMcp?(): Promise<number>;
+  /** The package version, written into SARIF output. */
+  version?: string;
 }
 
 /** Exit status: 0 clean, 1 errors (or warnings under `--strict`), 2 usage or environment error. */
@@ -55,7 +57,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
         ignore: args.ignore,
         ...(stdin === undefined ? {} : { stdin }),
       });
-      io.stdout(formatCheck(result, args.format));
+      io.stdout(formatCheck(result, args.format, io.version));
       return result.ok ? 0 : 1;
     }
     if (args.command === "review" && args.baseFile !== undefined && args.headFile !== undefined) {

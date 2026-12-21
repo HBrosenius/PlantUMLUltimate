@@ -1,5 +1,5 @@
 import { checkAppUrl, validateOpenLinkTarget } from "@plantuml-studio/review-core";
-import type { OutputFormat } from "./model";
+import type { CheckFormat, OutputFormat } from "./model";
 
 /** Bad command line: the CLI prints the message and the usage hint, and exits 2. */
 export class UsageError extends Error {
@@ -30,7 +30,7 @@ export type ParsedArgs =
       /** `check -`: read one diagram from standard input. */
       stdin: boolean;
       stdinName: string;
-      format: OutputFormat;
+      format: CheckFormat;
       strict: boolean;
       ignore: boolean;
     }
@@ -58,7 +58,7 @@ export type ParsedArgs =
     };
 
 export const USAGE = `Usage:
-  plantuml-studio check [files|dirs|globs...|-] [--stdin-name <name>] [--format text|json|markdown]
+  plantuml-studio check [files|dirs|globs...|-] [--stdin-name <name>] [--format text|json|markdown|sarif]
                                   [--strict] [--no-ignore]
   plantuml-studio review --base <ref> [--head <ref>] [--format text|json|markdown] [--strict]
                                   [--no-ignore] [open-link options]
@@ -71,6 +71,7 @@ export const USAGE = `Usage:
   plantuml-studio --help
 
 check    Parser diagnostics, unmatched @start/@end, remote includes and project manifests.
+         --format sarif writes one SARIF 2.1.0 log (for GitHub code scanning); exit status is the same.
          Without files, every PlantUML file in the Git working tree (respecting .gitignore),
          except stdlib directories and the patterns in .plantuml-ultimate-ignore.
          Files named on the command line are always checked. A glob (for example "docs/**/*.puml",
@@ -109,6 +110,7 @@ Exit status: 0 clean, 1 errors (or warnings with --strict), 2 usage error or inv
 /** The name standard input is reported under unless `--stdin-name` says otherwise. */
 export const STDIN_NAME = "<stdin>";
 const FORMATS: readonly OutputFormat[] = ["text", "json", "markdown"];
+const CHECK_FORMATS: readonly CheckFormat[] = [...FORMATS, "sarif"];
 const MAX_REF_LENGTH = 200;
 /** One character class, anchored: letters, digits and the punctuation Git allows in branch, tag and revision names. */
 const REF_CHARACTERS = /^[A-Za-z0-9_./@{}~^+#-]+$/;
@@ -273,8 +275,11 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
   }
 
   const formatValue = values.get("--format") ?? "text";
-  const format = FORMATS.find((candidate) => candidate === formatValue);
-  if (!format) throw new UsageError(`--format must be one of ${FORMATS.join(", ")}`);
+  const allowed: readonly CheckFormat[] = command === "check" ? CHECK_FORMATS : FORMATS;
+  const checkFormat = allowed.find((candidate) => candidate === formatValue);
+  if (!checkFormat) throw new UsageError(`--format must be one of ${allowed.join(", ")}`);
+  // Only `check` accepts "sarif" (the list above), so a review format is one of the three.
+  const format = checkFormat as OutputFormat;
   const strict = flags.has("--strict");
   const ignore = !flags.has("--no-ignore");
 
@@ -290,7 +295,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
       files: positionals.filter((item) => item !== "-"),
       stdin: stdinCount === 1,
       stdinName: stdinName ?? STDIN_NAME,
-      format,
+      format: checkFormat,
       strict,
       ignore,
     };

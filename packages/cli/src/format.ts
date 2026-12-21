@@ -1,10 +1,12 @@
 import { describeKindsWith, escapeMarkdown, sanitizeDisplayText } from "@plantuml-studio/review-core";
 import type { OpenInApp } from "./args";
 import { OPEN_LINK_LABEL, openLinkFor } from "./open-link";
+import { formatSarif } from "./sarif";
 import {
   compareStrings,
   kindLabel,
   type CheckedDiagram,
+  type CheckFormat,
   type CheckResult,
   type Finding,
   type OutputFormat,
@@ -16,7 +18,8 @@ import {
 /** Marker the R4 action will use to find and update its one comment. */
 export const COMMENT_MARKER = "<!-- plantuml-ultimate:review -->";
 
-export function formatCheck(result: CheckResult, format: OutputFormat): string {
+export function formatCheck(result: CheckResult, format: CheckFormat, version = "0.0.0"): string {
+  if (format === "sarif") return formatSarif(result, version);
   if (format === "json") return json(result);
   return format === "markdown" ? checkMarkdown(result) : checkText(result);
 }

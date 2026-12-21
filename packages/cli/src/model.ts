@@ -5,6 +5,8 @@ export const JSON_VERSION = 1;
 
 export type Severity = "error" | "warning" | "note";
 export type OutputFormat = "text" | "json" | "markdown";
+/** `check` also writes SARIF; `review` does not (plan section 4). */
+export type CheckFormat = OutputFormat | "sarif";
 
 export interface Finding {
   /** Repository-relative POSIX path. */

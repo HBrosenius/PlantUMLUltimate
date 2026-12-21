@@ -308,7 +308,15 @@ Each PR is independently mergeable and none publishes.
    process; the tarball smoke test calls it. README: Claude Code, Claude Desktop and VS Code setup and an `AGENTS.md` / `CLAUDE.md`
    snippet; Cursor and Windsurf are left out because their docs could not be verified (6.4). Measured: `dist/cli.mjs` 578,934 bytes;
    tarball unpacked 619,618 (limit 700,000).
-8. **SARIF output for `check`** (can move earlier or be dropped, open question 1).
+8. **SARIF output for `check`.** **Done (21 December 2026).** `check --format sarif` (`src/sarif.ts`, a pure function over `CheckResult`; `review` does not take it,
+   `--format sarif` there is exit 2). One run, driver `plantuml-studio` with the package version (`Io.version`, from `cli.ts`) and the repository URL; `ruleId` = code, `level` = severity,
+   `physicalLocation` with a repository-relative (cwd-relative outside Git) forward-slash path, percent-encoded per segment, and 1-based `startLine`/`startColumn` (no end: findings carry none).
+   Standard input under the default `<stdin>` name has no location; `--stdin-name` gives one. `partialFingerprints` (`plantumlStudioFinding/v1`) hash code, file, message and the order among identical
+   ones, not the line. Exit codes and the other formats are unchanged. **Rules:** there is no registry of diagnostic codes (the parsers build them as string literals; Sequence and C4 derive theirs from
+   the message), so `rules` lists the codes present in the run, sorted, with a description made from the code ("unterminated-note" becomes "Unterminated note"); a fixed catalogue would need a registry in
+   each parser package, which is a separate change. **Validation:** a structural test of the fields the output uses (`src/sarif.test.ts`); the full SARIF JSON schema was not vendored (it needs the network to
+   fetch and is about 3,000 lines for one output). README has the GitHub Actions example (`github/codeql-action/upload-sarif@v4`, input `sarif_file`, checked against the action's `action.yml`;
+   `if: always()` because `check` exits 1 on errors). The tarball smoke test runs one SARIF check. Measured: `dist/cli.mjs` 582,142 bytes (was 578,934); tarball unpacked 624,858 (limit 700,000), packed 149,976.
 9. **Publish workflow** `publish-cli.yml` (tag `cli-v*`, environment `npm-publish`), set `private` to false, and the owner-steps README (`docs/releasing-cli.md` or a section here). Merging this does not publish; the owner tag does.
 10. **`explain_diagnostic` tool** (after release; can ship as 0.3.0).
 
