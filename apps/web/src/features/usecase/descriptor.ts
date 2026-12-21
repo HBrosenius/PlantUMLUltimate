@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 import { featureSlot, kindMenus, previewSlot } from "../../kind-ui-types";
+import { usecaseWiring } from "./kind-wiring";
 
 type Props = ComponentProps<typeof import("../../UseCaseDiagramPreview").UseCaseDiagramPreview>;
 
@@ -23,6 +24,7 @@ export const usecaseDescriptor = {
       { silent: true },
     ),
   },
+  ...usecaseWiring,
   menus: kindMenus({
     add: () => [
       { id: "useCaseActor", label: "Actor…", key: "A", dialog: { kind: "add-usecase-element", elementKind: "actor" } },

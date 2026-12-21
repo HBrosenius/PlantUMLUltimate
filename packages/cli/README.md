@@ -20,7 +20,7 @@ node packages/cli/bin/plantuml-studio.mjs --help
 ## Commands
 
 ```text
-plantuml-studio check  [files|dirs|globs...|-] [--stdin-name <name>] [--format text|json|markdown]
+plantuml-studio check  [files|dirs|globs...|-] [--stdin-name <name>] [--format text|json|markdown|sarif]
                          [--strict] [--no-ignore]
 plantuml-studio review --base <ref> [--head <ref>] [--format text|json|markdown] [--strict] [--no-ignore]
 plantuml-studio review --base-file <before.puml> --head-file <after.puml> [--format text|json|markdown] [--strict]
@@ -357,6 +357,46 @@ paths. The same input gives byte-identical output.
 | 0           | No errors. Warnings and notes do not fail unless `--strict` (then a warning fails).  |
 | 1           | At least one error (or, with `--strict`, a warning).                                 |
 | 2           | Usage error, unknown revision, not a Git working tree, or Git is missing. No output. |
+
+### SARIF and GitHub code scanning
+
+`check --format sarif` writes one [SARIF 2.1.0](https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html) log
+to standard output, for GitHub code scanning and editors that read SARIF. `review` does not have it. The exit status is
+the same as for the other formats, and the output is deterministic.
+
+- One `run`, tool `plantuml-studio` (with the package version and the repository as `informationUri`).
+- `rules` lists the codes that appear in this run, sorted, each with a short description made from the code.
+- Each finding is a `result`: `ruleId` is the code; `level` is `error`, `warning` or `note` like the severity;
+  `message.text` is the message; the location is the file as a repository-relative path with `/` (a path relative to the
+  current directory outside Git) and a 1-based `startLine` and `startColumn` when the finding has a position. Standard
+  input has no file, so it gets no location under the default `<stdin>` name (give `--stdin-name` to get one).
+- `partialFingerprints` (`plantumlStudioFinding/v1`) hash the code, file and message, not the line, so a finding that
+  only moves down the file stays the same alert.
+
+Upload it from GitHub Actions with `github/codeql-action/upload-sarif` (its input is `sarif_file`; the job needs
+`security-events: write`). `check` exits 1 when there are errors, which would stop the job before the upload, so give
+the upload `if: always()`:
+
+```yaml
+jobs:
+  diagrams:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npx -y plantuml-studio check --format sarif > plantuml.sarif
+      - uses: github/codeql-action/upload-sarif@v4
+        if: always()
+        with:
+          sarif_file: plantuml.sarif
+          category: plantuml-studio
+```
+
+If the command fails with exit status 2 (a usage error), the file is empty and the upload step reports it.
 
 ### JSON shape (version 1)
 

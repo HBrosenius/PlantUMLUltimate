@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import type { DiagramKind } from "./model";
 import type { StageSelection } from "./stage/stage-selection";
+import type { KindWiring } from "./kind-wiring-types";
 import type { AppDialog } from "./use-app-dialog";
 
 /**
@@ -50,7 +51,7 @@ export type KindUi = {
   inspector: FeatureSlotGroup | "eager" | "none" | "with-dialogs";
   /** Add menu, command palette, stage dock and ribbon settings as data (C1, PR 6). */
   menus: KindMenus;
-};
+} & KindWiring;
 
 /**
  * Handlers that are not "open this dialog". An item names one of these ids and the surface that renders it (the Add

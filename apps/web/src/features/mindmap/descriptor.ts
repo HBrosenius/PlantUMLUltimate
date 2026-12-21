@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 import { featureSlot, kindMenus, previewSlot } from "../../kind-ui-types";
+import { mindmapWiring } from "./kind-wiring";
 
 type Props = ComponentProps<typeof import("../../MindmapDiagramPreview").MindmapDiagramPreview>;
 
@@ -16,6 +17,7 @@ export const mindmapDescriptor = {
     ),
   },
   inspector: "with-dialogs" as const,
+  ...mindmapWiring,
   menus: kindMenus({
     add: () => [{ id: "mindmapNode", label: "Mindmap node…", key: "N", dialog: { kind: "add-mindmap-node" } }],
     commands: {
