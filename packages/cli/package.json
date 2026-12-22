@@ -1,8 +1,8 @@
 {
   "name": "plantuml-studio",
-  "private": true,
-  "version": "0.1.0",
-  "description": "Check and review PlantUML diagrams in a Git repository, from the command line or CI. Not yet published.",
+  "private": false,
+  "version": "0.2.0",
+  "description": "Check and review PlantUML diagrams in a Git repository, from the command line, CI or an AI coding agent (MCP).",
   "license": "MIT",
   "repository": {
     "type": "git",

@@ -24,6 +24,8 @@ async function cli(cwd: string, stdin: string | Uint8Array | "tty" | undefined, 
     cwd,
     stdout: (text) => (stdout += text),
     stderr: (text) => (stderr += text),
+    // A harness is "present", so these tests see the Git rule whether or not the CLI was built before the run.
+    harnessDirectory: () => cwd,
     readStdin: async (maxBytes) => {
       if (stdin === "tty" || stdin === undefined) return stdin;
       const bytes = typeof stdin === "string" ? new TextEncoder().encode(stdin) : stdin;

@@ -5,8 +5,11 @@ Command line checks and semantic review for PlantUML files in a Git repository. 
 `check` and `review` make no network call, render nothing, and write nothing. `report` (slice R3) also needs
 Playwright's Chromium, and writes one HTML file.
 
-The package is named `plantuml-studio` (the `plantuml-ultimate` command is kept as an alias) and is **private and not published**. Publishing waits for R4 and for the owner to create the npm
-organisation. Until then, build it from this repository:
+The package is named `plantuml-studio` (the `plantuml-ultimate` command is kept as an alias). From 0.2.0 it is published on npm
+and runs with `npx plantuml-studio` (`check`, `review` and `mcp`). **`report` is not part of the published package:** it needs the
+12 MB diagram renderer (`dist/render`), which the package leaves out. Run from the installed package, `report` exits with status 2
+and tells you to use a repository build instead. To use `report`, build it from this repository
+(release steps for the maintainer: [docs/releasing-cli.md](https://github.com/HBrosenius/PlantUMLUltimate/blob/main/docs/releasing-cli.md)):
 
 ```text
 npm ci
@@ -192,6 +195,10 @@ The output is the review above for one file, in all three formats, and the exit 
   and the open-link options belong to a repository and do not apply.
 
 ### `report`
+
+> Repository build only. The npm package does not contain the renderer, so `plantuml-studio report` from `npx` or a
+> global install exits 2 with a message that names `npm ci && npm run build -w plantuml-studio` and the
+> `node packages/cli/bin/plantuml-studio.mjs report ...` command to run from a checkout.
 
 One offline HTML file for a change: for each changed PlantUML file, the **before and after pictures side by side**,
 the review groups and the check findings. It uses the same file selection, ref validation and ignore rules as
