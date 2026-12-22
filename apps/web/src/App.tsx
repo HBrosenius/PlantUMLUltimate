@@ -37,6 +37,7 @@ import { DiagramDialogs } from "./app/DiagramDialogs";
 import { OpenFromLinkDialog } from "./features/git/OpenFromLinkDialog";
 import { startNewDocumentFromShortcut } from "./features/git/open-link-startup";
 import { DocumentDialogs } from "./app/DocumentDialogs";
+import { buildDiagramDialogsProps } from "./app/diagram-dialogs-props";
 import { buildDocumentDialogsProps } from "./app/document-dialogs-props";
 import { SnapshotDialog } from "./features/snapshot/SnapshotDialog";
 import { DiagramInspectors } from "./app/DiagramInspectors";
@@ -1479,14 +1480,8 @@ export function App() {
     workspaceElement,
   });
 
-  const {
-    activityDialogKind,
-    sequenceDialog,
-    classDialogKind,
-    ganttDialogKind,
-    selectedDivider,
-    selectedVerticalSeparator,
-  } = useDialogKinds({ dialog, parseResult, selectedDividerIndex, selectedVerticalSeparatorIndex });
+  const dialogKinds = useDialogKinds({ dialog, parseResult, selectedDividerIndex, selectedVerticalSeparatorIndex });
+  const { classDialogKind, selectedDivider, selectedVerticalSeparator } = dialogKinds;
   const applyLegendInspector = (entries: readonly (typeof legendEntries)[number][]) => {
     // Only the labels that changed: untouched rows are left exactly as they are in the source.
     const current = new Map(legendEntries.map((entry) => [entry.color.toLowerCase(), entry.label]));
@@ -2172,89 +2167,53 @@ export function App() {
           />
         )}
         <DiagramDialogs
-          useCase={useCase}
-          activity={activity}
-          sequence={sequence}
-          wbs={wbs}
-          gantt={gantt}
-          activeDocument={activeDocument}
-          activeInLegacyProject={activeInLegacyProject}
-          activeInSingleFileProject={activeInSingleFileProject}
-          activityDialogKind={activityDialogKind}
-          addProjectDiagram={addProjectDiagram}
-          mindmap={mindmap}
-          c4={c4}
-          state={state}
-          applyWbsRelink={applyWbsRelink}
-          closeDialog={closeDialog}
-          closeNewDocumentDialog={closeNewDocumentDialog}
-          closedDayFocus={closedDayFocus}
-          collaboration={collaboration}
-          collaborationAppliesToActiveDiagram={collaborationAppliesToActiveDiagram}
-          commandReadOnly={commandReadOnly}
-          commands={commands}
-          commitGeneratedSource={commitGeneratedSource}
-          commitSource={commitSource}
-          createDocument={createDocument}
-          diagramMulti={diagramMulti}
-          diagramOutlineEntries={diagramOutlineEntries}
-          dialog={dialog}
-          ganttDialogKind={ganttDialogKind}
-          importDocumentFile={importDocumentFile}
-          linkedDiagramActions={linkedDiagramActions}
-          linkedGantt={linkedGantt}
-          linkedWbs={linkedWbs}
-          linkedWorkPreview={linkedWorkPreview}
-          mapWbsProjectEdit={mapWbsProjectEdit}
-          narrow={narrow}
-          newDocumentOpen={newDocumentOpen}
-          openDialog={openDialog}
-          openDocument={openDocument}
-          openLinkedGanttTask={openLinkedGanttTask}
-          openWorkOpen={dialogs.openWorkOpen}
-          openGitHubOpen={dialogs.openGitHubOpen}
-          openGitLabOpen={dialogs.openGitLabOpen}
-          proposeGitOpen={dialogs.proposeGitOpen}
-          proposeNewGitHubOpen={dialogs.proposeNewGitHubOpen}
-          proposeNewGitLabOpen={dialogs.proposeNewGitLabOpen}
-          openGitHubSettings={() => {
-            dialogs.setSettingsCategory("GitHub");
-            dialogs.setSettingsOpen(true);
-          }}
-          openGitLabSettings={() => {
-            dialogs.setSettingsCategory("GitLab");
-            dialogs.setSettingsOpen(true);
-          }}
-          outlineMode={outlineMode}
-          outlineWide={outlineWide}
-          parseResult={parseResult}
-          portable={portable}
-          project={project}
-          projectInspectorOpen={projectInspectorOpen}
-          restorePreviousFocus={restorePreviousFocus}
-          revealOutlineEntry={revealOutlineEntry}
-          selectedWbsNodeLink={selectedWbsNodeLink}
-          sequenceDialog={sequenceDialog}
-          setInteractionMessage={setInteractionMessage}
-          setLinkedWorkPreview={setLinkedWorkPreview}
-          setOpenWorkOpen={dialogs.setOpenWorkOpen}
-          setProposeGitOpen={setProposeGitOpen}
-          setProposeNewGitHubOpen={setProposeNewGitHubOpen}
-          setOpenGitHubOpen={setOpenGitHubOpen}
-          setOpenGitLabOpen={setOpenGitLabOpen}
-          setProposeNewGitLabOpen={setProposeNewGitLabOpen}
-          setOutlineMatches={setOutlineMatches}
-          setOutlineMode={setOutlineMode}
-          setProjectInspectorOpen={setProjectInspectorOpen}
-          setStarterDraft={setStarterDraft}
-          singleFileProject={singleFileProject}
-          starterDraft={starterDraft}
-          tabs={tabs}
-          updateLinkedSource={updateLinkedSource}
-          usingSingleFileProject={usingSingleFileProject}
-          wbsDependencyWarnings={wbsDependencyWarnings}
-          wbsGanttTargets={wbsGanttTargets}
-          workspace={workspace}
+          {...buildDiagramDialogsProps({
+            files: filesState,
+            collaborationState,
+            projectState,
+            flags: dialogs,
+            dialogKinds,
+            editors: { activity, c4, gantt, mindmap, sequence, state, useCase, wbs },
+            outline: {
+              diagramOutlineEntries,
+              outlineMode,
+              outlineWide,
+              revealOutlineEntry,
+              setOutlineMatches,
+              setOutlineMode,
+            },
+            linked: { linkedDiagramActions, linkedGantt, linkedWbs, linkedWorkPreview, setLinkedWorkPreview },
+            activeDocument,
+            applyWbsRelink,
+            closeDialog,
+            closeNewDocumentDialog,
+            closedDayFocus,
+            commandReadOnly,
+            commands,
+            commitGeneratedSource,
+            commitSource,
+            createDocument,
+            diagramMulti,
+            dialog,
+            mapWbsProjectEdit,
+            narrow,
+            newDocumentOpen,
+            openDialog,
+            openLinkedGanttTask,
+            parseResult,
+            projectInspectorOpen,
+            restorePreviousFocus,
+            selectedWbsNodeLink,
+            setInteractionMessage,
+            setProjectInspectorOpen,
+            setStarterDraft,
+            starterDraft,
+            tabs,
+            updateLinkedSource,
+            wbsDependencyWarnings,
+            wbsGanttTargets,
+            workspace,
+          })}
         />
         {dialogs.snapshotDialogOpen && (
           <SnapshotDialog
