@@ -1,7 +1,7 @@
 import { kindText } from "@plantuml-studio/review-core";
 import type { DiagramKind } from "./model";
 import type { DiagramQuickFix } from "./diagram-diagnostics";
-import { opensArrowLabel, opensNoteBlock } from "./block-repair-safety";
+import { arrowLabelSpans, opensNoteBlock } from "./block-repair-safety";
 
 const common = ["skinparam", "title", "header", "footer", "legend", "caption"];
 /** The statement keywords the repair offers for a kind (on top of the shared ones). */
@@ -48,11 +48,13 @@ export function keywordRepairs(kind: DiagramKind, source: string): DiagramQuickF
   let pendingOpaque = false;
   let style = false;
   let action = false;
-  let arrowLabel = false;
-  for (const line of source.split("\n")) {
+  const arrowLabels = arrowLabelSpans(kind, source);
+  let labelEnd = -1;
+  for (const [index, line] of source.split("\n").entries()) {
     const text = line.trim();
     const from = offset;
     offset += line.length + 1;
+    if (index <= labelEnd) continue;
     if (comment) {
       if (text.includes("'/")) comment = false;
       continue;
@@ -79,8 +81,8 @@ export function keywordRepairs(kind: DiagramKind, source: string): DiagramQuickF
       if (/[;|<>}]\s*(?:'.*)?$/.test(text)) action = false;
       continue;
     }
-    if (arrowLabel || (kind === "activity" && opensArrowLabel(text))) {
-      arrowLabel = !text.endsWith(";");
+    if (arrowLabels.has(index)) {
+      labelEnd = arrowLabels.get(index)!;
       continue;
     }
     if (kind === "activity" && /^:/.test(text)) {

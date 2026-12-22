@@ -162,6 +162,18 @@ describe("activity arrow labels", () => {
   });
 });
 
+describe("activity arrow labels on hostile input", () => {
+  it("stays linear on many unfinished labels and many multi-line ones", () => {
+    const started = Date.now();
+    const open = parseActivity(`@startuml\n${"->x\n".repeat(24_000)}@enduml`);
+    expect([open.arrows.length, open.unknown.length]).toEqual([0, 24_000]);
+    expect(parseActivity(`@startuml\n${"->x\ny;\n".repeat(14_000)}@enduml`).arrows).toHaveLength(14_000);
+    const long = parseActivity(`@startuml\n->x\n${"y\n".repeat(48_000)};\n@enduml`);
+    expect(long.arrows).toHaveLength(1);
+    expect(Date.now() - started).toBeLessThan(2_000);
+  });
+});
+
 describe("activity repeat loop labels", () => {
   it.each([
     ["repeat while (ok?) is (yes) not (no)", "ok?", "yes", "no"],

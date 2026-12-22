@@ -42,3 +42,28 @@ describe("Activity repairs around arrow labels and repeat loops", () => {
     expect(analyzeDiagram("activity", source).quickFixes).toEqual([]);
   });
 });
+
+describe("Activity repairs below an arrow label", () => {
+  const lines = (source: string) =>
+    analyzeDiagram("activity", source).diagnostics.map((item) => source.slice(item.from, item.to).trim());
+
+  it.each([
+    ["an unfinished label", "->open"],
+    ["a label stopped by a note", "->open\nnote right: hi\nlast;"],
+    ["a --> arrow", "--> open"],
+  ])("still reports problems after %s", (_, arrow) => {
+    expect(lines(`@startuml\n${arrow}\nif\n@enduml`)).toContain("if");
+  });
+
+  it("stays quiet inside a finished label, whatever its lines look like", () => {
+    expect(lines("@startuml\n->open\n' not a comment\nlegend\nif\nlast;\n@enduml")).toEqual([]);
+  });
+});
+
+it("analyzes many unfinished arrow labels in linear time", () => {
+  const source = `@startuml\n${"->x\n".repeat(24_000)}@enduml`;
+  const started = Date.now();
+  const analysis = analyzeDiagram("activity", source);
+  expect([analysis.diagnostics, analysis.quickFixes]).toEqual([[], []]);
+  expect(Date.now() - started).toBeLessThan(4_000);
+});

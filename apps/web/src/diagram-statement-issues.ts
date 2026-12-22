@@ -1,6 +1,6 @@
 import type { DiagramKind } from "./model";
 import type { DiagramQuickFix } from "./diagram-diagnostics";
-import { opensArrowLabel, opensNoteBlock } from "./block-repair-safety";
+import { arrowLabelSpans, opensNoteBlock } from "./block-repair-safety";
 import { c4StatementIssues } from "./diagram-c4-issues";
 import { stateStatementIssues } from "./diagram-state-issues";
 
@@ -21,12 +21,14 @@ export function statementIssues(kind: DiagramKind, source: string): StatementIss
   let pendingOpaque = false;
   let style = false;
   let action = false;
-  let arrowLabel = false;
+  const arrowLabels = arrowLabelSpans(kind, source);
+  let labelEnd = -1;
   const lines = source.split("\n");
   for (const [index, line] of lines.entries()) {
     const text = line.trim();
     const from = offset;
     offset += line.length + 1;
+    if (index <= labelEnd) continue;
     if (comment) {
       if (text.includes("'/")) comment = false;
       continue;
@@ -53,8 +55,8 @@ export function statementIssues(kind: DiagramKind, source: string): StatementIss
       if (/[;|<>}]\s*(?:'.*)?$/.test(text)) action = false;
       continue;
     }
-    if (arrowLabel || (kind === "activity" && opensArrowLabel(text))) {
-      arrowLabel = !text.endsWith(";");
+    if (arrowLabels.has(index)) {
+      labelEnd = arrowLabels.get(index)!;
       continue;
     }
     if (kind === "activity" && /^:/.test(text)) {
@@ -119,11 +121,15 @@ export function statementIssues(kind: DiagramKind, source: string): StatementIss
       /^(?:abstract\s+)?(class|interface|enum|annotation|entity|object|component|actor|usecase|participant|boundary|control|database|collections|queue)\s+([\p{L}_$][\p{L}\p{N}_.$]*)/u,
     );
     if (declaration) declared.add(declaration[2]!);
-    const next = lines
-      .slice(index + 1)
-      .find((value) => value.trim() && !value.trim().startsWith("'"))
-      ?.trim();
-    if (/^skinparam(?:\s+\w+)?$/i.test(statement) && !next?.startsWith("{")) {
+    // Looked up only for a bare skinparam: copying the rest of the source on every line is quadratic.
+    if (
+      /^skinparam(?:\s+\w+)?$/i.test(statement) &&
+      !lines
+        .slice(index + 1)
+        .find((value) => value.trim() && !value.trim().startsWith("'"))
+        ?.trim()
+        .startsWith("{")
+    ) {
       add("Incomplete skinparam directive; specify a property and value, or a parameter block");
       continue;
     }

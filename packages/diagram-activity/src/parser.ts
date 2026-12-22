@@ -80,6 +80,14 @@ function parseActivityUncached(source: string): ActivityDocument {
     index = end;
   }
 
+  // For each line, the first one from there ending in `;` that an arrow label can reach (note lines block the way).
+  // Built bottom up, once: searching from every arrow would be quadratic in unfinished labels.
+  const closers: number[] = [];
+  for (let index = lines.length - 1, next = -1; index >= 0; index -= 1) {
+    next = consumed.has(index) ? -1 : lines[index]!.text.trimEnd().endsWith(";") ? index : next;
+    closers[index] = next;
+  }
+
   for (let index = 0; index < lines.length; index += 1) {
     if (consumed.has(index)) continue;
     const line = lines[index]!;
@@ -180,14 +188,15 @@ function parseActivityUncached(source: string): ActivityDocument {
           code: "unterminated-arrow-label",
         });
       } else if (label) {
-        const parts = [label];
-        while (!parts.at(-1)!.endsWith(";") && end + 1 < lines.length && !consumed.has(end + 1))
-          parts.push(lines[++end]!.text.trim());
-        if (!parts.at(-1)!.endsWith(";")) {
-          unknown.push({ text: line.text, range });
-          continue;
+        if (!label.endsWith(";")) {
+          end = closers[index + 1] ?? -1;
+          if (end < 0) {
+            unknown.push({ text: line.text, range });
+            continue;
+          }
+          label = [label, ...lines.slice(index + 1, end + 1).map((item) => item.text.trim())].join("\n");
         }
-        label = parts.join("\n").slice(0, -1).replaceAll("\\n", "\n");
+        label = label.slice(0, -1).replaceAll("\\n", "\n");
       }
       label = label.trim();
       const modifiers = arrow[1]?.split(",").map((item) => item.trim()) ?? [];
