@@ -139,10 +139,10 @@ it("rejects a legacy file that is not a diagram, but offers conversion for a Mer
   files.openDocumentFile.mockResolvedValueOnce(legacy("just some text", "notes.puml"));
   fireEvent.click(screen.getByRole("button", { name: "Choose file…" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Import one PlantUML diagram");
-  files.openDocumentFile.mockResolvedValueOnce(legacy("flowchart TD\n  A --> B\n", "chart.mmd"));
+  files.openDocumentFile.mockResolvedValueOnce(legacy("mindmap\n  root\n", "chart.mmd"));
   fireEvent.click(screen.getByRole("button", { name: "Choose file…" }));
   expect(await screen.findByText(/This is a Mermaid/)).toBeInTheDocument();
-  expect(screen.getByLabelText("PlantUML source")).toHaveValue("flowchart TD\n  A --> B\n");
+  expect(screen.getByLabelText("PlantUML source")).toHaveValue("mindmap\n  root\n");
   expect(onOpen).not.toHaveBeenCalled();
 });
 
@@ -238,7 +238,7 @@ it("reports a link that cannot be decoded", async () => {
 
 it("says which pasted Mermaid diagrams cannot be converted yet", async () => {
   render(<OpenWorkDialog onOpen={vi.fn()} onClose={vi.fn()} />);
-  fireEvent.change(screen.getByLabelText("PlantUML source"), { target: { value: "flowchart TD\n  A --> B\n" } });
+  fireEvent.change(screen.getByLabelText("PlantUML source"), { target: { value: "mindmap\n  root\n" } });
   expect(await screen.findByText(/This is a Mermaid/)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Convert from Mermaid" })).toBeNull();
 });

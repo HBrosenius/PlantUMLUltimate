@@ -2,7 +2,7 @@ import type { MermaidKind } from "./detect";
 
 /** What `convertMermaid` returns: PlantUML source plus every line that was left out or only approximated. */
 export interface MermaidConversion {
-  kind: "sequence" | "gantt" | "class" | "state";
+  kind: "sequence" | "gantt" | "class" | "state" | "activity" | "component";
   source: string;
   /** One sentence per item, each naming the Mermaid line number(s). Never empty text; may be an empty list. */
   dropped: string[];
@@ -31,8 +31,9 @@ export class Report {
   /** The same reason on several lines becomes one entry: "Lines 3, 5: …". */
   grouping(reason: string, line: number): void {
     const lines = this.grouped.get(reason);
-    if (lines) lines.push(line);
-    else this.grouped.set(reason, [line]);
+    if (lines) {
+      if (lines.at(-1) !== line) lines.push(line);
+    } else this.grouped.set(reason, [line]);
   }
 
   list(): string[] {

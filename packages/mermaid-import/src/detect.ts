@@ -1,4 +1,4 @@
-/** The Mermaid diagram families this package can name. Only `sequence`, `gantt`, `class` and `state` convert today. */
+/** The Mermaid diagram families this package can name. Only `sequence`, `gantt`, `class`, `state` and `flowchart` convert today. */
 export type MermaidKind =
   | "sequence"
   | "gantt"
@@ -108,11 +108,15 @@ export function detectMermaid(text: string): MermaidSource | undefined {
     index = close + 1;
   }
   skipBlank();
-  const header = raw[index]?.trim().replace(/;$/, "");
+  const headerLine = raw[index]?.trim() ?? "";
+  // A flowchart may carry its first statements after the header: `graph TD; A --> B`.
+  const inline = /^((?:flowchart|graph)(?:-elk)?(?:[ \t]+(?:TB|TD|BT|LR|RL))?)[ \t]*;(.*)$/.exec(headerLine);
+  const header = inline ? inline[1] : headerLine.replace(/;$/, "");
   if (!header || header.length > 80) return undefined;
   for (const [pattern, kind] of HEADERS) {
     if (!pattern.test(header)) continue;
     const lines: MermaidLine[] = [];
+    if (inline?.[2]?.trim()) lines.push({ number: index + 1, text: inline[2].trim() });
     for (let at = index + 1; at < raw.length; at++) {
       const text = raw[at]!.trim();
       if (text.startsWith("```")) break; // closing fence

@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@plantuml-studio/diagram-activity": "*",
     "@plantuml-studio/diagram-class": "*",
     "@plantuml-studio/diagram-gantt": "*",
     "@plantuml-studio/diagram-sequence": "*",

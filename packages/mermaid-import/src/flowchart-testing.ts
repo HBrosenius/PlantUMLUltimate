@@ -1,0 +1,110 @@
+/**
+ * Test helper only: walks emitted Activity text back into a graph, independently of how the writer made it. Nodes are
+ * named by their text; `start` and `stop` are the names of the two markers.
+ */
+export interface WalkedEdge {
+  from: string;
+  to: string;
+  label: string;
+  style: string;
+}
+
+interface Open {
+  kind: "if" | "switch" | "fork" | "while" | "repeat";
+  condition: string;
+  /** Ends of the finished branches, or of the flow before a fork. */
+  collected: End[];
+  before: End[];
+  head?: string;
+  cases: number;
+}
+
+interface End {
+  from: string;
+  label: string;
+}
+
+export function walkActivity(source: string): WalkedEdge[] {
+  const edges: WalkedEdge[] = [];
+  const stack: Open[] = [];
+  let frontier: End[] = [];
+  let style = "solid";
+  const fail = (line: string): never => {
+    throw new Error(`cannot walk: ${line}`);
+  };
+  const unescape = (text: string) =>
+    text.replace(/<U\+([0-9A-F]{4})>/g, (_, code: string) => String.fromCharCode(parseInt(code, 16)));
+  const connect = (to: string) => {
+    for (const end of frontier) edges.push({ from: end.from, to, label: unescape(end.label), style });
+    style = "solid";
+  };
+  const node = (name: string) => {
+    connect(name);
+    for (const open of stack) if (open.kind === "repeat") open.head ??= name;
+    frontier = [{ from: name, label: "" }];
+  };
+  const top = () => stack.at(-1) ?? fail("nothing open");
+
+  for (const raw of source.split("\n")) {
+    const line = raw.trim();
+    let match: RegExpExecArray | null;
+    if (!line || /^(?:@|'|title |partition |\}$)/.test(line)) continue;
+    if (line === "start") frontier = [{ from: "start", label: "" }];
+    else if (line === "stop") {
+      node("stop");
+      frontier = [];
+    } else if ((match = /^-\[(\w+)\]->$/.exec(line))) style = match[1]!;
+    else if ((match = /^:(.*);$/.exec(line))) node(unescape(match[1]!));
+    else if ((match = /^if \(([^()]*)\) then(?: \(([^()]*)\))?$/.exec(line))) {
+      const condition = unescape(match[1]!);
+      node(condition);
+      stack.push({ kind: "if", condition, collected: [], before: [], cases: 0 });
+      frontier = [{ from: condition, label: match[2] ?? "" }];
+    } else if ((match = /^else(?: \(([^()]*)\))?$/.exec(line))) {
+      top().collected.push(...frontier);
+      frontier = [{ from: top().condition, label: match[1] ?? "" }];
+      style = "solid";
+    } else if ((match = /^switch \(([^()]*)\)$/.exec(line))) {
+      const condition = unescape(match[1]!);
+      node(condition);
+      stack.push({ kind: "switch", condition, collected: [], before: [], cases: 0 });
+      frontier = [];
+    } else if ((match = /^case \(([^()]*)\)$/.exec(line))) {
+      top().collected.push(...(top().cases++ ? frontier : []));
+      frontier = [{ from: top().condition, label: match[1]! }];
+      style = "solid";
+    } else if (line === "endif" || line === "endswitch") {
+      const open = stack.pop() ?? fail(line);
+      frontier = [...open.collected, ...frontier];
+      style = "solid";
+    } else if ((match = /^while \(([^()]*)\)(?: is \(([^()]*)\))?$/.exec(line))) {
+      const condition = unescape(match[1]!);
+      node(condition);
+      stack.push({ kind: "while", condition, collected: [], before: [], cases: 0 });
+      frontier = [{ from: condition, label: match[2] ?? "" }];
+    } else if ((match = /^endwhile(?: \(([^()]*)\))?$/.exec(line))) {
+      const open = stack.pop() ?? fail(line);
+      connect(open.condition);
+      frontier = [{ from: open.condition, label: match[1] ?? "" }];
+    } else if (line === "repeat") {
+      stack.push({ kind: "repeat", condition: "", collected: [], before: [...frontier], cases: 0 });
+    } else if ((match = /^repeat while \(([^()]*)\)(?: is \(([^()]*)\))?$/.exec(line))) {
+      const condition = unescape(match[1]!);
+      node(condition);
+      const open = stack.pop() ?? fail(line);
+      edges.push({ from: condition, to: open.head!, label: unescape(match[2] ?? ""), style: "solid" });
+    } else if (line === "fork") {
+      stack.push({ kind: "fork", condition: "", collected: [], before: [...frontier], cases: 0 });
+    } else if (line === "fork again") {
+      top().collected.push(...frontier);
+      frontier = [...top().before];
+      style = "solid";
+    } else if (line === "end fork") {
+      const open = stack.pop() ?? fail(line);
+      frontier = [...open.collected, ...frontier];
+      style = "solid";
+    } else fail(line);
+  }
+  if (stack.length) fail("unclosed block");
+  return edges;
+}
