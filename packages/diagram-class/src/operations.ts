@@ -154,7 +154,7 @@ function restyleArrow(authored: string, before: ClassRelationship, v: ClassRelat
   const color = v.color?.trim() ? hashed(v.color.trim()) : undefined;
   const style = v.lineStyle && v.lineStyle !== "solid" ? v.lineStyle : undefined;
   if (color === before.color && style === before.lineStyle) return authored;
-  const bracket = /\[[^\]]*\]/;
+  const bracket = /\[[^[\]]*\]/;
   const kept = (authored.match(bracket)?.[0].slice(1, -1).split(",") ?? []).filter(
     (item) => !/^\s*(?:#.*|dashed|dotted|bold)\s*$/.test(item),
   );
@@ -177,7 +177,8 @@ export const insertClassEntity = (s: string, v: ClassEntityInput) => insert(s, e
  */
 function headerEdits(source: string, e: ClassEntity, v: ClassEntityInput) {
   const header = source.slice(e.openRange.from, e.openRange.to);
-  if (!matchClassDeclaration(header)) return [];
+  const declaration = matchClassDeclaration(header);
+  if (!declaration) return [];
   // The same pattern with positions.
   const match = new RegExp(CLASS_ENTITY_PATTERN.source, "id").exec(header)!;
   const at = match.indices!;
@@ -206,22 +207,34 @@ function headerEdits(source: string, e: ClassEntity, v: ClassEntityInput) {
     }
   }
   const [restFrom] = at[5]!;
-  const rest = match[5]!;
-  const spot = /\s*<<.*?>>/.exec(rest);
+  const rest = declaration[5]!;
+  // Cut after the last `>>`, or every unclosed `<<` scans to the end of the line.
+  const closed = rest.slice(0, rest.lastIndexOf(">>") + 2);
+  // A found part with the spaces before it. A leading `\s*` in the pattern would take quadratic time.
+  const spaced = (found: RegExpExecArray | null) => {
+    if (!found) return undefined;
+    const index = rest.slice(0, found.index).trimEnd().length;
+    return { index, length: found.index + found[0].length - index };
+  };
+  const spot = spaced(/<<.*?>>/.exec(closed));
   const stereotype = v.stereotype?.trim() ?? "";
   const color = v.color?.trim() ? hashed(v.color.trim()) : "";
   let added = at[4] || !generic ? "" : `<${generic}>`;
   if (stereotype !== (e.stereotype ?? "")) {
     const text = stereotype ? ` <<${stereotype}>>` : "";
-    if (spot) edit(restFrom + spot.index, restFrom + spot.index + spot[0].length, text);
+    if (spot) edit(restFrom + spot.index, restFrom + spot.index + spot.length, text);
     else added += text;
   }
   if (color !== (e.color ?? "")) {
-    const plain = rest.replace(/<<.*?>>/g, (value) => "_".repeat(value.length)).split("{")[0]!;
-    const found = (color ? /#[\w]+/ : /\s*#[^\s{]+/).exec(plain);
-    if (found) edit(restFrom + found.index, restFrom + found.index + found[0].length, color);
-    else if (color && spot)
-      edit(restFrom + spot.index + spot[0].length, restFrom + spot.index + spot[0].length, ` ${color}`);
+    const masked = closed.replace(/<<.*?>>/g, (value) => "_".repeat(value.length)) + rest.slice(closed.length);
+    const plain = masked.split("{")[0]!;
+    // A new colour replaces the old one in place; a removed one takes its spaces with it.
+    const written = /#[\w]+/.exec(plain);
+    const found = color
+      ? written && { index: written.index, length: written[0].length }
+      : spaced(/#[^\s{]+/.exec(plain));
+    if (found) edit(restFrom + found.index, restFrom + found.index + found.length, color);
+    else if (color && spot) edit(restFrom + spot.index + spot.length, restFrom + spot.index + spot.length, ` ${color}`);
     else if (color) added += ` ${color}`;
   }
   if (added) edit(end, end, added);

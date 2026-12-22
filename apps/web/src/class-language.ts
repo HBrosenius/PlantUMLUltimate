@@ -47,7 +47,8 @@ export function classCompletions(c: CompletionContext): CompletionResult | null 
       from: c.pos - color[1]!.length,
       options: PLANTUML_COLOR_NAMES.map((label) => ({ label, type: "constant" })),
     };
-  if (/[-.*o|>{}]+\s+[^:]*$/.test(before)) {
+  // An arrow character before a space, with no `:` after it. One pattern for both would backtrack.
+  if (/[-.*o|>{}]\s/.test(before.slice(before.lastIndexOf(":") + 1))) {
     const m = before.match(/([\w.$-]*)$/);
     return {
       from: c.pos - (m?.[1]?.length ?? 0),
@@ -57,7 +58,9 @@ export function classCompletions(c: CompletionContext): CompletionResult | null 
   const typeWord = before.match(/[A-Za-z_$][\w.$-]*$/);
   const relationshipLine = /(?:<\|)?[o*]?[-.]+(?:left|right|up|down)?[-.]*[|>]?/i.test(before);
   const memberTypeContext = !relationshipLine && before.includes(":");
-  const classGenericContext = CLASS_DECLARATION_PREFIX.test(before) && /^[^{}]*<[^>]*$/.test(before);
+  const generic = before.indexOf("<", before.lastIndexOf(">") + 1);
+  const classGenericContext =
+    CLASS_DECLARATION_PREFIX.test(before) && generic >= 0 && !/[{}]/.test(before.slice(0, generic));
   if (memberTypeContext || classGenericContext) {
     const from = typeWord ? c.pos - typeWord[0].length : c.pos;
     return {

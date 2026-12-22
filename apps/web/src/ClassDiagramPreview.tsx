@@ -33,7 +33,7 @@ function drawnMember(text: string) {
     .trim()
     .replace(/^\*(?!\*) ?/, "")
     .replace(/^[+\-#~] ?/, "")
-    .replace(/<< ?(.*?) ?>>/g, "«$1»")
+    .replace(/<< ?((?:[^<]|<(?!<))*?) ?>>/g, "«$1»")
     .replace(/ ?: ?/g, ":");
 }
 export function ClassDiagramPreview({

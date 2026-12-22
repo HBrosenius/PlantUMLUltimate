@@ -33,9 +33,7 @@ export function arrowLabelSpans(kind: string, source: string): Map<number, numbe
 }
 
 /** A relationship between classes, whose ends may be called `record` or `entity` and hold braces (`||--o{`). */
-export const isClassRelation = (text: string) =>
-  // The full pattern only where an arrow can stand: it backtracks on long runs of spaces.
-  /^\s*\S+\s+(?:"[^"]*"\s+)?[^\s"]*[-.]/.test(text) && /[-.]/.test(CLASS_RELATIONSHIP_PATTERN.exec(text)?.[3] ?? "");
+export const isClassRelation = (text: string) => /[-.]/.test(CLASS_RELATIONSHIP_PATTERN.exec(text)?.[3] ?? "");
 
 /** A line whose `{`, here or on the next line, opens a body the statement checks leave alone. */
 export const declaresBody = (text: string) =>

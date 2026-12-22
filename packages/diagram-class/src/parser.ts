@@ -1,28 +1,35 @@
 import { CLASS_DECLARATION_WORDS } from "./keywords";
 import type { ClassDocument, ClassEntity, ClassMember, ClassPackage, ClassRelationshipKind } from "./model";
 
-/** Groups: 1 source endpoint, 2 source multiplicity, 3 arrow, 4 target multiplicity, 5 target endpoint, 6 label. */
+/** Groups: 1 source endpoint, 2 source multiplicity, 3 arrow, 4 target multiplicity, 5 target endpoint, 6 label, untrimmed. */
 export const CLASS_RELATIONSHIP_PATTERN =
-  /^\s*("[^"]+"|[\p{L}\p{N}_.$-]+)(?:\s+"([^"]+)")?\s+([^\s]+)\s+(?:"([^"]+)"\s+)?("[^"]+"|[\p{L}\p{N}_.$-]+)(?:\s*:\s*(.*))?$/u;
+  /^\s*("[^"]+"|[\p{L}\p{N}_.$-]+)(?:\s+"([^"]+)")?\s+([^\s]+)\s+(?:"([^"]+)"\s+)?("[^"]+"|[\p{L}\p{N}_.$-]+)(?:\s*:(.*))?$/u;
 /** Names PlantUML accepts unquoted as a relationship endpoint. */
 export const BARE_CLASS_NAME = /^[\p{L}\p{N}_.$-]+$/u;
 /** The keywords before a declared name, `+record` included. */
 export const CLASS_DECLARATION_PREFIX = new RegExp(`^\\s*[+~#-]?(?:${CLASS_DECLARATION_WORDS})\\s+`, "i");
-/** Groups: 1 keyword, 2 name, 3 name after `as`, 4 generic, 5 the rest, 6 opening brace. */
+/** Groups: 1 keyword, 2 name, 3 name after `as`, 4 generic, 5 the rest of the line. */
 export const CLASS_ENTITY_PATTERN = new RegExp(
-  `^\\s*[+~#-]?(${CLASS_DECLARATION_WORDS})\\s+("[^"]+"|[^\\s{#<]+)(?:\\s+as\\s+("[^"]+"|[^\\s{#<]+))?(?:\\s*<(?!<)([^>{}]+)>)?(.*?)(\\{)?\\s*$`,
+  `^\\s*[+~#-]?(${CLASS_DECLARATION_WORDS})\\s+("[^"]+"|[^\\s{#<]+)(?:\\s+as\\s+("[^"]+"|[^\\s{#<]+))?(?:\\s*<(?!<)([^>{}]+)>)?([\\s\\S]*)$`,
   "i",
 );
 /**
  * The declaration on a line, if it is one. The keywords are also common class names, so a relationship
  * (`record --> A`) and a member (`record : id int`) are not declarations of their second word.
+ *
+ * Group 5 is the rest of the line without the opening brace, which is group 6. They are split here: a pattern that
+ * looks for `{` and trailing spaces itself backtracks on every run of spaces.
  */
 export function matchClassDeclaration(line: string): RegExpExecArray | null {
   const match = CLASS_ENTITY_PATTERN.exec(line);
   if (!match || match[2]!.startsWith(":")) return null;
-  // The full pattern only where an arrow can stand: it backtracks on long runs of spaces.
-  const relation = /^\s*\S+\s+(?:"[^"]*"\s+)?[^\s"]*[-.]/.test(line) ? CLASS_RELATIONSHIP_PATTERN.exec(line) : null;
-  return relation && /[-.]/.test(relation[3]!) && relation[1]!.toLowerCase() === match[1]!.toLowerCase() ? null : match;
+  const relation = CLASS_RELATIONSHIP_PATTERN.exec(line);
+  if (relation && /[-.]/.test(relation[3]!) && relation[1]!.toLowerCase() === match[1]!.toLowerCase()) return null;
+  const tail = match[5]!.trimEnd();
+  const opens = tail.endsWith("{");
+  match[5] = opens ? tail.slice(0, -1) : tail;
+  if (opens) match[6] = "{";
+  return match;
 }
 /** `entity a as "Long name"` names the entity the other way round: the quoted text is the label. */
 export const isAliasFirst = (name: string, afterAs: string | undefined) =>
@@ -108,7 +115,7 @@ function parseClassDiagramUncached(source: string): ClassDocument {
   const names = new Map<string, Set<string>>();
   for (const match of visible.text.matchAll(
     new RegExp(
-      `^\\s*[+~#-]?(?:${CLASS_DECLARATION_WORDS}|package|namespace|frame)\\s+("[^"]+"|[^\\s{#<]+)(?:\\s+as\\s+("[^"]+"|[^\\s{#<]+))?`,
+      `^[^\\S\\n]*[+~#-]?(?:${CLASS_DECLARATION_WORDS}|package|namespace|frame)\\s+("[^"]+"|[^\\s{#<]+)(?:\\s+as\\s+("[^"]+"|[^\\s{#<]+))?`,
       "gim",
     ),
   )) {
@@ -303,7 +310,10 @@ function parseClassDiagramUncached(source: string): ClassDocument {
       const color = (closed.replace(/<<.*?>>/g, "") + rest.slice(closed.length)).split("{")[0]!.match(/#\w+/)?.[0];
       let end = i;
       const members: ClassMember[] = [];
-      const inlineMembers = line.text.match(/\{\s*(.*?)\s*}\s*$/)?.[1];
+      // From the first `{` to a closing `}`; found without a regex, which would backtrack over spaces and braces.
+      const body = line.text.trimEnd();
+      const bodyFrom = body.indexOf("{");
+      const inlineMembers = bodyFrom >= 0 && body.endsWith("}") ? body.slice(bodyFrom + 1, -1).trim() : undefined;
       if (inlineMembers !== undefined) {
         const contentAt = line.text.indexOf(inlineMembers);
         for (const match of inlineMembers.matchAll(/[^;]+/g)) {
@@ -351,14 +361,14 @@ function parseClassDiagramUncached(source: string): ClassDocument {
       const arrow = rel[3]!;
       const modifiers =
         arrow
-          .match(/\[([^\]]+)\]/)?.[1]
+          .match(/\[([^[\]]+)\]/)?.[1]
           ?.split(",")
           .map((value) => value.trim()) ?? [];
       const color = modifiers.find((value) => value.startsWith("#"));
       const lineStyle = modifiers.find((value) => ["dashed", "dotted", "bold"].includes(value)) as
         "dashed" | "dotted" | "bold" | undefined;
       // Crow's-foot ends say how many, not which kind of relationship: their `o` is no aggregation.
-      const crowsFoot = /[{}]|\|\||\|o|o\|/.test(arrow.replace(/\[[^\]]*\]/g, ""));
+      const crowsFoot = /[{}]|\|\||\|o|o\|/.test(arrow.replace(/\[[^[\]]*\]/g, ""));
       const kind: ClassRelationshipKind =
         arrow.includes("<|") || arrow.includes("|>")
           ? arrow.includes(".")
