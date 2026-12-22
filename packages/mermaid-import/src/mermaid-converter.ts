@@ -2,6 +2,7 @@ import { convertClass } from "./class";
 import { detectMermaid, type MermaidKind } from "./detect";
 import { convertFlowchart } from "./flowchart";
 import { convertGantt } from "./gantt";
+import { convertMindmap } from "./mindmap";
 import { convertSequence } from "./sequence";
 import { convertState } from "./state";
 import type { MermaidResult } from "./types";
@@ -11,7 +12,14 @@ export type { MermaidKind, MermaidSource } from "./detect";
 export type { MermaidConversion, MermaidResult, MermaidUnsupported } from "./types";
 
 /** Kinds `convertMermaid` converts today. */
-export const CONVERTIBLE_MERMAID_KINDS: readonly MermaidKind[] = ["sequence", "gantt", "class", "state", "flowchart"];
+export const CONVERTIBLE_MERMAID_KINDS: readonly MermaidKind[] = [
+  "sequence",
+  "gantt",
+  "class",
+  "state",
+  "flowchart",
+  "mindmap",
+];
 
 /**
  * Converts Mermaid text to PlantUML source, deterministically and without Mermaid itself. Anything that could not be
@@ -27,5 +35,6 @@ export function convertMermaid(text: string): MermaidResult {
   if (source.kind === "class") return convertClass(source);
   if (source.kind === "state") return convertState(source);
   if (source.kind === "flowchart") return convertFlowchart(source);
+  if (source.kind === "mindmap") return convertMindmap(source);
   return { unsupported: source.kind };
 }

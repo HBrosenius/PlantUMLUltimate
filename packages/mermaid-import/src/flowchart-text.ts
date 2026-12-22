@@ -28,8 +28,9 @@ export function readLabel(raw: string): Label {
   const plain = text.replace(ICON, "");
   if (plain !== text) lost.push("icons were left out");
   text = plain
-    .replace(/#(\d{1,7});/g, (all, code: string) => character(Number(code), all))
+    // `&#65;` is HTML and `#65;` is Mermaid: the longer one first, or its `&` would be left behind.
     .replace(/&#(\d{1,7});/g, (all, code: string) => character(Number(code), all))
+    .replace(/#(\d{1,7});/g, (all, code: string) => character(Number(code), all))
     .replace(/[#&](quot|amp|lt|gt|apos|nbsp);/g, (_, name: string) => NAMED[name]!);
   const lines = text.split("\n").map((line) => line.trim());
   return { text: lines.filter((line) => line !== "").join("\n"), lost };

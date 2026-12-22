@@ -10,6 +10,7 @@ const REPORT_LABEL: Record<MermaidReport["kind"], string> = {
   state: "State diagram",
   activity: "Activity diagram",
   component: "Component diagram",
+  mindmap: "Mindmap",
 };
 
 /** The offer to convert pasted Mermaid, and the report of what a conversion left out or approximated. */
