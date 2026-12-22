@@ -69,3 +69,19 @@ it("opens a converted flowchart as Activity or Component, even with text that lo
     expect(detectDiagramKind(result.file.source!), result.file.source).toBe(kind);
   }
 });
+
+it("opens a converted mindmap as Mindmap, even with text that looks like other diagrams", async () => {
+  const labels = ["@startgantt", "@startwbs", "@startuml", "[*] --> x", "||--o{", "class X", "participant A"];
+  for (const text of [
+    "mindmap",
+    "mindmap\n  root((Person(a)))",
+    `---\ntitle: "@startgantt"\n---\nmindmap\n  root\n    ${labels.join("\n    ")}\n    %% @startwbs`,
+    `mindmap\n  root\n    a["\`${labels.join("\n")}\`"]`,
+  ]) {
+    const result = await convertMermaidToFile(text, "ideas.mmd");
+    if (!("file" in result)) throw new Error("not converted");
+    expect(result.file.fileName).toBe("ideas.puml");
+    expect(result.report.kind).toBe("mindmap");
+    expect(detectDiagramKind(result.file.source!), result.file.source).toBe("mindmap");
+  }
+});

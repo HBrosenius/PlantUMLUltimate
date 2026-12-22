@@ -40,7 +40,13 @@ const GRAPH = `flowchart LR
     web[Web app] -->|HTTPS| api[API]
     api --> db[(Store)]
     worker[Worker] --> db`;
-const MINDMAP = "mindmap\n  root\n    child";
+const MINDMAP = `mindmap
+  root((Project))
+    Plan
+    ::icon(fa fa-book)
+      Scope
+    Build`;
+const PIE = 'pie title Pets\n    "Dogs" : 3';
 
 const tabs = (page: Page) => page.locator(".document-tab > button:first-child");
 
@@ -196,22 +202,41 @@ test("converts a Mermaid flowchart that cannot be nested into a Component docume
   await expect(report).toContainText("not an Activity diagram, because");
 });
 
+test("converts a pasted Mermaid mindmap into a Mindmap document", async ({ page }) => {
+  await prepareEditor(page);
+  const count = await tabs(page).count();
+  await pasteIntoEmptyEditor(page, MINDMAP);
+  const offer = page.getByTestId("mermaid-offer");
+  await expect(offer).toContainText("Mermaid mindmap");
+  await offer.getByRole("button", { name: "Convert from Mermaid" }).click();
+  await expect(tabs(page)).toHaveCount(count + 1);
+  await expect.poll(() => readEditorSource(page)).toContain("@startmindmap");
+  await expect.poll(() => readEditorSource(page)).toContain("*** Scope");
+  await expect(page.locator(".statusbar")).toContainText("Mindmap");
+  const preview = page.getByRole("region", { name: /Mindmap diagram preview/ });
+  await expect(preview.locator("svg").getByText("Scope")).toBeVisible({ timeout: 30_000 });
+  const report = page.getByTestId("mermaid-report");
+  await expect(report).toContainText("PlantUML Mindmap");
+  await expect(report).toContainText("Line 4: icons were left out");
+  await expect(report).toContainText("shapes are drawn as boxes");
+});
+
 test("names an unsupported Mermaid kind and says which kinds convert", async ({ page }) => {
   await prepareEditor(page);
   const count = await tabs(page).count();
   const dialog = await openWork(page);
-  await dialog.getByLabel("PlantUML source", { exact: true }).fill(MINDMAP);
-  await expect(dialog).toContainText("This is a Mermaid mindmap");
+  await dialog.getByLabel("PlantUML source", { exact: true }).fill(PIE);
+  await expect(dialog).toContainText("This is a Mermaid pie diagram");
   await expect(dialog).toContainText(
-    "Only Sequence diagrams, Class diagrams, State diagrams, Gantt charts and flowcharts convert from Mermaid today.",
+    "Only Sequence diagrams, Class diagrams, State diagrams, Gantt charts, flowcharts and mindmaps convert from Mermaid today.",
   );
   await expect(dialog.getByRole("button", { name: "Convert from Mermaid" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Cancel" }).click();
-  await pasteIntoEmptyEditor(page, MINDMAP);
+  await pasteIntoEmptyEditor(page, PIE);
   const offer = page.getByTestId("mermaid-offer");
-  await expect(offer).toContainText("Mermaid mindmap");
+  await expect(offer).toContainText("Mermaid pie diagram");
   await expect(offer).toContainText(
-    "Only Sequence diagrams, Class diagrams, State diagrams, Gantt charts and flowcharts convert from Mermaid today.",
+    "Only Sequence diagrams, Class diagrams, State diagrams, Gantt charts, flowcharts and mindmaps convert from Mermaid today.",
   );
   await expect(offer.getByRole("button", { name: "Convert from Mermaid" })).toHaveCount(0);
   await expect(tabs(page)).toHaveCount(count);

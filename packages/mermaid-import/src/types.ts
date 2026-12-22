@@ -2,7 +2,7 @@ import type { MermaidKind } from "./detect";
 
 /** What `convertMermaid` returns: PlantUML source plus every line that was left out or only approximated. */
 export interface MermaidConversion {
-  kind: "sequence" | "gantt" | "class" | "state" | "activity" | "component";
+  kind: "sequence" | "gantt" | "class" | "state" | "activity" | "component" | "mindmap";
   source: string;
   /** One sentence per item, each naming the Mermaid line number(s). Never empty text; may be an empty list. */
   dropped: string[];

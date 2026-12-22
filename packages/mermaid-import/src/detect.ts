@@ -1,4 +1,4 @@
-/** The Mermaid diagram families this package can name. Only `sequence`, `gantt`, `class`, `state` and `flowchart` convert today. */
+/** The Mermaid diagram families this package can name. Only `sequence`, `gantt`, `class`, `state`, `flowchart` and `mindmap` convert today. */
 export type MermaidKind =
   | "sequence"
   | "gantt"
@@ -30,6 +30,11 @@ export interface MermaidSource {
   header: string;
   /** Lines after the header, each with its 1-based line number in the text that was passed in. */
   lines: MermaidLine[];
+  /**
+   * For each line, how many whitespace characters were removed from its start, a tab counting as one (as Mermaid
+   * counts it). Only mindmaps read it, because their hierarchy is the indentation.
+   */
+  indents: number[];
   /** `title:` from front matter, when there is one. */
   frontMatterTitle?: string;
   /** Front matter keys other than `title`, which are not converted. */
@@ -98,8 +103,10 @@ export function detectMermaid(text: string): MermaidSource | undefined {
   if (raw[index]?.trim() === "---") {
     const close = raw.findIndex((line, at) => at > index && line.trim() === "---");
     if (close < 0) return undefined;
+    // A uniformly indented paste indents the keys as much as the `---` line.
+    const margin = /^\s*/.exec(raw[index]!)![0];
     for (let at = index + 1; at < close; at++) {
-      const line = raw[at]!;
+      const line = raw[at]!.startsWith(margin) ? raw[at]!.slice(margin.length) : raw[at]!;
       const key = /^([A-Za-z][\w-]*)\s*:\s*(.*)$/.exec(line);
       if (!key) continue; // nested `config:` values are reported through their parent key
       if (key[1]!.toLowerCase() === "title") frontMatterTitle = key[2]!.replace(/^(["'])(.*)\1$/, "$2").trim();
@@ -116,16 +123,22 @@ export function detectMermaid(text: string): MermaidSource | undefined {
   for (const [pattern, kind] of HEADERS) {
     if (!pattern.test(header)) continue;
     const lines: MermaidLine[] = [];
-    if (inline?.[2]?.trim()) lines.push({ number: index + 1, text: inline[2].trim() });
+    const indents: number[] = [];
+    if (inline?.[2]?.trim()) {
+      lines.push({ number: index + 1, text: inline[2].trim() });
+      indents.push(0);
+    }
     for (let at = index + 1; at < raw.length; at++) {
       const text = raw[at]!.trim();
       if (text.startsWith("```")) break; // closing fence
       lines.push({ number: at + 1, text });
+      indents.push(raw[at]!.length - raw[at]!.trimStart().length);
     }
     return {
       kind,
       header,
       lines,
+      indents,
       frontMatterIgnored,
       ...(frontMatterTitle ? { frontMatterTitle } : {}),
     };
