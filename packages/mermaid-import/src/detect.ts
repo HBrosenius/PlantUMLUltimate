@@ -1,4 +1,4 @@
-/** The Mermaid diagram families this package can name. Only `sequence` and `gantt` convert today. */
+/** The Mermaid diagram families this package can name. Only `sequence`, `gantt` and `class` convert today. */
 export type MermaidKind =
   | "sequence"
   | "gantt"

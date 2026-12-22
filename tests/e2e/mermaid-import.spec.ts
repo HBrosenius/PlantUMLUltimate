@@ -14,6 +14,15 @@ const GANTT = `gantt
     section Build
     Design :done, d1, 2026-03-02, 5d
     Build  :after d1, 10d`;
+const CLASS = `classDiagram
+    class Shape~T~ {
+        <<interface>>
+        +area() double
+        start
+    }
+    Shape <|.. Node
+    Shape : -List~T~ parts$
+    style Node fill:#f9f`;
 const FLOWCHART = "flowchart TD\n    A[Start] --> B{Ok?}\n    B -->|yes| C[Done]";
 
 const tabs = (page: Page) => page.locator(".document-tab > button:first-child");
@@ -99,19 +108,42 @@ test("converts a dropped .mmd Gantt from the Open dialog and lists what was left
   await expect(report).toContainText("not exact");
 });
 
-test("names an unsupported Mermaid kind and says only Sequence and Gantt convert", async ({ page }) => {
+test("converts a pasted Mermaid class diagram into a Class document", async ({ page }) => {
+  await prepareEditor(page);
+  const count = await tabs(page).count();
+  await pasteIntoEmptyEditor(page, CLASS);
+  const offer = page.getByTestId("mermaid-offer");
+  await expect(offer).toContainText("Mermaid class diagram");
+  await offer.getByRole("button", { name: "Convert from Mermaid" }).click();
+  await expect(tabs(page)).toHaveCount(count + 1);
+  await expect.poll(() => readEditorSource(page)).toContain("interface Shape<T> {");
+  await expect.poll(() => readEditorSource(page)).toContain("{static} -List<T> parts");
+  await expect(page.locator(".statusbar")).toContainText("Class");
+  await expect(page.getByRole("group", { name: "Class diagram, 2 elements, 1 relationship" })).toBeVisible({
+    timeout: 30_000,
+  });
+  const report = page.getByTestId("mermaid-report");
+  await expect(report).toContainText("Class diagram");
+  await expect(report).toContainText("Line 9: styles and colours were left out");
+});
+
+test("names an unsupported Mermaid kind and says which kinds convert", async ({ page }) => {
   await prepareEditor(page);
   const count = await tabs(page).count();
   const dialog = await openWork(page);
   await dialog.getByLabel("PlantUML source", { exact: true }).fill(FLOWCHART);
   await expect(dialog).toContainText("This is a Mermaid flowchart");
-  await expect(dialog).toContainText("Only Sequence diagrams and Gantt charts convert from Mermaid today.");
+  await expect(dialog).toContainText(
+    "Only Sequence diagrams, Class diagrams and Gantt charts convert from Mermaid today.",
+  );
   await expect(dialog.getByRole("button", { name: "Convert from Mermaid" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await pasteIntoEmptyEditor(page, FLOWCHART);
   const offer = page.getByTestId("mermaid-offer");
   await expect(offer).toContainText("Mermaid flowchart");
-  await expect(offer).toContainText("Only Sequence diagrams and Gantt charts convert from Mermaid today.");
+  await expect(offer).toContainText(
+    "Only Sequence diagrams, Class diagrams and Gantt charts convert from Mermaid today.",
+  );
   await expect(offer.getByRole("button", { name: "Convert from Mermaid" })).toHaveCount(0);
   await expect(tabs(page)).toHaveCount(count);
 });

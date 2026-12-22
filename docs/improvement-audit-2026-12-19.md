@@ -334,7 +334,7 @@ Suggested order: K3 → K1 (copy-prompt first) → K7a → K2 (sequence and Gant
 
 ### K2. Mermaid import
 
-**Status (19 December 2026):** slice 1 done in #337: a new `packages/mermaid-import` converts Mermaid sequence diagrams and Gantt charts, with a report of what was dropped. Pasting into an empty editor or opening a `.mmd` file offers the conversion. Still open: Class, State, Flowchart (to Activity) and Mindmap, `.mmd` as a PWA file handler, and dropping a `.mmd` file onto the editor.
+**Status (19 December 2026):** slice 1 done in #337: a new `packages/mermaid-import` converts Mermaid sequence diagrams and Gantt charts, with a report of what was dropped. Pasting into an empty editor or opening a `.mmd` file offers the conversion. Slice 2 (22 December 2026) adds class diagrams. Still open: State, Flowchart (to Activity) and Mindmap, `.mmd` as a PWA file handler, and dropping a `.mmd` file onto the editor.
 **Problem:** Mermaid users (from ChatGPT, Copilot, GitHub) can't reach PlantUML's richer kinds or this app's planning, forecasting and Jira stack. **In the app:** detect a Mermaid header on paste or import and convert deterministically in a new package beside `packages/diagram-*`: `sequenceDiagram`→Sequence, `classDiagram`→Class, `stateDiagram`→State, `flowchart`→Activity, `gantt`→Gantt, `mindmap`→Mindmap, with a "what was dropped" report like the WBS→Gantt one. Export to Mermaid later, if asked. **Why it wins:** no PlantUML editor imports Mermaid; Mermaid Gantt into this planning stack is unique. **Impact:** Med–High (acquisition). **Effort:** M for sequence and Gantt, L for all six. **Risks:** fidelity edge cases; never claim a lossless conversion.
 
 ### K3. Open any PlantUML file
@@ -434,14 +434,14 @@ Done: L1, L3, L5, L6 (outside the repo), A2–A7, A9–A13, A15, C5, C6, K3 and 
 
 Open or partly open:
 
-| Item                                      | What is left                                                                                                         | Effort |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------ |
-| A1                                        | Arrow-key movement between elements, a text outline for every kind, one stop per Class or Component member row       | M–L    |
-| A8                                        | Dark-theme "Unclassified" and "Closed workday" legend (4.09:1), and the amber unsaved-changes dot (2.15:1)           | S      |
-| A14                                       | An `h2` per inspector (no PR touched it)                                                                             | S      |
-| K1                                        | Attachments: pasted code, OpenAPI or SQL text, and images for vision-capable providers                               | M      |
-| K2                                        | Class, State, Flowchart and Mindmap converters, `.mmd` as a PWA file handler, dropping a `.mmd` file onto the editor | M–L    |
-| K7                                        | (b) "Copy app link": the source in the URL fragment, opened read-only                                                | M      |
-| C1–C4, C7–C11, L4, L7, K4, K6, K5, K8–K13 | Not started                                                                                                          | —      |
+| Item                                      | What is left                                                                                                                                | Effort |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| A1                                        | Arrow-key movement between elements, a text outline for every kind, one stop per Class or Component member row                              | M–L    |
+| A8                                        | Dark-theme "Unclassified" and "Closed workday" legend (4.09:1), and the amber unsaved-changes dot (2.15:1)                                  | S      |
+| A14                                       | An `h2` per inspector (no PR touched it)                                                                                                    | S      |
+| K1                                        | Attachments: pasted code, OpenAPI or SQL text, and images for vision-capable providers                                                      | M      |
+| K2                                        | State, Flowchart and Mindmap converters (Class done 22 December 2026), `.mmd` as a PWA file handler, dropping a `.mmd` file onto the editor | M–L    |
+| K7                                        | (b) "Copy app link": the source in the URL fragment, opened read-only                                                                       | M      |
+| C1–C4, C7–C11, L4, L7, K4, K6, K5, K8–K13 | Not started                                                                                                                                 | —      |
 
 Small leftovers inside items marked done: the chooser at 320×200 (A7), Activity connect handles, Class move handles and Mindmap node text under 24 px (A10), dialogs that skip `useDialogFocus` (A12), and no chooser entry or AI rules for the generic kind (K3).
