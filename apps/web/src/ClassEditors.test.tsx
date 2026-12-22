@@ -12,6 +12,7 @@ import type {
   ClassPackage,
   ClassRelationship,
 } from "@plantuml-studio/diagram-class";
+import { CLASS_KINDS, parseClassDiagram } from "@plantuml-studio/diagram-class";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -188,7 +189,7 @@ describe("AddClassEntityDialog", () => {
     render(<AddClassEntityDialog onAdd={onAdd} onClose={vi.fn()} />);
     expect(screen.getByRole("dialog", { name: "Add Class object" })).toHaveAttribute("aria-modal", "true");
     const kinds = [...(screen.getByLabelText("Class object type") as HTMLSelectElement).options].map((o) => o.value);
-    expect(kinds).toEqual(["class", "abstract", "interface", "enum", "annotation"]);
+    expect(kinds).toEqual(CLASS_KINDS);
     pick("Name", "User");
     fireEvent.click(screen.getByRole("button", { name: "Add object" }));
     expect(onAdd).toHaveBeenLastCalledWith({ kind: "class", label: "User", members: [] });
@@ -732,5 +733,32 @@ describe("ClassNoteInspector", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close Class note inspector" }));
     expect(onDelete).toHaveBeenCalledOnce();
     expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
+describe("ClassEntityInspector for entity-relationship bodies", () => {
+  it("shows the kind and lets a mandatory attribute be unmarked", async () => {
+    const [entity] = parseClassDiagram("@startuml\nentity a {\n  * id : int\n}\n@enduml").entities;
+    const onMemberChange = vi.fn();
+    render(
+      <ClassEntityInspector
+        entity={entity!}
+        entities={[entity!]}
+        packages={[]}
+        onChange={vi.fn()}
+        onPackageChange={vi.fn()}
+        onDelete={vi.fn()}
+        onMemberAdd={vi.fn()}
+        onMemberChange={onMemberChange}
+        onMemberDelete={vi.fn()}
+        onMemberMove={vi.fn()}
+        onMemberReveal={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Entity inspector" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Member name")).toHaveValue("id");
+    await userEvent.click(screen.getByLabelText("Mandatory (*)"));
+    expect(onMemberChange).toHaveBeenCalledWith(entity!.members[0], expect.objectContaining({ required: false }));
   });
 });

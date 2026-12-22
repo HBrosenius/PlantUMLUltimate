@@ -6,6 +6,7 @@
 const LINE_WORDS = new Set(
   [
     "class interface enum annotation abstract component database queue cloud node artifact file folder rectangle",
+    "struct record exception protocol dataclass metaclass stereotype",
     "package namespace frame together note end title caption header footer legend skinparam hide show remove left top",
     "start stop detach kill if elseif endif switch case endswitch fork split repeat while endwhile state json yaml",
     "robust concise clock binary analog archimate nwdiag network object map entity circle diamond scale newpage page set",

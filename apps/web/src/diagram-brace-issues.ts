@@ -1,3 +1,4 @@
+import { isClassRelation } from "./block-repair-safety";
 import { c4BraceIssues } from "./diagram-c4-issues";
 import { stateBraceIssues } from "./diagram-state-issues";
 import type { DiagramKind } from "./model";
@@ -44,9 +45,10 @@ export function braceIssues(kind: DiagramKind, source: string): BraceIssue[] {
   const declaration =
     kind === "usecase"
       ? /^\s*(?:package|rectangle)\s+\S/i
-      : /^\s*[+~#-]?(?:abstract\s+class|class|interface|enum|annotation|entity|component|package|rectangle|node|database|cloud|folder|frame)\s+\S/i;
+      : /^\s*[+~#-]?(?:abstract\s+class|static\s+class|class|interface|enum|annotation|entity|struct|record|exception|protocol|dataclass|metaclass|stereotype|component|package|rectangle|node|database|cloud|folder|frame)\s+\S/i;
   // Use the original declaration for quoted names, but only count structural braces outside quotes.
-  const isDeclaration = (line: (typeof lines)[number]) => declaration.test(line.text) && line.code.trim().length > 0;
+  const isDeclaration = (line: (typeof lines)[number]) =>
+    declaration.test(line.text) && line.code.trim().length > 0 && !isClassRelation(line.text.trim());
   const issues: BraceIssue[] = [];
   let depth = 0;
   let preservedDepth = 0;

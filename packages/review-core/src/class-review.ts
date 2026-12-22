@@ -105,7 +105,7 @@ const FATAL_CODES = [
 ];
 const PROTECTED_OPENERS = ["!if", "!while", "!foreach", "!procedure", "!function", "!unquoted"];
 
-const KIND_NOUN: Record<string, string> = { abstract: "abstract class" };
+const KIND_NOUN: Record<string, string> = { abstract: "abstract class", static: "static class" };
 const kindNoun = (kind: string) => KIND_NOUN[kind] ?? kind;
 
 const code = (value: string) => `\`${value}\``;

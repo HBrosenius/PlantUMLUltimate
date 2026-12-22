@@ -40,6 +40,13 @@ export interface FormatResult {
   changes: FormatChange[];
   reason?: string;
 }
+const MEMBER_MODIFIERS = /\{(?:static|abstract|field|method)\}\s*/gi;
+/** A member, a mandatory `*` one, or a separator line of a body. */
+const MEMBER_LINE = /^(?:(?:\*\s*)?[+\-#~]?[\w][^{}]*|(?:--|\.\.|==|__)[^{}]*)$/;
+/** A crow's-foot relationship, whose ends hold braces. */
+const CROWS_FOOT_LINE =
+  /^(?:[\w.]+|"[^"]*")(?:\s+"[^"]*")?\s+(?:\|\||\|o|\}o|\}\|)(?:[-.]|left|right|up|down|\[[^\]]*\])+(?:\|\||o\||o\{|\|\{)(?:\s+"[^"]*")?\s+(?:[\w.]+|"[^"]*")(?:\s*:.*)?$/;
+
 /** Normalizes indentation and recognized Gantt task separators; label/text whitespace stays authored. */
 export function formatSource(kind: DiagramKind, source: string, given?: Rules): FormatResult {
   const rules = given ?? loaded[kind]?.value;
@@ -105,7 +112,7 @@ export function formatSource(kind: DiagramKind, source: string, given?: Rules): 
         return fail("Multiline or unbalanced quoted text is not formatted");
       if (/\$[\w]+\s*\(/.test(withoutStrings)) return fail("Macro calls are not formatted");
       const braceDeclaration =
-        /^(?:(?:abstract\s+)?class|interface|enum|annotation|entity|package|namespace|rectangle|frame|folder|cloud|node|artifact|component|database|queue|storage)\s+(?:"[^"]+"|[\w.]+)(?:\s+as\s+[\w.]+)?\s*\{\s*$/.test(
+        /^(?:(?:(?:abstract|static)\s+)?class|interface|enum|annotation|entity|struct|record|exception|protocol|dataclass|metaclass|stereotype|package|namespace|rectangle|frame|folder|cloud|node|artifact|component|database|queue|storage)\s+(?:"[^"]+"|[\w.]+)(?:\s+as\s+(?:"[^"]+"|[\w.]+))?(?:\s*<<[^<>{}]*>>)?\s*\{\s*$/.test(
           text,
         );
       const ownStatement = rules.statement?.(text);
@@ -127,7 +134,11 @@ export function formatSource(kind: DiagramKind, source: string, given?: Rules): 
           return fail("Unsupported brace block");
       } else if (sequenceOpen) {
         // Indentation only; control-flow text and arrow spelling stay authored.
-      } else if (/[{}]/.test(withoutStrings) && !rules.looseBraces) {
+      } else if (
+        /[{}]/.test(stack.at(-1)?.members ? withoutStrings.replace(MEMBER_MODIFIERS, "") : withoutStrings) &&
+        !rules.looseBraces &&
+        !(rules.declarations && CROWS_FOOT_LINE.test(text))
+      ) {
         return fail("Inline or unknown brace syntax is not formatted");
       } else if (ownStatement === "keep") {
         continue;
@@ -141,18 +152,19 @@ export function formatSource(kind: DiagramKind, source: string, given?: Rules): 
         // Simple display directives; multiline skinparam/style blocks are not handled.
       } else if (
         rules.declarations &&
-        /^(?:participant|actor|boundary|control|entity|database|collections|queue|component|interface|usecase|class|abstract class|enum|annotation|rectangle|node|artifact)\s+(?:"[^"]+"|[\w.]+)(?:\s+as\s+[\w.]+)?(?:\s+<<[^>]+>>)?(?:\s+#[\w]+)?$/.test(
+        /^(?:participant|actor|boundary|control|entity|database|collections|queue|component|interface|usecase|class|abstract class|static class|enum|annotation|struct|record|exception|protocol|dataclass|metaclass|stereotype|rectangle|node|artifact)\s+(?:"[^"]+"|[\w.]+)(?:\s+as\s+[\w.]+)?(?:\s+<<[^>]+>>)?(?:\s+#[\w]+)?$/.test(
           text,
         )
       ) {
         // Single-line declarations.
-      } else if (stack.at(-1)?.members && /^[+\-#~]?[\w][^{}]*$/.test(text)) {
+      } else if (stack.at(-1)?.members && MEMBER_LINE.test(text.replace(MEMBER_MODIFIERS, ""))) {
         // Class members are single-line text; visibility, types and spacing are preserved.
       } else if (
-        rules.declarations &&
-        /^(?:[\w.]+|"[^"]+"|\[[^\]]+\]|\([^)]*\))(?:\s+"[^"]*")?\s+(?:<\||\|>|[<>*o])?[-.]{1,3}(?:<\||\|>|[<>*o])?(?:\s+"[^"]*")?\s+(?:[\w.]+|"[^"]+"|\[[^\]]+\]|\([^)]*\))(?:\s*:\s*.*)?$/.test(
-          text,
-        )
+        (rules.declarations &&
+          /^(?:[\w.]+|"[^"]+"|\[[^\]]+\]|\([^)]*\))(?:\s+"[^"]*")?\s+(?:<\||\|>|[<>*o])?[-.]{1,3}(?:<\||\|>|[<>*o])?(?:\s+"[^"]*")?\s+(?:[\w.]+|"[^"]+"|\[[^\]]+\]|\([^)]*\))(?:\s*:\s*.*)?$/.test(
+            text,
+          )) ||
+        (rules.declarations && CROWS_FOOT_LINE.test(text))
       ) {
         // Relationships: leading indentation only, never arrow normalization.
       } else return fail("Formatter does not yet support this syntax");
@@ -164,7 +176,10 @@ export function formatSource(kind: DiagramKind, source: string, given?: Rules): 
       if (braceDeclaration)
         stack.push({
           type: "brace",
-          members: /^(?:(?:abstract\s+)?class|interface|enum|annotation|entity)\b/.test(text),
+          members:
+            /^(?:(?:(?:abstract|static)\s+)?class|interface|enum|annotation|entity|struct|record|exception|protocol|dataclass|metaclass|stereotype)\b/.test(
+              text,
+            ),
         });
       if (sequenceOpen) stack.push({ type: text.split(/\s/)[0]! });
       continue;

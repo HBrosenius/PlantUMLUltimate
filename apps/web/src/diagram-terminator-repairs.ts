@@ -1,5 +1,5 @@
 import { isTreeKind } from "./diagram-tags";
-import { isOuterStatement, arrowLabelSpans, opensNoteBlock } from "./block-repair-safety";
+import { isOuterStatement, arrowLabelSpans, declaresBody, opensNoteBlock } from "./block-repair-safety";
 import type { DiagramKind } from "./model";
 import type { DiagramQuickFix } from "./diagram-diagnostics";
 
@@ -139,19 +139,12 @@ export function terminatorIssues(kind: DiagramKind, source: string): TerminatorI
             continue;
           }
         }
-        if (
-          opaque ||
-          /^(?:skinparam|json|map|(?:abstract\s+)?class|interface|enum|annotation|entity|object)\b.*\{/i.test(syntax)
-        ) {
+        if (opaque || (declaresBody(text) && syntax.includes("{"))) {
           opaque = Math.max(0, opaque + braces);
           offset += raw.length + 1;
           continue;
         }
-        if (
-          /^(?:skinparam|json|map|(?:abstract\s+)?class|interface|enum|annotation|entity|object)\b/i.test(syntax) &&
-          !syntax.includes("{")
-        )
-          pendingOpaque = true;
+        if (declaresBody(text) && !syntax.includes("{")) pendingOpaque = true;
       }
       const command = line.match(
         kind === "activity"

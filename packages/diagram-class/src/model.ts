@@ -1,20 +1,7 @@
 import type { LanguageDiagnostic, TextRange } from "@plantuml-studio/language-core";
+import type { CLASS_KINDS, DEPLOYMENT_KINDS } from "./keywords";
 
-export type ClassEntityKind =
-  | "class"
-  | "abstract"
-  | "interface"
-  | "enum"
-  | "annotation"
-  | "component"
-  | "database"
-  | "queue"
-  | "cloud"
-  | "node"
-  | "artifact"
-  | "file"
-  | "folder"
-  | "rectangle";
+export type ClassEntityKind = (typeof CLASS_KINDS)[number] | (typeof DEPLOYMENT_KINDS)[number];
 export interface ClassMember {
   id: string;
   text: string;
@@ -25,6 +12,12 @@ export interface ClassMember {
   visibility?: "+" | "-" | "#" | "~";
   isStatic: boolean;
   isAbstract: boolean;
+  /** `{field}` or `{method}`: where PlantUML draws the member, whatever its text looks like. */
+  modifier?: "field" | "method";
+  /** A leading `*`: a mandatory attribute in an entity-relationship body. */
+  required?: boolean;
+  /** A `{method}` member written without parentheses. */
+  bare?: boolean;
   sourceRange: TextRange;
 }
 export interface ClassEntity {

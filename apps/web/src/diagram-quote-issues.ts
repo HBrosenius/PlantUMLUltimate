@@ -20,7 +20,7 @@ export function quoteIssues(kind: DiagramKind, source: string): QuoteIssue[] {
     kind === "sequence"
       ? /^(\s*(?:participant|actor|boundary|control|entity|database|collections|queue)\s+)(.*)$/i
       : kind === "class" || kind === "component" || kind === "usecase"
-        ? /^(\s*(?:abstract\s+class|class|interface|enum|annotation|entity|component|actor|usecase|package|rectangle|node|database|cloud|folder|frame)\s+)(.*)$/i
+        ? /^(\s*(?:abstract\s+class|static\s+class|class|interface|enum|annotation|entity|struct|record|exception|protocol|dataclass|metaclass|stereotype|component|actor|usecase|package|rectangle|node|database|cloud|folder|frame)\s+)(.*)$/i
         : undefined;
   if (!declaration) return issues;
   const multilineLabels =

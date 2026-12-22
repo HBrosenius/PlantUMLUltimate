@@ -1,10 +1,39 @@
+import { CLASS_DECLARATION_WORDS } from "./keywords";
 import type { ClassDocument, ClassEntity, ClassMember, ClassPackage, ClassRelationshipKind } from "./model";
 
-/** Groups: 1 source endpoint, 2 source multiplicity, 3 arrow, 4 target multiplicity, 5 target endpoint, 6 label. */
+/** Groups: 1 source endpoint, 2 source multiplicity, 3 arrow, 4 target multiplicity, 5 target endpoint, 6 label, untrimmed. */
 export const CLASS_RELATIONSHIP_PATTERN =
-  /^\s*("[^"]+"|[\p{L}\p{N}_.$-]+)(?:\s+"([^"]+)")?\s+([^\s]+)\s+(?:"([^"]+)"\s+)?("[^"]+"|[\p{L}\p{N}_.$-]+)(?:\s*:\s*(.*))?$/u;
+  /^\s*("[^"]+"|[\p{L}\p{N}_.$-]+)(?:\s+"([^"]+)")?\s+([^\s]+)\s+(?:"([^"]+)"\s+)?("[^"]+"|[\p{L}\p{N}_.$-]+)(?:\s*:(.*))?$/u;
 /** Names PlantUML accepts unquoted as a relationship endpoint. */
 export const BARE_CLASS_NAME = /^[\p{L}\p{N}_.$-]+$/u;
+/** The keywords before a declared name, `+record` included. */
+export const CLASS_DECLARATION_PREFIX = new RegExp(`^\\s*[+~#-]?(?:${CLASS_DECLARATION_WORDS})\\s+`, "i");
+/** Groups: 1 keyword, 2 name, 3 name after `as`, 4 generic, 5 the rest of the line. */
+export const CLASS_ENTITY_PATTERN = new RegExp(
+  `^\\s*[+~#-]?(${CLASS_DECLARATION_WORDS})\\s+("[^"]+"|[^\\s{#<]+)(?:\\s+as\\s+("[^"]+"|[^\\s{#<]+))?(?:\\s*<(?!<)([^>{}]+)>)?([\\s\\S]*)$`,
+  "i",
+);
+/**
+ * The declaration on a line, if it is one. The keywords are also common class names, so a relationship
+ * (`record --> A`) and a member (`record : id int`) are not declarations of their second word.
+ *
+ * Group 5 is the rest of the line without the opening brace, which is group 6. They are split here: a pattern that
+ * looks for `{` and trailing spaces itself backtracks on every run of spaces.
+ */
+export function matchClassDeclaration(line: string): RegExpExecArray | null {
+  const match = CLASS_ENTITY_PATTERN.exec(line);
+  if (!match || match[2]!.startsWith(":")) return null;
+  const relation = CLASS_RELATIONSHIP_PATTERN.exec(line);
+  if (relation && /[-.]/.test(relation[3]!) && relation[1]!.toLowerCase() === match[1]!.toLowerCase()) return null;
+  const tail = match[5]!.trimEnd();
+  const opens = tail.endsWith("{");
+  match[5] = opens ? tail.slice(0, -1) : tail;
+  if (opens) match[6] = "{";
+  return match;
+}
+/** `entity a as "Long name"` names the entity the other way round: the quoted text is the label. */
+export const isAliasFirst = (name: string, afterAs: string | undefined) =>
+  !name.startsWith('"') && Boolean(afterAs?.startsWith('"'));
 const normalizedId = (v: string) => v.trim().replace(/^"|"$/g, "").toLowerCase();
 const unquote = (v: string) =>
   v
@@ -26,30 +55,43 @@ const visibleSource = (source: string) => {
     ? { text: visible.slice(0, after) + blank(visible.slice(after)), ignored: after + later.index }
     : { text: visible };
 };
+/** `--`, `..`, `==` and `__`, alone or around a title, draw a line across a body. */
+const SEPARATOR = /^(--|\.\.|==|__)(?:.*\1)?$/;
+const MODIFIERS = /\{(static|abstract|field|method)\}\s*/gi;
 const member = (text: string, sourceRange: { from: number; to: number }, id: string): ClassMember => {
   const trimmed = text.trim();
-  const modifiers = [...trimmed.matchAll(/\{(static|abstract)\}/gi)].map((match) => match[1]!.toLowerCase());
-  const withoutModifiers = trimmed.replace(/\{(?:static|abstract)\}\s*/gi, "");
-  const visibility = /^[+\-#~]/.test(withoutModifiers) ? (withoutModifiers[0] as "+" | "-" | "#" | "~") : undefined;
-  const body = visibility ? withoutModifiers.slice(1).trim() : withoutModifiers.trim();
-  const methodMatch = /^([^():]+?)\s*\((.*)\)\s*(?::\s*(.+))?$/.exec(body);
-  const fieldMatch = /^([^:()]+?)\s*:\s*(.+)$/.exec(body);
+  const modifiers = [...trimmed.matchAll(MODIFIERS)].map((match) => match[1]!.toLowerCase());
+  let body = trimmed.replace(MODIFIERS, "").trim();
+  const modifier = modifiers.includes("field") ? "field" : modifiers.includes("method") ? "method" : undefined;
+  const required = /^\*(?!\*)/.test(body);
+  if (required) body = body.slice(1).trim();
+  const separator = SEPARATOR.test(body);
+  const visibility = !separator && /^[+\-#~]/.test(body) ? (body[0] as "+" | "-" | "#" | "~") : undefined;
+  if (visibility) body = body.slice(1).trim();
+  // `+*id` draws the `*` as text, so it is not a marker and the member is left as written.
+  const raw = separator || (body.startsWith("*") && !body.startsWith("**"));
+  // No `\s*` next to the name: a long run of spaces would take quadratic time.
+  const methodMatch = raw || modifier === "field" ? null : /^([^():]+)\((.*)\)\s*(?::(.+))?$/.exec(body);
+  const fieldMatch = raw || methodMatch ? null : /^([^:]+):(.+)$/.exec(body);
+  // `{field}`, `{method}` and `*` say what a lone name is.
+  const named =
+    !raw && !methodMatch && !fieldMatch && body && (modifier || (required && /^[\p{L}\p{N}_.$-]+$/u.test(body)));
+  const plainField = !modifier && fieldMatch && /[()]/.test(fieldMatch[1]!);
+  const field = plainField ? null : fieldMatch;
+  const kind = methodMatch ? "method" : field || named ? (modifier ?? "field") : "raw";
+  const name = (methodMatch?.[1] ?? field?.[1] ?? (named ? body : "")).trim();
+  const type = (methodMatch?.[3] ?? field?.[2] ?? "").trim();
   return {
     id,
     text: trimmed,
-    kind: methodMatch ? "method" : fieldMatch ? "field" : "raw",
-    ...(methodMatch?.[1]?.trim()
-      ? { name: methodMatch[1].trim() }
-      : fieldMatch?.[1]?.trim()
-        ? { name: fieldMatch[1].trim() }
-        : {}),
-    ...(methodMatch?.[3]?.trim()
-      ? { type: methodMatch[3].trim() }
-      : fieldMatch?.[2]?.trim()
-        ? { type: fieldMatch[2].trim() }
-        : {}),
+    kind,
+    ...(name ? { name } : {}),
+    ...(type ? { type } : {}),
     ...(methodMatch ? { parameters: methodMatch[2] ?? "" } : {}),
+    ...(kind === "method" && !methodMatch ? { bare: true } : {}),
     ...(visibility ? { visibility } : {}),
+    ...(modifier ? { modifier } : {}),
+    ...(required ? { required } : {}),
     isStatic: modifiers.includes("static"),
     isAbstract: modifiers.includes("abstract"),
     sourceRange,
@@ -72,9 +114,12 @@ function parseClassDiagramUncached(source: string): ClassDocument {
   // Keep existing IDs stable unless case folding would merge distinct PlantUML names.
   const names = new Map<string, Set<string>>();
   for (const match of visible.text.matchAll(
-    /^\s*[+~#-]?(?:abstract\s+class|abstract|class|interface|enum|annotation|package|namespace|folder|frame|node|component|database|queue|cloud|artifact|file|rectangle)\s+("[^"]+"|[^\s{#<]+)(?:\s+as\s+([^\s{#<]+))?/gim,
+    new RegExp(
+      `^[^\\S\\n]*[+~#-]?(?:${CLASS_DECLARATION_WORDS}|package|namespace|frame)\\s+("[^"]+"|[^\\s{#<]+)(?:\\s+as\\s+("[^"]+"|[^\\s{#<]+))?`,
+      "gim",
+    ),
   )) {
-    const name = unquote(match[2] ?? match[1]!);
+    const name = unquote(match[2] && isAliasFirst(match[1]!, match[2]) ? match[1]! : (match[2] ?? match[1]!));
     const variants = names.get(normalizedId(name)) ?? new Set<string>();
     variants.add(name);
     names.set(normalizedId(name), variants);
@@ -248,21 +293,27 @@ function parseClassDiagramUncached(source: string): ClassDocument {
         });
       continue;
     }
-    const decl = line.text.match(
-      /^\s*[+~#-]?(abstract\s+class|abstract|class|interface|enum|annotation|component|database|queue|cloud|node|artifact|file|folder|rectangle)\s+("[^"]+"|[^\s{#<]+)(?:\s+as\s+([^\s{#<]+))?(?:\s*<([^>{}]+)>)?(.*?)(\{)?\s*$/i,
-    );
+    const decl = matchClassDeclaration(line.text);
     if (decl) {
-      const kind = (
-        decl[1]!.toLowerCase().startsWith("abstract") ? "abstract" : decl[1]!.toLowerCase()
-      ) as ClassEntity["kind"];
-      const label = unquote(decl[2]!);
-      const id = normalize(decl[3] ?? label);
+      const word = decl[1]!.toLowerCase();
+      const kind = word.split(/\s/)[0] as ClassEntity["kind"];
+      const swapped = isAliasFirst(decl[2]!, decl[3]);
+      const label = unquote(swapped ? decl[3]! : decl[2]!);
+      const alias = swapped ? decl[2] : decl[3];
+      const id = normalize(alias ?? label);
       const rest = decl[5] ?? "";
-      const stereotype = rest.match(/<<\s*(.*?)\s*>>/)?.[1];
-      const color = rest.match(/#[\w]+/)?.[0];
+      // Cut after the last `>>`, or every unclosed `<<` scans to the end of the line.
+      const closed = rest.slice(0, rest.lastIndexOf(">>") + 2);
+      const stereotype = closed.match(/<<(.*?)>>/)?.[1]?.trim();
+      // A spot colour belongs to its stereotype, not to the entity.
+      // Nor does a `#` inside a one-line body.
+      const color = (closed.replace(/<<.*?>>/g, "") + rest.slice(closed.length)).split("{")[0]!.match(/#\w+/)?.[0];
       let end = i;
       const members: ClassMember[] = [];
-      const inlineMembers = line.text.match(/\{\s*(.*?)\s*}\s*$/)?.[1];
+      // From the first `{` to a closing `}`; found without a regex, which would backtrack over spaces and braces.
+      const body = line.text.trimEnd();
+      const bodyFrom = body.indexOf("{");
+      const inlineMembers = bodyFrom >= 0 && body.endsWith("}") ? body.slice(bodyFrom + 1, -1).trim() : undefined;
       if (inlineMembers !== undefined) {
         const contentAt = line.text.indexOf(inlineMembers);
         for (const match of inlineMembers.matchAll(/[^;]+/g)) {
@@ -290,7 +341,7 @@ function parseClassDiagramUncached(source: string): ClassDocument {
         id,
         kind,
         label,
-        ...(decl[3] ? { alias: decl[3] } : {}),
+        ...(alias ? { alias } : {}),
         ...(decl[4] ? { generic: decl[4] } : {}),
         ...(stereotype ? { stereotype } : {}),
         ...(color ? { color } : {}),
@@ -310,24 +361,28 @@ function parseClassDiagramUncached(source: string): ClassDocument {
       const arrow = rel[3]!;
       const modifiers =
         arrow
-          .match(/\[([^\]]+)\]/)?.[1]
+          .match(/\[([^[\]]+)\]/)?.[1]
           ?.split(",")
           .map((value) => value.trim()) ?? [];
       const color = modifiers.find((value) => value.startsWith("#"));
       const lineStyle = modifiers.find((value) => ["dashed", "dotted", "bold"].includes(value)) as
         "dashed" | "dotted" | "bold" | undefined;
+      // Crow's-foot ends say how many, not which kind of relationship: their `o` is no aggregation.
+      const crowsFoot = /[{}]|\|\||\|o|o\|/.test(arrow.replace(/\[[^[\]]*\]/g, ""));
       const kind: ClassRelationshipKind =
         arrow.includes("<|") || arrow.includes("|>")
           ? arrow.includes(".")
             ? "implementation"
             : "inheritance"
-          : arrow.includes("*")
-            ? "composition"
-            : arrow.includes("o")
-              ? "aggregation"
-              : arrow.includes(".")
-                ? "dependency"
-                : "association";
+          : crowsFoot
+            ? "association"
+            : arrow.includes("*")
+              ? "composition"
+              : arrow.includes("o")
+                ? "aggregation"
+                : arrow.includes(".")
+                  ? "dependency"
+                  : "association";
       const relationshipId = `relationship-${relationships.length}`;
       relationships.push({
         id: relationshipId,
