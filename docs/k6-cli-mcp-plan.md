@@ -352,7 +352,7 @@ Owner decisions on the open questions (20 December 2026):
 1. **SARIF:** include, in its own PR (PR 8), for GitHub code scanning.
 2. **Signing:** npm provenance only. No separate tarball signatures.
 3. **Node floor:** `>=22`. Node 20 reached end of life in April 2026. The smoke test runs on 22.
-4. **Globs:** use Node 22's built-in `fs.glob`, with no dependency. PR 4 checked it on 22.23.2 only (see section 8, item 4); the lowest 22.x still needs a run on Node 22.0 before publishing.
+4. **Globs:** use Node 22's built-in `fs.glob`, with no dependency. PR 4 checked it on 22.23.2 only (see section 8, item 4); Node 22.0.0 was checked on 22 December 2026 and works, with an `ExperimentalWarning` on stderr.
 5. **Windows:** best effort, said so in the README, until a Windows smoke job is green.
 6. **Programmatic API:** none in the first release. `exports` stays empty.
 7. **Repository URL:** `https://github.com/HBrosenius/PlantUMLUltimate` (filled in section 3).
