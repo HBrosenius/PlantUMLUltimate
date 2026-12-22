@@ -70,13 +70,14 @@ function Consent({ info, state }: { info: AiProviderInfo; state: AiAssistantStat
       </p>
       <ul>
         <li>
-          <strong>Who receives your text:</strong> {info.recipient}, through its API ({info.host}). Your browser
-          contacts it directly; no PlantUML Ultimate server is involved.
+          <strong>Who receives your text and images:</strong> {info.recipient}, through its API ({info.host}). Your
+          browser contacts it directly; no PlantUML Ultimate server is involved.
         </li>
         <li>
           <strong>What is sent:</strong> the diagram you are editing with your selection marked, your instruction, any
-          material you add to a new draft, and fixed instructions to the model. You can read the exact text before every
-          request. The app never adds other tabs, project files, repository data, Jira data or collaboration peers.
+          material or image you add to a new draft, and fixed instructions to the model. You can read the exact text and
+          see the image before every request. An image is sent whole, with anything visible in it. The app never adds
+          other tabs, project files, repository data, Jira data or collaboration peers.
         </li>
         <li>
           <strong>What comes back:</strong> a proposal only. Nothing is applied until you review it and press Apply, and
@@ -183,7 +184,7 @@ function ProviderControls({ info, state }: { info: AiProviderInfo; state: AiAssi
         <a href={info.consoleUrl} target="_blank" rel="noopener noreferrer">
           {info.consoleHostLabel}
         </a>
-        . Text goes to {info.recipient} ({info.host}).
+        . Your text, and any image you add, goes to {info.recipient} ({info.host}).
       </p>
       <label className="ai-remember">
         <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />

@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
+import { CopyImageActions } from "./CopyImageActions";
 import { buildCopyPrompt } from "./copy-prompt";
-import { hasRequestInput, materialOf, materialSizeProblem, type AiEditRequest } from "./prompt";
+import { hasRequestInput, imageOf, materialOf, materialSizeProblem, type AiEditRequest } from "./prompt";
 import { WhatWillBeSent } from "./WhatWillBeSent";
 
 /**
@@ -14,6 +15,7 @@ export function CopyPromptPanel({
   onCheck,
   canCheck,
   create,
+  preparing = false,
 }: {
   request: AiEditRequest;
   reply: string;
@@ -21,10 +23,13 @@ export function CopyPromptPanel({
   onCheck(): void;
   canCheck: boolean;
   create: boolean;
+  /** An image is still being prepared. */
+  preparing?: boolean;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState<"" | "done" | "manual">("");
-  const ready = hasRequestInput(request) && !materialSizeProblem(materialOf(request));
+  const ready = !preparing && hasRequestInput(request) && !materialSizeProblem(materialOf(request));
+  const image = imageOf(request);
   const select = (textarea: HTMLTextAreaElement | null | undefined) => {
     textarea?.focus();
     textarea?.select();
@@ -61,6 +66,7 @@ export function CopyPromptPanel({
           {copied === "manual" && "Could not copy automatically. The prompt is selected: copy it with Ctrl+C or Cmd+C."}
         </span>
       </div>
+      {image && <CopyImageActions image={image} />}
       <label>
         Pasted reply
         <textarea

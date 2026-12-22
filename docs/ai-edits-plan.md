@@ -171,9 +171,14 @@ A proposal reaches the review panel only if all of these pass:
 - Off by default; nothing is sent until the user has turned it on, added a key,
   and pressed Send.
 - "What will be sent" shows the exact system prompt, document text and
-  instruction. Only the current document is sent, plus any text material the
-  user adds to a new draft: the app adds no other tabs, project files,
-  repository files, Jira data or collaboration peers.
+  instruction, and the image when there is one. Only the current document is
+  sent, plus any text material or image the user adds to a new draft: the app
+  adds no other tabs, project files, repository files, Jira data or
+  collaboration peers.
+- An image is prepared in the browser (at most 2,576 px on the long edge,
+  under 5 MB as base64, re-encoded so that metadata is dropped) and is held
+  only in the dialog's memory. It is sent whole: the app cannot check pictures
+  for secrets.
 - The key never enters documents, backups, exports, share links or
   collaboration messages, and the settings page has "Forget key".
 - Responses are data: the model has no tools, and its output can only become a

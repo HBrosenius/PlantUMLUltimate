@@ -1,3 +1,4 @@
+import type { BetaContentBlockParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { mapAiError } from "./errors";
 import type { AiProviderRequest } from "./prompt";
 import {
@@ -43,7 +44,7 @@ export interface AiStreamBody {
   model: string;
   max_tokens: number;
   system: Array<{ type: "text"; text: string; cache_control: { type: "ephemeral" } }>;
-  messages: Array<{ role: "user"; content: string }>;
+  messages: Array<{ role: "user"; content: string | BetaContentBlockParam[] }>;
   output_config: { format: { type: "json_schema"; schema: Record<string, unknown> } };
   betas: string[];
   fallbacks: "default";
@@ -51,13 +52,22 @@ export interface AiStreamBody {
 
 export type AiClientFactory = (apiKey: string) => Promise<AiClientLike> | AiClientLike;
 
+/** The user message alone, or with the image before it. */
+function userContent({ user, image }: AiProviderRequest): string | BetaContentBlockParam[] {
+  if (!image) return user;
+  return [
+    { type: "image", source: { type: "base64", media_type: image.mediaType, data: image.data } },
+    { type: "text", text: user },
+  ];
+}
+
 /** The exact body sent to the API (the key travels in a header and is never part of it). */
 export function buildAnthropicBody(request: AiProviderRequest, model: string): AiStreamBody {
   return {
     model,
     max_tokens: request.maxOutputTokens,
     system: [{ type: "text", text: request.system, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: request.user }],
+    messages: [{ role: "user", content: userContent(request) }],
     output_config: { format: { type: "json_schema", schema: request.schema } },
     fallbacks: "default",
     betas: [SERVER_SIDE_FALLBACK_BETA],
@@ -120,7 +130,7 @@ async function send(options: AiProviderSendOptions): Promise<AiEditProposal> {
       signal?.removeEventListener("abort", abort);
     }
   } catch (error) {
-    throw mapAiError(error, signal, "anthropic");
+    throw mapAiError(error, signal, "anthropic", Boolean(request.image));
   }
 }
 
