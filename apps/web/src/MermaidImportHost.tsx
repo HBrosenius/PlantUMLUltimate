@@ -13,7 +13,7 @@ const MAYBE_MERMAID =
 /**
  * Pasting Mermaid into an empty editor still pastes it as text; this only offers to convert it into a new document.
  * A dropped `.mmd` file is converted straight away. Also shows the "what was not carried over" report after any
- * conversion of a file, and why a dropped or launched file was not opened. The panel and converter load on first use,
+ * conversion of a file, and why a dropped Mermaid file or any launched file was not opened. The panel and converter load on first use,
  * so the page pays for the listeners only.
  */
 export function MermaidImportHost(props: {

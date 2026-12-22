@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { closeStartScreen } from "./close-start-screen";
 import type { OpenedFileBytes } from "./file-service";
 import { MERMAID_REPORT_EVENT, pendingMermaidReports, type MermaidFailure, type MermaidReport } from "./mermaid-events";
 import { detectMermaidInput, MERMAID_ONLY_SOME, openConvertedMermaid } from "./mermaid-import";
@@ -67,8 +68,8 @@ function Failure({ failure, onDismiss }: { failure: MermaidFailure; onDismiss():
 }
 
 /**
- * The offer to convert pasted Mermaid, the report of what a conversion left out or approximated, and why a dropped or
- * launched file was not opened.
+ * The offer to convert pasted Mermaid, the report of what a conversion left out or approximated, and why a file was not
+ * opened: a dropped Mermaid file, or any launched one, PlantUML and project files included.
  */
 export default function MermaidImportPanel({
   offer,
@@ -92,7 +93,7 @@ export default function MermaidImportPanel({
       const added = pendingMermaidReports.splice(0);
       if (!added.length) return;
       setEntries((current) => [...current, ...added]);
-      if (added.some((entry) => !("failure" in entry))) closeNewDocumentDialog();
+      if (added.some((entry) => !("failure" in entry))) closeStartScreen(closeNewDocumentDialog);
     };
     take();
     window.addEventListener(MERMAID_REPORT_EVENT, take);

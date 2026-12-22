@@ -88,6 +88,10 @@ export interface useProjectStateInputs {
   workspace: WorkspaceSnapshot;
 }
 
+function rethrow(error: unknown): never {
+  throw error;
+}
+
 export function useProjectState({
   activeDocument,
   collaboration,
@@ -153,8 +157,17 @@ export function useProjectState({
       );
     },
   };
-  projectLaunchRef.current = (opened) =>
-    opened.kind === "legacy" ? Promise.resolve(false) : singleFileProject.openOpenedProject(opened);
+  // Launched projects open one at a time: a second password or leave question would silently cancel the first.
+  // A failure is thrown, so the launch handler can say which file it was.
+  const launches = useRef<Promise<unknown>>(Promise.resolve());
+  const openLaunched = useRef(singleFileProject.openOpenedProject);
+  openLaunched.current = singleFileProject.openOpenedProject;
+  projectLaunchRef.current = (opened) => {
+    if (opened.kind === "legacy") return Promise.resolve(false);
+    const next = launches.current.then(() => openLaunched.current(opened, rethrow));
+    launches.current = next.catch(() => undefined);
+    return next;
+  };
   const usingSingleFileProject = Boolean(singleFileProject.portableProject);
   const activeInLegacyProject = !usingSingleFileProject && isLegacyProjectMemberTab(tabs.activeId);
   const activeInSingleFileProject = Boolean(

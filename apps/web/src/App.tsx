@@ -469,8 +469,7 @@ export function App() {
     setSelectionRequest({ ...node.sourceRange });
     setPendingProjectWbsSelection(undefined);
   }, [pendingProjectWbsSelection, selectWbsNode, tabs.activeId, wbsDocument.nodes, workspace.diagramKind]);
-  // Inspector inputs for the selected WBS node: computed once per selection or document change
-  // rather than by parsing every open Gantt tab inside the render.
+  // Selected WBS node's inspector inputs: computed per selection or document change, not by parsing Gantt tabs per render.
   const selectedWbsNodeLink = useMemo(() => {
     if (!selectedWbsNode) return undefined;
     const link = linkedGantt?.wbsGanttLinks?.find((item) => item.wbsAlias === selectedWbsNode.alias);
@@ -1020,6 +1019,7 @@ export function App() {
     reportError: reportFileError,
     setInteractionMessage,
     notifySuccess,
+    closeNewDocumentDialog,
     onProjectLaunch: async (opened) => projectLaunchRef.current?.(opened) ?? false,
   });
   const {

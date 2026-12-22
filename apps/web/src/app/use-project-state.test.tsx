@@ -49,7 +49,7 @@ function singleApi(overrides: Record<string, unknown> = {}) {
     project: undefined,
     sharedDocument: undefined,
     receiveSharedDocument: vi.fn(),
-    openOpenedProject: vi.fn(async () => true),
+    openOpenedProject: vi.fn(async (..._args: unknown[]) => true),
     openMember: vi.fn(),
     addProjectDiagram: vi.fn(),
     updateLinks: vi.fn(),
@@ -134,7 +134,34 @@ describe("useProjectState wiring", () => {
     await expect(launch({ kind: "legacy" })).resolves.toBe(false);
     expect(single.openOpenedProject).not.toHaveBeenCalled();
     await expect(launch({ kind: "project" })).resolves.toBe(true);
-    expect(single.openOpenedProject).toHaveBeenCalledWith({ kind: "project" });
+    expect(single.openOpenedProject).toHaveBeenCalledWith({ kind: "project" }, expect.any(Function));
+  });
+
+  it("opens launched projects one at a time and passes each failure on to the launch", async () => {
+    const single = singleApi();
+    let fail!: () => void;
+    single.openOpenedProject.mockImplementationOnce(
+      (..._args: unknown[]) =>
+        new Promise<boolean>((_resolve, reject) => {
+          const onError = _args[1] as (error: unknown) => void;
+          fail = () => {
+            try {
+              onError(new Error("damaged"));
+            } catch (error) {
+              reject(error as Error);
+            }
+          };
+        }),
+    );
+    const s = setup({}, folderApi(), single);
+    const launch = s.props.projectLaunchRef.current as (o: unknown) => Promise<boolean>;
+    const first = expect(launch({ kind: "project", fileName: "one" })).rejects.toThrow("damaged");
+    const second = launch({ kind: "project", fileName: "two" });
+    await vi.waitFor(() => expect(single.openOpenedProject).toHaveBeenCalledTimes(1));
+    fail();
+    await first;
+    await expect(second).resolves.toBe(true);
+    expect(single.openOpenedProject).toHaveBeenCalledTimes(2);
   });
 });
 

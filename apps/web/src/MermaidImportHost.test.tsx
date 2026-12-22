@@ -88,6 +88,16 @@ it("converts a file dropped on the start screen and asks for the screen to close
   expect(onOpen).toHaveBeenCalledTimes(1);
 });
 
+it("keeps a start screen holding typed text in front of the converted document", async () => {
+  const { onOpen, closeNewDocumentDialog } = setup();
+  const screenWithName = modal(true);
+  screenWithName.innerHTML = '<input value="Roadmap">';
+  drop(screenWithName, [mmd()]);
+  await screen.findByTestId("mermaid-report");
+  expect(onOpen).toHaveBeenCalledTimes(1);
+  expect(closeNewDocumentDialog).not.toHaveBeenCalled();
+});
+
 it("keeps the start screen open for a refused file, with a message that can be dismissed", async () => {
   const { closeNewDocumentDialog } = setup();
   drop(modal(true), [mmd("hello")]);

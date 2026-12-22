@@ -505,6 +505,41 @@ describe("reviewing and closing", () => {
 });
 
 describe("unlocking", () => {
+  it("opens nothing and reports nothing when the password question is cancelled", async () => {
+    const { result, callbacks } = setup();
+    const { project } = await savedProject();
+    const { bytes } = await encodeProject(project, { compression: "none", password: "secret" });
+    const launchError = vi.fn();
+    let opened: Promise<boolean> | undefined;
+    act(() => {
+      opened = result.current.openOpenedProject(
+        { kind: "native", bytes, fileName: "locked.pumlu", lastModified: 0, size: bytes.length },
+        launchError,
+      );
+    });
+    await waitFor(() => expect(result.current.unlockRequest).toEqual({ fileName: "locked.pumlu" }));
+    await act(async () => {
+      result.current.cancelUnlock();
+      await expect(opened).resolves.toBe(false);
+    });
+    expect(launchError).not.toHaveBeenCalled();
+    expect(callbacks.reportError).not.toHaveBeenCalled();
+  });
+
+  it("reports a failure to the caller's handler instead of the status bar", async () => {
+    const { result, callbacks } = setup();
+    const bytes = new TextEncoder().encode("PUMLUDOCbroken");
+    const launchError = vi.fn();
+    await act(() =>
+      result.current.openOpenedProject(
+        { kind: "native", bytes, fileName: "broken.pumlu", lastModified: 0, size: bytes.length },
+        launchError,
+      ),
+    );
+    expect(launchError).toHaveBeenCalledWith(expect.objectContaining({ message: expect.any(String) }));
+    expect(callbacks.reportError).not.toHaveBeenCalled();
+  });
+
   it("lets a pending unlock be cancelled and replaced", async () => {
     const { result } = setup();
     act(() => result.current.cancelUnlock());

@@ -1,6 +1,7 @@
 import { importedDiagramKind } from "./import-source";
 import { rememberRecentFile } from "./recent-files";
-import { withMermaidImport } from "./mermaid-events";
+import { reportLaunchFailure, withMermaidImport } from "./mermaid-events";
+import { closeStartScreen } from "./close-start-screen";
 import type { FileSaveState } from "./FileSaveStatus";
 import {
   useCallback,
@@ -93,6 +94,8 @@ type UseDocumentFilesOptions = {
   setInteractionMessage: Dispatch<SetStateAction<string | undefined>>;
   notifySuccess?: (message: string) => void;
   onProjectLaunch?: (opened: OpenedFileBytes) => Promise<boolean>;
+  /** A launched file opened, so the start screen must not stay in front of it. */
+  closeNewDocumentDialog?: () => void;
 };
 
 export function externalFileChanged(previous: FileSnapshot | undefined, external: FileSnapshot) {
@@ -148,6 +151,7 @@ export function useDocumentFiles({
   setInteractionMessage,
   notifySuccess,
   onProjectLaunch,
+  closeNewDocumentDialog,
 }: UseDocumentFilesOptions) {
   const reportSuccess = notifySuccess ?? setInteractionMessage;
   const [externalConflict, setExternalConflict] = useState<ExternalFileConflict>();
@@ -279,13 +283,15 @@ export function useDocumentFiles({
     if (!hydrated) return;
     registerDocumentLaunchConsumer(
       async (opened) => {
-        if (await onProjectLaunch?.(opened)) return;
-        await addOpenedFile(opened);
+        // A native file ends with the project handler: after a cancel or a failure it is not tried again here.
+        const claimed = onProjectLaunch && opened.kind !== "legacy";
+        if ((await onProjectLaunch?.(opened)) || (!claimed && (await addOpenedFile(opened))))
+          closeStartScreen(closeNewDocumentDialog);
       },
-      reportError,
+      reportLaunchFailure,
       (handle) => withMermaidImport((module) => module.openMermaidFile(handle, addOpenedFile)),
     );
-  }, [addOpenedFile, hydrated, onProjectLaunch, reportError]);
+  }, [addOpenedFile, closeNewDocumentDialog, hydrated, onProjectLaunch]);
 
   const saveDocumentAs = useCallback(async () => {
     const active = tabs.getDocument(tabs.activeId);
