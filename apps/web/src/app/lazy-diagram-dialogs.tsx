@@ -38,6 +38,15 @@ export const OpenFromGitDialog = lazyFeature<
   { silent: true },
 );
 
+// Only an "Open in PlantUML Ultimate" link shows this.
+export const OpenFromLinkDialog = lazyFeature<
+  ComponentProps<typeof import("../features/git/OpenFromLinkDialog").OpenFromLinkDialog>
+>(
+  () => import("../features/git/OpenFromLinkDialog").then((module) => ({ default: module.OpenFromLinkDialog })),
+  "the review-link dialog",
+  { silent: true },
+);
+
 export const ProposeChangeDialog = lazyFeature<
   ComponentProps<typeof import("../features/git/ProposeChangeDialog").ProposeChangeDialog>
 >(

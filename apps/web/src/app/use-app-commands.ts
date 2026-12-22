@@ -1,3 +1,4 @@
+import { requestAppLinkCopy } from "../features/app-link/app-link-store";
 import { formatSourceUnavailableReason, supportsFormatSource } from "@plantuml-studio/review-core";
 import { kindUi } from "../diagram-kinds";
 import { runKindAction, type KindActionHandlers, type KindCommand } from "../kind-ui-types";
@@ -464,6 +465,7 @@ export function useAppCommands({
         run: copyImage,
       },
       { id: "export.copy-markdown", label: "Copy as Markdown", category: "Export", run: copyMarkdown },
+      { id: "export.copy-app-link", label: "Copy app link", category: "Export", run: requestAppLinkCopy },
       { id: "export.copy-confluence", label: "Copy for Confluence", category: "Export", run: copyConfluence },
     ];
   }, [

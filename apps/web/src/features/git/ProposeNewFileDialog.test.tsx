@@ -6,8 +6,8 @@ import { GitProviderError } from "./git-provider";
 import { ProposeNewFileDialog } from "./ProposeNewFileDialog";
 
 const hosts = vi.hoisted(() => ({ state: { ready: true, provider: undefined as unknown } }));
-vi.mock("./git-hosts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./git-hosts")>()),
+vi.mock("./git-clients", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./git-clients")>()),
   useGitProvider: () => hosts.state,
 }));
 

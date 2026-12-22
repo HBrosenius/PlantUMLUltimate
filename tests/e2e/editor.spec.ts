@@ -200,6 +200,7 @@ test("groups document commands in an accessible File and Export menu", async ({ 
     "Snapshot (HTML)",
     "Copy image",
     "Copy as Markdown",
+    "Copy app link",
     "Copy for Confluence",
   ]);
   await page.keyboard.press("Escape");

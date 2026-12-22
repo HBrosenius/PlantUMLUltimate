@@ -34,7 +34,6 @@ import { WorkspaceMain } from "./app/WorkspaceMain";
 
 import { StatusBar } from "./app/StatusBar";
 import { DiagramDialogs } from "./app/DiagramDialogs";
-import { OpenFromLinkDialog } from "./features/git/OpenFromLinkDialog";
 import { startNewDocumentFromShortcut } from "./features/git/open-link-startup";
 import { DocumentDialogs } from "./app/DocumentDialogs";
 import { buildDiagramDialogsProps } from "./app/diagram-dialogs-props";
@@ -71,6 +70,7 @@ import { applyShellTheme } from "./shell-theme";
 import { useResourceWarningPreference } from "./use-resource-warning-preference";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { OpenFromLinkDialog } from "./app/lazy-diagram-dialogs";
 import { useGitLabEnabled } from "./features/git/git-hosts";
 import { ensureLinkedGanttProjectStart } from "./wbs-gantt";
 import { useGanttWorkspace } from "./features/gantt/use-gantt-workspace";
@@ -579,13 +579,13 @@ export function App() {
     updateSelection: updateCollaborationSelection,
   } = collaborationState;
   useEffect(() => {
-    if (!hydrated || startupSplashShown.current) return;
+    if (!hydrated || startupSplashShown.current || dialogs.appLink.link) return;
     if (!tabs.session.onboarded) tabs.setOnboarded();
     startupSplashShown.current = true;
     if (collaborationLinkDetails(window.location.href).roomId || startNewDocumentFromShortcut(tabs)) return;
-    const policy = startupChooserPolicy(tabs.session);
+    const policy = !dialogs.appLink.adopted && startupChooserPolicy(tabs.session);
     if (policy) openDialog({ kind: "new-document", replaceActiveDocument: policy === "replace-welcome" });
-  }, [hydrated, openDialog, tabs]);
+  }, [dialogs.appLink, hydrated, openDialog, tabs]);
   useEffect(() => {
     if (workspace.diagramKind !== "wbs") closeDialog("add-wbs-node");
     if (workspace.diagramKind !== "mindmap") closeDialog("add-mindmap-node");

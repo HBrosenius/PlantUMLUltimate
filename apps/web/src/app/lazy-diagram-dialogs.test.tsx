@@ -23,6 +23,7 @@ vi.mock("../projects/LinkedWorkPreviewDialog", () => ({ LinkedWorkPreviewDialog:
 vi.mock("../features/git/ProposeChangeDialog", () => ({ ProposeChangeDialog: stub("ProposeChangeDialog") }));
 vi.mock("../features/git/ProposeNewFileDialog", () => ({ ProposeNewFileDialog: stub("ProposeNewFileDialog") }));
 vi.mock("../features/git/OpenFromGitDialog", () => ({ OpenFromGitDialog: stub("OpenFromGitDialog") }));
+vi.mock("../features/git/OpenFromLinkDialog", () => ({ OpenFromLinkDialog: stub("OpenFromLinkDialog") }));
 vi.mock("../NewDocumentDialog", () => ({ NewDocumentDialog: stub("NewDocumentDialog") }));
 
 afterEach(cleanup);
@@ -39,6 +40,7 @@ describe("lazy diagram dialogs", () => {
       "MindmapPanels",
       "NewDocumentDialog",
       "OpenFromGitDialog",
+      "OpenFromLinkDialog",
       "ProposeChangeDialog",
       "ProposeNewFileDialog",
       "SequenceDialogs",

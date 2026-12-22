@@ -1,15 +1,15 @@
 // Decodes diagram links from other PlantUML tools back into source. It only parses the text it is given and
 // inflates it locally with DecompressionStream; the link is never fetched, so the diagram text goes nowhere.
 
+import { inflateCapped, MAX_DECODED_BYTES, MAX_LINK_LENGTH } from "./capped-inflate";
+
 export type DiagramLinkService = "plantuml.com" | "PlantText" | "Kroki";
 export interface DecodedDiagramLink {
   service: DiagramLinkService;
   source: string;
 }
 
-/** Decoded text above this is refused, so a small link cannot inflate into something huge. Matches the import limit. */
-export const MAX_DECODED_BYTES = 500_000;
-const MAX_LINK_LENGTH = 200_000;
+export { MAX_DECODED_BYTES };
 const PLANTUML_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
 const OUTPUT_SEGMENT = /^(uml|png|svg|txt|img|dpng|dsvg|eps|epstext|pdf|ascii|utxt|map|base64)$/i;
 
@@ -79,35 +79,14 @@ function base64Url(code: string): Uint8Array {
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
 
-async function inflate(bytes: Uint8Array, format: "deflate" | "deflate-raw"): Promise<Uint8Array> {
-  const reader = new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream(format)).getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.length;
-    if (total > MAX_DECODED_BYTES) {
-      void reader.cancel();
-      throw new DiagramLinkError("The diagram in this link is larger than 500 kB, so it was not opened.");
-    }
-    chunks.push(value);
-  }
-  const out = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    out.set(chunk, offset);
-    offset += chunk.length;
-  }
-  return out;
-}
+const tooLarge = () => new DiagramLinkError("The diagram in this link is larger than 500 kB, so it was not opened.");
 
 async function inflateLenient(bytes: Uint8Array, format: "deflate" | "deflate-raw"): Promise<Uint8Array> {
   // PlantUML pads its last base64 group with zero bytes after the end of the stream; some engines reject them.
   let lastError: unknown;
   for (let trim = 0; trim <= 2 && trim < bytes.length; trim++) {
     try {
-      return await inflate(bytes.subarray(0, bytes.length - trim), format);
+      return await inflateCapped(bytes.subarray(0, bytes.length - trim), format, tooLarge);
     } catch (error) {
       if (error instanceof DiagramLinkError) throw error;
       lastError = error;

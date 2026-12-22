@@ -1,0 +1,88 @@
+/* K7b: the copy dialog of app links and the read-only "Shared diagram" view. */
+.app-link-layer.app-link-layer {
+  display: contents;
+}
+/* A dialog that opens later takes over: step aside until it is closed. */
+.app-link-layer.app-link-layer[inert] {
+  display: none;
+}
+.app-link-layer > .modal-backdrop {
+  align-items: center;
+  padding-top: 0;
+  z-index: var(--z-floating-below);
+}
+/* Only inert while the shared diagram is open over it. */
+.presentation-shell[inert] {
+  z-index: var(--z-modal);
+}
+.shared-diagram-dialog {
+  width: min(900px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  align-content: start;
+}
+.shared-diagram-dialog > p,
+.app-link-copy > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.shared-diagram-error {
+  max-height: 8em;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.shared-diagram-canvas {
+  height: min(40vh, 480px);
+  min-width: 0;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--diagram-bg);
+}
+.shared-diagram-canvas > div {
+  margin: 0 auto;
+}
+.shared-diagram-canvas svg {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+}
+.shared-diagram-dialog textarea,
+.app-link-copy input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  font-family: ui-monospace, monospace;
+}
+.shared-diagram-dialog textarea {
+  resize: vertical;
+  white-space: pre;
+}
+.app-link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.app-link-actions button.primary {
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
+  color: white;
+}
+.shared-diagram-dialog textarea,
+.app-link-copy input {
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+}
+/* The two answers stay in reach however far the source scrolls. */
+.shared-diagram-answers {
+  position: sticky;
+  bottom: -22px;
+  margin-bottom: -22px;
+  padding: 10px 0 22px;
+  background: var(--panel);
+}

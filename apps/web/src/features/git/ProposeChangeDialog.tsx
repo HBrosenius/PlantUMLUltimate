@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { DiagramKind } from "../../model";
 import { buildReviewGroups } from "@plantuml-studio/review-core";
 import { useDialogFocus } from "../../use-dialog-focus";
-import { describeGitError, targetOfOrigin, useGitProvider, wordingFor } from "./git-hosts";
+import { describeGitError, targetOfOrigin, wordingFor } from "./git-hosts";
+import { useGitProvider } from "./git-clients";
 import { isSafeOriginLink, originVersion, type GitOrigin } from "./git-origin";
 import type { GitReview } from "./git-provider";
 import {

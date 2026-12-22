@@ -1,20 +1,11 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { createGitHubProvider, githubHasToken, loadGitHubToken, subscribeGitHubToken } from "../github/github-host";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { originProvider, originServer, type GitOrigin } from "./git-origin";
-import { GitProviderError, type GitProvider, type GitProviderId } from "./git-provider";
-import { createGitLabClient } from "./gitlab-client";
-import {
-  DEFAULT_GITLAB_SERVER,
-  getGitLabToken,
-  getGitLabState,
-  gitLabHasToken,
-  loadRememberedGitLabTokens,
-  subscribeGitLab,
-} from "./gitlab-settings";
+import { GitProviderError, type GitProviderId } from "./git-provider";
+import { DEFAULT_GITLAB_SERVER, getGitLabState, loadRememberedGitLabTokens, subscribeGitLab } from "./gitlab-settings";
 
 /**
- * Which Git host a dialog talks to, and how to get a client for it. The dialogs are written once against
- * `GitProvider`; this is the only place that knows which token store and which client a host needs.
+ * Which Git host a dialog talks to, and what that host is called. This module is in the main bundle, so it must
+ * not import a client: getting one is `git-clients`, which is loaded on demand.
  */
 export type GitHostTarget = { provider: "github" } | { provider: "gitlab"; server: string };
 
@@ -86,79 +77,6 @@ export const reviewBadge = (provider: GitProviderId, number: number): string =>
 /** "pull request #12" or "merge request !12". */
 export const reviewName = (provider: GitProviderId, number: number): string =>
   `${WORDING[provider].reviewName} ${WORDING[provider].numberSign}${number}`;
-
-function hasTokenFor(target: GitHostTarget): boolean {
-  return target.provider === "gitlab" ? gitLabHasToken(target.server) : githubHasToken();
-}
-
-function loadTokenFor(target: GitHostTarget): Promise<void> {
-  return target.provider === "gitlab" ? loadRememberedGitLabTokens() : loadGitHubToken();
-}
-
-function subscribeAny(listener: () => void): () => void {
-  const github = subscribeGitHubToken(listener);
-  const gitlab = subscribeGitLab(listener);
-  return () => {
-    github();
-    gitlab();
-  };
-}
-
-/** A client for the host, or undefined when there is no token for it. The token is read here and nowhere else. */
-export function createProviderFor(target: GitHostTarget, fetchImpl?: typeof fetch): GitProvider | undefined {
-  if (target.provider === "github") return createGitHubProvider(fetchImpl);
-  const token = getGitLabToken(target.server);
-  if (!token) return undefined;
-  try {
-    return createGitLabClient({ server: target.server, token, ...(fetchImpl ? { fetch: fetchImpl } : {}) });
-  } catch {
-    return undefined;
-  }
-}
-
-/** Like `createProviderFor`, but loads a remembered token first and explains what is missing. */
-export async function providerForTarget(target: GitHostTarget, fetchImpl?: typeof fetch): Promise<GitProvider> {
-  await loadTokenFor(target);
-  const provider = createProviderFor(target, fetchImpl);
-  if (provider) return provider;
-  throw new GitProviderError(
-    "unauthorized",
-    target.provider === "gitlab"
-      ? `There is no GitLab token for ${new URL(target.server).host}. Add one in Settings → GitLab first.`
-      : "There is no GitHub token. Add one in Settings → GitHub first.",
-  );
-}
-
-/**
- * The client for a host, once any remembered token has been loaded. `provider` is undefined while there is no
- * token for exactly this host (for GitLab: for this server).
- */
-export function useGitProvider(
-  target: GitHostTarget,
-  fetchImpl?: typeof fetch,
-): { ready: boolean; provider: GitProvider | undefined } {
-  const key = targetKey(target);
-  const hasToken = useSyncExternalStore(subscribeAny, () => hasTokenFor(target));
-  const [readyKey, setReadyKey] = useState<string>();
-  useEffect(() => {
-    let current = true;
-    void loadTokenFor(target).then(() => {
-      if (current) setReadyKey(key);
-    });
-    return () => {
-      current = false;
-    };
-    // `target` is covered by `key`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  const provider = useMemo(
-    () => (hasToken ? createProviderFor(target, fetchImpl) : undefined),
-    // `target` is covered by `key`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [hasToken, key, fetchImpl],
-  );
-  return { ready: readyKey === key, provider };
-}
 
 /**
  * The host a dialog works with. GitHub is one host; GitLab has a token per server, so the dialog uses the
