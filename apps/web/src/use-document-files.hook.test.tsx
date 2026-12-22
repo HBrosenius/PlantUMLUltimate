@@ -14,6 +14,7 @@ vi.mock("./file-service", async (importOriginal) => ({
 vi.mock("./recent-files", () => ({ rememberRecentFile: vi.fn(async () => undefined) }));
 
 import { useDocumentFiles } from "./use-document-files";
+import { pendingMermaidReports } from "./mermaid-events";
 import {
   openDocumentFile,
   readDocumentFile,
@@ -316,6 +317,83 @@ describe("launch queue", () => {
     view.tabs.addDocument.mockClear();
     await act(() => Promise.resolve(handler(opened)));
     expect(view.tabs.addDocument).not.toHaveBeenCalled();
+  });
+
+  async function launch(h: Harness, name: string, content: string) {
+    const [, , onMermaid] = vi.mocked(registerDocumentLaunchConsumer).mock.calls.at(-1)!;
+    await act(async () => void (await onMermaid(new FakeDisk(content, name).handle)));
+    return h.tabs.store.activeId;
+  }
+
+  it.each(["talk.mmd", "talk.MERMAID"])(
+    "converts a launched %s into a new document that keeps no handle to the Mermaid file",
+    async (name) => {
+      const onProjectLaunch = vi.fn(async () => false);
+      const h = setup({ onProjectLaunch });
+      pendingMermaidReports.splice(0);
+      const id = await launch(h, name, "sequenceDiagram\n  Alice->>Bob: Hi");
+      expect(h.tabs.getDocument(id)).toMatchObject({ fileName: "talk.puml", dirty: true, fileCopy: "new" });
+      expect(h.tabs.getDocument(id)!.source).toContain("@startuml");
+      expect(h.tabs.getDocument("a")!.source).toBe(SOURCE);
+      expect(h.fileHandles.current.size).toBe(0);
+      expect(h.fileSnapshots.current.size).toBe(0);
+      expect(rememberRecentFile).not.toHaveBeenCalled();
+      expect(onProjectLaunch).not.toHaveBeenCalled();
+      expect(pendingMermaidReports).toEqual([expect.objectContaining({ kind: "sequence", fileName: "talk.puml" })]);
+    },
+  );
+
+  it("opens every launched Mermaid file and keeps each report until the page takes it", async () => {
+    const h = setup();
+    pendingMermaidReports.splice(0);
+    await launch(h, "one.mmd", "sequenceDiagram\n  A->>B: 1");
+    await launch(h, "two.mmd", "sequenceDiagram\n  A->>B: 2");
+    expect(h.tabs.addDocument).toHaveBeenCalledTimes(2);
+    expect(pendingMermaidReports).toMatchObject([{ fileName: "one.puml" }, { fileName: "two.puml" }]);
+  });
+
+  it.each([
+    ["pets.mmd", 'pie title Pets\n  "Dogs" : 3', /pets\.mmd: This is a Mermaid pie diagram/],
+    ["notes.mmd", SOURCE, /notes\.mmd: This is not a Mermaid diagram/],
+    ["blank.mmd", "  \n", /blank\.mmd: The file is empty/],
+  ])("says why %s is not opened, and not in the status bar", async (name, content, message) => {
+    const h = setup();
+    pendingMermaidReports.splice(0);
+    await launch(h, name, content);
+    expect(h.tabs.addDocument).not.toHaveBeenCalled();
+    expect(pendingMermaidReports).toEqual([{ failure: expect.stringMatching(message) }]);
+    expect(h.reportError).not.toHaveBeenCalled();
+  });
+
+  it("keeps failures and reports from several launched files together", async () => {
+    const h = setup();
+    pendingMermaidReports.splice(0);
+    await launch(h, "one.mmd", "sequenceDiagram\n  A->>B: 1");
+    await launch(h, "pets.mmd", 'pie title Pets\n  "Dogs" : 3');
+    await launch(h, "two.mmd", "sequenceDiagram\n  A->>B: 2");
+    expect(pendingMermaidReports).toMatchObject([
+      { fileName: "one.puml" },
+      { failure: expect.stringContaining("pets.mmd") },
+      { fileName: "two.puml" },
+    ]);
+  });
+
+  it("says why a launched Mermaid file could not be read", async () => {
+    const h = setup();
+    pendingMermaidReports.splice(0);
+    await launch(h, "big.mmd", "x".repeat(500_001));
+    expect(h.tabs.addDocument).not.toHaveBeenCalled();
+    expect(pendingMermaidReports).toEqual([{ failure: expect.stringMatching(/^big\.mmd: .*500 kB/) }]);
+    expect(h.reportError).not.toHaveBeenCalled();
+  });
+
+  it("offers a launched project file to the project handler", async () => {
+    const onProjectLaunch = vi.fn(async () => true);
+    setup({ onProjectLaunch });
+    const handler = vi.mocked(registerDocumentLaunchConsumer).mock.calls.at(-1)![0];
+    const opened = await readDocumentFile(new File([Uint8Array.from(await nativeBytes())], "plan.pumlu"));
+    await act(() => Promise.resolve(handler(opened)));
+    expect(onProjectLaunch).toHaveBeenCalledWith(opened);
   });
 });
 

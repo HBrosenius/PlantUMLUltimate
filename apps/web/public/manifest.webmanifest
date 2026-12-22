@@ -30,7 +30,7 @@
       "action": "/",
       "accept": {
         "application/octet-stream": [".pumlu"],
-        "text/plain": [".puml", ".plantuml"]
+        "text/plain": [".puml", ".plantuml", ".mmd", ".mermaid"]
       },
       "launch_type": "single-client"
     }
