@@ -17,7 +17,8 @@ leaves out the 12 MB renderer, and `report` from the installed package exits 2 a
 4. **Secret.** In the GitHub repository: Settings, Secrets and variables, Actions, new secret `NPM_TOKEN` (an environment secret on
    `npm-publish` is better, since only that job can read it).
 5. **Environment.** Settings, Environments, new environment `npm-publish`, with yourself as **required reviewer**. Optionally restrict
-   it to tags matching `cli-v*`.
+   it to tags matching `cli-v*`. Do this before any `cli-v*` tag is pushed: if the environment does not exist when the
+   workflow runs, GitHub creates it with no protection rules, and the job publishes without waiting for approval.
 
 ## Before tagging
 
