@@ -34,7 +34,6 @@ import { WorkspaceMain } from "./app/WorkspaceMain";
 
 import { StatusBar } from "./app/StatusBar";
 import { DiagramDialogs } from "./app/DiagramDialogs";
-import { OpenFromLinkDialog } from "./features/git/OpenFromLinkDialog";
 import { startNewDocumentFromShortcut } from "./features/git/open-link-startup";
 import { DocumentDialogs } from "./app/DocumentDialogs";
 import { buildDiagramDialogsProps } from "./app/diagram-dialogs-props";
@@ -71,6 +70,7 @@ import { applyShellTheme } from "./shell-theme";
 import { useResourceWarningPreference } from "./use-resource-warning-preference";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { OpenFromLinkDialog } from "./app/lazy-diagram-dialogs";
 import { useGitLabEnabled } from "./features/git/git-hosts";
 import { ensureLinkedGanttProjectStart } from "./wbs-gantt";
 import { useGanttWorkspace } from "./features/gantt/use-gantt-workspace";

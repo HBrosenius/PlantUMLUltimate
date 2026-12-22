@@ -8,9 +8,8 @@ import { setIncludeActions, includeActions } from "../render/include-state";
 import { useIncludeEnvironment, useIncludeTabs, type IncludeEnvironmentInputs } from "./use-include-environment";
 
 const getFile = vi.fn();
-vi.mock("../features/git/git-hosts", () => ({
+vi.mock("../features/git/git-clients", () => ({
   providerForTarget: vi.fn(async () => ({ getFile })),
-  targetOfOrigin: vi.fn(() => ({ provider: "github" })),
 }));
 
 const tab = (patch: Partial<DocumentSnapshot>): DocumentSnapshot =>

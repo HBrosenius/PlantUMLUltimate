@@ -4,13 +4,12 @@ import { createOrigin, type GitOrigin } from "./git-origin";
 import {
   describeGitError,
   detectLinkTarget,
-  providerForTarget,
   targetKey,
-  useGitProvider,
   useHostTarget,
   wordingFor,
   type GitHostTarget,
 } from "./git-hosts";
+import { providerForTarget, useGitProvider } from "./git-clients";
 import {
   GitProviderError,
   isPlantUmlFileName,

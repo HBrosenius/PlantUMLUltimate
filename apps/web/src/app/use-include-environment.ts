@@ -3,7 +3,7 @@ import type { PortableProject } from "@plantuml-studio/document-format";
 import { embeddedMemberHistoryId } from "../projects/embedded-project";
 import type { ProjectDirectoryHandle } from "../projects/folder-project";
 import { originProvider, originServer, type GitOrigin } from "../features/git/git-origin";
-import { providerForTarget, targetOfOrigin } from "../features/git/git-hosts";
+import { targetOfOrigin } from "../features/git/git-hosts";
 import { GitProviderError } from "../features/git/git-provider";
 import { detectDiagramKind } from "@plantuml-studio/review-core";
 import {
@@ -79,6 +79,8 @@ function repositoryScope(origin: GitOrigin): IncludeFileScope {
     async read(path) {
       try {
         // The same client, token and server checks as Open from GitHub or GitLab: only the origin's own host.
+        // Loaded on first use, so the clients stay out of the main bundle.
+        const { providerForTarget } = await import("../features/git/git-clients");
         const provider = await providerForTarget(targetOfOrigin(origin));
         return (await provider.getFile(origin.owner, origin.repo, origin.ref, path)).content;
       } catch (error) {

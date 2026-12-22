@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useDialogFocus } from "../../use-dialog-focus";
-import { describeGitError, targetKey, useGitProvider, useHostTarget, wordingFor } from "./git-hosts";
+import { describeGitError, targetKey, useHostTarget, wordingFor } from "./git-hosts";
+import { useGitProvider } from "./git-clients";
 import { isSafeOriginLink, type GitOrigin } from "./git-origin";
 import { GitProviderError, type GitProviderId, type GitReview } from "./git-provider";
 import {
