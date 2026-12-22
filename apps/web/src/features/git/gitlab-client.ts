@@ -20,6 +20,8 @@ import {
   type GitUser,
   type GitVersionRef,
 } from "./git-provider";
+import type { GitClock } from "./git-workspace";
+import type { GitLabApi } from "./gitlab-workspace";
 
 const PAGE_SIZE = 100;
 const COMMIT_ID = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
@@ -31,6 +33,8 @@ export interface GitLabClientOptions {
   token: string;
   /** Injected so tests never call GitLab. Defaults to the global `fetch`. */
   fetch?: typeof fetch;
+  /** Injected so tests do not wait out rate limits. */
+  clock?: GitClock;
 }
 
 type Json = Record<string, unknown>;
@@ -111,11 +115,12 @@ export function createGitLabClient(options: GitLabClientOptions): GitProvider {
   /** Error text for the user: whatever the server said, without any chance of the token appearing in it. */
   const scrub = (text: string) => (token ? text.split(token).join("[token]") : text);
 
-  async function request(
+  /** A request to `<server>/api` + `path`, with the token. The answer is returned whatever its status. */
+  async function send(
     method: string,
     path: string,
-    what: string,
     body?: Json,
+    signal?: AbortSignal,
     accept = "application/json",
   ): Promise<Response> {
     if (!token || !/^[\x21-\x7e]+$/.test(token))
@@ -123,16 +128,16 @@ export function createGitLabClient(options: GitLabClientOptions): GitProvider {
         "unauthorized",
         "No valid GitLab token is set. Create a token with the api scope and paste it in Settings → GitLab.",
       );
-    const url = `${apiBase}${path}`;
+    const url = `${server}/api${path}`;
     // The token goes to this server's API and nowhere else, whatever the path contained.
-    if (!url.startsWith(`${apiBase}/`) || new URL(url).origin !== server)
-      throw new GitProviderError("unsupported", `${what} is not on ${server}.`);
+    const target = new URL(url);
+    if (target.origin !== server || !(url.startsWith(`${apiBase}/`) || path === "/graphql"))
+      throw new GitProviderError("unsupported", `That address is not in the API of ${server}.`);
     // A build that does not list this server in its page policy would only show a generic network error.
     const blocked = connectBlockedMessage(server);
     if (blocked) throw new GitProviderError("unsupported", blocked);
-    let response: Response;
     try {
-      response = await doFetch(url, {
+      return await doFetch(url, {
         method,
         headers: {
           Accept: accept,
@@ -142,13 +147,19 @@ export function createGitLabClient(options: GitLabClientOptions): GitProvider {
         ...(body ? { body: JSON.stringify(body) } : {}),
         credentials: "omit",
         cache: "no-store",
+        ...(signal ? { signal } : {}),
       });
     } catch {
+      signal?.throwIfAborted();
       throw new GitProviderError(
         "network",
         `Could not reach ${host}. Check your connection and the server address. If this is a self-managed server, it may not allow requests from other sites (CORS); ask its administrator to allow this app's address, or check whether a content blocker or network policy is stopping the request.`,
       );
     }
+  }
+
+  async function request(method: string, path: string, what: string, body?: Json, accept?: string): Promise<Response> {
+    const response = await send(method, `/v4${path}`, body, undefined, accept);
     if (!response.ok) throw await failure(response, what, method !== "GET");
     return response;
   }
@@ -334,6 +345,29 @@ export function createGitLabClient(options: GitLabClientOptions): GitProvider {
     };
   }
 
+  /** The commit a branch points at. Fails with not-found for tags and commit IDs, empty-repository for a project without commits. */
+  async function getBranchHead(owner: string, repo: string, branch: string): Promise<string> {
+    let data: Json;
+    try {
+      ({ data } = await json<Json>(
+        `${projectBase(owner, repo)}/repository/branches/${branchName(branch)}`,
+        `branch ${branch} in ${owner}/${repo}`,
+      ));
+    } catch (error) {
+      if (error instanceof GitProviderError && error.kind === "not-found" && (await isEmptyProject(owner, repo)))
+        throw new GitProviderError(
+          "empty-repository",
+          "The project is empty: it has no commits yet, so it has no branch a merge request could go into.",
+          error.status,
+        );
+      throw error;
+    }
+    const id = asString((data.commit as Json | undefined)?.id);
+    if (!id || !COMMIT_ID.test(id))
+      throw new GitProviderError("not-found", `${branch} is not a branch in ${owner}/${repo}.`, 404);
+    return id;
+  }
+
   const urlSegments = (value: string) => value.split("/").map(encodeURIComponent).join("/");
   const fileUrl = (owner: string, repo: string, ref: string, path: string) =>
     `${server}/${urlSegments(owner)}/${encodeURIComponent(repo)}/-/blob/${urlSegments(ref)}/${urlSegments(path)}`;
@@ -365,8 +399,26 @@ export function createGitLabClient(options: GitLabClientOptions): GitProvider {
     return { owner: project.slice(0, -1).join("/"), repo: project.at(-1)!, segments: rest };
   }
 
+  const api = (): GitLabApi => ({
+    send,
+    failure,
+    server,
+    projectBase,
+    filePath,
+    branchName,
+    head: getBranchHead,
+    clock: options.clock,
+  });
+  /** The repository workspace calls, loaded on first use to keep them out of the main bundle. */
+  const workspace = () => import("./gitlab-workspace");
+
   return {
     info,
+
+    listTree: async (owner, repo, ref, opts) => (await workspace()).listTree(api(), owner, repo, ref, opts),
+    readFiles: async (owner, repo, commit, files, opts) =>
+      (await workspace()).readFiles(api(), owner, repo, commit, files, opts),
+    commitFiles: async (owner, repo, change) => (await workspace()).commitFiles(api(), owner, repo, change),
 
     async getUser(): Promise<GitUser> {
       const { data } = await json<Json>("/user", "your GitLab account");
@@ -438,28 +490,7 @@ export function createGitLabClient(options: GitLabClientOptions): GitProvider {
       }
     },
 
-    /** The commit a branch points at. Fails with not-found for tags and commit IDs, empty-repository for a project without commits. */
-    async getBranchHead(owner: string, repo: string, branch: string): Promise<string> {
-      let data: Json;
-      try {
-        ({ data } = await json<Json>(
-          `${projectBase(owner, repo)}/repository/branches/${branchName(branch)}`,
-          `branch ${branch} in ${owner}/${repo}`,
-        ));
-      } catch (error) {
-        if (error instanceof GitProviderError && error.kind === "not-found" && (await isEmptyProject(owner, repo)))
-          throw new GitProviderError(
-            "empty-repository",
-            "The project is empty: it has no commits yet, so it has no branch a merge request could go into.",
-            error.status,
-          );
-        throw error;
-      }
-      const id = asString((data.commit as Json | undefined)?.id);
-      if (!id || !COMMIT_ID.test(id))
-        throw new GitProviderError("not-found", `${branch} is not a branch in ${owner}/${repo}.`, 404);
-      return id;
-    },
+    getBranchHead,
 
     async createBranch(owner: string, repo: string, branch: string, fromHead: string): Promise<void> {
       branchName(branch);

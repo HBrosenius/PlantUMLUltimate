@@ -21,6 +21,8 @@ import {
   type GitUser,
   type GitVersionRef,
 } from "../git/git-provider";
+import type { GitClock } from "../git/git-workspace";
+import type { GitHubApi } from "./github-workspace";
 import { parseGitHubFileUrl } from "./github-url";
 
 export { isPlantUmlFileName, PLANTUML_EXTENSIONS };
@@ -59,6 +61,8 @@ export interface GitHubClientOptions {
   token: string;
   /** Injected so tests never call GitHub. Defaults to the global `fetch`. */
   fetch?: typeof fetch;
+  /** Injected so tests do not wait out rate limits. */
+  clock?: GitClock;
 }
 
 /** The GitHub implementation of `GitProvider`; its files also carry the blob SHA as `sha`. */
@@ -166,13 +170,12 @@ async function failure(response: Response, what: string, write = false): Promise
 
 const SHA = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
 
-export function createGitHubClient({ token, fetch: injected }: GitHubClientOptions): GitHubClient {
+export function createGitHubClient({ token, fetch: injected, clock }: GitHubClientOptions): GitHubClient {
   const doFetch: typeof fetch = injected ?? ((input, init) => globalThis.fetch(input, init));
 
-  async function request(method: string, path: string, what: string, body?: Json): Promise<Response> {
-    let response: Response;
+  async function send(method: string, path: string, body?: Json, signal?: AbortSignal): Promise<Response> {
     try {
-      response = await doFetch(`${API_BASE}${path}`, {
+      return await doFetch(`${API_BASE}${path}`, {
         method,
         headers: {
           Accept: "application/vnd.github+json",
@@ -183,13 +186,19 @@ export function createGitHubClient({ token, fetch: injected }: GitHubClientOptio
         ...(body ? { body: JSON.stringify(body) } : {}),
         credentials: "omit",
         cache: "no-store",
+        ...(signal ? { signal } : {}),
       });
     } catch {
+      signal?.throwIfAborted();
       throw new GitHubError(
         "network",
         "Could not reach api.github.com. Check your connection, or whether a content blocker or network policy is stopping the request.",
       );
     }
+  }
+
+  async function request(method: string, path: string, what: string, body?: Json): Promise<Response> {
+    const response = await send(method, path, body);
     if (!response.ok) throw await failure(response, what, method !== "GET");
     return response;
   }
@@ -293,8 +302,17 @@ export function createGitHubClient({ token, fetch: injected }: GitHubClientOptio
 
   const info = { id: "github", name: "GitHub", reviewName: "pull request", server: "https://github.com" } as const;
 
+  const api = (): GitHubApi => ({ send, failure, repositoryBase, branchRef, clock });
+  /** The repository workspace calls, loaded on first use to keep them out of the main bundle. */
+  const workspace = () => import("./github-workspace");
+
   return {
     info,
+
+    listTree: async (owner, repo, ref, options) => (await workspace()).listTree(api(), owner, repo, ref, options),
+    readFiles: async (owner, repo, commit, files, options) =>
+      (await workspace()).readFiles(api(), owner, repo, commit, files, options),
+    commitFiles: async (owner, repo, change) => (await workspace()).commitFiles(api(), owner, repo, change),
 
     /** The exact text of a blob, used to recover the version a tab was opened from or last proposed. */
     async getVersionText(owner: string, repo: string, ref: GitVersionRef): Promise<string> {
