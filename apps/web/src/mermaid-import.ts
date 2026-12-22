@@ -11,7 +11,7 @@ import { MERMAID_REPORT_EVENT, type MermaidReport } from "./mermaid-events";
 export interface MermaidDetection {
   kind: MermaidKind;
   label: string;
-  /** Only Sequence, Class and Gantt convert today. */
+  /** Only Sequence, Class, State and Gantt convert today. */
   convertible: boolean;
 }
 
@@ -23,7 +23,7 @@ export function detectMermaidInput(text: string): MermaidDetection | undefined {
   return {
     kind: found.kind,
     label: mermaidKindLabel(found.kind),
-    convertible: found.kind === "sequence" || found.kind === "gantt" || found.kind === "class",
+    convertible: ["sequence", "gantt", "class", "state"].includes(found.kind),
   };
 }
 
@@ -33,7 +33,8 @@ export function isMermaidFile(file: OpenedFileBytes): boolean {
   return isMermaidFileName(file.fileName) || detectMermaid(file.source) !== undefined;
 }
 
-export const MERMAID_ONLY_SOME = "Only Sequence diagrams, Class diagrams and Gantt charts convert from Mermaid today.";
+export const MERMAID_ONLY_SOME =
+  "Only Sequence diagrams, Class diagrams, State diagrams and Gantt charts convert from Mermaid today.";
 
 /** Loads the converter on demand; the converted source becomes a new document of its own kind. */
 export async function convertMermaidToFile(

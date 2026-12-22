@@ -23,6 +23,15 @@ const CLASS = `classDiagram
     Shape <|.. Node
     Shape : -List~T~ parts$
     style Node fill:#f9f`;
+const STATE = `stateDiagram-v2
+    [*] --> Still
+    Still --> Moving : push
+    Moving : On the move
+    state Moving {
+        slow --> fast
+    }
+    classDef hot fill:#f00
+    Moving --> [*]`;
 const FLOWCHART = "flowchart TD\n    A[Start] --> B{Ok?}\n    B -->|yes| C[Done]";
 
 const tabs = (page: Page) => page.locator(".document-tab > button:first-child");
@@ -127,6 +136,24 @@ test("converts a pasted Mermaid class diagram into a Class document", async ({ p
   await expect(report).toContainText("Line 9: styles and colours were left out");
 });
 
+test("converts a pasted Mermaid state diagram into a State document", async ({ page }) => {
+  await prepareEditor(page);
+  const count = await tabs(page).count();
+  await pasteIntoEmptyEditor(page, STATE);
+  const offer = page.getByTestId("mermaid-offer");
+  await expect(offer).toContainText("Mermaid state diagram");
+  await offer.getByRole("button", { name: "Convert from Mermaid" }).click();
+  await expect(tabs(page)).toHaveCount(count + 1);
+  await expect.poll(() => readEditorSource(page)).toContain('state "On the move" as Moving {');
+  await expect.poll(() => readEditorSource(page)).toContain("Still --> Moving : push");
+  await expect(page.locator(".statusbar")).toContainText("State");
+  const preview = page.getByRole("region", { name: /State diagram preview/ });
+  await expect(preview.locator("svg").getByText("On the move")).toBeVisible({ timeout: 30_000 });
+  const report = page.getByTestId("mermaid-report");
+  await expect(report).toContainText("State diagram");
+  await expect(report).toContainText("Line 8: styles and colours were left out");
+});
+
 test("names an unsupported Mermaid kind and says which kinds convert", async ({ page }) => {
   await prepareEditor(page);
   const count = await tabs(page).count();
@@ -134,7 +161,7 @@ test("names an unsupported Mermaid kind and says which kinds convert", async ({ 
   await dialog.getByLabel("PlantUML source", { exact: true }).fill(FLOWCHART);
   await expect(dialog).toContainText("This is a Mermaid flowchart");
   await expect(dialog).toContainText(
-    "Only Sequence diagrams, Class diagrams and Gantt charts convert from Mermaid today.",
+    "Only Sequence diagrams, Class diagrams, State diagrams and Gantt charts convert from Mermaid today.",
   );
   await expect(dialog.getByRole("button", { name: "Convert from Mermaid" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Cancel" }).click();
@@ -142,7 +169,7 @@ test("names an unsupported Mermaid kind and says which kinds convert", async ({ 
   const offer = page.getByTestId("mermaid-offer");
   await expect(offer).toContainText("Mermaid flowchart");
   await expect(offer).toContainText(
-    "Only Sequence diagrams, Class diagrams and Gantt charts convert from Mermaid today.",
+    "Only Sequence diagrams, Class diagrams, State diagrams and Gantt charts convert from Mermaid today.",
   );
   await expect(offer.getByRole("button", { name: "Convert from Mermaid" })).toHaveCount(0);
   await expect(tabs(page)).toHaveCount(count);

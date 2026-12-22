@@ -7,6 +7,7 @@ const REPORT_LABEL: Record<MermaidReport["kind"], string> = {
   sequence: "Sequence diagram",
   gantt: "Gantt chart",
   class: "Class diagram",
+  state: "State diagram",
 };
 
 /** The offer to convert pasted Mermaid, and the report of what a conversion left out or approximated. */

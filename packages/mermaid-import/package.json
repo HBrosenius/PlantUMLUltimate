@@ -15,6 +15,7 @@
     "@plantuml-studio/diagram-class": "*",
     "@plantuml-studio/diagram-gantt": "*",
     "@plantuml-studio/diagram-sequence": "*",
+    "@plantuml-studio/diagram-state": "*",
     "typescript": "^5.9.2",
     "vitest": "^4.1.11"
   }
