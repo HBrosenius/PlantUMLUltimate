@@ -3,6 +3,12 @@ import type { OpenedFileBytes } from "./file-service";
 import type { MermaidReport } from "./mermaid-events";
 import { detectMermaidInput, MERMAID_ONLY_SOME, openConvertedMermaid } from "./mermaid-import";
 
+const REPORT_LABEL: Record<MermaidReport["kind"], string> = {
+  sequence: "Sequence diagram",
+  gantt: "Gantt chart",
+  class: "Class diagram",
+};
+
 /** The offer to convert pasted Mermaid, and the report of what a conversion left out or approximated. */
 export default function MermaidImportPanel({
   offer,
@@ -61,9 +67,7 @@ export default function MermaidImportPanel({
       aria-label="Mermaid conversion report"
       data-testid="mermaid-report"
     >
-      <strong>
-        Converted from Mermaid to a PlantUML {report.kind === "gantt" ? "Gantt chart" : "Sequence diagram"}.
-      </strong>
+      <strong>Converted from Mermaid to a PlantUML {REPORT_LABEL[report.kind]}.</strong>
       <span>The conversion is not exact: compare it with your original before relying on it.</span>
       {report.dropped.length ? (
         <>

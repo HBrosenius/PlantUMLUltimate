@@ -2,7 +2,7 @@
 export const MERMAID_REPORT_EVENT = "plantuml-mermaid-report";
 
 export interface MermaidReport {
-  kind: "sequence" | "gantt";
+  kind: "sequence" | "gantt" | "class";
   fileName: string;
   dropped: string[];
 }
