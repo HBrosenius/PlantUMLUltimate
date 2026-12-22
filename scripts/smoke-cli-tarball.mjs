@@ -13,9 +13,11 @@ import { fileURLToPath } from "node:url";
 const cliDir = join(dirname(fileURLToPath(import.meta.url)), "..", "packages", "cli");
 const win = process.platform === "win32";
 
+/** `out` is both streams, for messages; parse `stdout` only, since Node prints warnings on stderr (`fs.glob` on early 22.x). */
 function run(command, args, cwd, input) {
   const result = spawnSync(command, args, { cwd, encoding: "utf8", shell: win, input });
-  return { status: result.status, out: `${result.stdout ?? ""}${result.stderr ?? ""}` };
+  const stdout = result.stdout ?? "";
+  return { status: result.status, stdout, out: `${stdout}${result.stderr ?? ""}` };
 }
 
 /** Throws when `condition` is false, with the command output so a CI failure is readable. */
@@ -90,7 +92,7 @@ try {
   step("plantuml-studio check --format sarif");
   const sarif = run("npx", ["--no-install", "plantuml-studio", "check", "*.puml", "--format", "sarif"], project);
   expect(sarif.status === 1, "check --format sarif of an unclosed @startuml should exit 1", sarif);
-  const log = JSON.parse(sarif.out);
+  const log = JSON.parse(sarif.stdout);
   expect(
     log.version === "2.1.0" &&
       log.runs?.[0]?.tool?.driver?.name === "plantuml-studio" &&
@@ -154,7 +156,7 @@ try {
     ].join("\n") + "\n",
   );
   expect(mcp.status === 0, "mcp should exit 0 when stdin closes", mcp);
-  const replies = mcp.out
+  const replies = mcp.stdout
     .split("\n")
     .filter((line) => line.trim() !== "")
     .map((line) => JSON.parse(line));
