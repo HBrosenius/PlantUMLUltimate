@@ -38,6 +38,7 @@ import { OpenFromLinkDialog } from "./features/git/OpenFromLinkDialog";
 import { startNewDocumentFromShortcut } from "./features/git/open-link-startup";
 import { DocumentDialogs } from "./app/DocumentDialogs";
 import { buildDiagramDialogsProps } from "./app/diagram-dialogs-props";
+import { buildRibbonChromeProps } from "./app/ribbon-chrome-props";
 import { buildDocumentDialogsProps } from "./app/document-dialogs-props";
 import { SnapshotDialog } from "./features/snapshot/SnapshotDialog";
 import { DiagramInspectors } from "./app/DiagramInspectors";
@@ -1053,7 +1054,6 @@ export function App() {
     openLegacyMember,
     singleFileProject,
     usingSingleFileProject,
-    activeInLegacyProject,
     activeInSingleFileProject,
     project,
     openMember,
@@ -1064,11 +1064,7 @@ export function App() {
     projectWbsGanttIssues,
     applyActiveProjectRenameMappings,
     saveActiveProject,
-    currentFileSaveState,
     fileSaving,
-    fileDirty,
-    fileCopy,
-    saveNeeded,
     saveCurrentDocument,
     saveCurrentDocumentAs,
     linkedGanttTaskIds,
@@ -1113,28 +1109,7 @@ export function App() {
     setPendingProjectWbsSelection,
   });
 
-  const {
-    exportSource,
-    backupWorkspace,
-    restoreWorkspace,
-    createDocument,
-    newDocument,
-    formatDraft,
-    setFormatDraft,
-    openFormatSource,
-    exportDialog,
-    setExportDialog,
-    exportReady,
-    exportSvg,
-    exportPng,
-    exportPdf,
-    exportSnapshot,
-    exportSnapshotThisDiagram,
-    exportSnapshotDocument,
-    copyImage,
-    copyMarkdown,
-    copyConfluence,
-  } = useExportActions({
+  const exportActions = useExportActions({
     sharedDocument: singleFileProject.sharedDocument,
     openSnapshotDialog: () => dialogs.setSnapshotDialogOpen(true),
     decorateExportSvg,
@@ -1159,6 +1134,28 @@ export function App() {
     tabs,
     workspace,
   });
+  const {
+    exportSource,
+    backupWorkspace,
+    restoreWorkspace,
+    createDocument,
+    newDocument,
+    formatDraft,
+    setFormatDraft,
+    openFormatSource,
+    exportDialog,
+    setExportDialog,
+    exportReady,
+    exportSvg,
+    exportPng,
+    exportPdf,
+    exportSnapshot,
+    exportSnapshotThisDiagram,
+    exportSnapshotDocument,
+    copyImage,
+    copyMarkdown,
+    copyConfluence,
+  } = exportActions;
 
   const wbs = useWbsWorkspace({
     source: workspace.source,
@@ -1903,86 +1900,54 @@ export function App() {
           />
         )}
         <RibbonChrome
-          onProposeOnGit={proposeOnGit}
-          onProposeNewOnGitHub={proposeNewOnGitHub}
-          onProposeNewOnGitLab={proposeNewOnGitLab}
-          gitLabEnabled={gitLabEnabled}
-          activeDocument={activeDocument}
-          activeHistory={activeHistory}
-          activeInLegacyProject={activeInLegacyProject}
-          activeInSingleFileProject={activeInSingleFileProject}
-          backupWorkspace={backupWorkspace}
-          closeDialog={closeDialog}
-          collaboration={collaboration}
-          collaborationAppliesToActiveDiagram={collaborationAppliesToActiveDiagram}
-          commandReadOnly={commandReadOnly}
-          commands={commands}
-          copyConfluence={copyConfluence}
-          copyImage={copyImage}
-          copyMarkdown={copyMarkdown}
-          currentFileSaveState={currentFileSaveState}
-          diagramMulti={diagramMulti}
-          dialog={dialog}
-          exportPdf={exportPdf}
-          exportPng={exportPng}
-          exportSnapshot={exportSnapshot}
-          exportReady={exportReady}
-          exportSource={exportSource}
-          exportSvg={exportSvg}
-          fileCopy={fileCopy}
-          fileDirty={fileDirty}
-          fileSaving={fileSaving}
-          linkedDiagramActions={linkedDiagramActions}
-          linkedDiagramIssueCount={linkedDiagramIssueCount}
-          linkedWbs={linkedWbs}
-          narrow={narrow}
-          newDocument={newDocument}
-          openActivitySettingsFromToolbar={openActivitySettingsFromToolbar}
-          openClassSettingsFromToolbar={openClassSettingsFromToolbar}
-          openDialog={openDialog}
-          openDocument={openDocument}
-          openPresentation={dialogs.openPresentation}
-          openProjectInspector={openProjectInspector}
-          openReports={dialogs.openReports}
-          openResourcePanel={openResourcePanel}
-          openSequenceSettings={openSequenceSettings}
-          openUseCaseSettingsFromToolbar={openUseCaseSettingsFromToolbar}
-          openVersionHistory={openVersionHistory}
-          openWbsSettingsFromToolbar={openWbsSettingsFromToolbar}
-          openMindmapSettingsFromToolbar={mindmapSelection.openSettingsFromToolbar}
-          openC4SettingsFromToolbar={c4Selection.openSettings}
-          openStateSettingsFromToolbar={stateSelection.openSettings}
-          parseResult={parseResult}
-          project={project}
-          projectInspectorOpen={projectInspectorOpen}
-          redo={redo}
-          restoreWorkspace={restoreWorkspace}
-          saveCurrentDocument={saveCurrentDocument}
-          saveCurrentDocumentAs={saveCurrentDocumentAs}
-          saveNeeded={saveNeeded}
-          selectViewMode={selectViewMode}
-          setClosedDayFocus={setClosedDayFocus}
-          setCollaborationDialogOpen={setCollaborationDialogOpen}
-          setDocumentSettingsOpen={setDocumentSettingsOpen}
-          setExportDialog={setExportDialog}
-          setJiraDialogOpen={setJiraDialogOpen}
-          setLegendInspectorOpen={setLegendInspectorOpen}
-          setOpenWorkOpen={dialogs.setOpenWorkOpen}
-          setOpenGitHubOpen={setOpenGitHubOpen}
-          setOpenGitLabOpen={setOpenGitLabOpen}
-          setOutlineMode={setOutlineMode}
-          setProblemsOpen={setProblemsOpen}
-          setSettingsCategory={dialogs.setSettingsCategory}
-          setSettingsOpen={dialogs.setSettingsOpen}
-          setStarterDraft={setStarterDraft}
-          showDocumentNavigator={showDocumentNavigator}
-          sideInspectorOpen={sideInspectorOpen}
-          singleFileProject={singleFileProject}
-          tabLabels={tabLabels}
-          tabs={tabs}
-          undo={undo}
-          viewMode={viewMode}
-          workspace={workspace}
+          {...buildRibbonChromeProps({
+            exportActions,
+            versions: versionsState,
+            files: filesState,
+            collaborationState,
+            projectState,
+            flags: dialogs,
+            git: { proposeOnGit, proposeNewOnGitHub, proposeNewOnGitLab, gitLabEnabled },
+            selections: { mindmap: mindmapSelection, c4: c4Selection, state: stateSelection },
+            activeDocument,
+            activeHistory,
+            closeDialog,
+            commandReadOnly,
+            commands,
+            diagramMulti,
+            dialog,
+            linkedDiagramActions,
+            linkedDiagramIssueCount,
+            linkedWbs,
+            narrow,
+            openActivitySettingsFromToolbar,
+            openClassSettingsFromToolbar,
+            openDialog,
+            openProjectInspector,
+            openResourcePanel,
+            openSequenceSettings,
+            openUseCaseSettingsFromToolbar,
+            openWbsSettingsFromToolbar,
+            parseResult,
+            projectInspectorOpen,
+            redo,
+            selectViewMode,
+            setClosedDayFocus,
+            setCollaborationDialogOpen,
+            setDocumentSettingsOpen,
+            setJiraDialogOpen,
+            setLegendInspectorOpen,
+            setOutlineMode,
+            setProblemsOpen,
+            setStarterDraft,
+            showDocumentNavigator,
+            sideInspectorOpen,
+            tabLabels,
+            tabs,
+            undo,
+            viewMode,
+            workspace,
+          })}
         />
         <NavigationChrome
           activateTab={activateTab}

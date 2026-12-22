@@ -9,8 +9,12 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync, constants } from "node:zlib";
 
-/** Gzip size, in KiB (1024 bytes), of the main entry chunk. Measured 2026-12-01: 368.7 (was 397.0 before L2); budget is that plus ~5%. */
-export const MAIN_CHUNK_GZIP_BUDGET_KB = 385;
+/**
+ * Gzip size, in KiB (1024 bytes), of the main entry chunk. Measured 2026-12-01: 368.7 (was 397.0 before L2); budget was
+ * that plus ~5% (385). Raised to 386 on 2026-12-22 by owner decision: main reached 384.9 and C2 step H part 3 (the
+ * RibbonChrome props builder) measured 385.4, because each props builder repeats every prop name, which minifiers keep.
+ */
+export const MAIN_CHUNK_GZIP_BUDGET_KB = 386;
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), "..", "apps", "web", "dist");
 

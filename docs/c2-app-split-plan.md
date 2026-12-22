@@ -63,6 +63,7 @@ Each PR keeps behaviour identical, lowers the `App` budget in `scripts/check-fil
 8. Step H in three PRs, one per chrome component. Target about 1,800, the audit's goal.
    8a. Step H part 1: `DocumentDialogs` props (done). `app/document-dialogs-props.ts` exports `buildDocumentDialogsProps`, a pure function that takes the whole return values of `useDocumentVersions`, `useDocumentFiles`, `useCollaborationLifecycle`, `useProjectState` and `useDialogFlags` plus four small literal groups, and returns the 74 props member by member (identities kept, so `memoStable` skips as before). `App` 2,510 to 2,449 lines (about 30 from the JSX, 30 from loose destructured names that only the dialogs used); the saving is small because the literal groups still name 25 values.
    8b. Step H part 2: `DiagramDialogs` props (done). `app/diagram-dialogs-props.ts` exports `buildDiagramDialogsProps`, a pure function over the whole return values of `useDocumentFiles`, `useCollaborationLifecycle`, `useProjectState`, `useDialogFlags` and `useDialogKinds` plus literal groups for the editors, outline and linked-document values; it returns the 77 props member by member (identities kept for `memoStable`; only the two settings shortcuts are created there). `App` 2,449 to 2,408 lines. Part 3 (8c) is the remaining chrome component, `RibbonChrome`.
+   8c. Step H part 3: `RibbonChrome` props (done). `app/ribbon-chrome-props.ts` exports `buildRibbonChromeProps`, a pure function over the whole return values of `useExportActions`, `useDocumentVersions`, `useDocumentFiles`, `useCollaborationLifecycle`, `useProjectState` and `useDialogFlags`, a small `git` group and the three kind selections; it returns the 80 props member by member and creates nothing itself, so every identity is the one `App` has. `RibbonChrome` is not memoised (it re-renders with `App`, as before); the menus inside it keep their own `useStableHandlers`. `App` 2,408 to 2,373 lines; naming the `useExportActions` result added one line, and five destructured names that only the ribbon used went away.
 
 ## 4. What C1 PR 7 needs
 
@@ -80,3 +81,36 @@ Steps A, C, E, F and H are independent of C1 and can run in parallel with PRs 1-
 2. The project WBS mapping (F) gets its own hook file. `use-project-state` does not grow.
 3. Under 1,800 lines stays the target. Measure progress per step, since about 650 lines are JSX props that only step H removes.
 4. This plan runs in parallel with C1 PR 2. A conflict on adjacent budget lines in `scripts/check-file-size.mjs` is resolved at merge time.
+
+## 6. Re-measure (22 December 2026)
+
+`App.tsx` is 2,373 lines after step 8c (the budget in `scripts/check-file-size.mjs` is 2,373). `trail skeleton` was stale for this file (it indexed an older `App`), so the ranges below come from a scan of the current file. `function App` runs L157 to L2373.
+
+| Block                                                                                        | Lines                      | Size          |
+| -------------------------------------------------------------------------------------------- | -------------------------- | ------------- |
+| `return (` JSX, the whole render                                                             | L1833-2373                 | 541           |
+| of which `WorkspaceMain` props                                                               | L1997-2091                 | 95            |
+| `AppOverlays` props                                                                          | L2299-2373                 | 75            |
+| `DiagramDialogs` (builder call, mostly the literal groups)                                   | L2134-2196                 | 63            |
+| `RibbonChrome` (builder call)                                                                | L1902-1951                 | 50            |
+| `NavigationChrome` props                                                                     | L1952-1996                 | 45            |
+| `StatusBar` props                                                                            | L2092-2133                 | 42            |
+| `DocumentDialogs` (builder call), `GanttSideInspectors` props                                | L2197-2236, 2259-2298      | 40 each       |
+| `useAppCommands` plus the Git openers above it                                               | L1369-1459                 | 91            |
+| `useStageSelection` call                                                                     | L1589-1648                 | 60            |
+| `useAiRangeActions` call                                                                     | L1313-1358                 | 46            |
+| `useSourceEditorRenderer` call, `stageDockActions` / `stageAddItems`                         | L1726-1768, 1788-1832      | 43, 45        |
+| `useLinkedDiagramSummary` call                                                               | L1660-1691                 | 32            |
+| Destructures of `useViewModeState`, `useSourceAnalysis` (parse state), `useSymbolNavigation` | L185-215, 363-395, 521-552 | about 30 each |
+
+About 540 lines are the render. The other 1,675 or so (L157-1832) are hook calls, callbacks and effects, mostly small (35 `useCallback`/`useMemo` blocks and 15 top-level effects at 3 to 25 lines each).
+
+Proposed next extractions, in the order I would take them (saving is an estimate of lines removed from `App`; the target stays under 1,800, so about 575 lines are needed):
+
+1. `buildWorkspaceMainProps` (same pattern as H): group the per-kind editors, the file, project, collaboration and dialog-flag hook results into the builder's inputs. About 95 lines of props become about 45. Saves about 50. Risk: low to medium. `WorkspaceMain` is the audit's main goal (step G); do the props builder first, since it makes the later memoisation a one-file change, and add the render-count test from section 5 decision 1 with it.
+2. `buildAppOverlaysProps`, `buildNavigationChromeProps` and `buildStatusBarProps` (three small builders in one PR). 75, 45 and 42 lines of props shrink by about 40% each, so about 65 lines. Risk: low. `AppOverlays` has the most per-kind values; keep identities as in H.
+3. Move the three Git open/propose callbacks into `useDialogFlags` (they are `useCallback(() => setX(true), [])` and only wrap setters it owns), and fold `useAppCommands`' 65-line argument list into grouped inputs (`files`, `export`, `flags`, `selections`, like the builders). Saves about 45 lines, and removes the missing-dependency lint warnings at the Git callbacks. Risk: low; the command-coverage spec guards it.
+4. (Removed: step E, `useInspectorDismissal`, is already done, see item 5 in section 3; its hook calls are at about L824 and L865.)
+5. Gather the stage code (`useStageSelection` 60 lines, `stageDockActions` / `stageAddItems` 45, and the stage props in `WorkspaceMain`) into one `useStageChrome` hook that returns the selection, dock actions, add items and lens focus ref. Saves about 100 lines. Risk: medium: the stage specs (stage-mode, presentation) cover it, but the hook consumes late-declared values (`commands`, `renderSourceEditor`), so it can only be called after them.
+
+Without item 4, items 1-3 and 5 account for about 260 lines (2,373 to roughly 2,110). Steps B (`useSourceEditorState`) and E are already done, so reaching under 1,800 needs more than this list: step D (outline state, about 30 lines), a second pass on the per-kind destructures at L185, L363 and L521, and new candidates from a fresh scan (for example the `useAiRangeActions` and `useLinkedDiagramSummary` calls). Re-scan `App.tsx` before choosing; `trail skeleton` was stale for it on 22 December 2026.
