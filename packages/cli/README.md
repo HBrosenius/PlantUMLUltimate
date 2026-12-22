@@ -40,6 +40,7 @@ plantuml-studio mcp
   the repository.
 - **Globs:** an argument with `*`, `?`, `[...]` or `{...}` that is not an existing file is expanded by the CLI
   (Node's built-in glob, no dependency), relative to the current directory: `plantuml-studio check "docs/**/*.puml"`.
+  Early Node 22 versions (seen on 22.0.0) print an `ExperimentalWarning` about glob on stderr; it is harmless and stdout is unaffected.
   Quote it so it works the same when your shell does not expand it (Windows `cmd`) and so a deep tree is not
   expanded twice. Globs can be mixed with plain files and directories; a file is checked once. Matches that Git
   ignores are left out, and `.plantuml-ultimate-ignore` applies to them (a plain path is always checked). A pattern

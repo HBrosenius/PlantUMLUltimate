@@ -23,9 +23,9 @@ leaves out the 12 MB renderer, and `report` from the installed package exits 2 a
 ## Before tagging
 
 - Everything for 0.2.0 is merged to `main` and CI is green. `packages/cli/package.json` has `"version": "0.2.0"` and `"private": false`.
-- **Lowest Node 22.** The CLI uses `fs.glob`, which was only checked on 22.23.2. Run `npm run build -w plantuml-studio` and
-  `node scripts/smoke-cli-tarball.mjs` on the lowest 22.x you can get (22.0 to 22.16, for example with `npx node@22.0 ...` or `nvm`). If
-  globs fail there, raise `engines.node` in `packages/cli/package.json` to the first version that works and say so in the README.
+- **Lowest Node 22: done (22 December 2026, Windows).** `scripts/smoke-cli-tarball.mjs` passes on Node 22.0.0, and globs, directories, SARIF
+  and MCP output match Node 24, so `engines.node` stays `>=22`. Node 22.0.0 prints an `ExperimentalWarning` for `fs.glob` on stderr; stdout
+  is unaffected. Repeat the run if the glob code or `engines.node` changes.
 - **Cursor and Windsurf MCP setup.** The README leaves these editors out because their documentation could not be verified (plan
   section 6.4). Try `npx plantuml-studio mcp` as an MCP server in each. If it works, add the setup to the README; if not, leave them out.
   This does not block the release.

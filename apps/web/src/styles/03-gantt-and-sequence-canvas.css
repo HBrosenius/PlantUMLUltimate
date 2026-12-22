@@ -115,8 +115,11 @@
   cursor: grab;
   user-select: none;
 }
-.sequence-order-item[data-drop-placement="before"]::before,
-.sequence-order-item[data-drop-placement="after"]::after {
+/* The drop markers always exist and are only shown during a drag. Creating them mid-drag makes Firefox rebuild the
+   row's box, and a drop that arrives before the next layout then hits the list behind the row and is lost. At rest
+   they stay inside the row so the last one does not give the list a scrollbar. */
+.sequence-order-item::before,
+.sequence-order-item::after {
   position: absolute;
   right: 2px;
   left: 2px;
@@ -124,12 +127,21 @@
   border-radius: 2px;
   background: var(--accent);
   content: "";
+  visibility: hidden;
+}
+.sequence-order-item::before {
+  top: 0;
+}
+.sequence-order-item::after {
+  bottom: 0;
 }
 .sequence-order-item[data-drop-placement="before"]::before {
   top: -4px;
+  visibility: visible;
 }
 .sequence-order-item[data-drop-placement="after"]::after {
   bottom: -4px;
+  visibility: visible;
 }
 .sequence-order-item:hover {
   border-color: var(--accent);
