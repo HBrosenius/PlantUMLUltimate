@@ -72,7 +72,8 @@ export function activityQuickFixes(source: string): ActivityQuickFix[] {
         .trim()
         .replace(/^\[([^\]]*)\]$/, "$1")
         .trim();
-      const replacement = head!.replace(/-->$/, "->") + (label ? ` ${label};` : "");
+      const arrow = head!.endsWith("-->") ? `${head!.slice(0, -3)}->` : head!;
+      const replacement = arrow + (label ? ` ${label};` : "");
       return [{ from, to, replacement, message: "Fix arrow label" }];
     }
     if (item.code === "unterminated-partition")
