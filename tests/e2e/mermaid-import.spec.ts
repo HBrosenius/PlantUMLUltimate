@@ -32,7 +32,15 @@ const STATE = `stateDiagram-v2
     }
     classDef hot fill:#f00
     Moving --> [*]`;
-const FLOWCHART = "flowchart TD\n    A[Start] --> B{Ok?}\n    B -->|yes| C[Done]";
+const FLOWCHART = `flowchart TD
+    A([Start]) --> B{Ok?}
+    B -->|yes| C[Done]
+    B -->|no| D[Retry]`;
+const GRAPH = `flowchart LR
+    web[Web app] -->|HTTPS| api[API]
+    api --> db[(Store)]
+    worker[Worker] --> db`;
+const MINDMAP = "mindmap\n  root\n    child";
 
 const tabs = (page: Page) => page.locator(".document-tab > button:first-child");
 
@@ -154,22 +162,56 @@ test("converts a pasted Mermaid state diagram into a State document", async ({ p
   await expect(report).toContainText("Line 8: styles and colours were left out");
 });
 
+test("converts a pasted Mermaid flowchart into an Activity document", async ({ page }) => {
+  await prepareEditor(page);
+  const count = await tabs(page).count();
+  await pasteIntoEmptyEditor(page, FLOWCHART);
+  const offer = page.getByTestId("mermaid-offer");
+  await expect(offer).toContainText("Mermaid flowchart");
+  await offer.getByRole("button", { name: "Convert from Mermaid" }).click();
+  await expect(tabs(page)).toHaveCount(count + 1);
+  await expect.poll(() => readEditorSource(page)).toContain("if (Ok?) then (yes)");
+  await expect.poll(() => readEditorSource(page)).toContain(":Retry;");
+  await expect(page.locator(".statusbar")).toContainText("Activity");
+  const preview = page.getByRole("region", { name: /Activity diagram preview/ });
+  await expect(preview.locator("svg").getByText("Retry")).toBeVisible({ timeout: 30_000 });
+  const report = page.getByTestId("mermaid-report");
+  await expect(report).toContainText("Activity diagram");
+  await expect(report).toContainText("Nothing was reported as left out");
+});
+
+test("converts a Mermaid flowchart that cannot be nested into a Component document", async ({ page }) => {
+  await prepareEditor(page);
+  const count = await tabs(page).count();
+  await pasteIntoEmptyEditor(page, GRAPH);
+  await page.getByTestId("mermaid-offer").getByRole("button", { name: "Convert from Mermaid" }).click();
+  await expect(tabs(page)).toHaveCount(count + 1);
+  await expect.poll(() => readEditorSource(page)).toContain('database "Store" as db');
+  await expect.poll(() => readEditorSource(page)).toContain("web --> api : HTTPS");
+  await expect(page.locator(".statusbar")).toContainText("Component");
+  const preview = page.getByRole("region", { name: /Component diagram preview/ });
+  await expect(preview.locator("svg").getByText("Web app")).toBeVisible({ timeout: 30_000 });
+  const report = page.getByTestId("mermaid-report");
+  await expect(report).toContainText("Component diagram");
+  await expect(report).toContainText("not an Activity diagram, because");
+});
+
 test("names an unsupported Mermaid kind and says which kinds convert", async ({ page }) => {
   await prepareEditor(page);
   const count = await tabs(page).count();
   const dialog = await openWork(page);
-  await dialog.getByLabel("PlantUML source", { exact: true }).fill(FLOWCHART);
-  await expect(dialog).toContainText("This is a Mermaid flowchart");
+  await dialog.getByLabel("PlantUML source", { exact: true }).fill(MINDMAP);
+  await expect(dialog).toContainText("This is a Mermaid mindmap");
   await expect(dialog).toContainText(
-    "Only Sequence diagrams, Class diagrams, State diagrams and Gantt charts convert from Mermaid today.",
+    "Only Sequence diagrams, Class diagrams, State diagrams, Gantt charts and flowcharts convert from Mermaid today.",
   );
   await expect(dialog.getByRole("button", { name: "Convert from Mermaid" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Cancel" }).click();
-  await pasteIntoEmptyEditor(page, FLOWCHART);
+  await pasteIntoEmptyEditor(page, MINDMAP);
   const offer = page.getByTestId("mermaid-offer");
-  await expect(offer).toContainText("Mermaid flowchart");
+  await expect(offer).toContainText("Mermaid mindmap");
   await expect(offer).toContainText(
-    "Only Sequence diagrams, Class diagrams, State diagrams and Gantt charts convert from Mermaid today.",
+    "Only Sequence diagrams, Class diagrams, State diagrams, Gantt charts and flowcharts convert from Mermaid today.",
   );
   await expect(offer.getByRole("button", { name: "Convert from Mermaid" })).toHaveCount(0);
   await expect(tabs(page)).toHaveCount(count);

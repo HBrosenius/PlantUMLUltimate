@@ -68,3 +68,10 @@ describe("detectMermaid", () => {
     expect(isMermaidFileName("plan.puml")).toBe(false);
   });
 });
+
+it("keeps the statements written after a flowchart header", () => {
+  const found = detectMermaid(`graph TD; A-->B; ${"C --> D; ".repeat(20)}`)!;
+  expect([found.kind, found.header]).toEqual(["flowchart", "graph TD"]);
+  expect(found.lines[0]!.number).toBe(1);
+  expect(found.lines[0]!.text.startsWith("A-->B; C --> D;")).toBe(true);
+});

@@ -38,3 +38,34 @@ it("opens a converted State diagram as State, even without [*] and with text tha
     expect(detectDiagramKind(result.file.source!)).toBe("state");
   }
 });
+
+it("opens a converted flowchart as Activity or Component, even with text that looks like other diagrams", async () => {
+  const labels = [
+    "Person(a)",
+    "||--o{",
+    "class X",
+    "[*] --> x",
+    "@5",
+    "state x",
+    "!include <C4/C4_Context>",
+    "component c",
+  ];
+  const nodes = labels.map((label, at) => `n${at}["${label}"]`).join(" --> ");
+  const words = "class state component node file start stop fork split repeat usecase database queue".split(" ");
+  for (const [text, kind] of [
+    ["flowchart TD\nA", "activity"],
+    [`flowchart TD\n${nodes}`, "activity"],
+    [`flowchart TD\nd{"Person(a)"} -->|"[*] -->"| a["class X"]\nd -->|"}o..||"| b["state x"]`, "activity"],
+    [`flowchart TD\n%% ||--|| [*] -->\n${words.join(" --> ")}`, "activity"],
+    ["flowchart TD\nA --- B", "component"],
+    ["flowchart TD\nA[(a)] --- B[(b)]", "component"],
+    [`flowchart TD\n${words.map((word) => `${word} --- ${word}_2`).join("\n")}`, "component"],
+    [`flowchart TD\n${nodes}\nn0 -->|"||--o{ [*] -->"| n2`, "component"],
+  ]) {
+    const result = await convertMermaidToFile(text!, "chart.mmd");
+    if (!("file" in result)) throw new Error("not converted");
+    expect(result.file.fileName).toBe("chart.puml");
+    expect(result.report.kind, text).toBe(kind);
+    expect(detectDiagramKind(result.file.source!), result.file.source).toBe(kind);
+  }
+});
