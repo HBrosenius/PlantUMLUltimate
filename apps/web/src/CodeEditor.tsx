@@ -672,15 +672,15 @@ export function CodeEditor({
   }, [value]);
 
   // CodeMirror reports typed input from its DOM observer, outside a discrete browser event (WebKit), so React renders
-  // the new source at default priority. A control outside the editor handles a discrete event first, from the
-  // previous source, and its absolute write would replace the typed text. So when such an event is about to be
-  // handled (capture phase runs before React's root listener) and a typed change has not rendered yet, render it
-  // first. Keystrokes themselves stay at default priority.
+  // it at default priority. A control outside the editor, or a Ctrl/Cmd shortcut inside it (which can close the tab),
+  // acts first from the previous source and loses the typed text. So the capture phase, which runs before React's root
+  // listener, renders a typed change that has not rendered yet. Plain keystrokes stay at default priority.
   useEffect(() => {
     const renderPending = (event: Event) => {
       const editor = view.current;
       if (!unrenderedSource.current || !editor) return;
-      if (event.target instanceof Node && host.current?.contains(event.target)) return;
+      const shortcut = event instanceof KeyboardEvent && (event.ctrlKey || event.metaKey);
+      if (!shortcut && event.target instanceof Node && host.current?.contains(event.target)) return;
       unrenderedSource.current = false;
       const source = docText(editor.state.doc);
       flushSync(() => onRenderPendingRef.current?.(source));

@@ -38,7 +38,10 @@ test("Settings → GitLab is always there, explains the token, and the GitLab me
   await addGitLabToken(page);
   expect(calls.map((call) => call.path)).toEqual(["/api/v4/user", "/api/v4/projects"]);
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toContain(TOKEN);
-  await expect((await openSubmenuItems(page)).filter({ hasText: "GitLab" })).toHaveText(["From GitLab…"]);
+  await expect((await openSubmenuItems(page)).filter({ hasText: "GitLab" })).toHaveText([
+    "From GitLab…",
+    "Repository from GitLab…",
+  ]);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "File", exact: true }).click();
   await expect(page.getByRole("menuitem", { name: "Propose as new file on GitLab…" })).toBeVisible();

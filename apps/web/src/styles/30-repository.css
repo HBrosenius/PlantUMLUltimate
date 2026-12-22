@@ -1,0 +1,203 @@
+/* K4 W2: the repository panel. It shares the right-hand slot of the document navigator and the inspectors. */
+.repository-panel {
+  position: fixed;
+  z-index: var(--z-panel-raised);
+  top: var(--workspace-top);
+  right: 8px;
+  bottom: var(--footer-height, 38px);
+  width: var(--properties-width);
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 13px;
+  box-shadow: 0 14px 36px rgb(0 0 0 / 20%);
+}
+.app:has(.repository-panel) .workspace {
+  width: calc(100% - var(--properties-width) - 16px);
+  max-width: calc(100% - var(--properties-width) - 16px);
+}
+.app.has-outline-dock:has(.repository-panel) .workspace {
+  width: calc(100% - 280px - var(--properties-width) - 16px);
+  max-width: calc(100% - 280px - var(--properties-width) - 16px);
+}
+.app.has-project-inspector :is(.repository-panel, .repository-show) {
+  display: none;
+}
+.repository-panel header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.repository-panel header div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.repository-kicker {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.repository-panel header small,
+.repository-type {
+  color: var(--muted);
+}
+/* Buttons and the filter look as in the inspectors; the close button as in the document navigator. */
+.repository-panel :is(button, input) {
+  font-size: 13px;
+}
+.repository-panel button {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+}
+.repository-panel button:not(:disabled):hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+}
+.repository-panel button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.repository-panel header button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+}
+.repository-panel input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 32px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+}
+.repository-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.repository-panel h2 {
+  margin: 8px 0 4px;
+  font-size: 14px;
+}
+.repository-panel p {
+  margin: 6px 0;
+}
+.repository-status:empty {
+  margin: 0;
+}
+.repository-notice {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.repository-panel label {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+.repository-changes,
+.repository-tree {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.repository-changes li {
+  display: grid;
+  gap: 4px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.repository-changes li > span:last-child:not(.repository-mark) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* The tree scrolls by itself, so that the changes below it stay in reach. */
+.repository-tree {
+  max-height: 45vh;
+  overflow: auto;
+}
+.repository-tree li {
+  min-height: 28px;
+  padding-block: 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.repository-tree li:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.repository-tree li:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.repository-twisty {
+  display: inline-block;
+  width: 14px;
+}
+.repository-mark {
+  font-weight: 600;
+  color: var(--accent);
+}
+.repository-show {
+  position: fixed;
+  z-index: var(--z-panel-raised);
+  right: 8px;
+  bottom: calc(var(--footer-height, 38px) + 8px);
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 20%);
+  cursor: pointer;
+}
+.repository-show:hover {
+  border-color: var(--accent);
+}
+@media (max-width: 850px) {
+  .repository-panel {
+    width: min(var(--properties-width), calc(100vw - 16px));
+  }
+  .app:has(.repository-panel) .workspace,
+  .app.has-outline-dock:has(.repository-panel) .workspace {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+/* A full sheet on a phone. */
+@media (max-width: 600px) {
+  .repository-panel {
+    right: 0;
+    left: 0;
+    width: auto;
+    border-radius: 0;
+  }
+}
+/* Beside the document navigator, not over its buttons. */
+@media (min-width: 851px) {
+  .app:has(.project-navigator) .repository-show {
+    right: calc(var(--properties-width) + 16px);
+  }
+}

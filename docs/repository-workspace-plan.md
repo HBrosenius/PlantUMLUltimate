@@ -1,6 +1,6 @@
 # K4: Repository workspace — plan
 
-Status: approved by the owner on 22 December 2026 with the recommendations in [section 8](#8-decisions). W0 is in progress ([results](#10-w0-results)); W1 is implemented, with no user interface yet ([notes](#11-w1-notes)). Source: [improvement audit, K4](improvement-audit-2026-12-19.md#k4-repository-workspace). It builds on [Git integration](git-integration-plan.md) (B4) and [GitLab support](gitlab-integration-plan.md) (G5).
+Status: approved by the owner on 22 December 2026 with the recommendations in [section 8](#8-decisions). W0 is in progress ([results](#10-w0-results)); W1 ([notes](#11-w1-notes)) and W2 ([notes](#12-w2-notes)) are implemented. Source: [improvement audit, K4](improvement-audit-2026-12-19.md#k4-repository-workspace). It builds on [Git integration](git-integration-plan.md) (B4) and [GitLab support](gitlab-integration-plan.md) (G5).
 
 Statements about today's code were read from the code. Limits of GitHub and GitLab come from their documentation or from W0. Anything not verified is marked _(to check)_.
 
@@ -112,16 +112,16 @@ The file tree follows the tree pattern: one Tab stop, arrow keys, and state in w
 
 Each step is one pull request that is useful or testable by itself. Sizes are relative: S is a small change, M a normal feature PR, L a large one.
 
-| Step                                    | Contents                                                                                                                                         | Size | Done when                                                                                                  |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---- | ---------------------------------------------------------------------------------------------------------- |
-| **W0. Check the platforms**             | Try the points marked _(to check)_ on a test repository on GitHub and gitlab.com. Write down the answers here. No product code                   | S    | Every _(to check)_ has an answer, including GitLab's reply to one outdated file among several              |
-| **W1. Provider calls**                  | `listTree`, `readFiles`, `commitFiles` for both hosts, with limits, throttling and cancel. No interface. **Implemented** ([notes](#11-w1-notes)) | M    | Client tests for both hosts: truncated tree, rate limit, outdated file, moved branch, nothing half-written |
-| **W2. Open and browse**                 | Open repository, the file panel, opening files as tabs, changed marks, discard, refresh, recovery of changes                                     | L    | e2e: open, edit two files, close one, reload, both changes are there                                       |
-| **W3. Review and propose together**     | One review over all changed files, leave files out, one commit and one request, follow-up commits, merge when the branch moved                   | L    | e2e for both hosts with a fake server: three files, one commit; an outdated file writes nothing            |
-| **W4. Includes and moving files**       | Edited files are used by `!include`, "Included by", new, renamed and deleted files, include lines updated                                        | M    | Changing a style file redraws the diagrams that use it                                                     |
-| **W5. Search and team rules**           | Text search in all files; checks moved to a shared package and shown for the repository                                                          | M    | The CLI's tests pass unchanged; app and CLI give the same findings for the same commit                     |
-| **W6. Usages and rename across files**  | As in 4.4                                                                                                                                        | M    | Guesses are never selected by default; no file is changed by text replacement                              |
-| **W7. Local folder without a manifest** | The same workspace on a folder from the computer, saved directly to its files. Only in browsers with folder access                               | M    | Files changed on disk in the meantime are never overwritten without asking                                 |
+| Step                                    | Contents                                                                                                                                              | Size | Done when                                                                                                  |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------- |
+| **W0. Check the platforms**             | Try the points marked _(to check)_ on a test repository on GitHub and gitlab.com. Write down the answers here. No product code                        | S    | Every _(to check)_ has an answer, including GitLab's reply to one outdated file among several              |
+| **W1. Provider calls**                  | `listTree`, `readFiles`, `commitFiles` for both hosts, with limits, throttling and cancel. No interface. **Implemented** ([notes](#11-w1-notes))      | M    | Client tests for both hosts: truncated tree, rate limit, outdated file, moved branch, nothing half-written |
+| **W2. Open and browse**                 | Open repository, the file panel, opening files as tabs, changed marks, discard, refresh, recovery of changes. **Implemented** ([notes](#12-w2-notes)) | L    | e2e: open, edit two files, close one, reload, both changes are there                                       |
+| **W3. Review and propose together**     | One review over all changed files, leave files out, one commit and one request, follow-up commits, merge when the branch moved                        | L    | e2e for both hosts with a fake server: three files, one commit; an outdated file writes nothing            |
+| **W4. Includes and moving files**       | Edited files are used by `!include`, "Included by", new, renamed and deleted files, include lines updated                                             | M    | Changing a style file redraws the diagrams that use it                                                     |
+| **W5. Search and team rules**           | Text search in all files; checks moved to a shared package and shown for the repository                                                               | M    | The CLI's tests pass unchanged; app and CLI give the same findings for the same commit                     |
+| **W6. Usages and rename across files**  | As in 4.4                                                                                                                                             | M    | Guesses are never selected by default; no file is changed by text replacement                              |
+| **W7. Local folder without a manifest** | The same workspace on a folder from the computer, saved directly to its files. Only in browsers with folder access                                    | M    | Files changed on disk in the meantime are never overwritten without asking                                 |
 
 **The first useful release is W0 to W3:** browse, edit several, review together, one pull request. W4, W5 and W7 can then be dropped or reordered; W6 needs both W4 (include links) and W5 (reading all files).
 
@@ -225,3 +225,28 @@ W1 is implemented: `listTree`, `readFiles` and `commitFiles` on `GitProvider`. T
 - gitlab.com exposes `X-Gitlab-Blob-Id`, `X-Gitlab-Last-Commit-Id` and `Link`, but not `Retry-After` or `RateLimit-*`. A GitLab 429 without a readable time is therefore waited out for 15 s, then 30 s, then the call stops.
 - GitHub exposes `Retry-After` and `X-RateLimit-*`.
 - Both accept the preflight for their GraphQL endpoint (`/api/graphql` on gitlab.com, `api.github.com`).
+
+## 12. W2 notes
+
+W2 is implemented in `features/repository/`, loaded when a repository is opened or restored: **Open → Repository from GitHub or GitLab**, the Repository panel, opening files as tabs, changed marks, discard, refresh and recovery. It has been tested against fake hosts only, never a real one with a token.
+
+**Decisions**
+
+- **Membership is the tab's origin.** A tab belongs to the workspace when its Git origin names the same host, repository and branch, however it was opened. Tabs saved as encrypted documents and proposals of new files are left out.
+- **What is stored** in the session record (`repository`): the identity, folder and listed commit; for an open changed file its path, base blob and base text; for a closed changed file also its text and Git origin. Not the token, the file list or unchanged files. A workspace backup carries it, and restoring a backup without one keeps the open repository.
+- **Changed** means the text differs from the base, ignoring line endings and a byte order mark.
+- **Closing** a tab of the open repository asks nothing: an unchanged file can be opened again, and a changed one moves into the workspace, which is said in the status bar.
+- **A kept text is never refused:** the record has no size limit for it, it is stored with its diagram kind so that it reopens while its source is incomplete or over 500 kB (the limit applies to files read from the host), and a tab closed before the workspace code has loaded is handed to it when it loads. In that last case the usual "without saving" prompt is still asked, because the text is only in memory until then.
+- **Two versions of one file** (a kept text and a different edit in a tab) are listed separately in Changes, and each is opened and discarded on its own.
+- **Update** is offered only for a tab known to equal its base. A base that could not be read is tried again on Refresh.
+- A typed change that has not rendered yet is rendered before a Ctrl or Cmd shortcut in the editor acts, so that closing with the keyboard keeps it.
+- **A full localStorage** is silent while IndexedDB works: the status bar still says the work is saved, and a reload reads IndexedDB.
+- A file is read with `getFile` at the listed commit, one request, which also gives GitLab's per-file guard. `readFiles` is not used until W3 or W5 needs many files.
+- After a reload the files are listed again at the stored commit; **Refresh** lists the branch. Without a token or a connection the changes are still shown, and closed changed files can be opened.
+- **Refresh** drops a change only when the listed blob is exactly the changed text. Otherwise a changed file that also moved on the host is marked, for W3 to merge.
+- The panel takes the document navigator's place on the right: the navigator or an inspector goes first, and a **Show repository** button brings the panel back. On a phone it is a full-width sheet that closes when a file is opened.
+
+**Left for later**
+
+- One review and one request for all changed files (W3). Until then each file is proposed from its tab, and a proposed file stays a change until the branch has it.
+- `!include` still reads the host's version, not an edit in the workspace (W4).

@@ -26,6 +26,7 @@ export interface DocumentDialogsInputs {
     | "configureDocumentFormat"
     | "dismissExternalConflict"
     | "externalConflict"
+    | "importDocumentFile"
     | "keepLocalExternalConflict"
     | "openExternalConflictCopy"
     | "reloadExternalConflict"
@@ -68,6 +69,7 @@ export interface DocumentDialogsInputs {
     settingsCategory: string;
     settingsOpen: boolean;
     setSettingsOpen: Props["setSettingsOpen"];
+    setSettingsCategory: Props["setSettingsCategory"];
   };
   /** The Jira integration state the dialog reads. */
   jira: Pick<Props, "jiraBinding" | "jiraDialogOpen" | "setJiraDialogOpen" | "defaultJiraEndpoint">;
@@ -146,6 +148,8 @@ export function buildDocumentDialogsProps(inputs: DocumentDialogsInputs): Docume
     jiraLinkTaskId: flags.jiraLinkTaskId ?? inputs.selectedTaskId,
     onJiraDialogClose: () => flags.setJiraLinkTaskId(undefined),
     jiraDialogOpen: jira.jiraDialogOpen,
+    importDocumentFile: files.importDocumentFile,
+    setSettingsCategory: flags.setSettingsCategory,
     keepLocalExternalConflict: files.keepLocalExternalConflict,
     leaveCollaboration: collaborationState.leaveCollaboration,
     openExternalConflictCopy: files.openExternalConflictCopy,

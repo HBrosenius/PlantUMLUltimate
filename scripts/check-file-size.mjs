@@ -17,7 +17,7 @@ export const FILE_BUDGETS = {
   "apps/web/src/CodeEditor.tsx": 1527,
   "apps/web/src/SequenceDiagramPreview.tsx": 1397,
   "apps/web/src/ClassEditors.tsx": 1402,
-  "apps/web/src/workspace-storage.ts": 1380,
+  "apps/web/src/workspace-storage.ts": 1378,
   "packages/review-core/src/class-review.ts": 1321,
   "packages/diagram-sequence/src/index.ts": 1212,
   "apps/web/src/features/git/gitlab-client.test.ts": 1158,

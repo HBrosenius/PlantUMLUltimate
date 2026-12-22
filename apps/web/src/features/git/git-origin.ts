@@ -181,7 +181,9 @@ export function normalizeGitOrigin(value: unknown): GitOrigin | undefined {
   if (provider !== "github" && provider !== "gitlab") return undefined;
   const { owner, repo, ref, path, htmlUrl } = candidate;
   const limit = provider === "github" ? 100 : 255;
-  if (!text(owner, limit) || !text(repo, limit) || !text(ref, 255) || !text(path) || !text(htmlUrl)) return undefined;
+  // A GitLab namespace joins up to 20 groups, and a link encodes the path: both run long.
+  if (!text(owner, provider === "github" ? 100 : 5200) || !text(repo, limit) || !text(ref, 1024)) return undefined;
+  if (!text(path, 4096) || !text(htmlUrl, 40_000)) return undefined;
 
   let server = GITHUB_SERVER;
   if (provider === "gitlab") {

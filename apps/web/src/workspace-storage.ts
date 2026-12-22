@@ -5,6 +5,7 @@ import { applySourceEdits, parseGantt, type SourceEdit } from "@plantuml-studio/
 import { normalizeDiagramKind } from "@plantuml-studio/review-core";
 import { DEFAULT_SOURCE, type DiagramKind, type Theme, type ViewMode } from "./model";
 import { validForecastTimeZone } from "./forecast-date";
+import { repositoryField, stampRepository, type RepositorySessionField } from "./features/repository/repository-entry";
 import { reportRecoveryRead, reportStorageWrite, reportWorkspaceBackend } from "./storage-health";
 
 export interface WorkspaceSnapshot {
@@ -58,7 +59,7 @@ export interface DocumentSnapshot {
   wbsGanttDependencies?: Array<{ from: string; to: string }> | undefined;
 }
 
-export interface WorkspaceSession {
+export interface WorkspaceSession extends RepositorySessionField {
   startupMode?: "restore" | "chooser" | undefined;
   version: 8;
   recoverySavedAt?: number;
@@ -300,7 +301,7 @@ export function normalizeSession(value: unknown): WorkspaceSession {
           ...(Number.isSafeInteger(item.revision) ? { revision: Math.max(0, Number(item.revision)) } : {}),
         };
       });
-    if (documents.length === 0) return DEFAULT_SESSION;
+    if (documents.length === 0) return { ...DEFAULT_SESSION, ...repositoryField(candidate) };
     const activeDocumentId = documents.some((item) => item.id === candidate.activeDocumentId)
       ? candidate.activeDocumentId!
       : documents[0]!.id;
@@ -318,6 +319,7 @@ export function normalizeSession(value: unknown): WorkspaceSession {
       defaultDiagramTheme: typeof candidate.defaultDiagramTheme === "string" ? candidate.defaultDiagramTheme : "",
       onboarded: candidate.onboarded ?? true,
       startupMode: candidate.startupMode === "chooser" ? "chooser" : "restore",
+      ...repositoryField(candidate),
     };
   }
   const legacy = normalizeWorkspace(value);
@@ -968,10 +970,8 @@ export async function loadWorkspace(): Promise<WorkspaceSession> {
   }
 }
 
-/**
- * Writes or clears a synchronous recovery copy. When the write fails (for example over quota),
- * the stale copy is removed so that loading falls through to the newer IndexedDB record.
- */
+/** Writes or clears a synchronous recovery copy. When the write fails (for example over quota), the stale
+ * copy is removed so that loading falls through to the newer IndexedDB record. */
 function writeRecoveryItem(key: string, value: string): boolean {
   try {
     globalThis.localStorage?.setItem(key, value);
@@ -1057,7 +1057,7 @@ export function saveWorkspaceRecovery(snapshot: WorkspaceSession): boolean {
     return false;
   }
   const documentIds = documents.map((document) => document.id);
-  const shell = JSON.stringify([documentIds, activeDocumentId, layout]);
+  const shell = JSON.stringify([documentIds, activeDocumentId, layout], stampRepository);
   if (shell === journal.shell) return true;
   if (
     !writeRecoveryItem(
@@ -1083,10 +1083,8 @@ export function saveWorkspaceRecovery(snapshot: WorkspaceSession): boolean {
   return true;
 }
 
-/**
- * Writes the whole session to the unscoped recovery copy that a tab with no copy of its own (a new
- * browser tab) starts from. It is rewritten when the page is hidden or closed and now and then while
- * it stays visible, not on every keystroke.
+/** Writes the whole session to the unscoped recovery copy that a tab with no copy of its own (a new browser
+ * tab) starts from: when the page is hidden or closed and now and then while visible, not on every keystroke.
  */
 export function saveSharedWorkspaceRecovery(snapshot: WorkspaceSession): boolean {
   lastSharedCopyAt = Date.now();

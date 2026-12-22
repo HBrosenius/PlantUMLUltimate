@@ -1,6 +1,7 @@
 import { openLaunchedAppLink } from "./features/app-link/app-link-store";
 import type { GitOrigin } from "./features/git/git-origin";
 import { MERMAID_FILE } from "./mermaid-events";
+import type { DiagramKind } from "./model";
 import { rasterExportError, svgRasterDimensions } from "./raster-export-limits";
 
 export interface WritableFileHandle {
@@ -28,6 +29,8 @@ export interface OpenedDocument {
   importedSource?: boolean;
   /** Set when the source was opened from GitHub; the tab remembers it. */
   githubOrigin?: GitOrigin;
+  /** Given when the kind is already known; otherwise it is read from the source, which must then be complete. */
+  diagramKind?: DiagramKind;
   source: string;
   fileName: string;
   handle?: WritableFileHandle;
@@ -46,6 +49,7 @@ export interface FileSnapshot {
 export interface OpenedFileBytes {
   importedSource?: boolean;
   githubOrigin?: GitOrigin;
+  diagramKind?: DiagramKind;
   kind: "native" | "legacy";
   bytes: Uint8Array;
   source?: string;
