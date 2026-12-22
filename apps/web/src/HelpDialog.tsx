@@ -213,6 +213,7 @@ function shortcuts(): Shortcut[] {
   add("General", mod("P", true), "Commands / Command palette");
   add("General", "?", "Help & keyboard shortcuts (outside text fields)");
   add("General", "Shift+F10 on a tab", "Tab actions, including moving tabs left or right");
+  add("General", "Arrows, Home / End", "Move between elements in a diagram (one Tab stop; Gantt has its own keys)");
   add("General", "Escape", "Close a dialog");
   add("Editing", "Esc, then Tab", "Leave the code editor (Tab alone indents)");
   add("Editing", mod("Z"), "Undo");

@@ -30,6 +30,21 @@ export function useDiagramNavigation(
 ) {
   const viewportRef = useRef<HTMLDivElement>(null);
   useDiagramFocusContinuity(viewportRef, options?.initialFit?.documentId);
+  // One tab stop and arrow keys in the diagram. Loaded on demand; without it every element stays a tab stop.
+  useLayoutEffect(() => {
+    let stop: (() => void) | undefined;
+    let unmounted = false;
+    void import("./render/diagram-arrow-keys").then(
+      ({ manageDiagramTabStop }) => {
+        if (!unmounted && viewportRef.current) stop = manageDiagramTabStop(viewportRef.current);
+      },
+      () => undefined,
+    );
+    return () => {
+      unmounted = true;
+      stop?.();
+    };
+  }, []);
   const panRef = useRef<{ pointerId: number; x: number; y: number; left: number; top: number } | undefined>(undefined);
   const zoomRef = useRef(zoom);
   const gestureRef = useRef<{ at: number; pan: boolean } | undefined>(undefined);

@@ -3,8 +3,8 @@ import { expect, test } from "./coverage";
 import { prepareEditor, setSource, waitForDiagramRender } from "./editor-helpers";
 
 /**
- * Audit A1 (first slice): each rendered diagram is a named group, each element is one tab stop, and each
- * relationship's name says what it joins. Run on the chooser's starter diagram of every kind.
+ * Audit A1: each rendered diagram is a named group, each element is one focus target, and each relationship's name
+ * says what it joins. Run on the chooser's starter diagram of every kind.
  */
 const KINDS: {
   kind: string;
@@ -83,11 +83,11 @@ const KINDS: {
   },
 ];
 
-async function tabStops(page: Page) {
+/** Every focus target, whether or not it currently holds the diagram's tab stop. */
+async function focusTargets(page: Page) {
   return page.evaluate(() => {
     const svg = document.querySelector(".diagram svg")!;
     return [...svg.querySelectorAll("[tabindex]")]
-      .filter((element) => element.getAttribute("tabindex") !== "-1")
       .map((element) => element.getAttribute("aria-label") ?? "")
       .filter((label) => !/highlight/i.test(label));
   });
@@ -107,7 +107,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const { kind, chooser, name, stops, relationships } of KINDS) {
-  test(`${kind}: the diagram is a named group with one tab stop per element and named relationships`, async ({
+  test(`${kind}: the diagram is a named group with one focus target per element and named relationships`, async ({
     page,
   }) => {
     await createDiagram(page, chooser);
@@ -116,8 +116,10 @@ for (const { kind, chooser, name, stops, relationships } of KINDS) {
     await expect(group).toHaveAttribute("aria-label", name);
     await expect(page.getByRole("group", { name, exact: true })).toHaveCount(1);
 
-    await expect.poll(async () => (await tabStops(page)).length).toBe(stops);
-    const labels = await tabStops(page);
+    await expect.poll(async () => (await focusTargets(page)).length).toBe(stops);
+    // Only one of them is in the Tab order (the arrow keys reach the rest); Gantt keeps a stop per task.
+    if (kind !== "gantt") await expect(page.locator('.diagram svg [tabindex="0"]')).toHaveCount(1);
+    const labels = await focusTargets(page);
     // The same name twice would be one element reachable twice (a participant's head and foot boxes aside, which
     // the sequence kind folds into one stop).
     expect(new Set(labels).size).toBe(labels.length);

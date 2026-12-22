@@ -6,6 +6,8 @@ This audit follows `improvement-audit-2026-11-30.md`, which is closed: 35 of its
 
 **Status (19 December 2026, first pass):** of the 46 findings, 19 are done, 5 are partly done (A1, A8, K1, K2, K7), 1 was skipped on purpose (L2) and 21 are not started. #328–#338 fixed L1, L3, L5, A2–A13, A15, C5, C6, K3 and K7a, and gave A1, K1 and K2 their first slice. L6 was fixed outside the repo, in the Cloudflare dashboard. Each item has a **Status** line below, and [What is still open](#what-is-still-open-19-december-2026) at the end lists what remains.
 
+**Update (22 December 2026):** A8, A10, A12, A14 and C1 are done, A1 has its second slice, and C2 and K6 are partly done. The **Status** lines and the open list below say so.
+
 ## Method
 
 - **Load time and bundle size.** A fresh `npm run build`. Chunk sizes with Node zlib (gzip level 6, brotli quality 11) and source attribution from the main chunk's source map. Timings in headless Playwright Chromium against `apps/web/dist` served with gzip and `max-age=14400`, as production does:
@@ -36,9 +38,9 @@ The app is fast on desktop and solid in structure; the gaps are a slow first vis
 | 5   | [A2](#a2-selecting-an-element-sends-focus-to-the-code-editor-on-desktop) Selecting an element moves focus to the code editor, not the inspector                | A11y     | High     | M      | Done (#334)    |
 | 6   | [L1](#l1-a-cold-first-preview-on-a-slow-connection-waits-11-s-for-the-engine) First preview after 11.4 s on a cold slow-4G visit, with nothing shown meanwhile | Load     | High     | S      | Done (#328)    |
 | 7   | [L3](#l3-the-service-worker-pre-downloads-lazy-chunks-it-means-to-skip) The service worker pre-downloads lazy chunks that happen to be named `index-…`         | Load     | Med      | S      | Done (#328)    |
-| 8   | [A1](#a1-the-rendered-diagram-has-no-semantics-as-a-whole) The rendered SVG has no name, role or outline; Class/Component elements are in the tab order twice  | A11y     | High     | M–L    | Slice 1 (#335) |
-| 9   | [K6](#k6-agent-and-ci-bridge-publish-the-cli-add-an-mcp-server) No way for AI coding agents to use the app's validation and review                             | Features | High     | L      | Open           |
-| 10  | [C1](#c1-adding-a-diagram-kind-touches-about-25-shared-files) Adding a diagram kind touches about 25 shared files                                              | Code     | High     | L      | Open           |
+| 8   | [A1](#a1-the-rendered-diagram-has-no-semantics-as-a-whole) The rendered SVG has no name, role or outline; Class/Component elements are in the tab order twice  | A11y     | High     | M–L    | Slice 2 (done) |
+| 9   | [K6](#k6-agent-and-ci-bridge-publish-the-cli-add-an-mcp-server) No way for AI coding agents to use the app's validation and review                             | Features | High     | L      | Partly         |
+| 10  | [C1](#c1-adding-a-diagram-kind-touches-about-25-shared-files) Adding a diagram kind touches about 25 shared files                                              | Code     | High     | L      | Done           |
 | 11  | [L2](#l2-the-engine-is-served-as-gzip-brotli-would-save-about-390-kb) Engine and main chunk reach browsers as gzip; brotli would save about 390 KB             | Load     | Med      | S–M    | Skipped        |
 | 12  | [K2](#k2-mermaid-import) No Mermaid import, though Mermaid is what AI assistants and GitHub produce                                                            | Features | Med–High | M–L    | Done           |
 
@@ -127,7 +129,10 @@ axe results across the matrix (nodes per run):
 
 ### A1. The rendered diagram has no semantics as a whole
 
-**Status (19 December 2026):** first slice done in #335: every kind's root `<svg>` is a `role="group"` with a name such as "Class diagram, 4 elements, 2 relationships". Class goes from 13 tab stops to 6 and Component from 17 to 8, with no duplicate targets. Relationship names carry both ends. Still open: arrow-key movement between elements (roving tabindex), a text outline for every kind, and one stop per Class or Component member row. Activity's element count is looser than its tab stops.
+**Status (19 December 2026):** first slice done in #335: every kind's root `<svg>` is a `role="group"` with a name such as "Class diagram, 4 elements, 2 relationships". Class goes from 13 tab stops to 6 and Component from 17 to 8, with no duplicate targets. Relationship names carry both ends. Still open then: arrow-key movement between elements (roving tabindex), a text outline for every kind, and one stop per Class or Component member row. Activity's element count is looser than its tab stops.
+
+**Status (22 December 2026):** second slice: in every kind except Gantt a rendered diagram is one Tab stop, and the arrow keys, Home and End move between its elements without selecting them (Mindmap keeps its own arrows; Gantt is unchanged). The diagram is described as "Use the arrow keys to move between elements", and "Skip to diagram" lands on the Tab stop. Still open: a text outline for every kind, and one element per Class or Component member row.
+
 WCAG 1.1.1, 1.3.1, 4.1.2. **Measured.** On all 10 kinds the `<svg>` has no role, name or description (only sequence diagrams carry a `<title>`). Class and Component expose each element twice in the tab order (`g` and `rect`, both "Select class Order") plus "Connect from X" handles: 13 tab stops for 5 elements, with no roving tabindex. Relationship labels don't say what they join ("Select composition relationship"), except in C4 ("from Customer to Web app"). Only Gantt has a text view of the diagram ("Tasks").
 
 **Fix:** name the SVG ("Class diagram, 5 elements, 2 relationships") as a labelled group; one tab stop into the diagram with arrow keys between elements; remove the duplicate `g`/`rect` targets; put both endpoints in relationship labels (M). A readable outline view for every kind, built on `use-diagram-outline-entries`, is the full answer (L). Impact: High: this is the central accessibility question for a diagram tool.
@@ -177,7 +182,7 @@ WCAG 1.4.10. **Measured.** At 320×200 CSS px (a 1280×800 screen at 400 %), the
 
 ### A8. Remaining light-theme contrast failures
 
-**Status (19 December 2026):** mostly done in #336: the six listed light-theme items now pass, including the amber Gantt bar through a new outline. Not fixed: dark-theme "Unclassified" in Version history, the "Closed workday" legend (4.09:1) and the amber unsaved-changes dot (2.15:1).
+**Status (22 December 2026):** done in #336 and #341: the six listed light-theme items pass, including the amber Gantt bar through a new outline, and so do dark-theme "Unclassified" in Version history, the "Closed workday" legend and the amber unsaved-changes dot.
 WCAG 1.4.3, 1.4.11. **Measured.** The chooser's "Examples" kind label 4.12:1 (7.5 pt); the command palette's selected-row hint 3.34:1; a Version history label 3.97:1; read-only inspector inputs 2.85:1; Gantt closed-day header text `#989898` on white 2.88:1; the amber Gantt bar `#f59e0b` on white 2.15:1 (whether bars also have a darker outline was not checked). **Fix (S).** Impact: Med.
 
 ### A9. Accessible names that don't start with the visible text
@@ -187,7 +192,7 @@ WCAG 2.5.3. **Measured.** The storage status reads "Autosaved in this browser" b
 
 ### A10. Small pointer targets
 
-**Status (19 December 2026):** done in #338: the listed targets are now at least 24 px. Left alone: Activity connect handles (16 px), Class move handles (20 px) and Mindmap node text (about 15 px). The Activity move handle drops below 24 CSS px under 50 % zoom.
+**Status (22 December 2026):** done in #338 and #341: the listed targets are now at least 24 px, including the Activity connect handles, Class move handles and Mindmap nodes. The Activity move handle drops below 24 CSS px under 50 % zoom.
 WCAG 2.5.8. **Measured.** The code/diagram divider is 5 px wide and the properties-panel resize 8 px; inspector section headers 17 px tall; checkboxes 16×16 (Mindmap) and 45×13 (Class); Activity move handles 12×12; the timeline slider 12 px tall; phone "Expand ribbon" 22×32 and Help 23×32. The spacing exception was not evaluated. **Fix (S):** larger hit areas. Impact: Low–Med.
 
 ### A11. Drags without a keyboard alternative
@@ -197,7 +202,7 @@ WCAG 2.5.7. **Measured** for Sequence: the participant drag handle ignores arrow
 
 ### A12. ARIA validity and landmark noise
 
-**Status (19 December 2026):** done in #338: dialog roles sit on the wrapper, not the form, generic elements lose `aria-label`, dialog landmarks are flattened and the background is `inert` behind modals. The command palette, Presentation and the phone properties sheet do not use `useDialogFocus` and are not covered.
+**Status (22 December 2026):** done in #338 and #341: dialog roles sit on the wrapper, not the form, generic elements lose `aria-label`, dialog landmarks are flattened and the background is `inert` behind every modal.
 WCAG 4.1.2, 1.3.1. **Measured.** `<form role="dialog">` in Settings and Document settings; `aria-label` on a plain `div` and on 7 Activity `rect` handles; the chooser and dialogs carry their own `banner`/`contentinfo`; modal dialogs rely on `aria-modal` without making the app `inert`; preview errors are announced twice (preview and status bar). **Fix (S).** Impact: Low.
 
 ### A13. Skip links point at ids that don't exist
@@ -207,6 +212,7 @@ WCAG 2.4.1 (still met through script). **Code-read and measured.** `href="#edito
 
 ### A14. Most inspectors have no heading
 
+**Status (22 December 2026):** done in #339: every inspector has an `h2`, which keyboard selection focuses.
 WCAG 1.3.1, 2.4.6. **Measured.** Only the WBS and Mindmap inspectors contain a heading; the other 8 are labelled `aside`s without one. **Fix (S):** an `h2` per inspector. Impact: Low.
 
 ### A15. "Centre on today" ignores reduced motion
@@ -232,12 +238,14 @@ Largest functions: `App` 2,627 lines; `DiagramPreview` 2,128; `CodeEditor` 1,209
 
 ### C1. Adding a diagram kind touches about 25 shared files
 
+**Status (22 December 2026):** done in #342 to #370: a kind registry supplies the per-kind UI and analysis, a check guards against kind switches outside it, and `docs/adding-a-diagram-kind.md` describes how to add a kind.
 **Measured.** `diagramKind ===`/`!==` appears 145 times in `apps/web/src` (grep, tests included), and there are 49 `switch` statements on a kind. The state kind (#190–#193) touched about 25 shared files outside its own folder: `App`, `AddMenu`, `HelpDialog`, `NewDocumentDialog`, `DiagramDialogs`, `RibbonChrome`, `StatusBar`, `WorkspaceDiagramPane`, `WorkspaceMain`, `build-source-editor`, `build-stage-dock`, `lazy-previews`, `lazy-diagram-dialogs`, `use-app-commands`, the outline and stage-selection hooks, and the diagnostics, repairs, tags and language-extension modules. The #266 capability table (`packages/review-core/src/diagram-capabilities.ts`, 8 flags) answers "which kinds can do X", not where each kind's UI comes from.
 
 **Proposal (L, incremental):** a kind registry in the web app that holds, per kind, the lazy preview, inspector, dialogs, outline entries, stage dock, add-menu items, commands and ribbon groups, with the switches replaced by lookups. Start with `RibbonChrome`, `use-app-commands`, `AddMenu` and the outline hook. Keep it lazy-import based and free of module-level `Map`/`Set` constants, which the 6 December learning showed pull code into the main chunk. It also makes K3's generic kind cheap. Impact: High.
 
 ### C2. `App` is still one 2,627-line component
 
+**Status (22 December 2026):** partly done in #343 to #372: `App.tsx` is at 2,373 lines. The target of under 1,800 is not reached.
 **Measured.** 52 `useState` and 22 `useRef` remain. `WorkspaceMain` is the one shared component #322 left unmemoised, because its `renderSourceEditor` prop reads about 50 `App` values. Not re-proposed: splitting into `<Kind>Workspace` components (hooks were chosen to keep lazy chunks lazy) or lazy-loading the task inspector (ruled out 1 December).
 
 **Proposal (L, in steps):** move dialog and panel flags into a dialog hook; gather the source editor's selection, highlight and repair-request state into one `useSourceEditorState` that returns one memoised value; pass it to `WorkspaceMain` so it can be memoised. Lower the `App` budget after each step; aim for under 1,800 lines. The existing `useSyncExternalStore` stores (`cursor-store.ts` and 11 others) show the pattern for state read deep down. Impact: High.
@@ -354,6 +362,7 @@ Suggested order: K3 → K1 (copy-prompt first) → K7a → K2 (sequence and Gant
 
 ### K6. Agent and CI bridge: publish the CLI, add an MCP server
 
+**Status (22 December 2026):** partly done in #348 to #373: the CLI is named `plantuml-studio`, has `check`, `review`, SARIF output and an MCP server, and has a publish workflow. It is not on npm yet.
 **Problem:** developers now draw with Claude Code or Cursor, and agents write PlantUML blind; the official MCP server renders but doesn't check meaning, review or fix. **In the app:** publish the CLI (an open owner decision, B6); add `mcp` mode with `check` (the language and diagram diagnostics), `fix` (the repairs, which first move out of `apps/web`), `review(base, head)` (`buildReviewGroups`) and `render` (SVG via `@plantuml/core` in Node, which could also remove the report's Playwright dependency); a `render` command that writes SVGs for READMEs and docs. **Why it wins:** the only PlantUML MCP server with semantic validation and change review, local and keyless. **Impact:** High (acquisition through MCP directories, relevance in AI workflows). **Effort:** L. **Risks:** a support commitment; moving web-only code into packages; Node rendering parity is unverified.
 
 ### K7. Links that open the app, and decoding other tools' links
@@ -430,17 +439,17 @@ A custom editor for `.puml` and `.pumlu` that bundles the web build, with file a
 
 ## What is still open (19 December 2026)
 
-Done: L1, L3, L5, L6 (outside the repo), A2–A7, A9–A13, A15, C5, C6, K3 and K7a, and since then K7b. L2 was skipped on purpose.
+Updated 22 December 2026. Done: L1, L3, L5, L6 (outside the repo), A2–A15, C1, C5, C6, K3 and K7. L2 was skipped on purpose.
 
 Open or partly open:
 
 | Item                                      | What is left                                                                                                                                                          | Effort |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| A1                                        | Arrow-key movement between elements, a text outline for every kind, one stop per Class or Component member row                                                        | M–L    |
-| A8                                        | Dark-theme "Unclassified" and "Closed workday" legend (4.09:1), and the amber unsaved-changes dot (2.15:1)                                                            | S      |
-| A14                                       | An `h2` per inspector (no PR touched it)                                                                                                                              | S      |
+| A1                                        | A text outline for every kind, one element per Class or Component member row                                                                                          | M–L    |
 | K1                                        | Images for vision-capable providers (text material is done)                                                                                                           | M      |
 | K2                                        | Done 22 December 2026: all converters (a flowchart that cannot be nested becomes Component, not Activity), `.mmd` as a PWA file handler and drop onto the main window | M–L    |
-| C1–C4, C7–C11, L4, L7, K4, K6, K5, K8–K13 | Not started                                                                                                                                                           | —      |
+| C2                                        | The rest of the `App` split (partly done, #343–#372)                                                                                                                  | M–L    |
+| K6                                        | Publishing to npm and the rest of the proposal (partly done, #348–#373)                                                                                               | M      |
+| C3, C4, C7–C11, L4, L7, K4, K5 and K8–K13 | Not started                                                                                                                                                           | —      |
 
-Small leftovers inside items marked done: the chooser at 320×200 (A7), Activity connect handles, Class move handles and Mindmap node text under 24 px (A10), dialogs that skip `useDialogFocus` (A12), and no chooser entry or AI rules for the generic kind (K3).
+Small leftovers inside items marked done: the chooser at 320×200 (A7), and no chooser entry or AI rules for the generic kind (K3).
