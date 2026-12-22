@@ -581,7 +581,7 @@ const activityText = (
     ? item.text.split("\n").map((line) => line.trim())
     : "condition" in item
       ? [item.condition, item.label].filter((entry): entry is string => Boolean(entry))
-      : [item.label];
+      : (item.label?.split("\n").map((line) => line.trim()) ?? []);
 
 const activityActionAt = (root: HTMLDivElement | null, x: number, y: number, excludeId?: string) => {
   const direct = globalThis.document

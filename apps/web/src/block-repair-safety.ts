@@ -1,3 +1,4 @@
+import { parseActivity } from "@plantuml-studio/diagram-activity";
 import { CLASS_RELATIONSHIP_PATTERN } from "@plantuml-studio/diagram-class";
 import { USECASE_RELATIONSHIP_PATTERN } from "@plantuml-studio/diagram-usecase";
 
@@ -7,6 +8,28 @@ export function opensNoteBlock(text: string): boolean {
   if (/^note\s+"[^"]*"\s+as\b/i.test(text)) return false;
   const header = text.replace(/"(?:\\.|[^"\\])*"/g, "").replace(/\bof\s+:[^:]+:/i, "of actor");
   return !/(^|[^:]):(?!:)/.test(header);
+}
+
+/**
+ * The Activity arrows whose label runs over several lines: first line number to last. Taken from the parser, so
+ * that the repair scanners skip exactly what it reads as a label. An unfinished label hides nothing.
+ */
+export function arrowLabelSpans(kind: string, source: string): Map<number, number> {
+  const spans = new Map<number, number>();
+  // The parser refuses longer sources.
+  if (kind !== "activity" || source.length > 100_000) return spans;
+  let line = 0;
+  let next = source.indexOf("\n");
+  const lineAt = (position: number) => {
+    for (; next >= 0 && next < position; next = source.indexOf("\n", next + 1)) line++;
+    return line;
+  };
+  for (const { sourceRange } of parseActivity(source).arrows) {
+    const first = lineAt(sourceRange.from);
+    const last = lineAt(sourceRange.to);
+    if (last > first) spans.set(first, last);
+  }
+  return spans;
 }
 
 /** Statements that could be outside a missing class or note closer. */

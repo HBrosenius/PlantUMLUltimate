@@ -113,6 +113,8 @@ interface Step {
   text: string;
   /** Second piece of text: the label of a branch or of a condition. */
   label: string;
+  /** The `not (...)` label of a repeat loop. */
+  exit?: string;
   color?: string;
   stereotype?: string;
   /** Where it sits: "decision `x`", "partition `P`". */
@@ -155,10 +157,11 @@ function stepsOf(document: ActivityDocument): Step[] {
     const label = collapse(control.label ?? "");
     raw.push({
       kind: control.kind,
-      key: `${control.kind}|${text}|${label}`,
+      key: `${control.kind}|${text}|${label}|${collapse(control.exitLabel ?? "")}`,
       range: control.sourceRange,
       text,
       label,
+      ...(control.exitLabel ? { exit: collapse(control.exitLabel) } : {}),
     });
   }
   for (const item of document.partitions) {
@@ -518,6 +521,7 @@ export function buildActivityReview(
         const fields = [
           describeValue("condition", before.text, after.text),
           describeValue("label", before.label || undefined, after.label || undefined),
+          describeValue("exit label", before.exit, after.exit),
         ].filter((text): text is string => text !== undefined);
         push({
           verb: "changed",
@@ -525,7 +529,7 @@ export function buildActivityReview(
           title:
             before.text !== after.text
               ? `Change condition of ${what} ${code(before.text)} to ${code(after.text)}`
-              : `Change label of ${what} ${code(after.text)}`,
+              : `Change ${before.label === after.label ? "exit label" : "label"} of ${what} ${code(after.text)}`,
           detail: `${fields.join("; ")}.`,
           ...base,
         });

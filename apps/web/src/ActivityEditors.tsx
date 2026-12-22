@@ -297,12 +297,14 @@ export function ActivityControlInspector({
   const [value, setValue] = useState<ActivityControlInput>({
     ...(item.condition ? { condition: item.condition } : {}),
     ...(item.label ? { label: item.label } : {}),
+    ...(item.exitLabel ? { exitLabel: item.exitLabel } : {}),
   });
   useEffect(
     () =>
       setValue({
         ...(item.condition ? { condition: item.condition } : {}),
         ...(item.label ? { label: item.label } : {}),
+        ...(item.exitLabel ? { exitLabel: item.exitLabel } : {}),
       }),
     [item],
   );
@@ -343,6 +345,16 @@ export function ActivityControlInspector({
               <input
                 value={value.label ?? ""}
                 onChange={(event) => setValue({ ...value, label: event.target.value })}
+                onBlur={() => onChange(value)}
+              />
+            </label>
+          )}
+          {item.kind === "repeat-while" && (
+            <label>
+              Exit label
+              <input
+                value={value.exitLabel ?? ""}
+                onChange={(event) => setValue({ ...value, exitLabel: event.target.value })}
                 onBlur={() => onChange(value)}
               />
             </label>

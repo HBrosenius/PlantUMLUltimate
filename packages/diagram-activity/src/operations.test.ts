@@ -85,7 +85,7 @@ describe("activity operations", () => {
     source = reorderActivityAction(source, document, document.nodes[1]!, document.nodes[2]!, "after");
     expect(source).toContain(":B;\n:A;\nnote right\nA note\nend note");
     expect(source).toContain("if (Approved?) then (ok)");
-    expect(source).toContain("-[#Red,dotted]-> [continue]");
+    expect(source).toContain("-[#Red,dotted]-> continue;");
   });
   it("does not reorder actions across a flow control", () => {
     const source = "@startuml\nstart\n:A;\nif (Ready?) then (yes)\n:B;\nendif\nstop\n@enduml";
@@ -138,13 +138,13 @@ describe("activity operations", () => {
       color: "Blue",
       lineStyle: "dashed",
     });
-    expect(updated).toContain(":A;\n-[#Blue,dashed]-> [next]\n:B;");
+    expect(updated).toContain(":A;\n-[#Blue,dashed]-> next;\n:B;");
   });
   it("connects two actions by making the target the next structured flow item", () => {
     const source = "@startuml\n:A;\n:B;\n:C;\n@enduml";
     const document = parseActivity(source);
     const updated = connectActivityActions(source, document, document.nodes[0]!, document.nodes[2]!);
-    expect(updated).toContain(":A;\n-->\n:C;\n:B;");
+    expect(updated).toContain(":A;\n->\n:C;\n:B;");
     expect(parseActivity(updated).diagnostics).toHaveLength(0);
   });
   it("drag-reorders an action into another partition", () => {
@@ -176,6 +176,59 @@ describe("activity operations", () => {
     const updated = reorderActivityControlBlock(source, document, document.controls[0]!, document.nodes[2]!, "after");
     expect(updated).toContain(":C;\nif (Outer?) then\nwhile (Inner?)\n:B;\nendwhile\nendif");
     expect(parseActivity(updated).diagnostics).toHaveLength(0);
+  });
+});
+
+describe("arrow labels and repeat loops", () => {
+  const empty = "@startuml\n:A;\n@enduml";
+  const add = (label?: string) =>
+    insertActivityArrow(empty, parseActivity(empty), label === undefined ? {} : { label });
+
+  it.each(["hello", "a; b", "a;", "[x]", "a\\", "one\ntwo"])("writes and reads back %j", (label) => {
+    const source = add(label);
+    expect(source).toContain(`\n-> ${label.replaceAll("\n", "\\n")};\n`);
+    expect(parseActivity(source).arrows).toMatchObject([{ label }]);
+    expect(parseActivity(source).diagnostics).toEqual([]);
+  });
+
+  it("converts every kind of line break and keeps blank labels unlabelled", () => {
+    expect(add("a\r\nb\rc\u2028d\u2029e")).toContain("-> a\\nb\\nc\\nd\\ne;");
+    expect(add("  ")).toContain("\n->\n");
+    expect(add()).toContain("\n->\n");
+  });
+
+  it("rewrites a legacy arrow in the working form when it is edited", () => {
+    const source = "@startuml\n-> [old]\n:A;\n@enduml";
+    const document = parseActivity(source);
+    expect(updateActivityArrow(source, document.arrows[0]!, document.arrows[0]!)).toBe(
+      "@startuml\n-> old;\n:A;\n@enduml",
+    );
+  });
+
+  it("writes -> for an edited --> arrow and for a connection", () => {
+    const source = "@startuml\n:A;\n-->\n:B;\n:C;\n@enduml";
+    const document = parseActivity(source);
+    expect(updateActivityArrow(source, document.arrows[0]!, {})).toContain(":A;\n->\n:B;");
+    const connected = connectActivityActions(source, document, document.nodes[0]!, document.nodes[2]!);
+    expect(connected).toContain(":A;\n->\n:C;");
+    expect(parseActivity(connected).arrows).toHaveLength(2);
+  });
+
+  it("replaces every line of a multi-line arrow", () => {
+    const source = "@startuml\n-> one\ntwo;\n:A;\n@enduml";
+    const document = parseActivity(source);
+    expect(updateActivityArrow(source, document.arrows[0]!, { label: "x" })).toBe("@startuml\n-> x;\n:A;\n@enduml");
+  });
+
+  it("writes, keeps and removes the exit label of a repeat loop", () => {
+    const source = "@startuml\nrepeat\n:A;\nrepeat while (ok?) is (yes) not (no)\n@enduml";
+    const loop = parseActivity(source).controls[1]!;
+    const line = (value: Parameters<typeof updateActivityControl>[2]) =>
+      updateActivityControl(source, loop, value).split("\n")[3];
+    expect(line({ condition: "done?", label: "yes" })).toBe("repeat while (done?) is (yes) not (no)");
+    expect(line({ label: "yes", exitLabel: "stop" })).toBe("repeat while (ok?) is (yes) not (stop)");
+    expect(line({ label: "yes", exitLabel: "" })).toBe("repeat while (ok?) is (yes)");
+    expect(line({ exitLabel: "stop" })).toBe("repeat while (ok?) not (stop)");
   });
 });
 

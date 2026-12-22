@@ -1,5 +1,5 @@
 import { isTreeKind } from "./diagram-tags";
-import { isOuterStatement, opensNoteBlock } from "./block-repair-safety";
+import { isOuterStatement, arrowLabelSpans, opensNoteBlock } from "./block-repair-safety";
 import type { DiagramKind } from "./model";
 import type { DiagramQuickFix } from "./diagram-diagnostics";
 
@@ -74,10 +74,16 @@ export function terminatorIssues(kind: DiagramKind, source: string): TerminatorI
   let opaque = 0;
   let style = false;
   let action = false;
+  const arrowLabels = arrowLabelSpans(kind, source);
+  let labelEnd = -1;
   let pendingOpaque = false;
-  for (const raw of source.split("\n")) {
+  for (const [index, raw] of source.split("\n").entries()) {
     const line = raw.replace(/\r$/, "");
     const text = line.trim();
+    if (index <= labelEnd) {
+      offset += raw.length + 1;
+      continue;
+    }
     if (block) {
       if (text.includes("'/")) block = false;
     } else if (text.startsWith("/'")) block = !text.includes("'/", 2);
@@ -113,6 +119,11 @@ export function terminatorIssues(kind: DiagramKind, source: string): TerminatorI
           offset += raw.length + 1;
           continue;
         }
+        if (arrowLabels.has(index)) {
+          labelEnd = arrowLabels.get(index)!;
+          offset += raw.length + 1;
+          continue;
+        }
         if (kind === "activity" && /^:/.test(text) && !/[;|<>}]\s*(?:'.*)?$/.test(text)) {
           action = true;
           offset += raw.length + 1;
@@ -144,7 +155,7 @@ export function terminatorIssues(kind: DiagramKind, source: string): TerminatorI
       }
       const command = line.match(
         kind === "activity"
-          ? /^(\s*)([a-z]+(?:\s+[a-z]+)?)(\s*(?:\([^\n]*\)|\{[^}]*\})?\s*(?:'.*)?)$/i
+          ? /^(\s*)([a-z]+(?:\s+[a-z]+)?)(\s*(?:\([^\n]*\);?|\{[^}]*\})?\s*(?:'.*)?)$/i
           : /^(\s*)([a-z]+(?:\s+[a-z]+)?)(\s*(?:'.*)?)$/i,
       );
       const token = normalizeToken(command?.[2]?.toLowerCase().replace(/\s+/g, " "));
