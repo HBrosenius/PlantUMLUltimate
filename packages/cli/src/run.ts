@@ -5,6 +5,7 @@ import { formatCheck, formatReview } from "./format";
 import { GitError, repositoryRoot } from "./git";
 import { CONFIG_FILE_NAME, ConfigError } from "./rules";
 import { writeFile } from "node:fs/promises";
+import { harnessDirectory } from "./render/browser";
 import { resolveOutputPath } from "./report/output";
 import { runReport } from "./report/run";
 import { runReview } from "./review";
@@ -20,7 +21,16 @@ export interface Io {
   serveMcp?(): Promise<number>;
   /** The package version, written into SARIF output. */
   version?: string;
+  /** Where the render harness (`dist/render`) is; tests replace it. Default: next to the bundle or in the package. */
+  harnessDirectory?(): string | undefined;
 }
+
+/** `report` needs the render engine, which the npm package leaves out (plan section 3.1). */
+export const REPORT_NEEDS_BUILD_MESSAGE =
+  "plantuml-studio: report needs the diagram renderer, which is not part of the npm package. " +
+  "Run it from a checkout of https://github.com/HBrosenius/PlantUMLUltimate: " +
+  "`npm ci && npm run build -w plantuml-studio`, then `node packages/cli/bin/plantuml-studio.mjs report ...`. " +
+  "`check`, `review` and `mcp` work from the package.\n";
 
 /** Exit status: 0 clean, 1 errors (or warnings under `--strict`), 2 usage or environment error. */
 export async function run(argv: readonly string[], io: Io): Promise<number> {
@@ -33,6 +43,11 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
     if (args.command === "mcp") {
       if (io.serveMcp !== undefined) return await io.serveMcp();
       io.stderr("plantuml-studio: mcp is not available here\n");
+      return 2;
+    }
+    // First, so the installed package says what to do even outside a repository.
+    if (args.command === "report" && (io.harnessDirectory ?? harnessDirectory)() === undefined) {
+      io.stderr(REPORT_NEEDS_BUILD_MESSAGE);
       return 2;
     }
     const root = await repositoryRoot(io.cwd);

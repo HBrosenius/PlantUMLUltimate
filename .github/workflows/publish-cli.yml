@@ -1,0 +1,59 @@
+# Publishes the plantuml-studio CLI (packages/cli) to npm when the owner pushes a tag `cli-v<version>`.
+# Nothing else triggers it. Steps for the owner (account, secret, environment, tag): docs/releasing-cli.md.
+#
+# First publish (0.2.0): authenticates with the NPM_TOKEN repository secret (NODE_AUTH_TOKEN below), because npm
+# trusted publishing can only be configured on a package that already exists. The job runs in the `npm-publish`
+# environment, whose required reviewer must approve before the publish step runs.
+#
+# After 0.2.0, switch to trusted publishing (OIDC) and remove the token:
+#   1. On npmjs.com, open the package plantuml-studio > Settings > Trusted publisher, choose GitHub Actions, and enter
+#      repository HBrosenius/PlantUMLUltimate, workflow file publish-cli.yml and environment npm-publish.
+#   2. In this file, delete the `env: NODE_AUTH_TOKEN` block of the publish step (keep `id-token: write`, which
+#      trusted publishing and provenance both need).
+#   3. Revoke the npm token and delete the NPM_TOKEN secret.
+#   4. Trusted publishing needs npm 11.5.1 or newer (Node 22 ships an older npm): add a step
+#      `npm install -g npm@^11.5.1` before the publish step.
+name: Publish CLI to npm
+
+on:
+  push:
+    tags:
+      - "cli-v*"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-cli-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: npm-publish
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - name: Verify the tag matches the package version
+        run: test "cli-v$(node -p "require('./packages/cli/package.json').version")" = "$GITHUB_REF_NAME"
+      - name: Build the CLI
+        run: npm run build -w plantuml-studio
+      - name: Test the CLI
+        run: npm test -w plantuml-studio
+      - name: Check the tarball contents
+        run: node scripts/check-cli-pack.mjs
+      - name: Smoke-test the installed tarball
+        run: node scripts/smoke-cli-tarball.mjs
+      - name: Publish to npm
+        run: npm publish --provenance --access public -w packages/cli
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

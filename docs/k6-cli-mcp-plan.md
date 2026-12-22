@@ -151,11 +151,13 @@ node ../../scripts/check-cli-pack.mjs "$RUNNER_TEMP/pack.json"
 
 ### 3.5 Steps the owner does by hand
 
+The same steps with the pre-release checks, in order: [releasing-cli.md](releasing-cli.md).
+
 1. Check `plantuml-studio` is still free on npm immediately before the first publish (`npm view plantuml-studio` returns 404), and register it: the first publish creates it. If it has been taken, stop and choose another name.
 2. Create an npm account/2FA for publishing if there is none, and create a **granular automation token** limited to publishing the single package `plantuml-studio` (for the very first publish the package does not exist yet, so use a short-lived token scoped to "all packages" for version 0.2.0, then replace it with a package-scoped one and revoke the first). Prefer npm **trusted publishing** (OIDC) after the first release, which removes the token entirely _(inferred from npm's documented feature; verify at that time)_.
 3. Add the token as the repository (or environment) secret `NPM_TOKEN`. Never paste it into chat or a file.
 4. Create the GitHub environment `npm-publish` with the owner as required reviewer.
-5. Merge the PR sequence through PR 6, then create and push the tag: `git tag cli-v0.2.0 && git push origin cli-v0.2.0`, and approve the environment prompt.
+5. Merge the PR sequence through PR 9, then create and push the tag: `git tag cli-v0.2.0 && git push origin cli-v0.2.0`, and approve the environment prompt.
 6. After publishing: `npx plantuml-studio@0.2.0 --help` in an empty directory; check the npm page shows the provenance badge and MIT licence.
 7. Decide, when asked, about listing the MCP server in directories (section 6.4); each directory is the owner's account.
 
@@ -317,7 +319,14 @@ Each PR is independently mergeable and none publishes.
    each parser package, which is a separate change. **Validation:** a structural test of the fields the output uses (`src/sarif.test.ts`); the full SARIF JSON schema was not vendored (it needs the network to
    fetch and is about 3,000 lines for one output). README has the GitHub Actions example (`github/codeql-action/upload-sarif@v4`, input `sarif_file`, checked against the action's `action.yml`;
    `if: always()` because `check` exits 1 on errors). The tarball smoke test runs one SARIF check. Measured: `dist/cli.mjs` 582,142 bytes (was 578,934); tarball unpacked 624,858 (limit 700,000), packed 149,976.
-9. **Publish workflow** `publish-cli.yml` (tag `cli-v*`, environment `npm-publish`), set `private` to false, and the owner-steps README (`docs/releasing-cli.md` or a section here). Merging this does not publish; the owner tag does.
+9. **Publish workflow** `publish-cli.yml` (tag `cli-v*`, environment `npm-publish`), set `private` to false, and the owner-steps README (`docs/releasing-cli.md` or a section here). Merging this does not publish; the owner tag does. **Done (22 December 2026).**
+   `.github/workflows/publish-cli.yml` (actions pinned as in `ci.yml`; `permissions: contents read, id-token write`; steps: checkout, Node 22 with the npm registry, `npm ci`,
+   tag-equals-version check, build, CLI tests, `scripts/check-cli-pack.mjs`, `scripts/smoke-cli-tarball.mjs`, `npm publish --provenance --access public -w packages/cli`
+   with `NODE_AUTH_TOKEN` from `secrets.NPM_TOKEN`; the header comment says how to switch to trusted publishing). `packages/cli/package.json` is `0.2.0`, not private.
+   Owner steps: [releasing-cli.md](releasing-cli.md). Validated with `@action-validator/cli` (it reports nothing and exits 0 on this file, and errors on a broken copy).
+   **Owner decision (22 December 2026): `report` is not in 0.2.0.** The package excludes `dist/render`; `report` run from the installed package (no render harness) exits 2 with a message
+   that names `npm ci && npm run build -w plantuml-studio` (`REPORT_NEEDS_BUILD_MESSAGE`, `src/run.ts`), checked before any Git or file work. From the repository build it works as before.
+   Tests: `src/report-unavailable.test.ts` (both paths) and a step in the tarball smoke test. README says so. Nothing was published and no tag was created.
 10. **`explain_diagnostic` tool** (after release; can ship as 0.3.0).
 
 PRs 2 and 3 can run in parallel with 4 and 5. The release is cut after 9 (0.2.0 = PRs 1 to 9, with 8 optional).
