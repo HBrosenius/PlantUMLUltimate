@@ -192,6 +192,17 @@ describe("activity repeat loop labels", () => {
   });
 });
 
+describe("activity while loop labels", () => {
+  it.each([
+    ["while (ok?) is (yes)", "ok?", "yes"],
+    ["while (f(x)) is (a (b))", "f(x)", "a (b)"],
+    ["while (ok?)", "ok?", undefined],
+  ])("reads %j", (line, condition, label) => {
+    const [control] = parseActivity(`@startuml\n${line}\n:A;\nendwhile\n@enduml`).controls;
+    expect([control!.kind, control!.condition, control!.label]).toEqual(["while", condition, label]);
+  });
+});
+
 describe("activity parser line endings", () => {
   it("parses CRLF sources like LF sources", () => {
     const source =

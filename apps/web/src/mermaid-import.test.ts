@@ -56,6 +56,7 @@ it("opens a converted flowchart as Activity or Component, even with text that lo
     ["flowchart TD\nA", "activity"],
     [`flowchart TD\n${nodes}`, "activity"],
     [`flowchart TD\nd{"Person(a)"} -->|"[*] -->"| a["class X"]\nd -->|"}o..||"| b["state x"]`, "activity"],
+    [`flowchart TD\na -->|"[*] --> b : x"| b\nb -->|"}o..||"| c\nc -->|"class X"| d\nd -->|"Person(a)"| e`, "activity"],
     [`flowchart TD\n%% ||--|| [*] -->\n${words.join(" --> ")}`, "activity"],
     ["flowchart TD\nA --- B", "component"],
     ["flowchart TD\nA[(a)] --- B[(b)]", "component"],

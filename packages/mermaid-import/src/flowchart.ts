@@ -6,8 +6,8 @@ import { safeText } from "./flowchart-text";
 import { Report, type MermaidConversion } from "./types";
 
 /**
- * A flowchart that can be nested becomes an Activity diagram with every node once and every link kept; any other
- * becomes a Component diagram, which keeps the graph as it is.
+ * A flowchart that can be nested becomes an Activity diagram with every node once and every link and link label
+ * kept; any other becomes a Component diagram, which keeps the graph as it is.
  */
 export function convertFlowchart(source: MermaidSource): MermaidConversion {
   const report = new Report();
