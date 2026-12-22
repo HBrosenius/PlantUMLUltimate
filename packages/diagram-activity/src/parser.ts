@@ -159,19 +159,49 @@ function parseActivityUncached(source: string): ActivityDocument {
       updateControlStack(value, controlStack, diagnostics);
       continue;
     }
-    const arrow = line.text.match(/^\s*-(?:\[([^\]]+)\])?->(?:\s*\[([^\]]+)\])?\s*$/);
+    const arrow = line.text.match(/^\s*-(?:(?:\[([^\]]+)\])?(-))?>(.*)$/);
     if (arrow) {
+      // A label ends at the first line ending in `;`, which may be a later one.
+      let label = arrow[3]!.trim();
+      let end = index;
+      // A bare `-->` is `->` whose label starts with `->`; it never takes later lines.
+      const doubled = Boolean(arrow[2] && !arrow[1]);
+      const legacy = /^\[([^\]]*)\]$/.exec(doubled ? label.replace(/;$/, "").trim() : label);
+      if (doubled || legacy) {
+        label = (legacy?.[1] ?? label.replace(/;$/, "")).replaceAll("\\n", "\n");
+        diagnostics.push({
+          severity: "warning",
+          message: !doubled
+            ? "Arrow label has no closing ;, so PlantUML takes the following lines into the label"
+            : label
+              ? "PlantUML draws the second - and > of --> as part of the label; write -> label;"
+              : "PlantUML draws --> with a stray -> text; write ->",
+          range,
+          code: "unterminated-arrow-label",
+        });
+      } else if (label) {
+        const parts = [label];
+        while (!parts.at(-1)!.endsWith(";") && end + 1 < lines.length && !consumed.has(end + 1))
+          parts.push(lines[++end]!.text.trim());
+        if (!parts.at(-1)!.endsWith(";")) {
+          unknown.push({ text: line.text, range });
+          continue;
+        }
+        label = parts.join("\n").slice(0, -1).replaceAll("\\n", "\n");
+      }
+      label = label.trim();
       const modifiers = arrow[1]?.split(",").map((item) => item.trim()) ?? [];
       const color = modifiers.find((item) => item.startsWith("#"));
       const lineStyle = modifiers.find((item) => ["dashed", "dotted", "bold"].includes(item)) as
         "dashed" | "dotted" | "bold" | undefined;
       arrows.push({
         id: `arrow-${arrows.length}`,
-        ...(arrow[2] ? { label: arrow[2].trim() } : {}),
+        ...(label ? { label } : {}),
         ...(color ? { color } : {}),
         ...(lineStyle ? { lineStyle } : {}),
-        sourceRange: range,
+        sourceRange: { from: line.from, to: lines[end]!.to },
       });
+      index = end;
       continue;
     }
     unknown.push({ text: line.text, range });
@@ -216,13 +246,23 @@ function parseControl(text: string): Omit<ActivityControl, "id" | "sourceRange">
       condition: whileMatch[1]!.trim(),
       ...(whileMatch[2] ? { label: whileMatch[2].trim() } : {}),
     };
-  const repeatWhile = text.match(/^repeat\s+while\s*\((.*)\)(?:\s+is\s+\((.*)\))?\s*$/i);
-  if (repeatWhile)
+  const repeatWhile = text
+    .replace(/;$/, "")
+    .trimEnd()
+    .match(/^repeat\s+while\s*\((.*)\)$/i);
+  if (repeatWhile) {
+    // `(cond) is (yes) not (no)`, split at the separators so that parentheses may nest.
+    const [head, ...exit] = repeatWhile[1]!.split(/\)\s*not\s*\(/i);
+    const [condition, ...label] = head!.split(/\)\s*is\s*\(/i);
+    const yes = label.join(") is (").trim();
+    const no = exit.join(") not (").trim();
     return {
       kind: "repeat-while",
-      condition: repeatWhile[1]!.trim(),
-      ...(repeatWhile[2] ? { label: repeatWhile[2].trim() } : {}),
+      condition: condition!.trim(),
+      ...(yes ? { label: yes } : {}),
+      ...(no ? { exitLabel: no } : {}),
     };
+  }
   const switchMatch = text.match(/^switch\s*\((.*)\)\s*$/i);
   if (switchMatch) return { kind: "switch", condition: switchMatch[1]!.trim() };
   const caseMatch = text.match(/^case\s*\((.*)\)\s*$/i);

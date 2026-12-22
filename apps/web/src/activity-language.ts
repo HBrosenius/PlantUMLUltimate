@@ -63,6 +63,18 @@ export function activityQuickFixes(source: string): ActivityQuickFix[] {
       repeat: "repeat while (condition?)",
       while: "endwhile",
     };
+    if (item.code === "unterminated-arrow-label") {
+      const { from, to } = item.range;
+      const [, head, rest] = /^(\s*-(?:\[[^\]]*\]-|-)?>)(.*)$/.exec(source.slice(from, to))!;
+      const label = rest!
+        .trim()
+        .replace(/;$/, "")
+        .trim()
+        .replace(/^\[([^\]]*)\]$/, "$1")
+        .trim();
+      const replacement = head!.replace(/-->$/, "->") + (label ? ` ${label};` : "");
+      return [{ from, to, replacement, message: "Fix arrow label" }];
+    }
     if (item.code === "unterminated-partition")
       return [{ from: end, to: end, replacement: "}\n", message: "Close partition" }];
     if (item.code === "unterminated-control") {

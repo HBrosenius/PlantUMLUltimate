@@ -266,6 +266,18 @@ describe("ActivityControlInspector", () => {
     expect(onChange).toHaveBeenLastCalledWith({ condition: "paid?", label: "no" });
   });
 
+  it("edits the exit label of a repeat loop only", () => {
+    const { onChange } = setup(control({ kind: "repeat-while", exitLabel: "no" }));
+    const exit = screen.getByLabelText("Exit label");
+    expect(exit).toHaveValue("no");
+    fireEvent.change(exit, { target: { value: "done" } });
+    fireEvent.blur(exit);
+    expect(onChange).toHaveBeenLastCalledWith({ condition: "ok?", exitLabel: "done" });
+    cleanup();
+    setup(control({ kind: "while" }));
+    expect(screen.queryByLabelText("Exit label")).not.toBeInTheDocument();
+  });
+
   it("only shows the fields a control kind supports", () => {
     setup(control({ kind: "fork" }));
     expect(screen.queryByLabelText("Condition")).not.toBeInTheDocument();

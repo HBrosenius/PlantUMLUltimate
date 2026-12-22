@@ -167,7 +167,7 @@ test("reorders actions with a preview and creates a structured transition by dra
   await expect(page.locator(".activity-drag-preview")).toContainText("Connect to Second");
   await expect(page.locator(".activity-connection-preview")).toHaveCount(1);
   await page.mouse.up();
-  await expect.poll(() => page.locator(".cm-content").innerText()).toMatch(/:Third;[\s\S]*-->[\s\S]*:Second;/);
+  await expect.poll(() => page.locator(".cm-content").innerText()).toMatch(/:Third;\s*->\s*:Second;/);
 });
 
 test("creates and edits Activity actions, partitions, and notes", async ({ page, browserName }) => {
@@ -288,7 +288,7 @@ test("creates and edits Activity actions, partitions, and notes", async ({ page,
   await flowArrow.getByLabel("Line style").selectOption("dashed");
   await flowArrow.getByLabel("Color", { exact: true }).fill("Blue");
   await flowArrow.getByRole("button", { name: "Add arrow" }).click();
-  await expect(page.locator(".cm-content")).toContainText("-[#Blue,dashed]-> [continue]");
+  await expect(page.locator(".cm-content")).toContainText("-[#Blue,dashed]-> continue;");
 
   await openRibbonGroup(page, "Insert", "Insert elements");
   await page.getByRole("button", { name: "Flow structure…" }).click();
@@ -321,4 +321,69 @@ test("creates and edits Activity actions, partitions, and notes", async ({ page,
   const terminalInspector = page.getByRole("complementary", { name: "Activity terminal inspector" });
   await terminalInspector.getByRole("button", { name: "Delete terminal" }).click();
   await expect(page.locator(".cm-content")).not.toContainText("kill@enduml");
+});
+
+test("adds a labelled flow arrow without losing the following steps", async ({ page }) => {
+  await page.getByRole("button", { name: "New diagram tab" }).click();
+  await page
+    .getByRole("dialog", { name: "Choose a diagram type" })
+    .getByRole("button", { name: /Activity diagram/ })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Choose a diagram type" })
+    .getByRole("button", { name: "Create diagram", exact: true })
+    .click();
+  await setSourceAndFit(page, "@startuml\nstart\n:First step;\n:Second step;\nstop\n@enduml");
+  await openRibbonGroup(page, "Insert", "Insert elements");
+  await page.getByRole("button", { name: "Flow arrow…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add Activity flow arrow" });
+  await dialog.getByLabel("Place after").selectOption({ label: "First step" });
+  await dialog.getByLabel("Label").fill("approved order");
+  await dialog.getByRole("button", { name: "Add arrow" }).click();
+
+  await expect(page.locator(".cm-content")).toContainText("-> approved order;");
+  await waitForDiagramRender(page);
+  const rendered = page.locator(".diagram svg text");
+  for (const text of ["First step", "approved order", "Second step"])
+    await expect(rendered.filter({ hasText: text })).toHaveCount(1);
+});
+
+test("offers a quick fix for an arrow label without its semicolon", async ({ page }) => {
+  await page.getByRole("button", { name: "New diagram tab" }).click();
+  await page
+    .getByRole("dialog", { name: "Choose a diagram type" })
+    .getByRole("button", { name: /Activity diagram/ })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Choose a diagram type" })
+    .getByRole("button", { name: "Create diagram", exact: true })
+    .click();
+  await setSource(page, "@startuml\nstart\n--> [old label]\n:First step;\nstop\n@enduml");
+  await page.getByRole("button", { name: "Show source fix suggestions" }).click();
+  await page.getByRole("button", { name: /Fix arrow label/ }).click();
+  await expect(page.locator(".cm-content")).toContainText("-> old label;");
+});
+
+test("adds an unlabelled flow arrow that draws no stray text", async ({ page }) => {
+  await page.getByRole("button", { name: "New diagram tab" }).click();
+  await page
+    .getByRole("dialog", { name: "Choose a diagram type" })
+    .getByRole("button", { name: /Activity diagram/ })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Choose a diagram type" })
+    .getByRole("button", { name: "Create diagram", exact: true })
+    .click();
+  await setSourceAndFit(page, "@startuml\nstart\n:First step;\n:Second step;\nstop\n@enduml");
+  await openRibbonGroup(page, "Insert", "Insert elements");
+  await page.getByRole("button", { name: "Flow arrow…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add Activity flow arrow" });
+  await dialog.getByLabel("Place after").selectOption({ label: "First step" });
+  await dialog.getByRole("button", { name: "Add arrow" }).click();
+
+  await expect.poll(() => page.locator(".cm-content").innerText()).toMatch(/:First step;\s*\n->\s*\n:Second step;/);
+  await waitForDiagramRender(page);
+  const rendered = page.locator(".diagram svg text");
+  for (const text of ["First step", "Second step"]) await expect(rendered.filter({ hasText: text })).toHaveCount(1);
+  await expect(rendered.filter({ hasText: "->" })).toHaveCount(0);
 });

@@ -105,6 +105,14 @@ describe("activity review", () => {
     expect(titles(renamedLane)).toEqual(["Possible rename of swimlane `Ops` → `Operations`"]);
   });
 
+  it("reports a changed repeat exit label", () => {
+    const loop = (exit: string) =>
+      BASE.replace("stop", `repeat\n  :Retry;\nrepeat while (Failed?) is (yes) not (${exit})\nstop`);
+    const changes = run(loop("no"), loop("done"));
+    expect(changes[0]!.title).toBe("Change exit label of loop `Failed?`");
+    expect(changes[0]!.detail).toContain("exit label");
+  });
+
   it("describes notes and arrows", () => {
     const base = BASE.replace(":Receive order;", ":Receive order;\nnote right: Check ID");
     expect(titles(run(BASE, base))).toEqual(["Add note `Check ID`"]);

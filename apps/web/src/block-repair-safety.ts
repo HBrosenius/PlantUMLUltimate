@@ -9,6 +9,12 @@ export function opensNoteBlock(text: string): boolean {
   return !/(^|[^:]):(?!:)/.test(header);
 }
 
+/** An Activity arrow whose label goes on to a later line, up to one ending in `;`. */
+export function opensArrowLabel(text: string): boolean {
+  const label = /^-(?:\[[^\]]*\]-)?>(.*)$/.exec(text)?.[1]?.trim();
+  return Boolean(label) && !label!.endsWith(";") && !/^\[[^\]]*\]$/.test(label!);
+}
+
 /** Statements that could be outside a missing class or note closer. */
 export function isOuterStatement(text: string): boolean {
   if (

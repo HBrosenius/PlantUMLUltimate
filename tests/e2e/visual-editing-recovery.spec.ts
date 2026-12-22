@@ -152,7 +152,7 @@ for (const kind of ["Class", "Component", "Use Case", "Activity", "WBS"] as cons
       page,
       source,
       kind === "Activity"
-        ? /:Origin;\s*-->\s*:Destination;/
+        ? /:Origin;\s*->\s*:Destination;/
         : kind === "WBS"
           ? /origin -> destination/
           : /Origin --> Destination/,

@@ -1,6 +1,6 @@
 import type { DiagramKind } from "./model";
 import type { DiagramQuickFix } from "./diagram-diagnostics";
-import { opensNoteBlock } from "./block-repair-safety";
+import { opensArrowLabel, opensNoteBlock } from "./block-repair-safety";
 import { c4StatementIssues } from "./diagram-c4-issues";
 import { stateStatementIssues } from "./diagram-state-issues";
 
@@ -21,6 +21,7 @@ export function statementIssues(kind: DiagramKind, source: string): StatementIss
   let pendingOpaque = false;
   let style = false;
   let action = false;
+  let arrowLabel = false;
   const lines = source.split("\n");
   for (const [index, line] of lines.entries()) {
     const text = line.trim();
@@ -50,6 +51,10 @@ export function statementIssues(kind: DiagramKind, source: string): StatementIss
     }
     if (action) {
       if (/[;|<>}]\s*(?:'.*)?$/.test(text)) action = false;
+      continue;
+    }
+    if (arrowLabel || (kind === "activity" && opensArrowLabel(text))) {
+      arrowLabel = !text.endsWith(";");
       continue;
     }
     if (kind === "activity" && /^:/.test(text)) {

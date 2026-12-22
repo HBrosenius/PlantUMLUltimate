@@ -37,6 +37,8 @@ export interface ActivityControl {
   kind: ActivityControlKind;
   condition?: string;
   label?: string;
+  /** The `not (...)` label of a repeat loop. */
+  exitLabel?: string;
   sourceRange: TextRange;
 }
 

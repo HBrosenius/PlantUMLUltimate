@@ -28,6 +28,8 @@ export interface ActivityPartitionInput {
 export interface ActivityControlInput {
   condition?: string;
   label?: string;
+  /** repeat-while only: `not (...)`. Undefined keeps it, "" removes it. */
+  exitLabel?: string;
 }
 export interface ActivityArrowInput {
   label?: string;
@@ -184,7 +186,10 @@ const controlLine = (item: ActivityControl, value: ActivityControlInput) => {
     return `${item.kind} (${condition}) then${label ? ` (${label})` : ""}`;
   if (item.kind === "else") return `else${label ? ` (${label})` : ""}`;
   if (item.kind === "while") return `while (${condition})${label ? ` is (${label})` : ""}`;
-  if (item.kind === "repeat-while") return `repeat while (${condition})${label ? ` is (${label})` : ""}`;
+  if (item.kind === "repeat-while") {
+    const exit = (value.exitLabel ?? item.exitLabel)?.trim();
+    return `repeat while (${condition})${label ? ` is (${label})` : ""}${exit ? ` not (${exit})` : ""}`;
+  }
   if (item.kind === "switch") return `switch (${condition})`;
   if (item.kind === "case") return `case (${label || condition})`;
   if (item.kind === "endwhile") return `endwhile${label ? ` (${label})` : ""}`;
@@ -248,7 +253,11 @@ const arrowLine = (value: ActivityArrowInput) => {
     ...(value.color?.trim() ? [value.color.startsWith("#") ? value.color : `#${value.color}`] : []),
     ...(value.lineStyle && value.lineStyle !== "solid" ? [value.lineStyle] : []),
   ];
-  return `-${modifiers.length ? `[${modifiers.join(",")}]` : ""}->${value.label?.trim() ? ` [${value.label.trim()}]` : ""}`;
+  // Without the `;` PlantUML reads the following lines into the label.
+  const label = value.label?.trim().replace(/\r\n|[\r\n\u2028\u2029]/g, "\\n");
+  // Never `-->`: PlantUML draws its second `-` and `>` as label text.
+  const head = modifiers.length ? `-[${modifiers.join(",")}]->` : "->";
+  return label ? `${head} ${label};` : head;
 };
 export function insertActivityArrow(source: string, document: ActivityDocument, value: ActivityArrowInput) {
   const target = [...document.nodes, ...document.controls].find((item) => item.id === value.targetId);

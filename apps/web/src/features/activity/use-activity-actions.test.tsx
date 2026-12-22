@@ -187,7 +187,7 @@ describe("useActivityActions: notes, controls and arrows", () => {
   it("updates and deletes the selected arrow", () => {
     const { actions, commits, clearSelection } = setup(["arrow"]);
     act(() => actions().applyActivityArrow({ label: "ship it", color: "Green", lineStyle: "bold" }));
-    expect(commits[0]!.source).toContain("[ship it]");
+    expect(commits[0]!.source).toContain("-> ship it;");
     expect(commits[0]!.description).toBe("Update Activity flow arrow");
     act(() => actions().removeActivityArrow());
     expect(commits[1]!.source).not.toContain("-[#Blue,dashed]->");

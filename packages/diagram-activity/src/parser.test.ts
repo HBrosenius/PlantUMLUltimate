@@ -24,7 +24,7 @@ partition "Checkout" #LightBlue {
   repeat
     :Poll provider;
   repeat while (Pending?) is (yes)
-  -[#Blue,dashed]-> [complete]
+  -[#Blue,dashed]-> complete;
   note right #Wheat
   External call
   end note
@@ -79,6 +79,104 @@ stop
       floating: true,
     });
     expect(document.notes[0]?.targetId).toBeUndefined();
+  });
+});
+
+describe("activity arrow labels", () => {
+  const read = (body: string) => parseActivity(`@startuml\n${body}\n@enduml`);
+
+  it.each([
+    ["-> hello;", "hello"],
+    ["->hello;", "hello"],
+    ["-[#red,dashed]-> hello;", "hello"],
+    ["-> [x];", "[x]"],
+    ["-> a; b;", "a; b"],
+    ["-> a;;", "a;"],
+    ["-> a\\nb;", "a\nb"],
+    ["-> ;", undefined],
+    ["->", undefined],
+  ])("reads %j", (line, label) => {
+    const document = read(line);
+    expect(document.arrows).toHaveLength(1);
+    expect(document.arrows[0]!.label).toBe(label);
+    expect(document.diagnostics).toEqual([]);
+    expect(document.unknown).toEqual([]);
+  });
+
+  it("reads a label over several lines and nothing else from them", () => {
+    const source = "@startuml\r\n-> one\r\n:two\r\nstop;\r\n:A;\r\n@enduml";
+    const document = parseActivity(source);
+    expect(document.arrows[0]!.label).toBe("one\n:two\nstop");
+    expect(source.slice(document.arrows[0]!.sourceRange.from, document.arrows[0]!.sourceRange.to)).toBe(
+      "-> one\r\n:two\r\nstop;",
+    );
+    expect(document.nodes.map((node) => node.label)).toEqual(["A"]);
+    expect(document.unknown).toEqual([]);
+  });
+
+  it("takes the following text into the label when a comment follows the ;", () => {
+    expect(read("-> a; ' note\n:B;").arrows[0]!.label).toBe("a; ' note\n:B");
+  });
+
+  it("reads the legacy bracket form, warns and leaves the next lines alone", () => {
+    const document = read("-[#Blue]-> [go]\n:A;");
+    expect(document.arrows[0]).toMatchObject({ label: "go", color: "#Blue" });
+    expect(document.nodes.map((node) => node.label)).toEqual(["A"]);
+    expect(document.diagnostics).toMatchObject([{ severity: "warning", code: "unterminated-arrow-label" }]);
+  });
+
+  it.each([
+    ["--> [go]", "go"],
+    ["--> go;", "go"],
+    ["--> go", "go"],
+    ["--> [go];", "go"],
+    ["--> a\\nb", "a\nb"],
+  ])("warns about %j and never takes the next lines", (line, label) => {
+    const document = read(`${line}\n:A;`);
+    expect(document.arrows).toMatchObject([{ label }]);
+    expect(document.nodes.map((node) => node.label)).toEqual(["A"]);
+    expect(document.diagnostics).toMatchObject([
+      { code: "unterminated-arrow-label", message: expect.stringContaining("write -> label;") },
+    ]);
+  });
+
+  it("warns about a bare --> without a label", () => {
+    const document = read(":A;\n-->\n:B;");
+    expect(document.arrows).toHaveLength(1);
+    expect(document.arrows[0]!.label).toBeUndefined();
+    expect(document.diagnostics).toMatchObject([
+      {
+        severity: "warning",
+        code: "unterminated-arrow-label",
+        message: "PlantUML draws --> with a stray -> text; write ->",
+      },
+    ]);
+  });
+
+  it("keeps an arrow unknown when its label never ends or runs into a note", () => {
+    for (const body of ["-> open\nstop", "-> open\nnote right: hi\n:A;"]) {
+      const document = read(body);
+      expect(document.arrows).toEqual([]);
+      expect(document.unknown[0]?.text).toBe("-> open");
+    }
+  });
+});
+
+describe("activity repeat loop labels", () => {
+  it.each([
+    ["repeat while (ok?) is (yes) not (no)", "ok?", "yes", "no"],
+    ["repeat while (ok?) not (no);", "ok?", undefined, "no"],
+    ["repeat while (f(x)) is (a (b)) not (c (d))", "f(x)", "a (b)", "c (d)"],
+    ["repeat while (ok?);", "ok?", undefined, undefined],
+    ["repeat while (ok?) is (yes)", "ok?", "yes", undefined],
+  ])("reads %j", (line, condition, label, exitLabel) => {
+    const control = parseActivity(`@startuml\nrepeat\n:A;\n${line}\n@enduml`).controls[1]!;
+    expect([control.kind, control.condition, control.label, control.exitLabel]).toEqual([
+      "repeat-while",
+      condition,
+      label,
+      exitLabel,
+    ]);
   });
 });
 
