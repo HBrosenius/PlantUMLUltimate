@@ -19,6 +19,12 @@ function converted(body: string, header = "flowchart TD") {
   return { ...result, body: lines.slice(1, -1).join("\n") };
 }
 
+/** PlantUML text as it is drawn: line breaks and character codes resolved. */
+const shown = (text: string) =>
+  text
+    .replace(/\\n/g, "\n")
+    .replace(/<U\+([0-9A-F]{4})>/g, (_, code: string) => String.fromCharCode(parseInt(code, 16)));
+
 /** Every link of the chart, with the two markers folded into the walker's names, against the walked text. */
 function checkActivity(text: string, source: string) {
   const graph = read(text);
@@ -52,10 +58,15 @@ function checkActivity(text: string, source: string) {
     texts.nodes.filter((node) => node.kind === "action").length +
     texts.controls.filter((control) => ["if", "switch", "while", "repeat-while"].includes(control.kind)).length;
   expect(written + markers.size).toBe(graph.nodes.size);
+  // Every label is read back by the app, as the same text and once.
+  const labels = [
+    ...texts.arrows.map((item) => item.label),
+    ...texts.controls.flatMap((control) => [control.label, control.exitLabel]),
+  ].flatMap((label) => (label ? [shown(label)] : []));
+  expect(labels.sort()).toEqual(graph.edges.flatMap((edge) => (edge.label ? [edge.label] : [])).sort());
 }
 
-function activity(body: string, header = "flowchart TD") {
-  const result = converted(body, header);
+function activity(body: string, header = "flowchart TD", result = converted(body, header)) {
   expect(result.kind, result.dropped.join("\n")).toBe("activity");
   const document = parseActivity(result.source);
   expect(document.diagnostics).toEqual([]);
@@ -65,8 +76,7 @@ function activity(body: string, header = "flowchart TD") {
 }
 
 /** The Component result must be the Mermaid graph, node for node and link for link, as the app parses it. */
-function component(body: string, header = "flowchart TD") {
-  const result = converted(body, header);
+function component(body: string, header = "flowchart TD", result = converted(body, header)) {
   expect(result.kind).toBe("component");
   const document = parseClassDiagram(result.source);
   expect(document.diagnostics).toEqual([]);
@@ -81,10 +91,6 @@ function component(body: string, header = "flowchart TD") {
   expect(document.packages).toHaveLength(graph.subgraphs.size - empty.length);
   // The app's ids are the aliases, lowercased; match them to the Mermaid ids through the declaration order.
   const byId = new Map<string, string>();
-  const shown = (text: string) =>
-    text
-      .replace(/\\n/g, "\n")
-      .replace(/<U\+([0-9A-F]{4})>/g, (_, code: string) => String.fromCharCode(parseInt(code, 16)));
   for (const entity of [...document.entities, ...document.packages]) byId.set(entity.id, shown(entity.label));
   const title = (id: string) => (graph.subgraphs.get(id)?.title ?? graph.nodes.get(id)!.label ?? id).replace(/"/g, "'");
   expect(
@@ -271,12 +277,286 @@ stop`);
   });
 });
 
+describe("link labels in Activity", () => {
+  it.each([
+    [
+      "on ordinary links, with the dotted or bold style",
+      "a -->|go| b\nb -.->|maybe| c\nc ==>|sure| d",
+      "start\n:a;\n-> go;\n:b;\n-[dotted]-> maybe;\n:c;\n-[bold]-> sure;\n:d;\nstop",
+    ],
+    [
+      "from a start marker and into an end marker",
+      "s((Start)) -->|in| a\na -->|out| e((End))",
+      "start\n-> in;\n:a;\n-> out;\nstop",
+    ],
+    ["between the two markers", "s((Start)) -->|none| e((End))", "start\n-> none;\nstop"],
+    [
+      "into a decision and at the end of both branches",
+      "s -->|in| d{q}\nd -->|y| a\nd -->|n| b\na -->|l| z\nb -.->|r| z",
+      "start\n:s;\n-> in;\nif (q) then (y)\n  :a;\n  -> l;\nelse (n)\n  :b;\n  -[dotted]-> r;\nendif\n:z;\nstop",
+    ],
+    [
+      "on dotted and thick branches of a decision",
+      "d{q} -.->|y| a\nd ==>|n| b\na & b --> z",
+      "start\nif (q) then (y)\n  -[dotted]->\n  :a;\nelse (n)\n  -[bold]->\n  :b;\nendif\n:z;\nstop",
+    ],
+    [
+      "inside a branch when the other one stops",
+      "d{q} -->|y| a\nd -->|n| b\na -->|on| z",
+      "start\nif (q) then (y)\n  :a;\n  -> on;\n  :z;\n  stop\nelse (n)\n  :b;\n  stop\nendif",
+    ],
+    [
+      "at the joins of nested decisions",
+      "o{o} -->|t| i{i}\no -->|f| x\ni -->|y| a\ni -->|n| b\na -.->|on| z\nb -->|off| z\nz -->|out| m\nx -->|by| m",
+      "start\nif (o) then (t)\n  if (i) then (y)\n    :a;\n    -[dotted]-> on;\n  else (n)\n    :b;\n    -> off;\n  endif\n  :z;\n  -> out;\nelse (f)\n  :x;\n  -> by;\nendif\n:m;\nstop",
+    ],
+    [
+      "at the end of switch cases",
+      "d{q} -->|a| x\nd -->|b| y\nd -->|c| m\nx -->|one| m\ny -->|two| m",
+      "start\nswitch (q)\ncase (a)\n  :x;\n  -> one;\ncase (b)\n  :y;\n  -> two;\ncase (c)\nendswitch\n:m;\nstop",
+    ],
+    [
+      "into a fork and at the end of its branches",
+      "s -->|in| p\np --> a & b\na -->|l| j\nb -->|r| j\nj -->|out| k",
+      "start\n:s;\n-> in;\n:p;\nfork\n  :a;\n  -> l;\nfork again\n  :b;\n  -> r;\nend fork\n:j;\n-> out;\n:k;\nstop",
+    ],
+    [
+      "into a while loop and on the link back to its condition",
+      "s -->|in| r{ok}\nr -->|no| f\nf -->|then| g\ng -->|back| r\nr -->|yes| p",
+      "start\n:s;\n-> in;\nwhile (ok) is (no)\n  :f;\n  -> then;\n  :g;\n  -> back;\nendwhile (yes)\n:p;\nstop",
+    ],
+    [
+      "on a loop from a decision to itself",
+      "s --> d{q}\nd -->|again| d\nd -->|done| z",
+      "start\n:s;\nwhile (q) is (again)\nendwhile (done)\n:z;\nstop",
+    ],
+    [
+      "into a repeat loop, at the end of its body, and on both its ways out",
+      "s -->|in| a\na -->|body| d{q}\nd -->|yes| a\nd -->|no (really)| z",
+      "start\n:s;\n-> in;\nrepeat\n  :a;\n  -> body;\nrepeat while (q) is (yes) not (no <U+0028>really<U+0029>)\n:z;\nstop",
+    ],
+    [
+      "on the way out of a repeat loop only",
+      "s --> a\na --> d{q}\nd --> a\nd -->|done| z",
+      "start\n:s;\nrepeat\n  :a;\nrepeat while (q) not (done)\n:z;\nstop",
+    ],
+    [
+      "on the way back of a repeat loop only",
+      "s --> a\na --> d{q}\nd -->|more| a\nd --> z",
+      "start\n:s;\nrepeat\n  :a;\nrepeat while (q) is (more)\n:z;\nstop",
+    ],
+    [
+      "into, within and out of a subgraph",
+      "a -->|in| b\nsubgraph P\n  b -->|mid| c\nend\nc -->|out| d",
+      'start\n:a;\npartition "P" {\n  -> in;\n  :b;\n  -> mid;\n  :c;\n}\n-> out;\n:d;\nstop',
+    ],
+    [
+      "into a subgraph that begins with a loop",
+      "a -->|in| b\nsubgraph P\n  b --> d{q}\n  d -->|y| b\nend\nd -->|n| z",
+      'start\n:a;\npartition "P" {\n  -> in;\n  repeat\n    :b;\n  repeat while (q) is (y) not (n)\n}\n:z;\nstop',
+    ],
+    [
+      "at the end of a branch inside a subgraph",
+      "d{q} -->|y| a\nsubgraph P\n  a\nend\nd -->|n| b\na -->|l| z\nb --> z",
+      'start\nif (q) then (y)\n  partition "P" {\n    :a;\n  }\n  -> l;\nelse (n)\n  :b;\nendif\n:z;\nstop',
+    ],
+  ])("writes labels %s", (_, chart, expected) => {
+    const { body, dropped } = activity(chart);
+    expect(body).toBe(expected);
+    expect(dropped).toEqual([]);
+  });
+
+  it("writes a diamond with one link out as a step, with the label on the arrow", () => {
+    expect(activity("d{q} -->|x| a").body).toBe("start\n:q;\n-> x;\n:a;\nstop");
+  });
+
+  const texts = [
+    "a;b",
+    "ends;",
+    ";",
+    "two<br>lines",
+    "end;<br>more",
+    "C:\\",
+    "\\",
+    "a\\nb",
+    'say "hi" now',
+    "[x]",
+    "[*] --> q",
+    "x]",
+    "it's",
+    "'lead",
+    "/' c '/",
+    "/'open",
+    "a|b",
+    "x < y",
+    "<<st>>",
+    "<b",
+    "<&heart>",
+    "end",
+    "stop",
+    "endif",
+    "fork again",
+    "-> x",
+    "--> x",
+    "(a)",
+    "a) not (b",
+    "a) is (b",
+    "**bold**",
+    "note left",
+    "!include x",
+    "||--o{",
+    "50%",
+    "%date()",
+    "@enduml",
+    "a: b",
+    "{x}",
+  ];
+  it.each(texts)("keeps the label %j wherever it is written", (text) => {
+    const label = `"${text.replace(/"/g, "#quot;").replace(/\|/g, "#124;")}"`;
+    // An arrow, a branch, the end of a branch, and both labels of a repeat loop.
+    activity(`a -->|${label}| b`);
+    activity(`d{q} -->|${label}| a\nd -->|n| b\na -->|${label}| z\nb --> z`);
+    activity(`s --> a\na -->|${label}| d{q}\nd -->|${label}| a\nd -->|${label}| z`);
+  });
+
+  it("keeps every label of random nested charts", () => {
+    let seed = 11;
+    const random = (limit: number) => {
+      seed = (seed * 48271) % 2147483647;
+      return seed % limit;
+    };
+    type Out = { from: string; plain?: boolean };
+    type Part = { entry: string; outs: Out[] };
+    let lines: string[] = [];
+    let names = 0;
+    let labels = 0;
+    const node = (decision = false) => {
+      const id = `n${names++}`;
+      lines.push(decision ? `${id}{q${id}}` : `${id}[s${id}]`);
+      return id;
+    };
+    const link = (out: Out, to: string) => {
+      const label = !out.plain && random(3) ? `|l${labels++}|` : "";
+      lines.push(`${out.from} ${["-->", "-->", "-.->", "==>"][random(4)]}${label} ${to}`);
+    };
+    const sequence = (depth: number, mayStop: boolean): Part => {
+      const first = part(depth, mayStop);
+      let outs = first.outs;
+      for (let more = random(3); more > 0 && outs.length; more--) {
+        const next = part(depth, mayStop);
+        for (const out of outs) link(out, next.entry);
+        outs = next.outs;
+      }
+      return { entry: first.entry, outs };
+    };
+    const part = (depth: number, mayStop: boolean): Part => {
+      const kind = depth > 2 ? 0 : random(8);
+      if (kind === 1 || kind === 2) {
+        const decision = node(true);
+        const outs: Out[] = [];
+        for (let branch = 0; branch <= kind; branch++) {
+          // Two empty branches can be two unlabelled links to one node, which Activity never gets.
+          const what = outs.some((out) => out.from === decision) ? 1 + random(2) : random(3);
+          if (what === 0) outs.push({ from: decision });
+          else {
+            const inner = sequence(depth + 1, mayStop);
+            link({ from: decision }, inner.entry);
+            // A branch either goes on to the join or stops; in a fork it has to go on.
+            if (what === 1 && mayStop) {
+              const end = node();
+              for (const out of inner.outs) link(out, end);
+            } else outs.push(...inner.outs);
+          }
+        }
+        return { entry: decision, outs };
+      }
+      if (kind === 3 || kind === 4) {
+        const inner = sequence(depth + 1, mayStop);
+        const decision = node(true);
+        if (kind === 3) {
+          for (const out of inner.outs) link(out, decision);
+          link({ from: decision }, inner.entry);
+          return { entry: inner.entry, outs: [{ from: decision }] };
+        }
+        link({ from: decision }, inner.entry);
+        for (const out of inner.outs) link(out, decision);
+        return { entry: decision, outs: [{ from: decision }] };
+      }
+      if (kind === 5) {
+        const fork = node();
+        const branches = [sequence(depth + 1, false), sequence(depth + 1, false)];
+        for (const branch of branches) link({ from: fork, plain: true }, branch.entry);
+        const join = node();
+        for (const out of branches.flatMap((branch) => branch.outs)) link(out, join);
+        return { entry: fork, outs: [{ from: join }] };
+      }
+      if (kind === 6) {
+        lines.push(`subgraph g${names++}`);
+        const inner = sequence(depth + 1, mayStop);
+        lines.push("end");
+        return inner;
+      }
+      const step = node();
+      return { entry: step, outs: [{ from: step }] };
+    };
+    let kept = 0;
+    let written = "";
+    for (let round = 0; round < 220; round++) {
+      lines = [];
+      names = 0;
+      labels = 0;
+      // A step before everything, so that a loop at the front does not leave the chart without a start.
+      const first = node();
+      const whole = sequence(0, true);
+      link({ from: first }, whole.entry);
+      const end = node();
+      for (const out of whole.outs) link(out, end);
+      const body = lines.join("\n");
+      const result = converted(body);
+      if (result.kind === "activity") {
+        written += `${activity(body, undefined, result).body}\n`;
+        kept += labels;
+      } else component(body, undefined, result);
+    }
+    // Every construct must be in the sample, so that a change to the generator cannot silently drop one.
+    for (const construct of [
+      /^ *if \(.*\) then \(/m,
+      /^ *switch \(/m,
+      /^ *case \(l/m,
+      /^ +stop$/m,
+      /^ *while \(.*\) is \(.*\n(?:.*\n)*? *endwhile$/m,
+      /^ *while \(q\w+\)\n(?:.*\n)*? *endwhile \(/m,
+      /^ *endwhile \(/m,
+      /^ *repeat while \(q\w+\) is \(\w+\)$/m,
+      /^ *repeat while \(q\w+\) not \(\w+\)$/m,
+      /^ *repeat while \(.*\) is \(.*\) not \(/m,
+      /^ *fork again$/m,
+      /^ *-> \w+;$/m,
+      /^ *-\[dotted\]-> \w+;$/m,
+      /^ *-\[bold\]-> \w+;$/m,
+      /^ *partition /m,
+      // A label on the last link of a sequence, before each keyword that can close one.
+      /-> \w+;\n *else\b/,
+      /-> \w+;\n *endif$/m,
+      /-> \w+;\n *case /,
+      /-> \w+;\n *fork again$/m,
+      /-> \w+;\n *end fork$/m,
+      /-> \w+;\n *endwhile\b/,
+      /-> \w+;\n *repeat while /,
+      /^ {4,}(?:if|switch|while|repeat|fork)\b/m,
+    ])
+      expect(written).toMatch(construct);
+    expect(kept).toBeGreaterThan(1000);
+  });
+});
+
 describe("flowchart to Component", () => {
   it.each([
     ["a --> c\nb --> c", "it has more than one starting step"],
     ["a --> b\nb --> a", "it has no single starting step"],
-    ["a -->|go| b", "a link that is not a branch of a decision has a label, which Activity cannot keep (line 2)"],
     ["a -->|x| b\na -->|y| c", '"a" has labelled links out but is not a decision shape'],
+    ["a -->|x| b\na --> c\nb & c --> d", '"a" has labelled links out but is not a decision shape'],
+    ["s((Start)) -->|x| b\ns --> c\nb & c --> d", '"Start" has labelled links out but is not a decision shape'],
     ["a --- b", "it has a link without an arrowhead (line 2)"],
     ["a <--> b", "it has a two-way, circle or cross link (line 2)"],
     ["a ~~~ b", "it has an invisible link (line 2)"],
@@ -284,10 +564,6 @@ describe("flowchart to Component", () => {
     ["a --> b & c", 'the parallel branches from "a" do not rejoin'],
     ["a --> b\na --> b", "two links join the same pair of nodes (line 3)"],
     ["s --> a\na --> b\nb --> a", "some steps are in a loop that never ends"],
-    [
-      "s --> a\na --> d{q}\nd -->|no| a\nd -->|yes| z",
-      "the link that leaves the repeat loop has a label, which the app cannot keep (line 5)",
-    ],
     ["s --> a\ns --> b\na --> b\nb --> a\na --> z", "it has a loop that can be entered in more than one place"],
     [
       "s --> d{q}\nd --> a\nd --> b\na --> c\na --> e\nb --> e\nc --> z\ne --> z",
@@ -521,15 +797,18 @@ it("keeps every link of random charts, whichever diagram they become", () => {
       lines.push((degree.get(`${at}`) ?? 0) > 1 && random(3) > 0 ? `n${at}{q${at}}` : `n${at}[s${at}]`);
     for (const pair of out) {
       const [from, to] = pair.split(" ");
-      const label = lines[Number(from)]!.includes("{") && random(2) ? `|l${to}|` : "";
+      // Labels on a plain step with several links send the chart to Component, so those are rarer.
+      const choice = lines[Number(from)]!.includes("{") || degree.get(from!) === 1;
+      const label = random(choice ? 2 : 12) === 0 ? `|l${from}_${to}|` : "";
       lines.push(`n${from} ${random(8) ? "-->" : "-.->"}${label} n${to}`);
     }
     const body = lines.join("\n");
-    if (converted(body).kind === "activity") {
-      const { document } = activity(body);
+    const result = converted(body);
+    if (result.kind === "activity") {
+      const { document } = activity(body, undefined, result);
       for (const control of document.controls) written.add(control.kind);
       nested++;
-    } else component(body);
+    } else component(body, undefined, result);
   }
   // The generator must exercise the Activity writer, not only the fallback.
   expect(nested).toBeGreaterThan(300);
@@ -546,6 +825,10 @@ describe("hostile input", () => {
     ["unclosed inline text", big(`a -- ${"-x".repeat(900)}`, 200)],
     ["dotted runs", big(`a -. ${".".repeat(1900)}`, 200)],
     ["unclosed pipes", big(`a -->|${'"'.repeat(1900)}`, 200)],
+    [
+      "a long labelled chain",
+      Array.from({ length: 299 }, (_, at) => `n${at} -->|${"(;".repeat(400)}| n${at + 1}`).join("\n"),
+    ],
     ["wide groups", big(`${"a&".repeat(400)}a --> ${"b&".repeat(400)}b`, 20)],
     ["deep subgraphs", `${big("subgraph s", 5000)}\na --> b`],
     ["a long chain", Array.from({ length: 1500 }, (_, at) => `n${at} --> n${at + 1}`).join("\n")],

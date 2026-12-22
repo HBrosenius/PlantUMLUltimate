@@ -70,7 +70,23 @@ export function safeComment(text: string): string {
   return CROWS_FOOT.test(out) ? out.replace(/[|{}]/g, code) : out;
 }
 
-/** As `safeText`, for the text between the parentheses of a condition or branch label. */
+/** As `safeText`, for the text between the parentheses of a condition. */
 export function safeCondition(text: string): string {
   return safeText(text).replace(/[()]/g, code);
+}
+
+/** A character no Mermaid label holds, which keeps `"` out of the way of the quote replacement in `safeText`. */
+const QUOTE = "\uE000";
+
+/**
+ * As `safeText`, for a link label, between `->` and `;` of an Activity arrow. Nothing quotes it there, so `"` is kept
+ * as it is written, as a code.
+ */
+export function safeArrowText(text: string): string {
+  return safeText(text.replaceAll('"', QUOTE)).replaceAll(QUOTE, code('"'));
+}
+
+/** A link label between the parentheses of `then`, `else`, `case`, `is`, `not` or `endwhile`. */
+export function safeLinkCondition(text: string): string {
+  return safeArrowText(text).replace(/[()]/g, code);
 }

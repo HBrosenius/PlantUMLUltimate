@@ -1,6 +1,6 @@
 import { subgraphChain, type FlowEdge, type FlowGraph, type FlowNode, type FlowSubgraph } from "./flowchart-model";
 import { commonDominator, dominates, immediateDominators, isAcyclic } from "./flowchart-structure";
-import { safeCondition, safeText } from "./flowchart-text";
+import { safeArrowText, safeCondition, safeLinkCondition, safeText } from "./flowchart-text";
 import type { Report } from "./types";
 
 /** Past these sizes the search for structure is not attempted. */
@@ -20,6 +20,8 @@ interface Item {
   nodes: number[];
   blocks: Array<{ head: string[]; body: Item[] }>;
   tail: string[];
+  /** Only an arrow label: the last link of a sequence, which has no next step of its own to stand before. */
+  lastLink?: true;
 }
 
 const item = (head: string[], nodes: number[] = [], blocks: Item["blocks"] = [], tail: string[] = []): Item => ({
@@ -130,6 +132,13 @@ function build(graph: FlowGraph, report: Report): string[] {
   const visited = new Set<number>();
   const drawn = new Set<FlowEdge>();
   const plain = new Set<FlowNode>();
+  /** Links whose label is in the output; every labelled link must end up here exactly once. */
+  const labelled = new Set<FlowEdge>();
+  const keep = (edge: FlowEdge): string => {
+    if (labelled.has(edge)) throw new NotStructured(`a link label would be written twice (line ${edge.line})`);
+    labelled.add(edge);
+    return edge.label;
+  };
 
   const take = (at: number) => {
     if (visited.has(at)) throw new NotStructured(`the paths through ${name(at)} do not nest cleanly`);
@@ -137,10 +146,14 @@ function build(graph: FlowGraph, report: Report): string[] {
     return nodes[at]!;
   };
   const comments = (at: number): string[] => [...nodes[at]!.comments, ...out[at]!.flatMap((edge) => edge.comments)];
+  /** The arrow before the next step: a line style, and the link's label unless a condition already holds it. */
   const arrow = (edge: FlowEdge | undefined): string[] => {
-    if (!edge || (edge.style !== "dotted" && edge.style !== "thick")) return [];
-    drawn.add(edge);
-    return [ARROWS[edge.style]];
+    if (!edge) return [];
+    const style = edge.style === "dotted" || edge.style === "thick" ? ARROWS[edge.style] : undefined;
+    if (style) drawn.add(edge);
+    // A label without the closing `;` takes the following lines with it.
+    if (edge.label && !labelled.has(edge)) return [`${style ?? "->"} ${safeArrowText(keep(edge))};`];
+    return style ? [style] : [];
   };
   const action = (at: number, via: FlowEdge | undefined): Item => {
     const node = nodes[at]!;
@@ -148,7 +161,7 @@ function build(graph: FlowGraph, report: Report): string[] {
     return item([...comments(at), ...arrow(via), `:${safeText(node.label ?? node.id)};`], [at]);
   };
   const condition = (at: number) => safeCondition(nodes[at]!.label ?? nodes[at]!.id);
-  const branchLabel = (edge: FlowEdge) => (edge.label ? ` (${safeCondition(edge.label)})` : "");
+  const branchLabel = (edge: FlowEdge) => (edge.label ? ` (${safeLinkCondition(keep(edge))})` : "");
 
   /** The items from `from` up to, and without, `stop`. */
   const walk = (
@@ -167,7 +180,11 @@ function build(graph: FlowGraph, report: Report): string[] {
     /** Sets of outer join points, for a nested sequence that must not run through one of them. */
     const inside = (...more: number[]) => new Set([...barriers, stop, ...more].filter((node) => node !== exit));
     for (;;) {
-      if (at === stop) return { items, ended: false };
+      if (at === stop) {
+        // The link into the join, the loop's condition or back to its header still needs its label written.
+        if (pending?.label && !labelled.has(pending)) items.push({ ...item(arrow(pending)), lastLink: true });
+        return { items, ended: false };
+      }
       if (at === exit) return { items, ended: true };
       if (barriers.has(at)) throw new NotStructured(`a path jumps out of its branch or loop at ${name(at)}`);
       if (tails.has(at) && !skipHeader) {
@@ -184,15 +201,9 @@ function build(graph: FlowGraph, report: Report): string[] {
         else items.push(action(at, pending), item(["stop"]));
         return { items, ended: true };
       }
-      if (edges.length === 1 || node.shape !== "diamond") {
-        const labelled = edges.find((edge) => edge.label);
-        if (labelled)
-          throw new NotStructured(
-            edges.length === 1
-              ? `a link that is not a branch of a decision has a label, which Activity cannot keep (line ${labelled.line})`
-              : `${name(at)} has labelled links out but is not a decision shape`,
-          );
-      }
+      // Several labelled links from a plain step could mean a choice or parallel work, so neither is assumed.
+      if (edges.length > 1 && node.shape !== "diamond" && edges.some((edge) => edge.label))
+        throw new NotStructured(`${name(at)} has labelled links out but is not a decision shape`);
       if (edges.length === 1) {
         if (!isStart) items.push(action(at, pending));
         pending = edges[0];
@@ -216,26 +227,31 @@ function build(graph: FlowGraph, report: Report): string[] {
       // A decision: branches that only end stay inside it, and the others decide where it closes.
       const open = [...new Set(edges.map(target))].filter((head) => !closed(head, at));
       const join = open.length === 0 ? exit : open.reduce((a, b) => commonDominator(post, a, b));
+      // Branch labels go in the condition lines, so they are taken before the branches are walked.
+      const two = edges.length === 2;
+      const labels = two
+        ? edges.map(branchLabel)
+        : edges.map((edge) => (edge.label ? safeLinkCondition(keep(edge)) : ""));
       const branches = edges.map((edge) => walk(target(edge), join, inside(), depth + 1, edge));
       const blocks = branches.map((branch, order) => ({
-        head:
-          edges.length === 2
-            ? order
-              ? [`else${branchLabel(edges[order]!)}`]
-              : []
-            : [`case (${safeCondition(edges[order]!.label)})`],
+        head: two ? (order ? [`else${labels[order]}`] : []) : [`case (${labels[order]})`],
         body: branch.items,
       }));
+      // PlantUML draws no label at the end of a branch when the other branch of an `if` stops. The join rules above
+      // never make one (the branch beside a stopping one is the join itself, so it is empty); this holds them to it.
+      const going = branches.filter((branch) => !branch.ended);
+      if (two && going.length === 1 && going[0]!.items.at(-1)?.lastLink)
+        throw new NotStructured(`PlantUML would not draw a label on a branch of ${name(at)}`);
       items.push(
         item(
           [
             ...comments(at),
             ...arrow(pending),
-            edges.length === 2 ? `if (${condition(at)}) then${branchLabel(edges[0]!)}` : `switch (${condition(at)})`,
+            two ? `if (${condition(at)}) then${labels[0]}` : `switch (${condition(at)})`,
           ],
           [at],
           blocks,
-          [edges.length === 2 ? "endif" : "endswitch"],
+          [two ? "endif" : "endswitch"],
         ),
       );
       if (join === exit) return { items, ended: true };
@@ -259,15 +275,16 @@ function build(graph: FlowGraph, report: Report): string[] {
     if (nodes[header]!.shape === "diamond" && edges.length === 2 && staying.length === 1) {
       const [body, after] = [staying[0]!, leaving[0]!];
       take(header);
+      const is = body.label ? ` is${branchLabel(body)}` : "";
+      const no = branchLabel(after);
       const walked = walk(target(body), header, inside(target(after)), depth + 1, body);
       if (walked.ended) throw new NotStructured(`the loop at ${name(header)} does not return to it`);
-      const is = body.label ? ` is (${safeCondition(body.label)})` : "";
       items.push(
         item(
           [...comments(header), ...arrow(via), `while (${condition(header)})${is}`],
           [header],
           [{ head: [], body: walked.items }],
-          [`endwhile${branchLabel(after)}`],
+          [`endwhile${no}`],
         ),
       );
       return target(after);
@@ -279,21 +296,18 @@ function build(graph: FlowGraph, report: Report): string[] {
     const after = choices.find((edge) => !members.has(target(edge)));
     if (back.length !== 1 || nodes[tail]!.shape !== "diamond" || choices.length !== 2 || !again || !after)
       throw new NotStructured(`the loop through ${name(header)} is not a while or repeat loop`);
-    if (after.label)
-      throw new NotStructured(
-        `the link that leaves the repeat loop has a label, which the app cannot keep (line ${after.line})`,
-      );
     const walked = walk(header, tail, inside(target(after)), depth + 1, undefined, true);
     if (walked.ended) throw new NotStructured(`the loop at ${name(header)} does not return to it`);
     take(tail);
-    const is = again.label ? ` is (${safeCondition(again.label)})` : "";
+    const is = again.label ? ` is${branchLabel(again)}` : "";
+    const not = after.label ? ` not${branchLabel(after)}` : "";
     // One item, so that a partition cannot be opened between `repeat` and its condition.
     items.push(
       item(
         [...arrow(via), "repeat"],
         [tail],
         [{ head: [], body: walked.items }],
-        [...comments(tail), `repeat while (${condition(tail)})${is}`],
+        [...comments(tail), `repeat while (${condition(tail)})${is}${not}`],
       ),
     );
     return target(after);
@@ -301,6 +315,8 @@ function build(graph: FlowGraph, report: Report): string[] {
 
   const main = walk(entry, exit, new Set(), 0);
   if (visited.size !== size) throw new NotStructured("some steps are left over once it is nested");
+  const unwritten = graph.edges.find((edge) => edge.label && !labelled.has(edge));
+  if (unwritten) throw new NotStructured(`the label of a link has no place in it (line ${unwritten.line})`);
   const start = item(["start"], marker(nodes[entry]!, "start") && out[entry]!.length ? [entry] : []);
   if (start.nodes.length) start.head.unshift(...comments(entry));
   const root = [start, ...main.items];

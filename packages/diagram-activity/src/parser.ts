@@ -248,13 +248,13 @@ function parseControl(text: string): Omit<ActivityControl, "id" | "sourceRange">
       condition: conditional[2]!.trim(),
       ...(conditional[3] ? { label: conditional[3].trim() } : {}),
     };
-  const whileMatch = text.match(/^while\s*\((.*)\)(?:\s+is\s+\((.*)\))?\s*$/i);
-  if (whileMatch)
-    return {
-      kind: "while",
-      condition: whileMatch[1]!.trim(),
-      ...(whileMatch[2] ? { label: whileMatch[2].trim() } : {}),
-    };
+  const whileMatch = text.match(/^while\s*\((.*)\)$/i);
+  if (whileMatch) {
+    // Split at the separator: one greedy pattern would take `) is (yes` into the condition.
+    const [condition, ...label] = whileMatch[1]!.split(/\)\s*is\s*\(/i);
+    const yes = label.join(") is (").trim();
+    return { kind: "while", condition: condition!.trim(), ...(yes ? { label: yes } : {}) };
+  }
   const repeatWhile = text
     .replace(/;$/, "")
     .trimEnd()
