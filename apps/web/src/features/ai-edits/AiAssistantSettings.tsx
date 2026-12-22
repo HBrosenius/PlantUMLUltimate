@@ -74,9 +74,9 @@ function Consent({ info, state }: { info: AiProviderInfo; state: AiAssistantStat
           contacts it directly; no PlantUML Ultimate server is involved.
         </li>
         <li>
-          <strong>What is sent:</strong> the diagram you are editing with your selection marked, your instruction, and
-          fixed instructions to the model. You can read the exact text before every request. Other tabs, project files,
-          repository data, Jira data and collaboration peers are never sent.
+          <strong>What is sent:</strong> the diagram you are editing with your selection marked, your instruction, any
+          material you add to a new draft, and fixed instructions to the model. You can read the exact text before every
+          request. The app never adds other tabs, project files, repository data, Jira data or collaboration peers.
         </li>
         <li>
           <strong>What comes back:</strong> a proposal only. Nothing is applied until you review it and press Apply, and

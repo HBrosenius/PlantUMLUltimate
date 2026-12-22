@@ -171,7 +171,8 @@ A proposal reaches the review panel only if all of these pass:
 - Off by default; nothing is sent until the user has turned it on, added a key,
   and pressed Send.
 - "What will be sent" shows the exact system prompt, document text and
-  instruction. Only the current document is sent: no other tabs, project files,
+  instruction. Only the current document is sent, plus any text material the
+  user adds to a new draft: the app adds no other tabs, project files,
   repository files, Jira data or collaboration peers.
 - The key never enters documents, backups, exports, share links or
   collaboration messages, and the settings page has "Forget key".

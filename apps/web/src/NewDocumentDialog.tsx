@@ -85,7 +85,7 @@ export function NewDocumentDialog({
     const projectStart = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
     const initialSource =
       example?.source ??
-      (content === "blank" || describe
+      (content === "blank" || describe !== undefined
         ? kind === "gantt"
           ? `@startgantt\nProject starts ${projectStart}\n@endgantt`
           : kind === "wbs"
@@ -104,7 +104,8 @@ export function NewDocumentDialog({
           : kind === "c4"
             ? c4StarterSource(c4Level)
             : starterSource(kind));
-    if (describe) requestAiDraft({ description: describe, kind });
+    // An empty description still asks for the draft dialog: material can be added there.
+    if (describe !== undefined) requestAiDraft({ description: describe, kind });
     if (destination !== "document" || !onAddToDocument) {
       if (example) onChooseExample(example, name);
       else onChoose(kind, name, initialSource);
@@ -269,7 +270,10 @@ export function NewDocumentDialog({
                 placeholder="For example: customers order, the kitchen cooks, a courier delivers"
                 onChange={(event) => setDescription(event.target.value)}
               />
-              <small>Creates the diagram, then drafts it with AI. You review the draft before it is applied.</small>
+              <small>
+                Creates the diagram, then drafts it with AI. You can add code, an OpenAPI description or SQL in the next
+                step. You review the draft before it is applied.
+              </small>
             </label>
           )}
           <p>
@@ -355,7 +359,7 @@ export function NewDocumentDialog({
           {route === "create" && supportsAiEdit(selectedKind) && (
             <button
               type="button"
-              disabled={busy || !description.trim()}
+              disabled={busy}
               onClick={() => void choose(selectedKind, undefined, description.trim())}
             >
               Create and draft with AI

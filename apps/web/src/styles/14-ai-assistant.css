@@ -36,6 +36,24 @@
 .ai-edit-dialog textarea {
   width: 100%;
 }
+.ai-material {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.ai-material p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ai-material button {
+  justify-self: start;
+}
+.ai-material [role="alert"] {
+  color: var(--danger, #b3261e);
+}
+.ai-material [role="status"] {
+  color: var(--warning, var(--status-warning-strong));
+}
 .ai-selection-preview {
   max-height: 120px;
   overflow: auto;
