@@ -1,4 +1,5 @@
 import type { GitOrigin } from "./features/git/git-origin";
+import { MERMAID_FILE } from "./mermaid-events";
 import { rasterExportError, svgRasterDimensions } from "./raster-export-limits";
 
 export interface WritableFileHandle {
@@ -113,11 +114,15 @@ export function registerLaunchFileConsumer(
 export function registerDocumentLaunchConsumer(
   onOpen: (document: OpenedFileBytes) => void | Promise<void>,
   onError: (error: unknown) => void,
+  /** Mermaid files are handed over unread: they are converted, never opened as they are. */
+  onMermaid: (handle: WritableFileHandle) => unknown,
 ): boolean {
   const launchQueue = (window as FilePickerWindow).launchQueue;
   if (!launchQueue) return false;
   launchQueue.setConsumer((params) => {
-    for (const handle of params.files) void readDocumentBytes(handle).then(onOpen).catch(onError);
+    for (const handle of params.files)
+      if (MERMAID_FILE.test(handle.name)) void onMermaid(handle);
+      else void readDocumentBytes(handle).then(onOpen).catch(onError);
   });
   return true;
 }

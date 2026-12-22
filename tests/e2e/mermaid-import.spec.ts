@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "./coverage";
-import { prepareEditor, readEditorSource } from "./editor-helpers";
+import { expect, test, type Locator, type Page } from "./coverage";
+import { fillSource, prepareEditor, readEditorSource } from "./editor-helpers";
 
 const SEQUENCE = `sequenceDiagram
     participant A as Alice
@@ -240,4 +240,83 @@ test("names an unsupported Mermaid kind and says which kinds convert", async ({ 
   );
   await expect(offer.getByRole("button", { name: "Convert from Mermaid" })).toHaveCount(0);
   await expect(tabs(page)).toHaveCount(count);
+});
+
+/** Drops a file on an element as the browser would: a cancelable drop carrying the file. */
+async function dropFile(target: Locator, name: string, text: string) {
+  await target.evaluate(
+    (element, file) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([file.text], file.name));
+      const box = element.getBoundingClientRect();
+      const at = { clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 };
+      for (const type of ["dragenter", "dragover", "drop"])
+        element.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: transfer, ...at }));
+    },
+    { name, text },
+  );
+}
+
+for (const target of ["source editor", "preview"]) {
+  test(`converts a .mmd file dropped on the ${target} into a new document`, async ({ page }) => {
+    await prepareEditor(page);
+    const count = await tabs(page).count();
+    const original = await readEditorSource(page);
+    await dropFile(
+      target === "preview"
+        ? page.getByRole("region", { name: "Diagram preview", exact: true })
+        : page.locator(".cm-content").first(),
+      "talk.mmd",
+      SEQUENCE,
+    );
+    await expect(tabs(page)).toHaveCount(count + 1);
+    await expect(page.locator(".document-tab > button.active")).toContainText("talk");
+    await expect.poll(() => readEditorSource(page)).toContain('participant A as "Alice"');
+    await expect(page.getByTestId("mermaid-report")).toContainText("talk.puml");
+    await expect(page.locator(".cm-dropCursor")).toHaveCount(0);
+    await tabs(page)
+      .nth(count - 1)
+      .click();
+    await expect.poll(() => readEditorSource(page)).toBe(original);
+  });
+}
+
+test("explains a refused Mermaid file even when the current document has a problem", async ({ page }) => {
+  await prepareEditor(page);
+  const count = await tabs(page).count();
+  await fillSource(page, "@startgantt\n[Task] lasts\nthis is not gantt\n@endgantt");
+  await expect(page.locator(".statusbar")).toContainText(/Source has problems|⚠/);
+  const original = await readEditorSource(page);
+  await dropFile(page.locator(".cm-content").first(), "pets.mmd", PIE);
+  const failure = page.getByTestId("mermaid-failure");
+  await expect(failure).toContainText("pets.mmd: This is a Mermaid pie diagram");
+  await expect(failure).toHaveRole("alert");
+  await expect(tabs(page)).toHaveCount(count);
+  await expect.poll(() => readEditorSource(page)).toBe(original);
+  await failure.getByRole("button", { name: "Dismiss" }).click();
+  await expect(failure).toBeHidden();
+});
+
+test("converts a .mmd file dropped on the start screen and closes it, but keeps it open for a refused file", async ({
+  page,
+}) => {
+  await prepareEditor(page);
+  await page.getByRole("button", { name: "New diagram tab", exact: true }).click();
+  const chooser = page.getByRole("dialog", { name: "Choose a diagram type" });
+  await expect(chooser).toBeVisible();
+  await dropFile(chooser, "pets.mmd", PIE);
+  const failure = page.getByTestId("mermaid-failure");
+  await expect(failure).toContainText("pets.mmd");
+  await expect(chooser).toBeVisible();
+  // The keyboard reaches it despite the dialog's focus trap, and Tab still returns to the dialog.
+  const dismiss = failure.getByRole("button", { name: "Dismiss" });
+  await expect(dismiss).toBeFocused();
+  // A real click as well: the message must be in front of the start screen, not behind it.
+  await dismiss.click();
+  await expect(failure).toBeHidden();
+  await expect(chooser).toBeVisible();
+  await dropFile(chooser, "talk.mmd", SEQUENCE);
+  await expect(chooser).toBeHidden();
+  await expect(page.locator(".document-tab > button.active")).toContainText("talk");
+  await expect(page.getByTestId("mermaid-report")).toContainText("talk.puml");
 });

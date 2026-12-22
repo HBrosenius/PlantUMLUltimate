@@ -30,6 +30,8 @@ describe("NewDocumentDialog create route", () => {
   it("is a named modal dialog with a Create tab selected and Sequence preselected", () => {
     open();
     expect(screen.getByRole("dialog", { name: "Choose a diagram type" }).getAttribute("aria-modal")).toBe("true");
+    // A file dropped on this screen is converted; the drop handler knows the screen by this class.
+    expect(screen.getByRole("dialog", { name: "Choose a diagram type" }).className).toContain("new-document-dialog");
     expect(screen.getByRole("heading", { name: "Create a diagram" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Create" }).getAttribute("aria-selected")).toBe("true");
     expect(kindButton("Sequence diagram").getAttribute("aria-pressed")).toBe("true");

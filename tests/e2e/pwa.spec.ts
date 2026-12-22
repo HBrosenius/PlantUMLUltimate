@@ -46,6 +46,58 @@ test("opens a PlantUML file delivered by the installed app launch queue", async 
   await expect(page.locator(".cm-content")).toContainText("Opened from Windows");
 });
 
+test("converts a Mermaid file delivered by the installed app launch queue", async ({ page }) => {
+  test.skip(!process.env.PWA_E2E, "Requires the production preview server");
+  await page.addInitScript(() => {
+    const launchWindow = window as Window & {
+      testLaunchConsumer?: (params: { files: unknown[] }) => void;
+      launchQueue?: { setConsumer(consumer: (params: { files: unknown[] }) => void): void };
+    };
+    Object.defineProperty(launchWindow, "launchQueue", {
+      configurable: true,
+      value: {
+        setConsumer: (consumer: (params: { files: unknown[] }) => void) => {
+          launchWindow.testLaunchConsumer = consumer;
+        },
+      },
+    });
+  });
+  await page.goto("/");
+  await expect(page.getByRole("dialog", { name: "Choose a diagram type" })).toBeVisible();
+  await page.waitForFunction(() =>
+    Boolean((window as Window & { testLaunchConsumer?: (params: { files: unknown[] }) => void }).testLaunchConsumer),
+  );
+  await page.evaluate(() => {
+    const launchWindow = window as Window & {
+      testLaunchConsumer?: (params: { files: unknown[] }) => void;
+    };
+    launchWindow.testLaunchConsumer!({
+      files: [
+        {
+          name: "launched.mmd",
+          getFile: async () => ({
+            name: "launched.mmd",
+            text: async () => "sequenceDiagram\n  Alice->>Bob: Opened from Windows",
+            arrayBuffer: async () =>
+              new TextEncoder().encode("sequenceDiagram\n  Alice->>Bob: Opened from Windows").buffer,
+            lastModified: 1,
+            size: 46,
+          }),
+          createWritable: async () => ({ write: async () => undefined, close: async () => undefined }),
+        },
+      ],
+    });
+  });
+  const tab = page.locator(".document-tab > button.active");
+  await expect(tab).toContainText("launched");
+  // No file behind the tab: the Mermaid file's handle was not kept, so saving cannot overwrite it.
+  await expect(tab).toHaveAttribute("title", /New separate file; not saved to a file/);
+  await expect(page.locator(".cm-content")).toContainText("Opened from Windows");
+  await expect(page.locator(".cm-content")).toContainText("@startuml");
+  await expect(page.getByTestId("mermaid-report")).toContainText("launched.puml");
+  await expect(page.getByRole("dialog", { name: "Choose a diagram type" })).toBeHidden();
+});
+
 test("does not offer installation from an installed app window", async ({ page }) => {
   test.skip(!process.env.PWA_E2E, "Requires the production preview server");
   await page.addInitScript(() => {

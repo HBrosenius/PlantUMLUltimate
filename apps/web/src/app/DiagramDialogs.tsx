@@ -6,7 +6,6 @@ import { MermaidImportHost } from "../MermaidImportHost";
 import { OpenWorkDialog } from "../OpenWorkDialog";
 import { PasteLinkOffer } from "../PasteLinkOffer";
 import { originProvider } from "../features/git/git-origin";
-import { OpenFromGitDialog } from "../features/git/OpenFromGitDialog";
 import { starterSource } from "../use-workspace-documents";
 import { hasWorkList, setPlantUmlTheme } from "@plantuml-studio/review-core";
 import { parseGantt, renameTask, applySourceEdits } from "@plantuml-studio/diagram-gantt";
@@ -36,6 +35,7 @@ import {
   ProposeChangeDialog,
   ProposeNewFileDialog,
   NewDocumentDialog,
+  OpenFromGitDialog,
 } from "./lazy-diagram-dialogs";
 import type { DocumentSnapshot, WorkspaceSession, WorkspaceSnapshot } from "../workspace-storage";
 import type { ActivityDialogKind } from "../features/activity/ActivityDialogs";
@@ -795,7 +795,7 @@ export const DiagramDialogs = memoStable(function DiagramDialogs({
           onClose={() => setLinkedWorkPreview(undefined)}
         />
       )}
-      <MermaidImportHost onOpen={importDocumentFile} />
+      <MermaidImportHost onOpen={importDocumentFile} closeNewDocumentDialog={closeNewDocumentDialog} />
     </>
   );
 });

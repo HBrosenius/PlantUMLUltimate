@@ -29,6 +29,15 @@ export const LinkedWorkPreviewDialog = lazyFeature<
   "the linked work preview",
 );
 
+// Opening from Git needs the network anyway, so nothing is lost offline by loading the picker on first use.
+export const OpenFromGitDialog = lazyFeature<
+  ComponentProps<typeof import("../features/git/OpenFromGitDialog").OpenFromGitDialog>
+>(
+  () => import("../features/git/OpenFromGitDialog").then((module) => ({ default: module.OpenFromGitDialog })),
+  "the open-from-Git dialog",
+  { silent: true },
+);
+
 export const ProposeChangeDialog = lazyFeature<
   ComponentProps<typeof import("../features/git/ProposeChangeDialog").ProposeChangeDialog>
 >(

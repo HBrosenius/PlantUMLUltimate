@@ -102,7 +102,7 @@ describe("readDocumentFile limits", () => {
 describe("launch queue", () => {
   it("reports no support without a launchQueue", () => {
     expect(registerLaunchFileConsumer(vi.fn(), vi.fn())).toBe(false);
-    expect(registerDocumentLaunchConsumer(vi.fn(), vi.fn())).toBe(false);
+    expect(registerDocumentLaunchConsumer(vi.fn(), vi.fn(), vi.fn())).toBe(false);
   });
 
   it("delivers bytes for launched files and routes read failures to onError", async () => {
@@ -110,13 +110,25 @@ describe("launch queue", () => {
     win.launchQueue = { setConsumer: (fn: typeof consumer) => (consumer = fn) };
     const onOpen = vi.fn();
     const onError = vi.fn();
-    expect(registerDocumentLaunchConsumer(onOpen, onError)).toBe(true);
+    expect(registerDocumentLaunchConsumer(onOpen, onError, vi.fn())).toBe(true);
     consumer({
       files: [fakeHandle(fakeFile("ok")).handle, fakeHandle(fakeFile("x", "a.puml", 65 * 1024 * 1024)).handle],
     });
     await vi.waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
     expect(onOpen).toHaveBeenCalledTimes(1);
     expect(onError.mock.calls[0]?.[0]).toBeInstanceOf(Error);
+  });
+
+  it("hands launched Mermaid files over unread", async () => {
+    let consumer: (params: { files: WritableFileHandle[] }) => void = () => undefined;
+    win.launchQueue = { setConsumer: (fn: typeof consumer) => (consumer = fn) };
+    const onOpen = vi.fn();
+    const onMermaid = vi.fn();
+    registerDocumentLaunchConsumer(onOpen, vi.fn(), onMermaid);
+    const files = ["a.mmd", "b.MERMAID"].map((name) => fakeHandle(fakeFile("x", name)).handle);
+    consumer({ files: files.map((handle, index) => ({ ...handle, name: ["a.mmd", "b.MERMAID"][index]! })) });
+    expect(onMermaid.mock.calls.map(([handle]) => handle.name)).toEqual(["a.mmd", "b.MERMAID"]);
+    expect(onOpen).not.toHaveBeenCalled();
   });
 
   it("routes oversized launched text files to onError", async () => {

@@ -18,6 +18,8 @@ it("emits a distinct local manifest while retaining stable app identity and file
   expect(local.icons[0].src).toBe("/icon-local.svg");
   expect(local.id).toBe(production.id);
   expect(local.file_handlers).toEqual(production.file_handlers);
+  for (const manifest of [production, local])
+    expect(manifest.file_handlers[0].accept["text/plain"]).toEqual([".puml", ".plantuml", ".mmd", ".mermaid"]);
   expect(production.name).toBe("PlantUML Ultimate");
 });
 

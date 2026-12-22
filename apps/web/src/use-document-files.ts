@@ -1,5 +1,6 @@
 import { importedDiagramKind } from "./import-source";
 import { rememberRecentFile } from "./recent-files";
+import { withMermaidImport } from "./mermaid-events";
 import type { FileSaveState } from "./FileSaveStatus";
 import {
   useCallback,
@@ -276,10 +277,14 @@ export function useDocumentFiles({
 
   useEffect(() => {
     if (!hydrated) return;
-    registerDocumentLaunchConsumer(async (opened) => {
-      if (await onProjectLaunch?.(opened)) return;
-      await addOpenedFile(opened);
-    }, reportError);
+    registerDocumentLaunchConsumer(
+      async (opened) => {
+        if (await onProjectLaunch?.(opened)) return;
+        await addOpenedFile(opened);
+      },
+      reportError,
+      (handle) => withMermaidImport((module) => module.openMermaidFile(handle, addOpenedFile)),
+    );
   }, [addOpenedFile, hydrated, onProjectLaunch, reportError]);
 
   const saveDocumentAs = useCallback(async () => {
