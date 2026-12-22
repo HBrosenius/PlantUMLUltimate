@@ -213,13 +213,67 @@ describe("generic PlantUML detection", () => {
     expect(detectDiagramKind(uml('card "Card"\nframe "Frame"'))).toBe("plantuml");
   });
 
-  it("detects ER, Archimate, Network and Salt documents", () => {
-    expect(
-      detectDiagramKind(
-        uml("entity User {\n  * id : int\n  name : text\n}\nentity Order {\n  * id : int\n}\nUser ||--o{ Order"),
-      ),
-    ).toBe("plantuml");
-    expect(detectDiagramKind(uml("User }o--|| Order : places"))).toBe("plantuml");
+  const erSource = "entity User {\n  * id : int\n  name : text\n}\nentity Order {\n  * id : int\n}\nUser ||--o{ Order";
+
+  it("gives entity-relationship documents to the Class editor", () => {
+    expect(detectDiagramKind(uml(erSource))).toBe("class");
+    expect(detectDiagramKind(uml("User }o--|| Order : places"))).toBe("class");
+    expect(detectDiagramKind(uml('class A\nentity "B" as b <<t>> #red {\n}'))).toBe("class");
+    expect(detectDiagramKind(uml("database db\nA ||--o{ B"))).toBe("class");
+  });
+
+  it("keeps ER evidence generic next to another family", () => {
+    for (const other of [
+      'robust "W" as W',
+      "nwdiag {\n}",
+      "archimate #Technology a",
+      "component c",
+      "node n",
+      "usecase u",
+      "state s",
+      "[*] --> s",
+      "start\n:x;",
+      "object o",
+      "salt",
+    ])
+      expect(detectDiagramKind(uml(`${erSource}\n${other}`)), other).toBe("plantuml");
+  });
+
+  it("detects the other class keywords", () => {
+    for (const word of ["struct", "record", "exception", "protocol", "dataclass", "metaclass", "stereotype"]) {
+      expect(detectDiagramKind(uml(`${word} X {\n  a : int\n}`)), word).toBe("class");
+      expect(detectDiagramKind(uml(`${word} "X y" as X <<s>> #red`)), word).toBe("class");
+      expect(detectDiagramKind(uml(`${word} --> A : hi`)), word).toBe("sequence");
+      expect(detectDiagramKind(uml(`participant A\n${word} -> A`)), word).toBe("sequence");
+      expect(detectDiagramKind(uml(`note over A\n${word} handling\nend note\nA -> B`)), word).toBe("sequence");
+      expect(detectDiagramKind(uml(`A -> B\nlegend\n${word} handling\nendlegend`)), word).toBe("sequence");
+    }
+    expect(detectDiagramKind(uml("static class X"))).toBe("class");
+    expect(detectDiagramKind(uml("struct X {\n}\nstate : String"))).toBe("class");
+    expect(detectDiagramKind(uml("component c\nentity e"))).toBe("component");
+    expect(detectDiagramKind(uml("entity a\na -> b"))).toBe("sequence");
+  });
+
+  it("detects hostile class-like lines in linear time", () => {
+    const spaces = " ".repeat(20_000);
+    const started = Date.now();
+    detectDiagramKind(uml(`record a extends b${spaces}x!`));
+    detectDiagramKind(uml(`record a${spaces}!`));
+    expect(Date.now() - started).toBeLessThan(2_000);
+  });
+
+  it("moves stored Sequence and Gantt ER documents to Class and leaves stored generic ones", () => {
+    const source = uml(erSource);
+    expect(reclassifyStoredKind("sequence", source)).toBe("class");
+    expect(reclassifyStoredKind("gantt", source)).toBe("class");
+    expect(normalizeDiagramKind("plantuml", source)).toBe("plantuml");
+    expect(normalizeDiagramKind("class", source)).toBe("class");
+    expect(redetectDiagramKind("plantuml", source)).toBe("plantuml");
+    expect(redetectDiagramKind("sequence", source)).toBe("class");
+    expect(redetectDiagramKind("class", source)).toBe("class");
+  });
+
+  it("detects ER-free Archimate, Network and Salt documents", () => {
     expect(
       detectDiagramKind(
         uml('!include <archimate/Archimate>\narchimate #Technology "Server" as srv <<technology-node>>'),

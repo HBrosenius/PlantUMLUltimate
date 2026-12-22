@@ -1,5 +1,6 @@
 import type { TextRange } from "@plantuml-studio/language-core";
 import type { ClassDocument, ClassEntity } from "./model";
+import { CLASS_DECLARATION_PREFIX } from "./parser";
 
 export interface ClassSymbolOccurrence {
   kind: "class-entity" | "class-package";
@@ -55,8 +56,14 @@ export function collectClassSymbolOccurrences(source: string, document: ClassDoc
   };
 
   for (const entity of document.entities) {
-    const after = add(entity, entity.label, entity.openRange, "declaration", undefined, "label");
-    if (entity.alias) add(entity, entity.alias, entity.openRange, "declaration", after, "alias");
+    // Past the keyword, or `record rec` finds the name inside it.
+    const header = source.slice(entity.openRange.from, entity.openRange.to);
+    const start = entity.openRange.from + (CLASS_DECLARATION_PREFIX.exec(header)?.[0].length ?? 0);
+    const after = add(entity, entity.label, entity.openRange, "declaration", start, "label");
+    if (!entity.alias) continue;
+    // `a as "Long name"` has the alias before the label.
+    const aliasFirst = /^[^\s"]+\s+as\s+"/i.test(source.slice(start, entity.openRange.to));
+    add(entity, entity.alias, entity.openRange, "declaration", aliasFirst ? start : after, "alias");
   }
   const addTypeReferences = (text: string, from: number) => {
     for (const match of text.matchAll(/[A-Za-z_$][\w.$-]*/g)) {

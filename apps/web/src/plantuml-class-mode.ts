@@ -2,7 +2,7 @@ import { HighlightStyle, type StreamParser, type StringStream } from "@codemirro
 import { tags } from "@lezer/highlight";
 interface State {}
 const KEY =
-  /^(?:class|abstract|interface|enum|annotation|package|namespace|folder|frame|node|as|note|left|right|top|bottom|of|skinparam|title|caption|header|footer|hide|show|static)(?![\w])/i;
+  /^(?:class|abstract|interface|enum|annotation|entity|struct|record|exception|protocol|dataclass|metaclass|stereotype|package|namespace|folder|frame|node|as|note|left|right|top|bottom|of|skinparam|title|caption|header|footer|hide|show|static)(?![\w])/i;
 export const plantUmlClassMode: StreamParser<State> = {
   name: "plantuml-class",
   startState: () => ({}),
@@ -16,7 +16,11 @@ export const plantUmlClassMode: StreamParser<State> = {
     if (s.match(/^"(?:[^"\\]|\\.)*"/)) return "string";
     if (s.match(/^#[0-9a-f]{3,8}\b/i) || s.match(/^#[a-z][\w-]*/i)) return "string";
     if (s.match(/^<<(?:[^>]|>(?!>))*>>/)) return "typeName";
-    if (s.match(/^(?:<\|)?[-.*o]+(?:left|right|up|down)?[-.*o]*[|>]?/i)) return "operator";
+    // Crow's-foot ends (`||--o{`, `}o..||`) first.
+    if (s.match(/^(?:\|\||\|o|o\||\}o|\}\|)[-.]+(?:left|right|up|down)?[-.]*(?:\|\||\|o|o\||o\{|\|\{)?/i))
+      return "operator";
+    if (s.match(/^(?:<\|)?[-.*o]+(?:left|right|up|down)?[-.*o]*(?:\|\||o\{|\|\{|\|o|[|>])?/i)) return "operator";
+    if (s.match(/^\{(?:static|abstract|field|method)\}/i)) return "keyword";
     if (s.match(KEY)) return "keyword";
     if (s.match(/^[+\-#~][^:(){}]*/)) return "propertyName";
     if (s.match(/^[A-Za-z_$][\w.$-]*/)) return "variableName";

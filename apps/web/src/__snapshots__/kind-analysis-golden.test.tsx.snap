@@ -3218,7 +3218,7 @@ exports[`analysis golden (C1 step 8) > component (errors): bulk operations 1`] =
 component API #red
 }
 component -> #red
-API --> db : uses
+API --> DB : uses
 unknwn statement (((",
   },
   "colorBad": {
@@ -3231,7 +3231,7 @@ unknwn statement (((",
 component API
 }
 component ->
-API --> db : uses
+API --> DB : uses
 unknwn statement (((",
   },
   "copyAll": {
@@ -3280,7 +3280,7 @@ API --> DB : uses",
 component API
 }
 component ->
-API --> db : uses
+API --> DB : uses
 unknwn statement (((",
       "color": true,
       "copyRange": "39-56",

@@ -12,7 +12,7 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from "react";
-import type { ClassDocument } from "@plantuml-studio/diagram-class";
+import { classKindLabel, type ClassDocument } from "@plantuml-studio/diagram-class";
 import type { RenderStatus } from "./model";
 import { useDiagramNavigation, type InitialDiagramFit } from "./useDiagramNavigation";
 import { PreviewToolbar } from "./PreviewToolbar";
@@ -22,10 +22,19 @@ import { useDragLayoutSnapshot, useFrameCoalescer } from "./use-drag-frames";
 const classInteractionSelector =
   ".class-semantic-hit,.class-connect-handle,.class-move-glyph,.class-move-handle,.class-relationship-hit,.class-relationship-endpoint,.class-connection-preview,.class-package-drop-hit";
 
-function classMemberRenderedText(member: ClassDocument["entities"][number]["members"][number]) {
-  if (member.kind === "raw") return member.text;
-  const body = member.kind === "method" ? `${member.name ?? ""}(${member.parameters ?? ""})` : (member.name ?? "");
-  return `${body}${member.type ? `: ${member.type}` : ""}`;
+/**
+ * A member line as far as it can be matched with the drawing: PlantUML draws it as written, without modifiers, the
+ * mandatory `*` or (with icons) the visibility sign, and with `<<PK>>` in guillemets.
+ */
+function drawnMember(text: string) {
+  return text
+    .replace(/\{(?:static|abstract|field|method)\}/gi, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^\*(?!\*) ?/, "")
+    .replace(/^[+\-#~] ?/, "")
+    .replace(/<< ?(.*?) ?>>/g, "«$1»")
+    .replace(/ ?: ?/g, ":");
 }
 export function ClassDiagramPreview({
   diagramKind = "class",
@@ -190,9 +199,9 @@ export function ClassDiagramPreview({
       const memberOwner = geometry.entities.find(
         (item) =>
           (item.id === ownerName || norm(item.label) === ownerName || norm(item.alias ?? "") === ownerName) &&
-          item.members.some((member) => classMemberRenderedText(member) === value),
+          item.members.some((member) => drawnMember(member.text) === drawnMember(value)),
       );
-      const member = memberOwner?.members.find((item) => classMemberRenderedText(item) === value);
+      const member = memberOwner?.members.find((item) => drawnMember(item.text) === drawnMember(value));
       const object = entity ?? note ?? pkg;
       if (!object && !member) continue;
       const group = text.closest<SVGGElement>("g.entity[data-qualified-name]");
@@ -220,7 +229,7 @@ export function ClassDiagramPreview({
         role: "button",
         "aria-label": member
           ? `Edit member ${member.text}`
-          : `Select ${entity ? entity.kind : note ? "note" : "package"} ${entity?.label ?? note?.text ?? pkg?.label}`,
+          : `Select ${entity ? classKindLabel(entity.kind) : note ? "note" : "package"} ${entity?.label ?? note?.text ?? pkg?.label}`,
       });
       rendered.append(hit);
       if (member) continue;

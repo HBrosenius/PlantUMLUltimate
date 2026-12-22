@@ -16,6 +16,7 @@ import type {
   ClassNote,
   ClassNoteInput,
 } from "@plantuml-studio/diagram-class";
+import { CLASS_KINDS, classKindLabel, classMemberInput } from "@plantuml-studio/diagram-class";
 import { useDialogFocus } from "./use-dialog-focus";
 import { ColorField } from "./ColorField";
 import {
@@ -24,22 +25,6 @@ import {
   type StructuredClassParameter,
 } from "./class-parameters";
 
-const kinds: ClassEntityKind[] = [
-  "class",
-  "abstract",
-  "interface",
-  "enum",
-  "annotation",
-  "component",
-  "database",
-  "queue",
-  "cloud",
-  "node",
-  "artifact",
-  "file",
-  "folder",
-  "rectangle",
-];
 const componentKinds: ClassEntityKind[] = [
   "component",
   "interface",
@@ -61,7 +46,7 @@ export function AddClassEntityDialog({
   onAdd(v: ClassEntityInput): void;
   onClose(): void;
 }) {
-  const availableKinds = componentMode ? componentKinds : kinds.slice(0, 5);
+  const availableKinds = componentMode ? componentKinds : CLASS_KINDS;
   const [kind, setKind] = useState<ClassEntityKind>(componentMode ? "component" : "class"),
     [label, setLabel] = useState(""),
     [alias, setAlias] = useState(""),
@@ -103,7 +88,7 @@ export function AddClassEntityDialog({
           >
             {availableKinds.map((x) => (
               <option key={x} value={x}>
-                {x}
+                {classKindLabel(x)}
               </option>
             ))}
           </select>
@@ -194,7 +179,9 @@ export function ClassEntityInspector({
   const labelMissing = !v.label.trim();
   useEffect(() => setV(entityValue(entity)), [entity]);
   const save = () => v.label.trim() && onChange(v);
-  const availableKinds = componentMode ? componentKinds : kinds.slice(0, 5);
+  const kinds: readonly ClassEntityKind[] = componentMode ? componentKinds : CLASS_KINDS;
+  // A kind the list does not offer is still shown, rather than the first one in its place.
+  const availableKinds = kinds.includes(entity.kind) ? kinds : [...kinds, entity.kind];
   const typeSuggestions = entities.map((item) => ({
     identity: item.alias ?? item.label,
     label: item.alias ? item.label : undefined,
@@ -209,7 +196,7 @@ export function ClassEntityInspector({
     >
       <header>
         <div>
-          <h2>{entity.kind.charAt(0).toUpperCase() + entity.kind.slice(1)} inspector</h2>
+          <h2>{classKindLabel(entity.kind).replace(/^./, (first) => first.toUpperCase())} inspector</h2>
           <small>Edit identity, appearance, and placement{componentMode ? "" : ", including members"}</small>
         </div>
         <button onClick={onClose} aria-label={`Close ${componentMode ? "Component" : "Class"} object inspector`}>
@@ -230,7 +217,9 @@ export function ClassEntityInspector({
               }}
             >
               {availableKinds.map((x) => (
-                <option key={x}>{x}</option>
+                <option key={x} value={x}>
+                  {classKindLabel(x)}
+                </option>
               ))}
             </select>
           </label>
@@ -274,6 +263,7 @@ export function ClassEntityInspector({
                 <ClassMemberRow
                   key={`${member.id}:${member.text}`}
                   member={member}
+                  markable={entity.kind === "entity" || member.required === true}
                   typeListId={typeListId}
                   parameterListId={parameterListId}
                   first={index === 0}
@@ -382,24 +372,11 @@ export function ClassEntityInspector({
   );
 }
 
-function memberValue(member: ClassMember): ClassMemberInput {
-  return member.kind === "raw"
-    ? { kind: "raw", text: member.text }
-    : {
-        kind: member.kind,
-        name: member.name ?? "",
-        type: member.type ?? "",
-        ...(member.kind === "method" ? { parameters: member.parameters ?? "" } : {}),
-        ...(member.visibility ? { visibility: member.visibility } : {}),
-        isStatic: member.isStatic,
-        isAbstract: member.isAbstract,
-      };
-}
-
 type PendingParameterFocus = { memberId: string; index: number; direction: -1 | 1; at: number };
 
 function ClassMemberRow({
   member,
+  markable,
   typeListId,
   parameterListId,
   first,
@@ -411,6 +388,7 @@ function ClassMemberRow({
   pendingParameterFocus,
 }: {
   member: ClassMember;
+  markable: boolean;
   typeListId: string;
   parameterListId: string;
   first: boolean;
@@ -421,7 +399,7 @@ function ClassMemberRow({
   onReveal(): void;
   pendingParameterFocus: MutableRefObject<PendingParameterFocus | undefined>;
 }) {
-  const [value, setValue] = useState(() => memberValue(member));
+  const [value, setValue] = useState(() => classMemberInput(member));
   const [rawParameterMode, setRawParameterMode] = useState(
     () => member.kind === "method" && parseStructuredClassParameters(member.parameters ?? "") === undefined,
   );
@@ -661,6 +639,16 @@ function ClassMemberRow({
             />
             Abstract
           </label>
+          {markable && (
+            <label>
+              <input
+                type="checkbox"
+                checked={value.required ?? false}
+                onChange={(event) => apply({ ...value, required: event.target.checked })}
+              />
+              Mandatory (*)
+            </label>
+          )}
         </div>
       )}
     </div>

@@ -16,7 +16,7 @@ export const FILE_BUDGETS = {
   "apps/web/src/DiagramPreview.tsx": 2586,
   "apps/web/src/CodeEditor.tsx": 1527,
   "apps/web/src/SequenceDiagramPreview.tsx": 1397,
-  "apps/web/src/ClassEditors.tsx": 1414,
+  "apps/web/src/ClassEditors.tsx": 1402,
   "apps/web/src/workspace-storage.ts": 1380,
   "packages/review-core/src/class-review.ts": 1321,
   "packages/diagram-sequence/src/index.ts": 1212,

@@ -8,7 +8,14 @@ import type {
   ClassRelationship,
   ClassRelationshipKind,
 } from "./model";
-import { BARE_CLASS_NAME, CLASS_RELATIONSHIP_PATTERN } from "./parser";
+import { classKindKeyword } from "./keywords";
+import {
+  BARE_CLASS_NAME,
+  CLASS_ENTITY_PATTERN,
+  CLASS_RELATIONSHIP_PATTERN,
+  isAliasFirst,
+  matchClassDeclaration,
+} from "./parser";
 export interface ClassEntityInput {
   kind: ClassEntityKind;
   label: string;
@@ -26,6 +33,9 @@ export interface ClassMemberInput {
   visibility?: "+" | "-" | "#" | "~";
   isStatic?: boolean;
   isAbstract?: boolean;
+  modifier?: "field" | "method" | undefined;
+  required?: boolean;
+  bare?: boolean;
   text?: string;
 }
 export interface ClassPackageInput {
@@ -84,15 +94,36 @@ const point = (s: string) => {
   return m ? m.index + (m[0].startsWith("\n") ? 1 : 0) : s.length;
 };
 const entityLine = (v: ClassEntityInput) =>
-  `${v.kind === "abstract" ? "abstract class" : v.kind} ${quote(v.label.trim())}${v.alias?.trim() ? ` as ${v.alias.trim()}` : ""}${v.generic?.trim() ? `<${v.generic.trim()}>` : ""}${v.stereotype?.trim() ? ` <<${v.stereotype.trim()}>>` : ""}${v.color?.trim() ? ` ${v.color.startsWith("#") ? v.color : `#${v.color}`}` : ""}${v.members.length ? ` {\n${v.members.map((x) => `  ${x.trim()}`).join("\n")}\n}` : ""}`;
+  `${classKindKeyword(v.kind)} ${quote(v.label.trim())}${v.alias?.trim() ? ` as ${v.alias.trim()}` : ""}${v.generic?.trim() ? `<${v.generic.trim()}>` : ""}${v.stereotype?.trim() ? ` <<${v.stereotype.trim()}>>` : ""}${v.color?.trim() ? ` ${v.color.startsWith("#") ? v.color : `#${v.color}`}` : ""}${v.members.length ? ` {\n${v.members.map((x) => `  ${drawnAsField(x.trim())}`).join("\n")}\n}` : ""}`;
+/** PlantUML draws a member with parentheses as a method, so a field such as `id : VARCHAR(255)` says `{field}`. */
+const drawnAsField = (text: string) => (/^[^():{}]+:.*[()]/.test(text) ? `{field} ${text}` : text);
+/** The form values of a parsed member. */
+export const classMemberInput = (member: ClassMember): ClassMemberInput =>
+  member.kind === "raw"
+    ? { kind: "raw", text: member.text }
+    : {
+        kind: member.kind,
+        name: member.name ?? "",
+        type: member.type ?? "",
+        ...(member.kind === "method" ? { parameters: member.parameters ?? "" } : {}),
+        ...(member.visibility ? { visibility: member.visibility } : {}),
+        ...(member.modifier ? { modifier: member.modifier } : {}),
+        ...(member.required ? { required: true } : {}),
+        ...(member.bare ? { bare: true } : {}),
+        isStatic: member.isStatic,
+        isAbstract: member.isAbstract,
+      };
 export const classMemberText = (value: ClassMemberInput) => {
   if (value.kind === "raw") return value.text?.trim() ?? "";
-  const modifiers = `${value.isStatic ? "{static} " : ""}${value.isAbstract ? "{abstract} " : ""}`;
   const visibility = value.visibility ?? "";
   const name = value.name?.trim() ?? "";
   const type = value.type?.trim();
-  const body = value.kind === "method" ? `${name}(${value.parameters?.trim() ?? ""})` : name;
-  return `${modifiers}${visibility}${body}${type ? `: ${type}` : ""}`;
+  const parameters = value.parameters?.trim() ?? "";
+  const body = value.kind === "method" && !(value.bare && !parameters) ? `${name}(${parameters})` : name;
+  const needsField = value.kind === "field" && /[()]/.test(`${name}${type ?? ""}`);
+  const modifier = value.modifier ?? (needsField ? "field" : undefined);
+  const modifiers = `${modifier ? `{${modifier}} ` : ""}${value.isStatic ? "{static} " : ""}${value.isAbstract ? "{abstract} " : ""}`;
+  return `${modifiers}${value.required ? "* " : ""}${visibility}${body}${type ? `: ${type}` : ""}`;
 };
 const arrow = (v: ClassRelationshipInput) => {
   if (v.arrow) return v.arrow;
@@ -109,8 +140,30 @@ const arrow = (v: ClassRelationshipInput) => {
   if (v.kind === "dependency") return `.${mod}.>`;
   return `-${mod}->`;
 };
-const relationLine = (d: ClassDocument, v: ClassRelationshipInput) =>
-  `${ref(d, v.from)}${v.fromMultiplicity ? ` "${v.fromMultiplicity}"` : ""} ${arrow(v)} ${v.toMultiplicity ? `"${v.toMultiplicity}" ` : ""}${ref(d, v.to)}${v.label?.trim() ? ` : ${v.label.trim()}` : ""}`;
+const relationLine = (
+  d: ClassDocument,
+  v: ClassRelationshipInput,
+  from = ref(d, v.from),
+  to = ref(d, v.to),
+  drawn = arrow(v),
+) =>
+  `${from}${v.fromMultiplicity ? ` "${v.fromMultiplicity}"` : ""} ${drawn} ${v.toMultiplicity ? `"${v.toMultiplicity}" ` : ""}${to}${v.label?.trim() ? ` : ${v.label.trim()}` : ""}`;
+const hashed = (color: string) => (color.startsWith("#") ? color : `#${color}`);
+/** A new colour or line style on an authored arrow, whose ends (`||--o{`, `*--`) stay as they are. */
+function restyleArrow(authored: string, before: ClassRelationship, v: ClassRelationshipInput) {
+  const color = v.color?.trim() ? hashed(v.color.trim()) : undefined;
+  const style = v.lineStyle && v.lineStyle !== "solid" ? v.lineStyle : undefined;
+  if (color === before.color && style === before.lineStyle) return authored;
+  const bracket = /\[[^\]]*\]/;
+  const kept = (authored.match(bracket)?.[0].slice(1, -1).split(",") ?? []).filter(
+    (item) => !/^\s*(?:#.*|dashed|dotted|bold)\s*$/.test(item),
+  );
+  const items = [color, style, ...kept].filter(Boolean);
+  const modifier = items.length ? `[${items.join(",")}]` : "";
+  return bracket.test(authored)
+    ? authored.replace(bracket, () => modifier)
+    : authored.replace(/[-.]/, (shaft) => `${shaft}${modifier}`);
+}
 const replace = (s: string, r: { from: number; to: number; text: string }[]) =>
   r.sort((a, b) => b.from - a.from).reduce((c, x) => c.slice(0, x.from) + x.text + c.slice(x.to), s);
 const insert = (s: string, text: string) => {
@@ -118,34 +171,82 @@ const insert = (s: string, text: string) => {
   return s.slice(0, at) + (at && s[at - 1] !== "\n" ? "\n" : "") + text + "\n" + s.slice(at);
 };
 export const insertClassEntity = (s: string, v: ClassEntityInput) => insert(s, entityLine(v));
+/**
+ * Rewrites only the parts of a declaration line that changed, so `extends`, a `+` prefix, a spot stereotype and the
+ * body stay as written.
+ */
+function headerEdits(source: string, e: ClassEntity, v: ClassEntityInput) {
+  const header = source.slice(e.openRange.from, e.openRange.to);
+  if (!matchClassDeclaration(header)) return [];
+  // The same pattern with positions.
+  const match = new RegExp(CLASS_ENTITY_PATTERN.source, "id").exec(header)!;
+  const at = match.indices!;
+  const edits: { from: number; to: number; text: string }[] = [];
+  const edit = (from: number, to: number, text: string) =>
+    edits.push({ from: e.openRange.from + from, to: e.openRange.from + to, text });
+  if (v.kind !== e.kind) edit(...at[1]!, classKindKeyword(v.kind));
+  const swapped = isAliasFirst(match[2]!, match[3]);
+  const labelAt = at[swapped ? 3 : 2]!;
+  const aliasAt = at[swapped ? 2 : 3];
+  const label = v.label.trim();
+  const alias = v.alias?.trim() ?? "";
+  const nameEnd = (at[3] ?? at[2]!)[1];
+  if (alias !== (e.alias ?? "")) edit(at[2]![0], nameEnd, `${quote(label)}${alias ? ` as ${alias}` : ""}`);
+  else if (label !== e.label) {
+    const bare = !header.slice(...labelAt).startsWith('"') && BARE_CLASS_NAME.test(label) && !aliasAt;
+    edit(...labelAt, bare ? label : quote(label));
+  }
+  let end = nameEnd;
+  const generic = v.generic?.trim() ?? "";
+  if (at[4]) {
+    end = at[4][1] + 1;
+    if (generic !== e.generic) {
+      if (generic) edit(...at[4], generic);
+      else edit(header.lastIndexOf("<", at[4][0]), end, "");
+    }
+  }
+  const [restFrom] = at[5]!;
+  const rest = match[5]!;
+  const spot = /\s*<<.*?>>/.exec(rest);
+  const stereotype = v.stereotype?.trim() ?? "";
+  const color = v.color?.trim() ? hashed(v.color.trim()) : "";
+  let added = at[4] || !generic ? "" : `<${generic}>`;
+  if (stereotype !== (e.stereotype ?? "")) {
+    const text = stereotype ? ` <<${stereotype}>>` : "";
+    if (spot) edit(restFrom + spot.index, restFrom + spot.index + spot[0].length, text);
+    else added += text;
+  }
+  if (color !== (e.color ?? "")) {
+    const plain = rest.replace(/<<.*?>>/g, (value) => "_".repeat(value.length)).split("{")[0]!;
+    const found = (color ? /#[\w]+/ : /\s*#[^\s{]+/).exec(plain);
+    if (found) edit(restFrom + found.index, restFrom + found.index + found[0].length, color);
+    else if (color && spot)
+      edit(restFrom + spot.index + spot[0].length, restFrom + spot.index + spot[0].length, ` ${color}`);
+    else if (color) added += ` ${color}`;
+  }
+  if (added) edit(end, end, added);
+  return edits;
+}
 export function updateClassEntity(s: string, d: ClassDocument, e: ClassEntity, v: ClassEntityInput) {
+  const sameMembers =
+    v.members.length === e.members.length && v.members.every((text, index) => text === e.members[index]!.text);
+  const reps = sameMembers ? headerEdits(s, e, v) : [{ ...e.sourceRange, text: entityLine(v) }];
   const next = endpoint(v.alias?.trim() || v.label.trim());
-  const reps = [{ ...e.sourceRange, text: entityLine(v) }];
+  // Lines that name the entity only change with its name.
+  if (v.label.trim() === e.label && (v.alias?.trim() ?? "") === (e.alias ?? "")) return replace(s, reps);
   for (const r of d.relationships) {
     if (r.from !== e.id && r.to !== e.id) continue;
     const edits = endpointEdits(s, r, e.id, next);
-    if (edits) {
-      reps.push(...edits);
-      continue;
-    }
-    const input: ClassRelationshipInput = {
-      from: r.from === e.id ? next : r.from,
-      to: r.to === e.id ? next : r.to,
-      kind: r.kind,
-      ...(r.label ? { label: r.label } : {}),
-      ...(r.fromMultiplicity ? { fromMultiplicity: r.fromMultiplicity } : {}),
-      ...(r.toMultiplicity ? { toMultiplicity: r.toMultiplicity } : {}),
-      ...(r.color ? { color: r.color } : {}),
-      ...(r.lineStyle ? { lineStyle: r.lineStyle } : {}),
-      arrow: r.arrow,
-    };
-    reps.push({ ...r.sourceRange, text: relationLine(d, input) });
+    if (edits) reps.push(...edits);
   }
   for (const note of d.notes) {
     if (note.targetId !== e.id || !note.placement) continue;
-    const color = note.color ? ` ${note.color}` : "";
-    const body = note.text.includes("\n") ? `\n${note.text}\nend note` : ` : ${note.text}`;
-    reps.push({ ...note.sourceRange, text: `note ${note.placement} of ${next}${color}${body}` });
+    const target = /^\s*note\s+\w+\s+of\s+("[^"]+"|(?:(?!::)[^\s:#])+)/i.exec(
+      s.slice(note.sourceRange.from, note.sourceRange.to),
+    );
+    if (!target) continue;
+    const to = note.sourceRange.from + target[0].length;
+    reps.push({ from: to - target[1]!.length, to, text: next });
   }
   return replace(s, reps);
 }
@@ -175,8 +276,17 @@ export function insertClassMember(source: string, entity: ClassEntity, value: Cl
   }
   return `${source.slice(0, entity.openRange.to)} {\n  ${text}\n}${source.slice(entity.openRange.to)}`;
 }
-export const updateClassMember = (source: string, member: ClassMember, value: ClassMemberInput) =>
-  replace(source, [{ ...member.sourceRange, text: classMemberText(value) }]);
+export function updateClassMember(source: string, member: ClassMember, value: ClassMemberInput) {
+  let text = classMemberText(value);
+  // An untouched member keeps its authored spacing and modifier order.
+  if (text === classMemberText(classMemberInput(member))) return source;
+  if (member.required && value.required) {
+    if (/\*(?![ \t])/.test(member.text)) text = text.replace("* ", "*");
+    if (/[ \t]:[ \t]/.test(member.text) && value.type?.trim())
+      text = `${text.slice(0, text.lastIndexOf(`: ${value.type.trim()}`))} : ${value.type.trim()}`;
+  }
+  return replace(source, [{ ...member.sourceRange, text }]);
+}
 export function deleteClassMember(source: string, entity: ClassEntity, member: ClassMember) {
   const lineStart = source.lastIndexOf("\n", Math.max(entity.sourceRange.from, member.sourceRange.from - 1)) + 1;
   const lineEnd = source.indexOf("\n", member.sourceRange.to);
@@ -205,8 +315,17 @@ export function reorderClassMember(source: string, member: ClassMember, target: 
 }
 export const insertClassRelationship = (s: string, d: ClassDocument, v: ClassRelationshipInput) =>
   insert(s, relationLine(d, v));
-export const updateClassRelationship = (s: string, d: ClassDocument, r: ClassRelationship, v: ClassRelationshipInput) =>
-  replace(s, [{ ...r.sourceRange, text: relationLine(d, v) }]);
+export function updateClassRelationship(s: string, d: ClassDocument, r: ClassRelationship, v: ClassRelationshipInput) {
+  const line = s.slice(r.sourceRange.from, r.sourceRange.to);
+  const authored = CLASS_RELATIONSHIP_PATTERN.exec(line);
+  // An endpoint that stays is written as before: an undeclared class has a case-folded id.
+  const from = v.from === r.from ? authored?.[1] : undefined;
+  const to = v.to === r.to ? authored?.[5] : undefined;
+  const drawn = v.arrow ?? (v.kind === r.kind ? restyleArrow(r.arrow, r, v) : undefined);
+  const next = relationLine(d, v, from, to, drawn ?? arrow(v));
+  if (next === relationLine(d, r, authored?.[1], authored?.[5], r.arrow)) return s;
+  return replace(s, [{ ...r.sourceRange, text: `${/^\s*/.exec(line)![0]}${next}` }]);
+}
 export const deleteClassRelationship = (s: string, r: ClassRelationship, d?: ClassDocument) =>
   replace(
     s,

@@ -1,7 +1,7 @@
-import { kindText } from "@plantuml-studio/review-core";
+import { kindText, usesClassModel } from "@plantuml-studio/review-core";
 import type { DiagramKind } from "./model";
 import type { DiagramQuickFix } from "./diagram-diagnostics";
-import { arrowLabelSpans, opensNoteBlock } from "./block-repair-safety";
+import { arrowLabelSpans, declaresBody, isClassRelation, opensNoteBlock } from "./block-repair-safety";
 
 const common = ["skinparam", "title", "header", "footer", "legend", "caption"];
 /** The statement keywords the repair offers for a kind (on top of the shared ones). */
@@ -114,18 +114,13 @@ export function keywordRepairs(kind: DiagramKind, source: string): DiagramQuickF
       freeText = text.toLowerCase();
       continue;
     }
-    if (
-      /^(?:skinparam|json|map|(?:abstract\s+)?class|interface|enum|annotation|entity|object)\b/i.test(text) &&
-      braces > 0
-    ) {
+    if (declaresBody(text) && braces > 0) {
       opaqueDepth = braces;
       continue;
     }
-    if (
-      /^(?:skinparam|json|map|(?:abstract\s+)?class|interface|enum|annotation|entity|object)\b/i.test(text) &&
-      !text.includes("{")
-    )
-      pendingOpaque = true;
+    if (declaresBody(text) && !text.includes("{")) pendingOpaque = true;
+    // `Titles ||--o{ Item` and `Titles : id` name a class, however close to a keyword.
+    if (usesClassModel(kind) && (isClassRelation(text) || /^\S+\s*:/.test(text))) continue;
     const match = text.match(/^([a-z]+)(?:\s+(.*))?$/i);
     if (!match) continue;
     const word = match[1]!.toLowerCase();

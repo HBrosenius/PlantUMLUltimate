@@ -15,44 +15,12 @@ exports[`official PlantUML example validation audit > audits every class example
         "text": "()              circle_short_form",
       },
       {
-        "line": 10,
-        "text": "dataclass       dataclass",
-      },
-      {
         "line": 11,
         "text": "diamond         diamond",
       },
       {
         "line": 12,
         "text": "<>              diamond_short_form",
-      },
-      {
-        "line": 13,
-        "text": "entity          entity",
-      },
-      {
-        "line": 15,
-        "text": "exception       exception",
-      },
-      {
-        "line": 17,
-        "text": "metaclass       metaclass",
-      },
-      {
-        "line": 18,
-        "text": "protocol        protocol",
-      },
-      {
-        "line": 19,
-        "text": "record          record",
-      },
-      {
-        "line": 20,
-        "text": "stereotype      stereotype",
-      },
-      {
-        "line": 21,
-        "text": "struct          struct",
       },
     ],
     "repairs": [],

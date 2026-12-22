@@ -4,6 +4,17 @@ All notable changes to PlantUML Ultimate are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **The Class editor reads `entity`, `struct`, `record`, `exception`, `protocol`, `dataclass`, `metaclass`, `stereotype` and `static class`**, and `{field}` and `{method}` in front of a member.
+- **Entity-relationship files open in the Class editor** instead of as generic PlantUML. A mandatory `*` and separators are kept, and editing a relationship keeps its crow's-foot ends.
+
+### Fixed
+
+- Renaming or restyling a Class object rewrites only the changed parts of its declaration, so comments, blank lines, `extends` and a `+` prefix stay.
+- Editing a relationship keeps its authored arrow ends and the spelling of undeclared endpoints.
+- A relationship from a class called `interface` or `node` is no longer read as a declaration, and `<<stereotype>>` without a colour is no longer read as a generic type.
+
 ## [1.2.0] - 2026-12-14
 
 ### Added

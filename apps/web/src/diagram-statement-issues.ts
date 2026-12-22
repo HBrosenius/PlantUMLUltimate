@@ -1,6 +1,6 @@
 import type { DiagramKind } from "./model";
 import type { DiagramQuickFix } from "./diagram-diagnostics";
-import { arrowLabelSpans, opensNoteBlock } from "./block-repair-safety";
+import { arrowLabelSpans, declaresBody, opensNoteBlock } from "./block-repair-safety";
 import { c4StatementIssues } from "./diagram-c4-issues";
 import { stateStatementIssues } from "./diagram-state-issues";
 
@@ -97,18 +97,11 @@ export function statementIssues(kind: DiagramKind, source: string): StatementIss
       freeText = text.toLowerCase();
       continue;
     }
-    if (
-      /^(?:skinparam|json|map|(?:abstract\s+)?class|interface|enum|annotation|entity|object)\b/i.test(text) &&
-      braces > 0
-    ) {
+    if (declaresBody(text) && braces > 0) {
       opaqueDepth = braces;
       continue;
     }
-    if (
-      /^(?:skinparam|json|map|(?:abstract\s+)?class|interface|enum|annotation|entity|object)\b/i.test(text) &&
-      !text.includes("{")
-    )
-      pendingOpaque = true;
+    if (declaresBody(text) && !text.includes("{")) pendingOpaque = true;
     const statement = text.replace(/\s+'.*$/, "");
     const add = (message: string, replacement?: string) =>
       issues.push({
@@ -118,7 +111,7 @@ export function statementIssues(kind: DiagramKind, source: string): StatementIss
         ...(replacement === undefined ? {} : { replacement, label: "Add arrow shaft" }),
       });
     const declaration = statement.match(
-      /^(?:abstract\s+)?(class|interface|enum|annotation|entity|object|component|actor|usecase|participant|boundary|control|database|collections|queue)\s+([\p{L}_$][\p{L}\p{N}_.$]*)/u,
+      /^(?:(?:abstract|static)\s+)?(class|interface|enum|annotation|entity|struct|record|exception|protocol|dataclass|metaclass|stereotype|object|component|actor|usecase|participant|boundary|control|database|collections|queue)\s+([\p{L}_$][\p{L}\p{N}_.$]*)/u,
     );
     if (declaration) declared.add(declaration[2]!);
     // Looked up only for a bare skinparam: copying the rest of the source on every line is quadratic.
@@ -135,7 +128,7 @@ export function statementIssues(kind: DiagramKind, source: string): StatementIss
     }
     const bareDeclaration =
       kind === "class"
-        ? /^(?:abstract\s+)?(?:class|interface|enum|annotation|entity|object)$/i
+        ? /^(?:(?:abstract|static)\s+)?(?:class|interface|enum|annotation|entity|struct|record|exception|protocol|dataclass|metaclass|stereotype|object)$/i
         : kind === "component"
           ? /^(?:component|interface|node|database|artifact|cloud|folder|frame|rectangle)$/i
           : kind === "usecase"

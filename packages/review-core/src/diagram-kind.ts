@@ -60,20 +60,61 @@ const DATA_BLOCK = /^[ \t]*(?:json|yaml)[ \t]+(?:"[^"\n]+"|[\w.]+)[ \t]*(?:\{|$)
 const ER_ENTITY =
   /^[ \t]*entity[ \t]+(?:"[^"\n]+"|[\w.]+)(?:[ \t]+as[ \t]+\w+)?[ \t]*(?:<<[^>\n]*>>[ \t]*)?(?:#\w+[ \t]*)?\{/im;
 const CROWS_FOOT = /(?:\|\||\|o|o\||\}o|\}\|)[ \t]*[-.]{2}|[-.]{2}[ \t]*(?:\|\||o\||\|o|o\{|\|\{)/;
+// Class keywords that no other family uses (`entity` is also a Sequence participant). With a body they are decisive;
+// a bare `struct Foo` only counts when nothing says Sequence, since the words also start ordinary prose.
+const NEW_CLASS_DECLARATION = String.raw`^[ \t]*[+~#-]?(?:struct|record|exception|protocol|dataclass|metaclass|stereotype|static[ \t]+class)[ \t]+(?:"[^"\n]+"|[\p{L}\p{N}_][\p{L}\p{N}_.$-]*)(?:[ \t]+as[ \t]+(?:"[^"\n]+"|[\p{L}\p{N}_.$]+))?(?:[ \t]*<[^<>{}\n]*>)?(?:[ \t]*<<[^>\n]*>>)?(?:[ \t]*#[^\s{]+)?(?:[ \t]+(?:extends|implements)[ \t][^{\n]*|[ \t]*)`;
+const NEW_CLASS_BLOCK = new RegExp(`${NEW_CLASS_DECLARATION}\\{`, "imu");
+const NEW_CLASS_LINE = new RegExp(`${NEW_CLASS_DECLARATION}\r?$`, "imu");
+const TEXT_BLOCK_START =
+  /^(?:note\b(?![^\n]*(?::|"))|(?:title|legend|header|footer)(?:[ \t]+(?:left|right|center|top|bottom))*$)/i;
+const TEXT_BLOCK_END = /^end[ \t]?(?:note|title|legend|header|footer)$/i;
 const OBJECT_DECLARATION = /^[ \t]*(?:object|map)[ \t]+(?:"[^"\n]+"|[\w.]+)/im;
 // Deployment shapes that are neither component nor sequence declarations. `rectangle` is handled by the chain below.
 const DEPLOYMENT_DECLARATION = /^[ \t]*(?:storage|frame|card|agent|stack|hexagon)[ \t]+(?:"[^"\n]+"|[\w.]+)/im;
 
-/** Strong evidence of a PlantUML family without its own editor (Timing, Archimate, Network, ER). */
+/** Strong evidence of a PlantUML family without its own editor (Timing, Archimate, Network). */
 function hasGenericFamilySignal(source: string): boolean {
   return (
     TIMING_DECLARATION.test(source) ||
     TIMING_MARKER.test(source) ||
     ARCHIMATE_DECLARATION.test(source) ||
-    NWDIAG_BLOCK.test(source) ||
-    ER_ENTITY.test(source) ||
-    CROWS_FOOT.test(source)
+    NWDIAG_BLOCK.test(source)
   );
+}
+
+/** Entity-relationship evidence: the Class editor reads it, unless the source also belongs to another family. */
+const hasErSignal = (source: string) => ER_ENTITY.test(source) || CROWS_FOOT.test(source);
+
+/** Declarations that an ER source cannot have if the Class editor is to own it. */
+function hasNonErDeclaration(source: string): boolean {
+  return (
+    COMPONENT_DECLARATION.test(source) ||
+    USECASE_DECLARATION.test(source) ||
+    ACTIVITY_STATEMENT.test(source) ||
+    hasStateTransitionSignal(source) ||
+    hasStateDeclaration(source) ||
+    OBJECT_DECLARATION.test(source) ||
+    DEPLOYMENT_DECLARATION.test(source) ||
+    SALT_BLOCK.test(source) ||
+    DATA_BLOCK.test(source)
+  );
+}
+
+/** The source without multi-line notes and titles, whose prose may start with any word. */
+function withoutTextBlocks(source: string): string {
+  let inside = false;
+  return source
+    .split("\n")
+    .filter((line) => {
+      const text = line.trim();
+      if (inside) {
+        inside = !TEXT_BLOCK_END.test(text);
+        return false;
+      }
+      inside = TEXT_BLOCK_START.test(text);
+      return !inside;
+    })
+    .join("\n");
 }
 
 /** A document with no statement beyond the `@start`/`@end` lines, comments and blanks. */
@@ -100,20 +141,29 @@ export function detectDiagramKind(source: string): DiagramKind | undefined {
   // C4 first: its macros (`Component(...)`) would otherwise read as component declarations.
   if (isC4Source(source)) return "c4";
   if (hasGenericFamilySignal(source)) return "plantuml";
+  if (hasErSignal(source)) return hasNonErDeclaration(source) ? "plantuml" : "class";
   // State before activity. `[*]` transitions are decisive; `state X` lines only count when nothing else claims them.
   if (hasStateTransitionSignal(source)) return "state";
+  const classBlock = () => NEW_CLASS_BLOCK.test(withoutTextBlocks(source));
   if (
     hasStateDeclaration(source) &&
     !CLASS_DECLARATION.test(source) &&
+    !classBlock() &&
     !COMPONENT_DECLARATION.test(source) &&
     !USECASE_DECLARATION.test(source)
   )
     return "state";
   if (ACTIVITY_STATEMENT.test(source)) return "activity";
   if (COMPONENT_DECLARATION.test(source)) return "component";
-  if (CLASS_DECLARATION.test(source)) return "class";
+  if (CLASS_DECLARATION.test(source) || classBlock()) return "class";
   if (USECASE_DECLARATION.test(source) || USECASE_RELATION.test(source)) return "usecase";
   if (RECTANGLE_DECLARATION.test(source)) return "component";
+  if (
+    !SEQUENCE_DECLARATION.test(source) &&
+    !SEQUENCE_STATEMENT.test(source) &&
+    NEW_CLASS_LINE.test(withoutTextBlocks(source))
+  )
+    return "class";
   if (
     OBJECT_DECLARATION.test(source) ||
     DEPLOYMENT_DECLARATION.test(source) ||
@@ -137,7 +187,7 @@ function detectsAsOtherFamily(source: string): boolean {
   const start = /^\s*@start([a-z][a-z0-9]*)\b/im.exec(source)?.[1]?.toLowerCase();
   if (!start || start === "gantt") return false;
   if (start !== "uml") return start !== "wbs" && start !== "mindmap";
-  return hasGenericFamilySignal(source) && detectDiagramKind(source) === "plantuml";
+  return (hasGenericFamilySignal(source) || hasErSignal(source)) && detectDiagramKind(source) === "plantuml";
 }
 
 /**
@@ -152,18 +202,24 @@ export function redetectDiagramKind(
 ): DiagramKind {
   const detected = detectDiagramKind(source);
   if (detected === undefined) return current ?? fallback ?? "gantt";
+  // A document already stored as generic is not moved by ER evidence, which the Class editor has only since gained.
+  if (current === "plantuml" && detected === "class" && hasErSignal(source) && !CLASS_DECLARATION.test(source))
+    return current;
   if (detected !== "plantuml") return detected;
   if (current === "plantuml" || detectsAsOtherFamily(source)) return "plantuml";
   return current ?? "plantuml";
 }
 
-export function reclassifyStoredKind<T extends string>(kind: T, source: string): T | "state" | "plantuml" {
+export function reclassifyStoredKind<T extends string>(kind: T, source: string): T | "state" | "class" | "plantuml" {
   if (
     (kind === "sequence" || kind === "gantt") &&
     hasStateTransitionSignal(source) &&
     detectDiagramKind(source) === "state"
   )
     return "state";
+  // ER documents were stored like this too, and the Class editor now reads them.
+  if ((kind === "sequence" || kind === "gantt") && hasErSignal(source) && detectDiagramKind(source) === "class")
+    return "class";
   // Timing, JSON and the like were stored as Sequence before the generic kind existed. Only decisive evidence moves
   // them: a Sequence diagram that was emptied while editing must keep its tools.
   if ((kind === "sequence" || kind === "gantt") && /^\s*@start/im.test(source) && detectsAsOtherFamily(source))

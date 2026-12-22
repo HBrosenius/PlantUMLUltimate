@@ -32,10 +32,21 @@ export function arrowLabelSpans(kind: string, source: string): Map<number, numbe
   return spans;
 }
 
+/** A relationship between classes, whose ends may be called `record` or `entity` and hold braces (`||--o{`). */
+export const isClassRelation = (text: string) =>
+  // The full pattern only where an arrow can stand: it backtracks on long runs of spaces.
+  /^\s*\S+\s+(?:"[^"]*"\s+)?[^\s"]*[-.]/.test(text) && /[-.]/.test(CLASS_RELATIONSHIP_PATTERN.exec(text)?.[3] ?? "");
+
+/** A line whose `{`, here or on the next line, opens a body the statement checks leave alone. */
+export const declaresBody = (text: string) =>
+  /^(?:skinparam|json|map|(?:abstract\s+|static\s+)?class|interface|enum|annotation|entity|object|struct|record|exception|protocol|dataclass|metaclass|stereotype)\b/i.test(
+    text,
+  ) && !isClassRelation(text);
+
 /** Statements that could be outside a missing class or note closer. */
 export function isOuterStatement(text: string): boolean {
   if (
-    /^[+~#-]?(?:abstract\s+class|abstract|class|interface|enum|annotation|entity|record|dataclass|struct|protocol|exception|metaclass|stereotype|actor|usecase|component|package|namespace|rectangle|node|database|queue|cloud|artifact|file|folder|frame|object|json|together)\b/i.test(
+    /^[+~#-]?(?:abstract\s+class|static\s+class|abstract|class|interface|enum|annotation|entity|record|dataclass|struct|protocol|exception|metaclass|stereotype|actor|usecase|component|package|namespace|rectangle|node|database|queue|cloud|artifact|file|folder|frame|object|json|together)\b/i.test(
       text,
     )
   )
