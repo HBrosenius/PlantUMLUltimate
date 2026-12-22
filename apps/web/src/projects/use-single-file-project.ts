@@ -503,7 +503,7 @@ export function useSingleFileProject({
   }, [addPortableDiagram, reportError, requestPassword, setInteractionMessage]);
 
   const openOpenedProject = useCallback(
-    async (opened: OpenedFileBytes | undefined): Promise<boolean> => {
+    async (opened: OpenedFileBytes | undefined, onError = reportError): Promise<boolean> => {
       try {
         if (!opened) return false;
         let project: PortableProject;
@@ -541,7 +541,7 @@ export function useSingleFileProject({
           await rememberRecentFile(opened.fileName, opened.handle, "document").catch(() => undefined);
         return true;
       } catch (error) {
-        reportError(error);
+        onError(error);
         return false;
       }
     },

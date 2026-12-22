@@ -113,7 +113,7 @@ export function registerLaunchFileConsumer(
 
 export function registerDocumentLaunchConsumer(
   onOpen: (document: OpenedFileBytes) => void | Promise<void>,
-  onError: (error: unknown) => void,
+  onError: (error: unknown, fileName: string) => void,
   /** Mermaid files are handed over unread: they are converted, never opened as they are. */
   onMermaid: (handle: WritableFileHandle) => unknown,
 ): boolean {
@@ -122,7 +122,10 @@ export function registerDocumentLaunchConsumer(
   launchQueue.setConsumer((params) => {
     for (const handle of params.files)
       if (MERMAID_FILE.test(handle.name)) void onMermaid(handle);
-      else void readDocumentBytes(handle).then(onOpen).catch(onError);
+      else
+        void readDocumentBytes(handle)
+          .then(onOpen)
+          .catch((error) => onError(error, handle.name));
   });
   return true;
 }

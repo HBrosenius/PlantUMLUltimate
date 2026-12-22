@@ -7,13 +7,20 @@ export interface MermaidReport {
   dropped: string[];
 }
 
-/** A dropped or launched file that was not opened. */
+/** A file that was not opened: a dropped Mermaid file, or any launched file (PlantUML and projects included). */
 export interface MermaidFailure {
   failure: string;
 }
 
 // These wait here until the page takes them, so one announced before the listener is mounted is not lost.
 export const pendingMermaidReports: (MermaidReport | MermaidFailure)[] = [];
+
+/** Shows why a launched file was not opened, in the same panel as Mermaid files: it stays readable over dialogs. */
+export function reportLaunchFailure(error: unknown, fileName: string): void {
+  const reason = error instanceof Error ? error.message : "The file could not be opened";
+  pendingMermaidReports.push({ failure: `${fileName}: ${reason}` });
+  window.dispatchEvent(new Event(MERMAID_REPORT_EVENT));
+}
 
 export const MERMAID_FILE = /\.(mmd|mermaid)$/i;
 
