@@ -503,7 +503,7 @@ packages/diagram-wbs/        WBS parser, model, and source transformations
 packages/diagram-mindmap/    Mindmap parser, model, and source transformations
 packages/diagram-state/      State parser, model, and source transformations
 packages/diagram-c4/         C4 parser, model, and source transformations
-packages/mermaid-import/     Deterministic Mermaid to PlantUML conversion (sequence, class, Gantt); no Mermaid dependency
+packages/mermaid-import/     Deterministic Mermaid to PlantUML conversion (sequence, class, state, Gantt); no Mermaid dependency
 packages/review-core/        Semantic review and checks shared by the app and the CLI
 packages/cli/                plantuml-ultimate command line review (private)
 packages/editor-core/        Framework-independent command and history logic
