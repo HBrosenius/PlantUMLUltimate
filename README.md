@@ -175,6 +175,10 @@ Open a PlantUML file from a GitHub or GitLab repository, edit it, and propose th
 
 **Export → Snapshot (HTML)** writes one self-contained, read-only HTML file with the rendered diagrams of a diagram or a whole document, including Gantt task details on hover. Including the PlantUML source is opt-in. See [Snapshots](docs/snapshots-plan.md).
 
+## App links
+
+**File → Export → Copy app link** (also in the command palette) copies a link that contains the whole diagram: its kind, name and source, compressed into the part of the address after `#`, which browsers do not send to a server. Opening it shows the diagram read-only, with its source; nothing is stored until **Edit a copy**. The link is not encrypted, so anybody who has it can read the source, also when the diagram came from a password-protected document (the app asks first). Files the diagram includes from a document, project or repository are not in the link. Some chat and email apps cut long links: above 8,000 characters the app warns, and above 32,000 it does not copy; send a snapshot instead. The format is `<app address>#diagram=1.<base64url of raw deflate of {"kind","name","source"}>`.
+
 ## Diagram review in pull requests
 
 The `plantuml-ultimate` command line tool in `packages/cli` checks and reviews PlantUML files in a Git repository without the browser:
@@ -218,6 +222,7 @@ Use the view buttons in the toolbar to switch between:
 - **Backup workspace…** downloads a JSON backup containing every open document and shared workspace settings.
 - **Restore workspace…** replaces the current open workspace with a previously created backup.
 - **Export → SVG / PNG** exports the latest successful diagram render.
+- **Export → Copy app link** copies a link that opens the diagram read-only in the app (see [App links](#app-links)).
 
 ### Add
 

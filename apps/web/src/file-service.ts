@@ -1,3 +1,4 @@
+import { openLaunchedAppLink } from "./features/app-link/app-link-store";
 import type { GitOrigin } from "./features/git/git-origin";
 import { MERMAID_FILE } from "./mermaid-events";
 import { rasterExportError, svgRasterDimensions } from "./raster-export-limits";
@@ -19,7 +20,7 @@ interface FilePickerWindow extends Window {
   showOpenFilePicker?: (options: object) => Promise<WritableFileHandle[]>;
   showSaveFilePicker?: (options: object) => Promise<WritableFileHandle>;
   launchQueue?: {
-    setConsumer(consumer: (params: { files: WritableFileHandle[] }) => void): void;
+    setConsumer(consumer: (params: { files: WritableFileHandle[]; targetURL?: string }) => void): void;
   };
 }
 
@@ -120,6 +121,8 @@ export function registerDocumentLaunchConsumer(
   const launchQueue = (window as FilePickerWindow).launchQueue;
   if (!launchQueue) return false;
   launchQueue.setConsumer((params) => {
+    // An installed app that reuses its window gets a followed link here instead of navigating to it.
+    if (params.targetURL) openLaunchedAppLink(params.targetURL);
     for (const handle of params.files)
       if (MERMAID_FILE.test(handle.name)) void onMermaid(handle);
       else

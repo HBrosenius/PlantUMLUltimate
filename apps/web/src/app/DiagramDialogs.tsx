@@ -3,6 +3,7 @@ import { CommandPalette } from "../CommandPalette";
 import { DiagramOutlineDialog, DiagramOutlinePanel } from "../DiagramOutlineDialog";
 import { SaveStarterDialog } from "../PersonalStarters";
 import { MermaidImportHost } from "../MermaidImportHost";
+import { AppLinkHost } from "../features/app-link/AppLinkHost";
 import { OpenWorkDialog } from "../OpenWorkDialog";
 import { PasteLinkOffer } from "../PasteLinkOffer";
 import { originProvider } from "../features/git/git-origin";
@@ -796,6 +797,15 @@ export const DiagramDialogs = memoStable(function DiagramDialogs({
         />
       )}
       <MermaidImportHost onOpen={importDocumentFile} closeNewDocumentDialog={closeNewDocumentDialog} />
+      <AppLinkHost
+        activeDocument={activeDocument}
+        workspace={workspace}
+        tabs={tabs}
+        newDocumentOpen={newDocumentOpen}
+        openDialog={openDialog}
+        closeNewDocumentDialog={closeNewDocumentDialog}
+        notify={setInteractionMessage}
+      />
     </>
   );
 });

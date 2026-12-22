@@ -1,3 +1,4 @@
+import { requestAppLinkCopy } from "./features/app-link/app-link-store";
 import { memo, useEffect, useRef, useState } from "react";
 
 function FileMenuView({
@@ -387,6 +388,13 @@ function FileMenuView({
                   onClick={() => run(onCopyMarkdown)}
                 >
                   Copy as Markdown
+                </button>
+                <button
+                  role="menuitem"
+                  title="Copy a link that contains the whole diagram"
+                  onClick={() => run(requestAppLinkCopy)}
+                >
+                  Copy app link
                 </button>
                 <button
                   role="menuitem"

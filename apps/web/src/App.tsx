@@ -579,13 +579,13 @@ export function App() {
     updateSelection: updateCollaborationSelection,
   } = collaborationState;
   useEffect(() => {
-    if (!hydrated || startupSplashShown.current) return;
+    if (!hydrated || startupSplashShown.current || dialogs.appLink.link) return;
     if (!tabs.session.onboarded) tabs.setOnboarded();
     startupSplashShown.current = true;
     if (collaborationLinkDetails(window.location.href).roomId || startNewDocumentFromShortcut(tabs)) return;
-    const policy = startupChooserPolicy(tabs.session);
+    const policy = !dialogs.appLink.adopted && startupChooserPolicy(tabs.session);
     if (policy) openDialog({ kind: "new-document", replaceActiveDocument: policy === "replace-welcome" });
-  }, [hydrated, openDialog, tabs]);
+  }, [dialogs.appLink, hydrated, openDialog, tabs]);
   useEffect(() => {
     if (workspace.diagramKind !== "wbs") closeDialog("add-wbs-node");
     if (workspace.diagramKind !== "mindmap") closeDialog("add-mindmap-node");

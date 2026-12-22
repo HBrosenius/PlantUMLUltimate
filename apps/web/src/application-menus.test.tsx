@@ -92,6 +92,9 @@ describe("application menus", () => {
 
     await user.keyboard("{ArrowDown}");
     expect(screen.getByRole("menuitem", { name: "Copy as Markdown" })).toHaveFocus();
+    // A link needs no rendered preview.
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("menuitem", { name: "Copy app link" })).toHaveFocus();
     await user.keyboard("{ArrowDown}{ArrowDown}");
     expect(screen.getByRole("menuitem", { name: "Source" })).toHaveFocus();
     await user.keyboard("{ArrowLeft}");

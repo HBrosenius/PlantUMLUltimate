@@ -43,7 +43,8 @@ export function useDialogFocus(container: RefObject<HTMLElement | null>, onClose
       (preferred ?? container.current?.querySelector<HTMLElement>(focusable) ?? container.current)?.focus();
     });
     const keydown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
+      // An inert dialog has another one on top of it (a shared diagram), which takes the keys.
+      if (event.defaultPrevented || container.current?.closest("[inert]")) return;
       if (event.key === "Escape") {
         event.preventDefault();
         close.current();

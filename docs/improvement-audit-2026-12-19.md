@@ -358,7 +358,7 @@ Suggested order: K3 → K1 (copy-prompt first) → K7a → K2 (sequence and Gant
 
 ### K7. Links that open the app, and decoding other tools' links
 
-**Status (19 December 2026):** (a) done in #332: pasted plantuml.com, PlantText and Kroki links are decoded locally and never fetched. (b), "Copy app link", is still open.
+**Status (19 December 2026):** (a) done in #332: pasted plantuml.com, PlantText and Kroki links are decoded locally and never fetched. (b) "Copy app link" was done on 22 December 2026: the link holds the diagram after `#`, opens read-only and offers "Edit a copy".
 
 **(a, S)** Decode pasted plantuml.com, PlantText and Kroki URLs into source: `apps/web/src/render/deflate.ts` only encodes today, and `DecompressionStream('deflate-raw')` decodes. **(b, M)** "Copy app link": the source compressed into the URL fragment, opened read-only, then "Edit a copy": option B of the snapshots plan, deferred until use rather than rejected. **Impact:** Med (each shared diagram becomes a visit). **Risks:** fragment length; encoding is not encryption; a shared link must open read-only and never fetch remote includes by itself.
 
@@ -430,7 +430,7 @@ A custom editor for `.puml` and `.pumlu` that bundles the web build, with file a
 
 ## What is still open (19 December 2026)
 
-Done: L1, L3, L5, L6 (outside the repo), A2–A7, A9–A13, A15, C5, C6, K3 and K7a. L2 was skipped on purpose.
+Done: L1, L3, L5, L6 (outside the repo), A2–A7, A9–A13, A15, C5, C6, K3 and K7a, and since then K7b. L2 was skipped on purpose.
 
 Open or partly open:
 
@@ -441,7 +441,6 @@ Open or partly open:
 | A14                                       | An `h2` per inspector (no PR touched it)                                                                                                                              | S      |
 | K1                                        | Images for vision-capable providers (text material is done)                                                                                                           | M      |
 | K2                                        | Done 22 December 2026: all converters (a flowchart that cannot be nested becomes Component, not Activity), `.mmd` as a PWA file handler and drop onto the main window | M–L    |
-| K7                                        | (b) "Copy app link": the source in the URL fragment, opened read-only                                                                                                 | M      |
 | C1–C4, C7–C11, L4, L7, K4, K6, K5, K8–K13 | Not started                                                                                                                                                           | —      |
 
 Small leftovers inside items marked done: the chooser at 320×200 (A7), Activity connect handles, Class move handles and Mindmap node text under 24 px (A10), dialogs that skip `useDialogFocus` (A12), and no chooser entry or AI rules for the generic kind (K3).

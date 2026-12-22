@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from "react";
+import { useAppLink } from "../features/app-link/app-link-store";
 import { takeOpenLink } from "../features/git/open-link-startup";
 
 /**
@@ -12,6 +13,8 @@ export function useDialogFlags() {
   const [openGitHubOpen, setOpenGitHubOpen] = useState(false);
   // An "Open in PlantUML Ultimate" link from a review comment (B6 R7), read once at startup.
   const [openLink, setOpenLink] = useState(takeOpenLink);
+  // A link that carries a whole diagram (K7b); while one waits, the start screen is held back.
+  const appLink = useAppLink();
   const [openGitLabOpen, setOpenGitLabOpen] = useState(false);
   const [proposeGitOpen, setProposeGitOpen] = useState(false);
   const [proposeNewGitHubOpen, setProposeNewGitHubOpen] = useState(false);
@@ -45,6 +48,7 @@ export function useDialogFlags() {
       setOpenGitHubOpen,
       openLink,
       setOpenLink,
+      appLink,
       openGitLabOpen,
       setOpenGitLabOpen,
       proposeGitOpen,
@@ -79,6 +83,7 @@ export function useDialogFlags() {
       openWorkOpen,
       openGitHubOpen,
       openLink,
+      appLink,
       openGitLabOpen,
       proposeGitOpen,
       proposeNewGitHubOpen,

@@ -1,6 +1,6 @@
 # B3: Shareable read-only snapshots — plan
 
-Status: decided 2026-11-22 (see [section 6](#6-decisions)); S1–S4 are built. S5 (in-app viewer and small links) waits for use. Source: [next steps, B3](next-steps-2026-11-20.md#b3-shareable-read-only-snapshots-and-walkthroughs--value-mediumhigh-effort-m).
+Status: decided 2026-11-22 (see [section 6](#6-decisions)); S1–S4 are built. S5 (in-app viewer and small links) is partly built (2026-12-22): "Copy app link" puts one diagram in a `#diagram=` link and opens it read-only in the app. Opening a snapshot file in that viewer is still open. Source: [next steps, B3](next-steps-2026-11-20.md#b3-shareable-read-only-snapshots-and-walkthroughs--value-mediumhigh-effort-m).
 
 ## 0. What this is for
 
@@ -54,7 +54,7 @@ The next-steps list paired snapshots with a step-through for Sequence diagrams w
 | **S2. Whole document**                   | All diagrams with contents, in-page links between them, and the version stamp.                                                                                                    | Builds on S0.                                                                                                                                                                 |
 | **S3. Gantt details and touch**          | Embedded hover cards for Gantt tasks, with tap support and keyboard focus.                                                                                                        | Reuses the Gantt hover data.                                                                                                                                                  |
 | **S4. Include source and open again**    | The opt-in portable document, and "Open in PlantUML Ultimate" (download the `.pumlu`, or open the app with the file when it is installed as a PWA).                               | The privacy wording is reviewed before shipping.                                                                                                                              |
-| **S5. Read-only viewer and small links** | A viewer mode in the app (no editing chrome, no saving) that opens a snapshot file, and `#snapshot=` links when the document fits within the limit. Otherwise it offers the file. | Optional. Decide after S1–S3 have been used.                                                                                                                                  |
+| **S5. Read-only viewer and small links** | A viewer mode in the app (no editing chrome, no saving) that opens a snapshot file, and `#snapshot=` links when the document fits within the limit. Otherwise it offers the file. | Links built 2026-12-22 as `#diagram=` (one diagram, source only); the file viewer is not built.                                                                               |
 
 S1 can start before S0 is finished. S3 and S4 don't depend on each other.
 
