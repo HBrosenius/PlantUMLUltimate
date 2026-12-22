@@ -36,8 +36,8 @@ import {
 import { Decoration, EditorView, keymap, tooltips, WidgetType, type DecorationSet } from "@codemirror/view";
 import { gotoLine } from "@codemirror/search";
 import { indentWithTab, isolateHistory } from "@codemirror/commands";
-import { forceLinting, linter, lintGutter, type Diagnostic } from "@codemirror/lint";
-import { includeEditorDiagnostics, includeAtLine } from "./render/include-editor";
+import { lintGutter, type Diagnostic } from "@codemirror/lint";
+import { includeAtLine, includeLinter, refreshLinting } from "./render/include-editor";
 import { includeActions, useActiveIncludes } from "./render/include-state";
 import { codeEditorSetup, EDITOR_CONTENT_ATTRIBUTES, EDITOR_HOST_PROPS } from "./code-editor-setup";
 import type { DiagramKind } from "./model";
@@ -392,9 +392,7 @@ export function CodeEditor({
   const activeIncludes = useActiveIncludes(documentId);
   const includesRef = useRef(activeIncludes);
   includesRef.current = activeIncludes;
-  useEffect(() => {
-    if (view.current) forceLinting(view.current);
-  }, [activeIncludes]);
+  useEffect(() => refreshLinting(view.current), [activeIncludes]);
   const sourceRevision = useRef(0);
   const preferences = useEditorPreferences();
   const preferenceCompartment = useRef(new Compartment());
@@ -544,9 +542,7 @@ export function CodeEditor({
           ]),
           language.current.of(languageExtensions(initialKind.current, previewTooltipFixes, readAnalysis)),
           lintGutter(),
-          linter((current) => includeEditorDiagnostics(current.state.doc, includesRef.current, includeActions()), {
-            delay: 0,
-          }),
+          includeLinter(includesRef),
           // Escape editor scroll clipping while inheriting the app's theme variables.
           tooltips({ parent: host.current.closest<HTMLElement>(".app") ?? host.current.ownerDocument.body }),
           preferenceCompartment.current.of(editorPreferenceExtensions(loadEditorPreferences())),

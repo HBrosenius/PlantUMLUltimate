@@ -1,5 +1,26 @@
-import type { Action, Diagnostic } from "@codemirror/lint";
-import type { ActiveIncludes, IncludeActions } from "./include-state";
+import { forceLinting, linter, type Action, type Diagnostic } from "@codemirror/lint";
+import { StateEffect } from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
+import { includeActions, type ActiveIncludes, type IncludeActions } from "./include-state";
+
+/** Something the linters read that the document does not hold has changed. */
+const lintInputsChanged = StateEffect.define<null>();
+
+/** The include linter. Its `needsRefresh` applies to every linter of the editor, so read-only is covered too. */
+export const includeLinter = (includes: { readonly current: ActiveIncludes | undefined }) =>
+  linter((view) => includeEditorDiagnostics(view.state.doc, includes.current, includeActions()), {
+    delay: 0,
+    needsRefresh: (update) =>
+      update.startState.readOnly !== update.state.readOnly ||
+      update.transactions.some((tr) => tr.effects.some((effect) => effect.is(lintInputsChanged))),
+  });
+
+/** Lints now. `forceLinting` alone only runs a lint that is still waiting, so one is scheduled first. */
+export function refreshLinting(view: EditorView | null): void {
+  if (!view) return;
+  view.dispatch({ effects: lintInputsChanged.of(null) });
+  forceLinting(view);
+}
 
 interface LineSource {
   readonly lines: number;
