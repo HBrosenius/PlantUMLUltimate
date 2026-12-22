@@ -163,7 +163,7 @@ Supported objects can be selected directly in the preview. Visual edits generate
 
 ## AI-assisted edits
 
-Select part of any diagram (Sequence, Gantt, C4, State, Mindmap, WBS, Class, Use Case, Activity, or Component), describe the change in plain words, and the assistant proposes PlantUML source. The feature is off until you turn it on in Settings and choose a provider (Anthropic, OpenAI, or xAI); you bring your own API key, which is entered in Settings and kept on your device. The app shows what will be sent before anything leaves the browser.
+Select part of any diagram (Sequence, Gantt, C4, State, Mindmap, WBS, Class, Use Case, Activity, or Component), describe the change in plain words, and the assistant proposes PlantUML source. The feature is off until you turn it on in Settings and choose a provider (Anthropic, OpenAI, or xAI); you bring your own API key, which is entered in Settings and kept on your device. The app shows what will be sent before anything leaves the browser. A new diagram can also be drafted from a description, or from pasted or loaded text (code, an OpenAPI description or SQL, up to 100 KB). Without a key, you can copy the same prompt into your own assistant and paste the reply back.
 
 A proposal is parsed, checked and rendered first, then shown in the semantic review, where you accept it group by group. Nothing is applied automatically, and an accepted proposal is one undo step. See the [AI edits plan](docs/ai-edits-plan.md).
 

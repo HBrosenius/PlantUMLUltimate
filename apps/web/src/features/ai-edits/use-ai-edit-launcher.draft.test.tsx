@@ -47,6 +47,15 @@ describe("draft requests", () => {
     expect(result.current.aiEdit).toBeUndefined();
   });
 
+  it("opens a draft with an empty description", async () => {
+    const { result, rerender } = renderHook((props: AiEditLauncherInput) => useAiEditLauncher(props), {
+      initialProps: input("a"),
+    });
+    act(() => requestAiDraft({ description: "", kind: "sequence" }));
+    rerender(input("b"));
+    await waitFor(() => expect(result.current.aiEdit?.create).toEqual({ description: "" }));
+  });
+
   it("never opens when a different kind of document becomes active first", async () => {
     const { result, rerender } = renderHook((props: AiEditLauncherInput) => useAiEditLauncher(props), {
       initialProps: input("a"),

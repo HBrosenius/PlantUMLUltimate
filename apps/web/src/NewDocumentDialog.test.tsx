@@ -100,12 +100,27 @@ describe("NewDocumentDialog create route", () => {
   it("drafts with AI from a description: blank source, and the request goes to the AI flow", () => {
     const { onChoose } = open();
     const draft = screen.getByRole("button", { name: "Create and draft with AI" }) as HTMLButtonElement;
-    expect(draft.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText(/Describe it/), { target: { value: "  customers order food  " } });
-    expect(draft.disabled).toBe(false);
     fireEvent.click(draft);
     expect(bridge.requestAiDraft).toHaveBeenCalledWith({ description: "customers order food", kind: "sequence" });
     expect(onChoose).toHaveBeenCalledWith("sequence", "", "@startuml\n@enduml");
+  });
+
+  it("offers the AI draft without a description, for somebody who only has material", () => {
+    const { onChoose } = open();
+    expect(screen.getByText(/add code, an OpenAPI description or SQL in the next/)).toBeTruthy();
+    const draft = screen.getByRole("button", { name: "Create and draft with AI" }) as HTMLButtonElement;
+    expect(draft.disabled).toBe(false);
+    fireEvent.click(draft);
+    expect(bridge.requestAiDraft).toHaveBeenCalledWith({ description: "", kind: "sequence" });
+    // The starter is the blank one, not the sample content.
+    expect(onChoose).toHaveBeenCalledWith("sequence", "", "@startuml\n@enduml");
+  });
+
+  it("does not ask for a draft from plain Create diagram", () => {
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Create diagram" }));
+    expect(bridge.requestAiDraft).not.toHaveBeenCalled();
   });
 
   it("closes through Cancel, and on a press on the backdrop but not inside the dialog", () => {

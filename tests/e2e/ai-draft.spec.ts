@@ -151,3 +151,35 @@ test("Describe it with the Add to document destination drafts into the new membe
   await expect.poll(() => readEditorSource(page)).toBe(DRAFT);
   await expect(page.locator(".document-identity")).toContainText("Launch document");
 });
+
+test("SQL as material without a key: copy the prompt, paste, review, apply", async ({ page }) => {
+  const sql = "CREATE TABLE customers (id int PRIMARY KEY);\nCREATE TABLE orders (id int PRIMARY KEY);";
+  const drafted = ["@startuml", "class customers", "class orders", "customers --> orders", "@enduml"].join("\n");
+  const requests = await mockAnthropic(page, []);
+  await page.getByRole("button", { name: "New diagram tab" }).click();
+  await chooser(page).getByRole("button", { name: "Class diagram" }).click();
+  // No description: the material is added in the next step.
+  await chooser(page).getByRole("button", { name: "Create and draft with AI" }).click();
+  const dialog = draftDialog(page);
+  await expect(dialog.getByRole("button", { name: "Copy prompt" })).toBeDisabled();
+  await dialog.getByLabel("Material (optional)").fill(sql);
+  const prompt = dialog.getByLabel("Prompt to copy");
+  await expect(prompt).toHaveValue(/CREATE TABLE customers \(id int PRIMARY KEY\);/);
+  await expect(prompt).toHaveValue(/Draw a diagram of the material/);
+  await dialog.getByRole("button", { name: "Copy prompt" }).click();
+  await expect(dialog.getByRole("status").filter({ hasText: /copied|Could not copy/ })).toBeVisible();
+
+  // On a narrow screen the field, a long warning and its button stay inside the dialog.
+  await page.setViewportSize({ width: 320, height: 640 });
+  await dialog.getByLabel("Material (optional)").fill(`${sql}\npostgres://app:s3cr3tvalue@db.internal/shop`);
+  await expect(dialog.getByText(/may contain secrets/)).toBeVisible();
+  expect(await dialog.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+  await dialog.getByLabel("Material (optional)").scrollIntoViewIfNeeded();
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  await dialog.getByLabel("Pasted reply").fill(reply(drafted));
+  await dialog.getByRole("button", { name: "Check reply" }).click();
+  await reviewAndApply(dialog);
+  await expect.poll(() => readEditorSource(page)).toBe(drafted);
+  expect(requests).toHaveLength(0);
+});
