@@ -124,6 +124,18 @@ try {
     twoFiles,
   );
 
+  step("plantuml-studio report (not in the package: exit 2 with the build command)");
+  const report = run(
+    "npx",
+    ["--no-install", "plantuml-studio", "report", "--base", "main", "--out", "r.html"],
+    project,
+  );
+  expect(
+    report.status === 2 && report.out.includes("npm run build -w plantuml-studio"),
+    "report from the installed package should exit 2 and name the repository build command",
+    report,
+  );
+
   step("plantuml-studio mcp (initialize, tools/list, tools/call over stdio)");
   const rpc = (id, method, params) => JSON.stringify({ jsonrpc: "2.0", id, method, params });
   const mcp = run(
