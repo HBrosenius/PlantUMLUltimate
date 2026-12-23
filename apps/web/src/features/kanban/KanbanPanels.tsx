@@ -73,7 +73,7 @@ export function KanbanPanels(props: Props) {
 
   const copy = useCallback(() => {
     copyText(withBoardLook(source)).then(
-      () => report("Copied the board with its look"),
+      () => report("Copied the board with its look. Other tools draw it as a tree"),
       (error: unknown) => report(error instanceof Error ? error.message : "Could not copy the board"),
     );
   }, [report, source]);

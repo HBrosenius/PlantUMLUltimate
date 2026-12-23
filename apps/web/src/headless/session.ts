@@ -1,5 +1,6 @@
 import { buildFontAtlas } from "../render/font-atlas";
 import { mayContainIncludes, prepareIncludes } from "../render/includes";
+import { pictureLayout } from "../render/kanban-picture";
 import { planForPlantUmlRenderer } from "../render/plantuml-source";
 import { loadRendererAssets, frameDocument } from "../render/renderer-assets";
 import { renderSafetyError } from "../render/render-safety";
@@ -171,7 +172,8 @@ export class HeadlessRenderer {
       if (typeof message.svg !== "string")
         return { ok: false, reason: "engine", error: "The renderer returned no diagram", notes };
       const picture = plan.map ? mapErrorPictureToSource(message.svg, plan.map) : message.svg;
-      return { ok: true, svg: sanitizeSvg(picture), durationMs, notes };
+      const layout = await pictureLayout(source);
+      return { ok: true, svg: layout(sanitizeSvg(picture)), durationMs, notes };
     } catch (error) {
       this.dispose();
       if (error instanceof Error && error.message === "timeout") {

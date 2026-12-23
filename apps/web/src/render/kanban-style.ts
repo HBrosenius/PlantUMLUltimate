@@ -26,6 +26,7 @@ wbsDiagram {
     FontColor #0F172A
     FontSize 18
     FontStyle bold
+    MaximumWidth 600
   }
   :depth(1) {
     LineColor transparent
