@@ -17,6 +17,7 @@ import {
 import type { RenderStatus } from "../../model";
 import { InlineLabelEditor } from "../../InlineLabelEditor";
 import { PreviewToolbar, type PreviewMenuItem } from "../../PreviewToolbar";
+import { requestAiEditDialog } from "../ai-edits/ai-edit-bridge";
 import { previewInteractionGuard } from "../../preview-interaction-guard";
 import { PreviewRenderNotice } from "../../render/PreviewRenderNotice";
 import { useDiagramSvgName } from "../../render/diagram-svg-name";
@@ -330,12 +331,15 @@ export function KanbanDiagramPreview({
       if (column) add("Add card to this column…", () => requestKanban("add-card", column.id));
       else if (board.columns.length) add("Add card…", () => requestKanban("add-card"));
       add("Add column…", () => requestKanban("add-column"));
+      const item = board.tree.nodes.find((node) => node.id === id);
+      if ((card || column) && item) add("Ask AI to change this…", () => requestAiEditDialog(item.subtreeRange));
+      else add("Ask AI to change the board…", () => requestAiEditDialog({ from: 0, to: source.length }));
       add("Copy with board look", () => requestKanban("copy"), false);
       if (card && id) add("Delete card", () => remove(id));
       else if (column && id) add("Delete column", () => remove(id));
       return items;
     },
-    [board, editing, remove, startRename, step],
+    [board, editing, remove, source, startRename, step],
   );
 
   // What the listeners on the window call: they outlive the render that added them.
@@ -517,7 +521,7 @@ export function KanbanDiagramPreview({
         zoom={zoom}
         onZoomChange={onZoomChange}
         onFit={navigation.fit}
-        askAi={false}
+        askAi
         hint="Drag to move · Alt+arrows move · F2 renames"
         items={[
           { label: "Add column…", run: () => requestKanban("add-column"), disabled: readOnly },

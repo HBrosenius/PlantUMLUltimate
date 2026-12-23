@@ -22,6 +22,7 @@ import { InspectorPanel } from "../../InspectorPanel";
 import { withBoardLook } from "../../render/board-copy";
 import type { AppDialog } from "../../use-app-dialog";
 import { useDialogFocus } from "../../use-dialog-focus";
+import { requestAiEditDialog } from "../ai-edits/ai-edit-bridge";
 import { boardItem } from "./board-targets";
 import { KANBAN_REQUEST, takeKanbanRequest, type KanbanRequest } from "./kanban-bridge";
 import { cardTitle, columnTitle, confirmDeleteColumn, findCard } from "./kanban-text";
@@ -161,6 +162,7 @@ export function KanbanPanels(props: Props) {
           onClose={() => onSelect(undefined)}
           onChange={(change) => apply(editCard(source, card.card.id, change), "Edit card")}
           onAdd={() => setRequested({ action: "add-card", id: card.column.id })}
+          onAskAi={() => requestAiEditDialog(card.card.subtreeRange)}
           onDelete={() => apply(deleteCard(source, card.card.id), `Delete card ${cardTitle(card.card)}`)}
         />
       )}
@@ -192,6 +194,9 @@ export function KanbanPanels(props: Props) {
               onClick={() => setRequested({ action: "add-card", id: column.id })}
             >
               Add card
+            </button>
+            <button type="button" disabled={readOnly} onClick={() => requestAiEditDialog(column.subtreeRange)}>
+              Ask AI to change this…
             </button>
             <button
               type="button"
@@ -231,6 +236,13 @@ export function KanbanPanels(props: Props) {
             <button type="button" onClick={copy}>
               Copy with board look
             </button>
+            <button
+              type="button"
+              disabled={readOnly}
+              onClick={() => requestAiEditDialog({ from: 0, to: source.length })}
+            >
+              Ask AI to change the board…
+            </button>
           </div>
         </InspectorPanel>
       )}
@@ -247,6 +259,7 @@ function CardPanel({
   onClose,
   onChange,
   onAdd,
+  onAskAi,
   onDelete,
 }: {
   card: KanbanCard;
@@ -258,6 +271,7 @@ function CardPanel({
   onClose(): void;
   onChange(change: { text?: string; label?: string; color?: string }): string | undefined;
   onAdd(): void;
+  onAskAi(): void;
   onDelete(): void;
 }) {
   const label = card.label ?? "";
@@ -340,6 +354,9 @@ function CardPanel({
       <div className="inspector-actions">
         <button type="button" disabled={readOnly} onClick={onAdd}>
           Add card
+        </button>
+        <button type="button" disabled={readOnly} onClick={onAskAi}>
+          Ask AI to change this…
         </button>
         <button type="button" className="danger" disabled={readOnly} onClick={onDelete}>
           Delete card

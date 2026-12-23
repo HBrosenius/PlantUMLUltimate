@@ -94,7 +94,7 @@ export const KIND_SWITCH_BUDGETS = {
   "apps/web/src/diagram-statement-issues.ts": 11,
   "apps/web/src/diagram-syntax-repairs.ts": 5,
   "apps/web/src/diagram-terminator-repairs.ts": 11,
-  "apps/web/src/features/ai-edits/eval-scoring.ts": 4,
+  "apps/web/src/features/ai-edits/eval-scoring.ts": 2,
   "apps/web/src/features/ai-edits/proposal-checks.ts": 12,
   "apps/web/src/generated-source-validation.ts": 8,
   "apps/web/src/inline-label-rename.ts": 7,

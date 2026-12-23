@@ -7,10 +7,17 @@ import { parseUseCase } from "@plantuml-studio/diagram-usecase";
 import { parseActivity } from "@plantuml-studio/diagram-activity";
 import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
 import { parseWbs } from "@plantuml-studio/diagram-wbs";
+import { parseKanban } from "@plantuml-studio/diagram-kanban";
 import { analyzeDiagram } from "../../diagram-diagnostics";
 import { resolveThreeWayMerge, threeWayMerge } from "../../external-file-merge";
 import type { DiagramKind } from "../../model";
-import { buildReviewGroups, type ReviewGroup } from "@plantuml-studio/review-core";
+import {
+  applyReviewGroups,
+  breakdownStartKind,
+  buildReviewGroups,
+  type ReviewGroup,
+} from "@plantuml-studio/review-core";
+import { boardNotices, boardProblem, onlySelectedChanged, startProblem } from "./kanban-checks";
 import {
   SELECTION_END_MARKER,
   SELECTION_START_MARKER,
@@ -44,6 +51,8 @@ export type ProposalCheckResult =
       rebased: boolean;
       /** Warnings that the proposal adds (shown, not blocking). */
       warnings: string[];
+      /** Other things to look at before applying, such as cards the proposal takes off a board. */
+      notices?: string[] | undefined;
       /** Set when the proposal rewrites much more than the selection; the user must confirm first. */
       rewrite?: { share: number; changedLines: number };
     }
@@ -229,11 +238,17 @@ const countStructureCodes = (document: TreeCheckDocument, codes: ReadonlySet<str
   return counts;
 };
 
-/** Multi-line `:...;` nodes whose closing `;` is missing swallow every line up to the `@end...` line. */
+const OPENS_MULTILINE = /^\s*[*+-]+_?\s*(?:\([^)\n]*\)\s*)?(?:\[#[\w-]+\]\s*)?_?\s*:/;
+const CLOSES_MULTILINE = /;\s*(?:<<[^<>]*>>\s*)?(?:#[\w-]+\s*)?$/;
+
+/**
+ * Multi-line `:...;` nodes whose closing `;` is missing swallow every line up to the end of the diagram: the
+ * `@end...` line included, except on a board, where the parser stops before it.
+ */
 const unclosedMultilineNodes = (document: TreeCheckDocument, source: string) =>
   document.nodes.filter((node) => {
-    const lastLine = source.slice(node.sourceRange.from, node.sourceRange.to).split("\n").at(-1) ?? "";
-    return lastLine.trim().toLowerCase().startsWith("@end");
+    const text = source.slice(node.sourceRange.from, node.sourceRange.to);
+    return OPENS_MULTILINE.test(text) && !CLOSES_MULTILINE.test(text.split("\n").at(-1)!.trim());
   });
 
 /** Arrow relationships (`a -> b`) that name an alias no node declares, as `from -> to` keys. */
@@ -441,6 +456,29 @@ function activityProblem(before: string, after: string): string | undefined {
 
 const MINDMAP_CHECK: TreeCheckKind = { name: "mindmap", parse: parseMindmap, structureCodes: MINDMAP_STRUCTURE_CODES };
 const WBS_CHECK: TreeCheckKind = { name: "WBS", parse: parseWbs, structureCodes: WBS_STRUCTURE_CODES };
+/** A board is a WBS, checked as one and then as a board. */
+const BOARD_CHECK: TreeCheckKind = {
+  name: "board",
+  parse: (source) => parseKanban(source).tree,
+  structureCodes: WBS_STRUCTURE_CODES,
+};
+
+/** Checks of a kind that compare content, beside the line-based ones every kind gets. */
+interface ContentCheck {
+  problem(before: string, after: string): string | undefined;
+  notices(before: string, after: string): string[];
+  /** True when nothing but the selected items differs, also if their lines moved. */
+  onlySelected(before: string, after: string, selection: AiSelection): boolean;
+}
+
+const CONTENT_CHECKS: Partial<Record<DiagramKind, ContentCheck>> = {
+  kanban: {
+    problem: (before, after) =>
+      startProblem(after) ?? treeProblem(BOARD_CHECK, before, after) ?? boardProblem(before, after),
+    notices: boardNotices,
+    onlySelected: onlySelectedChanged,
+  },
+};
 
 /**
  * Parses with the kind's parser. Returns a plain problem, or undefined when the source parses. `against` is the
@@ -452,6 +490,8 @@ export function parseProblem(kind: DiagramKind, source: string, against?: string
   if (!/^\s*@start\w+/i.test(source) || !/@end\w+\s*$/i.test(source))
     return "The proposal is missing its @start... / @end... lines.";
   try {
+    const content = CONTENT_CHECKS[kind]?.problem(against ?? source, source);
+    if (content) return content;
     if (kind === "sequence") parseSequence(source);
     else if (kind === "gantt") parseGantt(source);
     else if (kind === "c4") {
@@ -471,6 +511,9 @@ export function parseProblem(kind: DiagramKind, source: string, against?: string
       const problem = activityProblem(against ?? source, source);
       if (problem) return problem;
     } else if (kind === "mindmap" || kind === "wbs") {
+      // A linked WBS keeps its kind whatever its start line says, so only a new `@startkanban` counts.
+      if (breakdownStartKind(source) === "kanban" && breakdownStartKind(against ?? source) !== "kanban")
+        return "The proposal turned the diagram into a Kanban board: keep the @start... and @end... lines of the document.";
       const problem = treeProblem(kind === "wbs" ? WBS_CHECK : MINDMAP_CHECK, against ?? source, source);
       if (problem) return problem;
     }
@@ -522,13 +565,17 @@ export function checkProposal(input: ProposalCheckInput): ProposalCheckResult {
 
   const warnings = newMessages(diagnosticsOf(kind, original, "warning"), diagnosticsOf(kind, source, "warning"));
   const scope = measureScope(original, proposal, input.selection);
+  const content = CONTENT_CHECKS[kind];
+  const notices = content?.notices(current, source) ?? [];
+  const contained = input.selection && content?.onlySelected(original, proposal, input.selection);
   const touched = scope.removedOutside.length + scope.addedOutside.length;
   return {
     ok: true,
     source,
     rebased,
     warnings,
-    ...(scope.touchedShare > REWRITE_SHARE_LIMIT
+    ...(notices.length ? { notices } : {}),
+    ...(!contained && scope.touchedShare > REWRITE_SHARE_LIMIT
       ? { rewrite: { share: scope.touchedShare, changedLines: touched } }
       : {}),
   };
@@ -543,6 +590,15 @@ export function reviewProposal(
 ): { groups: ReviewGroup[]; outsideGroupIds: Set<string>; initiallySelected: Set<string> } {
   const groups = buildReviewGroups(current, proposal, kind);
   const outsideGroupIds = groupsOutsideSelection(groups, selection);
+  const content = CONTENT_CHECKS[kind];
+  if (content && selection)
+    for (const group of groups) {
+      if (
+        outsideGroupIds.has(group.id) &&
+        content.onlySelected(current, applyReviewGroups(current, [group], new Set([group.id])), selection)
+      )
+        outsideGroupIds.delete(group.id);
+    }
   const initiallySelected = new Set(
     groups
       .filter((group) => group.confidence === "confirmed" && !outsideGroupIds.has(group.id))

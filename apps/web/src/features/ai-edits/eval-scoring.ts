@@ -4,6 +4,7 @@ import { parseGantt } from "@plantuml-studio/diagram-gantt";
 import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
 import { parseSequence } from "@plantuml-studio/diagram-sequence";
 import { parseWbs } from "@plantuml-studio/diagram-wbs";
+import { parseKanban } from "@plantuml-studio/diagram-kanban";
 import { analyzeDiagram } from "../../diagram-diagnostics";
 import type { DiagramKind } from "../../model";
 import { estimateCostUsd, type AiUsage } from "./models";
@@ -85,6 +86,13 @@ export const responseFrame = (kind: DiagramKind): [string, string] => kindTagMar
 
 const has = (haystack: string, needle: string) => haystack.toLowerCase().includes(needle.toLowerCase());
 
+/** The kinds whose tasks name nodes. */
+const TREE_PARSERS: Partial<Record<DiagramKind, (source: string) => { nodes: readonly TreeNode[] }>> = {
+  mindmap: parseMindmap,
+  wbs: parseWbs,
+  kanban: (source) => parseKanban(source).tree,
+};
+
 export function scoreResponse(
   task: EvalTask,
   response: EvalResponse | undefined,
@@ -129,9 +137,8 @@ export function scoreResponse(
   let treeDocument: { nodes: readonly TreeNode[] } | undefined;
   try {
     if (kind === "gantt") ganttDocument = parseGantt(revised).document;
-    else if (kind === "mindmap") treeDocument = parseMindmap(revised);
-    else if (kind === "wbs") treeDocument = parseWbs(revised);
     else if (kind === "sequence") document = parseSequence(revised);
+    else treeDocument = TREE_PARSERS[kind]?.(revised);
   } catch (error) {
     checks.push({ name: "parses", pass: false, detail: String(error) });
   }

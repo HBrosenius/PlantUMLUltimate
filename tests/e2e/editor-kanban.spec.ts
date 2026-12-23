@@ -16,8 +16,8 @@ test.beforeEach(async ({ page }) => {
   await page.getByRole("button", { name: "New diagram tab" }).click();
   const chooser = page.getByRole("dialog", { name: "Choose a diagram type" });
   await chooser.getByRole("button", { name: "Kanban", exact: true }).click();
-  await expect(chooser.getByLabel("Describe it (optional)")).toHaveCount(0);
-  await expect(chooser.getByRole("button", { name: "Create and draft with AI" })).toHaveCount(0);
+  await expect(chooser.getByLabel("Describe it (optional)")).toBeVisible();
+  await expect(chooser.getByRole("button", { name: "Create and draft with AI" })).toBeVisible();
   await chooser.getByRole("button", { name: "Create diagram", exact: true }).click();
 });
 

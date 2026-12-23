@@ -99,6 +99,7 @@ export function checkPastedReply(options: PastedReplyOptions): AiEditOutcome {
     rebased: result.rebased,
     summary: parsed.summary,
     warnings: result.warnings,
+    notices: result.notices,
     rewrite: result.rewrite,
     usage,
     model: "pasted reply",

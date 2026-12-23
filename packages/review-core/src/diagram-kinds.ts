@@ -171,7 +171,7 @@ export const KIND_META: Readonly<Record<DiagramKind, KindMeta>> = {
   ),
   // Written with WBS lines between `@startkanban` and `@endkanban`. Change review has board words (`kanban-review.ts`).
   kanban: meta(
-    row("Kanban", { symbolRename: false, treeMarkers: true, personalStarter: true }),
+    row("Kanban", { aiEdit: true, symbolRename: false, treeMarkers: true, personalStarter: true }),
     {
       keywords: [],
       themePreview: lines("@startkanban", "* Board", "** To do", "*** Plan", "** Done", "@endkanban"),
