@@ -1,4 +1,5 @@
 import type { DiagramKind } from "../../model";
+import { BOARD_FORM } from "./board-form";
 import type { AiImage } from "./image-prep";
 import { DEFAULT_AI_MODEL } from "./models";
 import { fencedBlock } from "./prompt-fence";
@@ -149,6 +150,22 @@ const KIND_RULES: Partial<Record<DiagramKind, string>> = {
     "- Keep boxless markers (`**_ Text`), colours (`**[#lightblue] Text`), `<<class>>` stereotypes, links, icons, and every `<style>` block, `skinparam`, `title`, `caption`, `header`, `footer` and `legend` as written, unless the instruction asks to change them.",
     "- Never edit inside an `!if`, `!ifdef`, `!procedure`, `!function`, `!while` or `!foreach` block, and keep every `!include`, `!define` and `!theme` line as written. Nodes that come from an include cannot be seen: do not add them again.",
     "- When the selection is a node, it contains that node and its whole subtree: change, add or remove nodes within that subtree and leave the rest of the diagram alone.",
+  ].join("\n"),
+  kanban: [
+    "Kanban board rules (a board, written with the lines of a PlantUML work breakdown structure):",
+    `- Keep the \`${BOARD_FORM.start}\` and \`${BOARD_FORM.end}\` lines, and never turn the board into \`@startwbs\`. The first node is the board title: exactly one \`*\` line, as in \`* Relaunch\`, or a plain \`*\` for no title. Do not add a \`<<kanban>>\` mark.`,
+    "- `** Name` is a column, from left to right. `(max 3)` at the end of a column name is its card limit, as in `** Doing (max 3)`. Do not add, change or remove a limit unless asked.",
+    "- `*** Text` is a card of the column above it, from top to bottom. `**** Text`, and deeper, is a sub-item of the card above it and moves with it.",
+    "- A card of several lines is `***:First line`, then more lines, with `;` at the end of the last one. No line inside it starts with `@` or `!`.",
+    "- A label is the last thing on a card: `*** Choose photos <<high>>`, or after the closing `;` of a card of several lines: `Kim, due Friday; <<blocked>>`. The labels `<<blocked>>`, `<<high>>` and `<<done>>` colour a card; a card has at most one.",
+    "- A colour follows the marker: `***[#pink] Card`, `***[#pink]:First line`, `**[#lightblue] Column`.",
+    "- To move a card, move its line or lines and its sub-items below the other column's line, unchanged. Put it last in that column unless the instruction says where.",
+    "- Some documents write columns and cards with `-` instead of `*` (`--`, `---`). Keep the markers of each column, give a card moved into it that column's marker, and never mix `*` and `-` on one line.",
+    "- Keep every column, card, sub-item, label and colour you were not asked to change, word for word and in the same order. Never delete, merge or shorten cards to tidy up or to get under a limit.",
+    "- Do not invent people, dates, estimates, priorities or labels: use only what the instruction, the description or the material says.",
+    "- Do not add arrows, `<style>` blocks, links, `!include` or other preprocessor lines, and keep the ones there as written.",
+    "- When the selection is a card it includes its sub-items; a column includes all its cards. Change within it, and add, move or remove other things only when the instruction says so.",
+    "- For a new board: columns are the stages that are named (when none are, use To do, Doing and Done) and each task is one card.",
   ].join("\n"),
 };
 

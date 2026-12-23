@@ -61,9 +61,10 @@ describe("analysis slots of the kind registry", () => {
       "none",
       "none",
     ]);
-    // Kanban has its own diagnostics; its symbols, AI ranges and bulk operations arrive with the board tools.
+    // Kanban has its own diagnostics and the AI ranges of its tree; it has no symbols or bulk operations.
     const kanban = analysis("kanban");
-    expect([kanban.symbols, kanban.aiRange, kanban.bulk]).toEqual(["none", "none", "none"]);
+    expect([kanban.symbols, kanban.bulk]).toEqual(["none", "none"]);
+    expect(kanban.aiRange).not.toBe("none");
     expect(kanban.diagnostics).not.toBe("none");
     for (const kind of DIAGRAM_KIND_ORDER.filter((item) => item !== "plantuml" && item !== "kanban")) {
       expect(analysis(kind).diagnostics, kind).not.toBe("none");

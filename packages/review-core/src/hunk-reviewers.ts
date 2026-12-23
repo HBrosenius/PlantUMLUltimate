@@ -8,6 +8,7 @@ import { buildActivityReview, describeActivityHunk } from "./activity-review";
 import { buildStateReview, describeStateHunk } from "./state-review";
 import type { HunkDescription, KindReviewContext, KindReviewer, KindReviewerFactory, ReviewHunk } from "./kind-review";
 import { describeSequenceChange } from "./sequence-review";
+import { tieDependencies } from "./kanban-depends";
 import type { ReviewGroup, ReviewTarget } from "./semantic-review";
 import { breakdownStartKind } from "./diagram-kind";
 
@@ -93,16 +94,17 @@ export const kanbanReviewer: KindReviewerFactory = (context) => {
   const model = buildKanbanReview(context.leftSource, context.rightSource, context.diff);
   if (!model) return treeReviewer(context);
   return {
-    ...reviewerFromModel(model, (found, hunk) =>
-      describeKanbanHunk(found, hunk.startLeft, hunk.deleteCount, hunk.startRight, hunk.replacement.length),
-    ),
+    ...reviewerFromModel(model, (found, hunk) => describeKanbanHunk(found, hunk)),
     refine: (groups) => joinSplitChanges(model, context, groups),
   };
 };
 
 const APART = "Lines of one item are in this change and in another one, so apply them together.";
 
-/** The changes and tied items of the model (by number) that have lines in a group. */
+/**
+ * The changes and tied items of the model (by number) that have lines in a group. It reads one region only, as it
+ * runs on the groups of the line diff, before any are joined.
+ */
 function itemsIn(model: KanbanReviewModel, group: ReviewGroup): number[] {
   const within = (lines: Set<number>, start: number, count: number) =>
     [...lines].some((line) => line >= start && line < start + count);
@@ -115,49 +117,42 @@ function itemsIn(model: KanbanReviewModel, group: ReviewGroup): number[] {
 }
 
 /**
- * Joins neighbouring groups that hold parts of the same items into one, unchanged lines between them included. A
- * group with only other items is never taken in: the parts then stay apart, and none of them can be ticked alone.
+ * Joins the groups that cannot be applied alone into one: those that hold parts of the same item (the two places of
+ * a moved card), and those without which another would put an item in the wrong place. Changes between them stay
+ * their own groups. If the joined change cannot be described, its parts are kept and none of them can be ticked.
  */
 function joinSplitChanges(model: KanbanReviewModel, context: KindReviewContext, groups: ReviewGroup[]): ReviewGroup[] {
-  const touched = groups.map((group) => itemsIn(model, group));
-  const first = new Map<number, number>();
-  const last = new Map<number, number>();
-  touched.forEach((items, at) => {
-    for (const item of items) {
-      if (!first.has(item)) first.set(item, at);
-      last.set(item, at);
-    }
+  const parent = groups.map((_, index) => index);
+  const find = (at: number): number => (parent[at] === at ? at : (parent[at] = find(parent[at]!)));
+  const union = (members: readonly number[]) => {
+    for (const member of members) parent[find(member)] = find(members[0]!);
+  };
+  const holders = new Map<number, number[]>();
+  groups.forEach((group, at) => {
+    for (const item of itemsIn(model, group)) holders.set(item, [...(holders.get(item) ?? []), at]);
   });
-  const split = (item: number) => first.get(item)! < last.get(item)!;
-  const rightLines = context.rightSource.split("\n");
-  const joined: ReviewGroup[] = [];
-  for (let at = 0; at < groups.length;) {
-    let end = at;
-    for (let next = at; next <= end; next += 1) for (const item of touched[next]!) end = Math.max(end, last.get(item)!);
-    if (end > at && touched.slice(at, end + 1).every((items) => items.some(split))) {
-      const from = groups[at]!;
-      const to = groups[end]!;
-      const whole = context.createGroup(from.id, {
-        startLeft: from.startLeft,
-        startRight: from.startRight,
-        deleteCount: to.startLeft + to.deleteCount - from.startLeft,
-        replacement: rightLines.slice(from.startRight, to.startRight + to.replacement.length),
-      });
-      if (whole.confidence !== "unclassified") {
-        joined.push(whole);
-        at = end + 1;
-        continue;
-      }
-    }
-    for (; at <= end; at += 1) {
-      const group = groups[at]!;
-      if (group.confidence !== "confirmed" && !group.rename) joined.push(group);
-      else if (!touched[at]!.some(split)) joined.push(group);
-      else {
-        const { rename: _rename, ...rest } = group;
-        joined.push({ ...rest, confidence: "probable", detail: `${group.detail} ${APART}` });
-      }
-    }
-  }
-  return joined.map((group, index) => ({ ...group, id: `change-${index + 1}` }));
+  for (const members of holders.values()) union(members);
+  tieDependencies(context.diff, groups, model.board, find, union);
+  const sets = new Map<number, ReviewGroup[]>();
+  groups.forEach((group, at) => sets.set(find(at), [...(sets.get(find(at)) ?? []), group]));
+  const joined = [...sets.values()].flatMap((members): ReviewGroup[] => {
+    const [first, ...rest] = members as [ReviewGroup, ...ReviewGroup[]];
+    if (!rest.length) return [first];
+    const hunk = ({ startLeft, startRight, deleteCount, replacement }: ReviewGroup) => ({
+      startLeft,
+      startRight,
+      deleteCount,
+      replacement,
+    });
+    const whole = context.createGroup(first.id, { ...hunk(first), more: rest.map(hunk) });
+    if (whole.confidence !== "unclassified") return [whole];
+    return members.map((group) => {
+      if (group.confidence !== "confirmed" && !group.rename) return group;
+      const { rename: _rename, ...kept } = group;
+      return { ...kept, confidence: "probable", detail: `${group.detail} ${APART}` };
+    });
+  });
+  return joined
+    .sort((a, b) => a.startLeft - b.startLeft || a.startRight - b.startRight)
+    .map((group, index) => ({ ...group, id: `change-${index + 1}` }));
 }

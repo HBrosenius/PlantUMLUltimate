@@ -37,6 +37,21 @@ function opensMultilineLabel(content: string): boolean {
   return stripNodePrefixes(content).trimStart().startsWith(":") && !MULTILINE_CLOSE.test(content.trim());
 }
 
+/** A board's first levels, for messages. */
+const BOARD_NOUNS = ["title", "column", "card"];
+
+/** The error for a text that is never closed, at the line that opens it. */
+function unclosedText(depth: number, label: string, range: LanguageDiagnostic["range"]): LanguageDiagnostic {
+  const name = label.split("\n")[0]!.trim();
+  const shown = name.length > 40 ? `${name.slice(0, 39)}…` : name;
+  return {
+    severity: "error",
+    message: `The ${BOARD_NOUNS[depth - 1] ?? "sub-item"}${shown ? ` "${shown}"` : ""} is not closed. End its last line with a semicolon (;).`,
+    range,
+    code: "unclosed-text",
+  };
+}
+
 /**
  * Splits a trailing `<<stereotype>>`, after whitespace and on one line, off a node's text. Written without a
  * regular expression: one that searches for it takes quadratic time on a long text full of `<<`.
@@ -337,7 +352,9 @@ export function parseTree<TNode extends TreeNode = TreeNode>(
     }
     const body = hash ? hash[3]! : (match![3] ?? "");
     let content = colorFirst ? body.replace(/^(\s*\[#[\w-]+\])_/, "$1") : boxless ? body.replace(/^_\s*/, "") : body;
+    let unclosed: LanguageDiagnostic["range"] | undefined;
     if (opensMultilineLabel(content)) {
+      const opening = { from: range.from, to: contentEnd };
       let closed = false;
       while (!closed && lineIndex + 1 < lines.length && !dialect.textEnd?.test(lines[lineIndex + 1]!)) {
         lineIndex += 1;
@@ -348,11 +365,13 @@ export function parseTree<TNode extends TreeNode = TreeNode>(
         // Only the end can close the label, so a long one isn't searched from the start again for every line.
         closed = Boolean(continuation.trim()) && MULTILINE_CLOSE.test(content.slice(-CLOSE_WINDOW).trim());
       }
+      if (!closed && dialect.reportUnclosedText) unclosed = opening;
     }
     // `**(plan) Plan` always declares an alias; a spaced `** (draft) Plan` only does when an arrow
     // refers to it, and otherwise `(draft)` is part of the label.
     const spaced = hash ? true : /^\s*[*+-]+_?\s/.test(text);
     const details = nodeDetails(content, (name) => dialect.allowAliases && (!spaced || arrowNames.has(name)));
+    if (unclosed) diagnostics.push(unclosedText(depth, details.label, unclosed));
     if (!details.label && !(dialect.allowEmptyRoot && depth === 1))
       diagnostics.push({
         severity: "error",

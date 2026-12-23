@@ -55,4 +55,13 @@ describe("added links", () => {
     expect([...fallback.keys()]).toEqual(["*"]);
     expect(linkWarningsByGroup(before, [group("g3", ["A -> B"])], before).size).toBe(0);
   });
+
+  it("flags a link in a further region of a change", () => {
+    const moved = {
+      ...group("g1", ["plain"]),
+      more: [{ startLeft: 5, startRight: 5, deleteCount: 0, replacement: ["*** [[https://example.com/x go]]"] }],
+    };
+    const after = "plain\n*** [[https://example.com/x go]]";
+    expect([...linkWarningsByGroup("plain", [moved], after).keys()]).toEqual(["g1"]);
+  });
 });

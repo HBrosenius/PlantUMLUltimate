@@ -1,6 +1,6 @@
 # Kanban boards: plan
 
-Status: steps 1 and 2, the [board layout](#11-board-layout) and the [change review](#13-step-3-notes-change-review) and [Mermaid import](#14-step-3-notes-mermaid-import) of step 3 implemented (December 2026). The owner approved the three recommendations in [section 8](#8-decisions-needed). See [step 1 notes](#9-step-1-notes), [step 2 notes](#10-step-2-notes) and step 3 notes on the [change review](#13-step-3-notes-change-review) and [Mermaid import](#14-step-3-notes-mermaid-import).
+Status: steps 1, 2 and 3 are complete (December 2026). Step 3 is the [board layout](#11-board-layout), the [change review](#13-step-3-notes-change-review), the [Mermaid import](#14-step-3-notes-mermaid-import) and the [AI edits](#15-step-3-notes-ai-edits). The owner approved the three recommendations in [section 8](#8-decisions-needed). See also the [step 1 notes](#9-step-1-notes) and [step 2 notes](#10-step-2-notes).
 
 **Changed since (23 December 2026):** the owner reversed decision 1 of section 8. A board is now written between `@startkanban` and `@endkanban`, so boards and WBS diagrams can be told apart. See [section 12](#12-boards-have-their-own-start-line). The sections before it describe the first design; the drawing in [section 11](#11-board-layout) still applies.
 
@@ -86,7 +86,7 @@ Everything else that WBS allows (`<style>`, `!theme`, links, comments, `title`) 
 | **2. Work with a board** | Add, edit, delete, drag and keyboard moves, side panel, outline, "Copy with board look", help text                            | M–L  | A board can be created and used without touching the source, in Chromium, Firefox and WebKit        |
 | **3. Extras, if wanted** | Change review in words ("Card moved from Doing to Done"), AI edits, import of Mermaid `kanban` with its people and priorities | M    | Each part can be a pull request of its own                                                          |
 
-Step 1 is useful alone for people who write the source. Steps 1 and 2 together are the first real version. A change review describes boards in board words and Mermaid `kanban` boards can be imported; AI edits are still to come.
+Step 1 is useful alone for people who write the source. Steps 1 and 2 together are the first real version. A change review describes boards in board words, Mermaid `kanban` boards can be imported and the AI assistant can change and draft boards.
 
 ## 6. Risks
 
@@ -116,6 +116,7 @@ The engine in the app drew: the board above, six columns with 72 cards, empty co
 - **Recognition.** The first node of an `@startwbs` source must be a single `*`, `+` or `-` line (a colour, `_`, an alias or the `*:two lines;` form are fine) and end with `<<kanban>>`, after a space; the title may be empty. Letter case doesn't matter. Comments, `title`, `<style>`, `!theme`, skinparam and procedure blocks before it are skipped. The mark anywhere else means nothing.
 - **Switching.** Adding or removing the mark while editing turns the open tab into a board or back. A WBS that a Gantt chart is linked to stays WBS. A saved WBS that already had the mark stays WBS until its source changes.
 - **Limits.** `(max N)` must be last and N a whole number. `(max 0)` allows no cards. A huge number is never exceeded. `(max x)`, `(max -1)` or `(max 2.5)` stay part of the name and give an information note.
+- **A text that is never closed.** A `:...;` text with no closing `;` takes every line up to the end of the board, columns included. It is an error on the line that opens it, the board tools stop until it is closed, and a quick fix closes it before the next column or card.
 - **Themes.** The board look is added after `@startwbs`, or after the last `!theme` above the first node, so a theme does not override it. A `<style>` of your own wins when it comes after the theme; written before a `!theme`, the board look wins.
 - **Preview.** The plain picture with zoom, fit and pan. No selecting, side panel, outline or symbol rename.
 - **Change review** (board words since step 3, see section 13). A rule limited to `wbs` in a CLI rules file does not apply to boards.
@@ -156,8 +157,6 @@ The engine in the app drew: the board above, six columns with 72 cards, empty co
 - While dragging on a board with thousands of cards, the boxes are measured at every pointer move and it can feel slow.
 - A double-click that turns into a drag does nothing.
 - Touch dragging was tested with made-up pointer events, not on a phone.
-
-**Left for step 3:** AI edits. (Mermaid `kanban` import is done, see section 14.)
 
 ## 11. Board layout
 
@@ -209,7 +208,7 @@ The owner chose a clean switch from `@startwbs` with `<<kanban>>` to `@startkanb
 
 `packages/review-core/src/kanban-review.ts` (with `kanban-match.ts` and `kanban-names.ts`) describes cards, columns, limits, labels, colours, sub-items and the title: `Card "Build the page" moved from Doing to Done`, `Column "Doing": limit changed from 3 to 5`, `Sub-item "Add TLS" added to card "Set up hosting"`. It is used when the diagram's kind is Kanban, and when one side is `@startkanban` and the other `@startwbs`. A review of two WBS sources is unchanged.
 
-**Conversion.** Changing `@startwbs` to `@startkanban` (the offer "Turn into a Kanban board" does it) reads as `Converted to a Kanban board`: one change that covers the start and end lines, the `<<kanban>>` mark and the board look that was written into the file. The cards are matched as usual, so only real edits are listed beside it. The way back reads `Converted to a WBS`. When another change lies between the first and the last line, the conversion is shown in parts that can't be ticked alone. A `<<kanban>>` left on a board's title means nothing, so adding or removing it is only a change of the line.
+**Conversion.** Changing `@startwbs` to `@startkanban` (the offer "Turn into a Kanban board" does it) reads as `Converted to a Kanban board`: one change that covers the start and end lines, the `<<kanban>>` mark and the board look that was written into the file. The cards are matched as usual, so only real edits are listed beside it. The way back reads `Converted to a WBS`. It stays one change, to be ticked on its own, also when another change lies between the first and the last line. A `<<kanban>>` left on a board's title means nothing, so adding or removing it is only a change of the line.
 
 **Matching.** Ids follow positions, so items are matched by content, in this order:
 
@@ -220,7 +219,7 @@ The owner chose a clean switch from `@startwbs` with `<<kanban>>` to `@startkanb
 
 Where two readings are possible, the items are reported as removed and added. A card has "moved within" a column only if it is outside the longest run of cards that kept their order.
 
-**Applying.** A move is two places in the source. Neighbouring groups that hold two ends of one item are joined into one group. When another change lies between them, they stay apart, are "probable" and can't be ticked alone. A source that can't be read as a board (includes, mostly preprocessor code, errors, several first-level lines) gets the WBS review.
+**Applying.** A move is two places in the source. Groups of the line diff that hold two ends of one item are joined into one group with several regions (`more`, read through `hunksOf`), and changes between them stay groups of their own. `kanban-depends.ts` also joins groups that cannot be applied one without the other: a move into a column that is added or moved by the same proposal, a text of several lines, and any other choice that would hang a card or sub-item under another item than both boards do. If the joined change cannot be described, its parts are kept and none of them can be ticked. A source that can't be read as a board (includes, mostly preprocessor code, errors, several first-level lines) gets the WBS review.
 
 **The picture.** On a laid-out board Version history finds a changed item by its node id (`data-kanban-node`, the id of its own side) and outlines its box, so equal texts and the heading of a column with a limit are marked too. Otherwise (a WBS, a mindmap, or a board shown as the engine's tree) the item is found by its words; the engine writes each word as an element of its own, which are read as a line.
 
@@ -263,3 +262,30 @@ Where two readings are possible, the items are reported as removed and added. A 
 - A ticket link shows its full address in the source, the card's text field and the outline.
 - A person, a ticket and a priority are ordinary lines and look like the rest of the card.
 - Checked against Mermaid 11.17's lexer and database code and its documentation, not by running Mermaid.
+
+## 15. Step 3 notes: AI edits
+
+The AI assistant changes and drafts boards as it does other diagrams: with a provider or by copying the prompt, always reviewed before anything is applied, and one undo step.
+
+**Ways in.** **Ask AI to change this…** on a card or a column (context menu and side panel), **Ask AI to change the board…** (the menu of the title or the background, and the board panel), **Ask AI…** in the preview's More menu and Stage mode, and the command **Ask AI to change the selection…**. A card is sent as the selection with its sub-items, a column with its cards. A new board can be drafted from the New document window, also from pasted material or a picture.
+
+**Prompt.** The board syntax in a few lines, and the rules: keep the `@startkanban` and `@endkanban` lines, keep what was not asked about, invent no people, dates or labels.
+
+**Checks** (`features/ai-edits/kanban-checks.ts`, after the WBS tree checks):
+
+- The answer is still a board: it starts with `@startkanban` (an `@startwbs` answer is refused, with or without `<<kanban>>`, which means nothing on a board), one first-level line, no skipped level, closed multi-line cards, and columns if there were any.
+- An AI edit of a WBS diagram that comes back as `@startkanban` is refused in the same way.
+- No `!include`, `!if`, procedure or other line starting with `!` or `@` is added or changed. A plain `!theme name` line is allowed.
+- Cards, columns and sub-items that are gone are named in the review. They are found by content, as in the change review, so a text rewritten beyond recognition is named too.
+- A limit that is now exceeded is a warning, and an added link is flagged.
+- A move of the selected card or column counts as inside the selection. Any other change outside it starts unchecked and needs a confirmation.
+
+**Review.** The change groups of [section 13](#13-step-3-notes-change-review), with before and after drawn as boards.
+
+**Known gaps**
+
+- Changes on neighbouring lines of the source are one group. Two moves, or a move and a new card, can then read "Move 2 cards" or "Add 1 card, move 1 card" and can't be ticked separately.
+- Changes that depend on each other are one tick: a move and the column it needs, or a move next to a change that cannot be read, which then has no tick.
+- Ticking one change of a proposal gives what its words say, not a part of the proposal as a whole. Where a card is read as removed and added (not as moved), ticking only the addition leaves two cards.
+- A card whose text and label are both changed much is shown as removed and added.
+- The rules were not tried against a real model. The eval tasks have no boards yet.

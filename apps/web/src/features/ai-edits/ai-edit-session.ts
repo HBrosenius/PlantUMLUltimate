@@ -15,6 +15,7 @@ export type AiEditOutcome =
       rebased: boolean;
       summary: string;
       warnings: string[];
+      notices?: string[] | undefined;
       rewrite?: { share: number; changedLines: number } | undefined;
       usage: AiUsage;
       model: string;
@@ -103,6 +104,7 @@ export async function runAiEdit(options: RunAiEditOptions): Promise<AiEditOutcom
         rebased: result.rebased,
         summary: proposal.summary,
         warnings: result.warnings,
+        notices: result.notices,
         rewrite: result.rewrite,
         usage,
         model: proposal.model,

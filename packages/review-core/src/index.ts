@@ -9,6 +9,8 @@ export * from "./class-review";
 export * from "./diagram-capabilities";
 export * from "./diagram-kind";
 export * from "./diagram-kinds";
+export * from "./kanban-compare";
+export { hunksOf, type SourceHunk } from "./kind-review";
 export * from "./display-text";
 export * from "./open-link";
 export * from "./plantuml-theme";

@@ -11,6 +11,8 @@ import {
   type ColumnSlot,
   type SubSlot,
 } from "./kanban-match";
+import type { ReviewHunk } from "./kind-review";
+import { nodeLines, type BoardLines } from "./kanban-depends";
 import { drawnName, plainLine, shortened, shortName } from "./kanban-names";
 import {
   describeLineHunk,
@@ -42,6 +44,8 @@ export interface KanbanReviewModel extends LineReviewModel<TreeReviewTarget> {
    * changed. Groups that hold the two ends must be applied together.
    */
   ties: Array<{ leftLines: Set<number>; rightLines: Set<number> }>;
+  /** Where every column, card and sub-item line of both boards belongs. */
+  board: BoardLines;
 }
 
 interface Side extends ScannedSource {
@@ -61,7 +65,8 @@ function openSide(source: string): Side | undefined {
   }
   const { nodes, roots, diagnostics } = board.tree;
   if (roots.length !== 1 || nodes[0]?.depth !== 1 || nodes.length > MAX_ITEMS) return undefined;
-  if (diagnostics.some((item) => item.code === "missing-end" || item.code === "missing-parent")) return undefined;
+  const broken = ["missing-end", "missing-parent", "unclosed-text"];
+  if (diagnostics.some((item) => broken.includes(item.code!))) return undefined;
   scanned.lines.forEach((line, index) => {
     const word = line.trim().toLowerCase();
     if (["@startwbs", "@endwbs", "@startkanban", "@endkanban"].some((tag) => word.startsWith(tag)))
@@ -536,7 +541,25 @@ export function buildKanbanReview(
       );
     }),
   );
-  return { ...finishModel(changes, left, right, diff), ties: tiesOf(lineMatch, diff) };
+  // One key for an item and the item it was matched with.
+  const keys = new Map(
+    [
+      [left.root, right.root],
+      ...before.columns.flatMap((item) => (item.pair ? [[item.column, item.pair.column]] : [])),
+      ...before.cards.flatMap((item) => (item.pair ? [[item.card, item.pair.card]] : [])),
+      ...subs.left.flatMap((item) => (item.pair ? [[item.item, item.pair.item]] : [])),
+    ].map(([a, b]): [string, string] => [b!.id, a!.id]),
+  );
+  return {
+    ...finishModel(changes, left, right, diff),
+    ties: tiesOf(lineMatch, diff),
+    board: {
+      left: nodeLines(left, left.board.tree.nodes, (id) => id),
+      right: nodeLines(right, right.board.tree.nodes, (id) => keys.get(id) ?? `new ${id}`),
+      leftComments: left.comments,
+      rightComments: right.comments,
+    },
+  };
 }
 
 /**
@@ -565,13 +588,7 @@ function tiesOf(lineMatch: ReadonlyMap<number, number>, diff: readonly VersionDi
 
 const CONVERTED = "Converted to a Kanban board";
 
-export function describeKanbanHunk(
-  model: KanbanReviewModel,
-  startLeft: number,
-  deleteCount: number,
-  startRight: number,
-  addCount: number,
-) {
+export function describeKanbanHunk(model: KanbanReviewModel, hunk: ReviewHunk) {
   const described = describeLineHunk(
     model,
     {
@@ -580,10 +597,11 @@ export function describeKanbanHunk(
       diagram: "board",
       reorder: "Reorder or reformat board lines",
     },
-    startLeft,
-    deleteCount,
-    startRight,
-    addCount,
+    hunk.startLeft,
+    hunk.deleteCount,
+    hunk.startRight,
+    hunk.replacement.length,
+    hunk.more,
   );
   // The conversion comes first in the model, so it also leads the detail of a change that holds more.
   const mixed = described.detail.startsWith(`${CONVERTED}:`) || described.detail.startsWith(`${CONVERTED};`);

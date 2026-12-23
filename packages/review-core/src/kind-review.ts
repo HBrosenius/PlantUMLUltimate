@@ -2,12 +2,20 @@ import type { ReviewGroup, ReviewTarget } from "./semantic-review";
 import type { VersionDiffLine } from "./version-diff";
 
 /** One changed region of the source: the lines removed from the left and the lines that replace them. */
-export interface ReviewHunk {
+export interface SourceHunk {
   startLeft: number;
   startRight: number;
   deleteCount: number;
   replacement: string[];
 }
+
+export interface ReviewHunk extends SourceHunk {
+  /** Further regions that belong to the same change, after the first one and apart from it. */
+  more?: SourceHunk[];
+}
+
+/** Every region a change covers, in the order of the source. */
+export const hunksOf = (hunk: ReviewHunk): SourceHunk[] => [hunk, ...(hunk.more ?? [])];
 
 export type HunkDescription = Pick<ReviewGroup, "title" | "detail" | "confidence" | "rename">;
 

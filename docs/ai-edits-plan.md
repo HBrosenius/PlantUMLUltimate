@@ -218,7 +218,7 @@ A proposal reaches the review panel only if all of these pass:
   limits. Medium.
 - **A6 — More providers: OpenAI (ChatGPT) and xAI (Grok).** Requested
   2026-11-22. See section 5. Medium.
-- **Later.** Further diagram kinds (Sequence, Gantt, C4, State, Class, Use Case, Activity, Component, Mindmap and WBS are supported; Class, Use Case, Activity and Component proposals are reviewed per class, member, element, connection and flow step; Mindmap and WBS proposals are reviewed per node since the tree review of M6) as their semantic review matures; "explain
+- **Later.** Further diagram kinds (Sequence, Gantt, C4, State, Class, Use Case, Activity, Component, Mindmap, WBS and Kanban are supported (Kanban proposals are reviewed per card and column, see docs/kanban-diagram-plan.md section 15); Class, Use Case, Activity and Component proposals are reviewed per class, member, element, connection and flow step; Mindmap and WBS proposals are reviewed per node since the tree review of M6) as their semantic review matures; "explain
   this dependency" and "repair this diagnostic" commands; local inference; the
   same bounded edit contract exposed to agents.
 

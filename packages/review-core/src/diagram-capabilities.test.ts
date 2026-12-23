@@ -36,6 +36,7 @@ describe("the capability table", () => {
       "state",
       "mindmap",
       "wbs",
+      "kanban",
       "class",
       "usecase",
       "activity",
@@ -67,7 +68,7 @@ describe("the capability table", () => {
 
   it("names the AI edit kinds the way the assistant's message does", () => {
     expect(describeKindsWith("aiEdit")).toBe(
-      "Sequence, Gantt, C4, State, Mindmap, WBS, Class, Use Case, Activity and Component",
+      "Sequence, Gantt, C4, State, Mindmap, WBS, Kanban, Class, Use Case, Activity and Component",
     );
   });
 

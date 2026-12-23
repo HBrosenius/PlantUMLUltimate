@@ -76,6 +76,11 @@ export function ProposalReview({
         <p role="status">The document changed while the assistant worked; the proposal was moved onto your edits.</p>
       )}
       {outcome.retried && <p role="status">Passed the checks on the second attempt.</p>}
+      {outcome.notices?.map((notice) => (
+        <p key={notice} role="status">
+          {notice}
+        </p>
+      ))}
       {linkWarnings.get("*") && <p role="alert">{linkWarnings.get("*")}</p>}
       {outcome.warnings.length > 0 && (
         <p role="status">

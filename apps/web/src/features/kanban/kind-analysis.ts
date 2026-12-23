@@ -2,6 +2,7 @@ import { parseKanban } from "@plantuml-studio/diagram-kanban";
 import { kindAnalysis } from "../../kind-analysis-types";
 import { plantUmlWbsHighlightStyle, plantUmlWbsMode } from "../../plantuml-wbs-mode";
 import { wbsCompletions, wbsQuickFixes } from "../../wbs-language";
+import { wbsAnalysis } from "../wbs/kind-analysis";
 
 /** A board has WBS lines, so it is written, highlighted and formatted like WBS. Its problems add the column limits. */
 export const kanbanAnalysis = kindAnalysis({
@@ -18,7 +19,8 @@ export const kanbanAnalysis = kindAnalysis({
     quickFixes: (source) => wbsQuickFixes(source, "kanban"),
   },
   symbols: "none",
-  aiRange: "none",
+  // A board uses the WBS selection: a card with its sub-items, a column with its cards.
+  aiRange: wbsAnalysis.aiRange,
   bulk: "none",
   format: {
     controlBlocks: false,

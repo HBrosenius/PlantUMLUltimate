@@ -1,6 +1,11 @@
 {
   "kind": "kanban",
-  "problems": [],
+  "problems": [
+    {
+      "severity": "error",
+      "code": "unclosed-text"
+    }
+  ],
   "board": {
     "title": "Plan",
     "columns": [

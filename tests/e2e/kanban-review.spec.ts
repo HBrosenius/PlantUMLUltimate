@@ -92,6 +92,24 @@ test("applies only the move of a card", async ({ page }) => {
   await expect.poll(async () => (await readEditorSource(page)).replace(/\r\n/g, "\n")).toBe(MOVED);
 });
 
+test("applies a move apart from a change between its two places", async ({ page }) => {
+  const done = (source: string) => source.replace("*** Pick a name", "*** Pick a name <<done>>");
+  await review(page, BOARD, done(MOVED));
+  const dialog = history(page);
+  const move = dialog.getByRole("checkbox", { name: /moved from Doing to Done/ });
+  const label = dialog.getByRole("checkbox", { name: /marked as done/ });
+  await move.check();
+  await expect(label).not.toBeChecked();
+  await dialog.getByRole("button", { name: "Show all in diagram" }).click();
+  await expect
+    .poll(async () => (await markedOnBoard(page, "Current working copy")).sort(), { timeout: 20_000 })
+    .toEqual(["Done: Build the page", "Done: Pick a name"]);
+  await dialog.getByRole("button", { name: "Review", exact: true }).click();
+  await dialog.getByRole("checkbox", { name: /Replace|replace/ }).check();
+  await dialog.getByRole("button", { name: "Apply selected (1)" }).click();
+  await expect.poll(async () => (await readEditorSource(page)).replace(/\r\n/g, "\n")).toBe(MOVED);
+});
+
 test("reads a WBS turned into a board as one change", async ({ page }) => {
   const old = BOARD.replace("@startkanban", "@startwbs").replace("* Release", "* Release <<kanban>>");
   await review(page, old.replace("@endkanban", "@endwbs"), BOARD);

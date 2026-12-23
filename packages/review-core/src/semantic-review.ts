@@ -12,7 +12,7 @@ import {
 } from "./hunk-reviewers";
 import { ganttReviewer } from "./gantt-review";
 import { sequenceReviewer } from "./sequence-review";
-import type { KindReviewContext, KindReviewer, ReviewHunk } from "./kind-review";
+import { hunksOf, type KindReviewContext, type KindReviewer, type ReviewHunk, type SourceHunk } from "./kind-review";
 import type { C4ReviewTarget } from "./c4-review";
 import type { TreeReviewTarget } from "./tree-review";
 import type { UseCaseReviewTarget } from "./usecase-review";
@@ -34,6 +34,11 @@ export interface ReviewGroup {
   startRight: number;
   deleteCount: number;
   replacement: string[];
+  /**
+   * Further regions of the same change, apart from the first one (a card moved on a board). Everything that reads
+   * the lines of a group must read these too (`hunksOf`).
+   */
+  more?: SourceHunk[];
   leftTargets: ReviewTarget[];
   rightTargets: ReviewTarget[];
 }
@@ -105,10 +110,13 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
   const beforeTheme = plantUmlTheme(leftSource);
   const afterTheme = plantUmlTheme(rightSource);
   const createGroup = (id: string, hunk: ReviewHunk): ReviewGroup => {
-    const { startLeft, startRight, deleteCount, replacement } = hunk;
+    const { startLeft, startRight, deleteCount, replacement, more } = hunk;
     const review = reviewer.describeHunk(hunk);
-    const changedLeftLines = leftSource.split("\n").slice(startLeft, startLeft + deleteCount);
-    const themeOnly = [...changedLeftLines, ...replacement]
+    const parts = hunksOf(hunk);
+    const before = leftSource.split("\n");
+    const changedLeftLines = parts.flatMap((part) => before.slice(part.startLeft, part.startLeft + part.deleteCount));
+    const changedRightLines = parts.flatMap((part) => part.replacement);
+    const themeOnly = [...changedLeftLines, ...changedRightLines]
       .filter((line) => line.trim())
       .every((line) => /^\s*!theme\b/i.test(line));
     const description =
@@ -126,11 +134,12 @@ export function buildReviewGroups(leftSource: string, rightSource: string, kind:
     return {
       id,
       ...description,
-      changeKind: deleteCount === 0 ? "added" : replacement.length === 0 ? "removed" : "modified",
+      changeKind: !changedLeftLines.length ? "added" : !changedRightLines.length ? "removed" : "modified",
       startLeft,
       startRight,
       deleteCount,
       replacement,
+      ...(more ? { more } : {}),
       leftTargets: review.leftTargets,
       rightTargets: review.rightTargets,
     };
@@ -173,9 +182,13 @@ export function applyReviewGroups(
   selectedIds: ReadonlySet<string>,
 ): string {
   const lines = leftSource.split("\n");
-  for (const group of [...groups].reverse()) {
-    if (selectedIds.has(group.id)) lines.splice(group.startLeft, group.deleteCount, ...group.replacement);
-  }
+  // From the bottom up, so that the line numbers above stay true.
+  const selected = [...groups].reverse().filter((group) => selectedIds.has(group.id));
+  const hunks = selected.flatMap(hunksOf);
+  // A group with several regions reaches past its neighbours. Without one, the order of the groups decides.
+  if (selected.some((group) => group.more))
+    hunks.sort((a, b) => b.startLeft - a.startLeft || b.startRight - a.startRight);
+  for (const hunk of hunks) lines.splice(hunk.startLeft, hunk.deleteCount, ...hunk.replacement);
   return lines.join("\n");
 }
 

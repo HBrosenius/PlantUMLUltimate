@@ -136,7 +136,8 @@ function editable(source: string): { board: KanbanBoard } | { error: string } {
   const nodes = board.tree.nodes;
   if (board.tree.roots.length !== 1 || nodes[0]?.depth !== 1)
     return { error: "A board has one title line. Fix that in the source." };
-  if (board.tree.diagnostics.some((item) => item.code === "missing-end" || item.code === "missing-parent"))
+  const broken = ["missing-end", "missing-parent", "unclosed-text"];
+  if (board.tree.diagnostics.some((item) => broken.includes(item.code!)))
     return { error: "Fix the errors in the source first." };
   return { board };
 }

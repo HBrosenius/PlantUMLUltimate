@@ -114,6 +114,29 @@ export async function settleDiagramZoom(page: Page) {
 }
 
 /**
+ * Closes the document navigator and waits for the diagram to stop moving. The wider pane refits an automatically
+ * fitted diagram a few frames later, with a zoom transition. A right-click aimed before it ends presses on a bar
+ * but opens its context menu on the empty space the bar has just left.
+ */
+export async function closeDocumentNavigator(page: Page) {
+  await page.getByRole("button", { name: "Close document navigator" }).click();
+  await waitForDiagramRender(page);
+  // The refit starts after the resize is observed, so no animation can be running yet: wait for the diagram to
+  // hold still over several frames.
+  await page.evaluate(async () => {
+    let previous = "";
+    for (let stillFrames = 0; stillFrames < 5;) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const diagram = document.querySelector(".diagram");
+      const { x, y, width, height } = diagram?.getBoundingClientRect() ?? new DOMRect();
+      const current = `${x} ${y} ${width} ${height}`;
+      stillFrames = diagram && current === previous && !diagram.getAnimations().length ? stillFrames + 1 : 0;
+      previous = current;
+    }
+  });
+}
+
+/**
  * Waits for the first automatic fit of the open document. The default template and any later source arrive as
  * separate SVGs, and the fit lands a few frames after the first: measuring a drag target before that point
  * measures a diagram that is about to move. The app sets data-initial-fit on the viewport when the fit has landed.

@@ -1,6 +1,7 @@
-import { moveWbsSubtree } from "@plantuml-studio/diagram-wbs";
+import { moveWbsSubtree, parseWbs } from "@plantuml-studio/diagram-wbs";
 import { describe, expect, it } from "vitest";
 import { parseKanban, splitColumnName } from "./parser";
+import { addCard } from "./operations";
 
 const BOARD = `@startkanban
 * Website relaunch
@@ -140,5 +141,53 @@ describe("parseKanban limits of its input", () => {
       parseKanban(source);
       expect(Date.now() - start).toBeLessThan(1500);
     }
+  });
+});
+
+describe("a text that is never closed", () => {
+  const open = (body: string) => parseKanban(`@startkanban\n${body}\n@endkanban\n`);
+  const errors = (body: string) =>
+    open(body)
+      .diagnostics.filter((item) => item.code === "unclosed-text")
+      .map((item) => item.message);
+  const end = "is not closed. End its last line with a semicolon (;).";
+
+  it.each([
+    ["card", "* B\n** To do\n***:First\nmore\n** Doing", `The card "First" ${end}`],
+    ["card on the last line", "* B\n** To do\n***:First", `The card "First" ${end}`],
+    ["column", "* B\n**:Doing\n*** A", `The column "Doing" ${end}`],
+    ["title", "*:Release\n** To do", `The title "Release" ${end}`],
+    ["sub-item", "* B\n** A\n*** C\n****:Deep\n** D", `The sub-item "Deep" ${end}`],
+    ["card without words", "* B\n** A\n***:\nmore", `The card "more" ${end}`],
+  ])("is an error that names the %s", (_name, body, message) => {
+    expect(errors(body)).toEqual([message]);
+  });
+
+  it("points at the line that opens it, also with CRLF", () => {
+    const source = "@startkanban\r\n* B\r\n** To do\r\n***:First\r\nmore\r\n@endkanban\r\n";
+    const [error] = parseKanban(source).diagnostics;
+    expect(source.slice(error!.range.from, error!.range.to)).toBe("***:First");
+  });
+
+  it.each(["more;", "more; <<high>>", "more;<<high>>", "more; #pink", "more; <<high>> #pink", "more;\r"])(
+    "is quiet when the last line is %j",
+    (last) => {
+      expect(errors(`* B\n** To do\n***:First\n${last}\n** Done`)).toEqual([]);
+      expect(errors(`* B\n** To do\n***:First ${last}\n** Done`)).toEqual([]);
+    },
+  );
+
+  it("is quiet for a WBS, which misses its end line instead", () => {
+    const codes = parseWbs("@startwbs\n* B\n** A\n***:First\n@endwbs").diagnostics.map((item) => item.code);
+    expect(codes).toEqual(["missing-end"]);
+  });
+
+  it("stops the board edits", () => {
+    const source = "@startkanban\n* B\n** To do\n***:First\nmore\n@endkanban";
+    const column = parseKanban(source).columns[0]!;
+    expect(addCard(source, column.id, { text: "New" })).toMatchObject({
+      source,
+      error: "Fix the errors in the source first.",
+    });
   });
 });

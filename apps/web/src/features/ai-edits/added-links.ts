@@ -2,7 +2,7 @@
  * Links a proposal adds that the original document did not have. Diagram text can come from collaborators or Git,
  * so a prompt-injected proposal could slip in a new `[[https://…]]` target; the review flags those for a second look.
  */
-import type { ReviewGroup } from "@plantuml-studio/review-core";
+import { hunksOf, type ReviewGroup } from "@plantuml-studio/review-core";
 
 const BRACKET_LINK = /\[\[\s*([^\s\]{]+)/g;
 const URL_STRING = /https?:\/\/[^\s"'<>\]{})]+/gi;
@@ -54,7 +54,11 @@ export function linkWarningsByGroup(
   const known = new Set(linkTargets(before));
   const warnings = new Map<string, string>();
   for (const group of groups) {
-    const added = linkTargets(group.replacement.join("\n")).filter((target) => !known.has(target));
+    const added = linkTargets(
+      hunksOf(group)
+        .flatMap((hunk) => hunk.replacement)
+        .join("\n"),
+    ).filter((target) => !known.has(target));
     if (added.length) warnings.set(group.id, linkWarning(added));
   }
   // Links the groups do not account for (an unclassified rewrite) still get one proposal-level warning.

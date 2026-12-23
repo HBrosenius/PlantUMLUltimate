@@ -25,6 +25,8 @@ const KANBAN_DIALECT: TreeDialect = {
   allowEmptyRoot: true,
   // As in the engine, an end line ends the board even inside a `:...;` text.
   textEnd: /^[^\S\r\n]*@end(?:kanban|wbs)\b/i,
+  // A WBS says so already: its end line becomes part of the text, and is reported missing.
+  reportUnclosedText: true,
 };
 
 const named = (source: string, tag: RegExp) => {
