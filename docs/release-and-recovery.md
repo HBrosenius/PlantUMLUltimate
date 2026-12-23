@@ -16,7 +16,7 @@ Cloudflare tokens into an issue, command line, workflow input, screenshot, or sa
 
 Before merging a release candidate:
 
-1. Confirm `npm run validate`, all 12 browser shards, PWA, and live collaboration are green
+1. Confirm `npm run validate`, `browsers` (all browser shards), PWA, and live collaboration are green
    for the exact candidate commit.
 2. Review Playwright retries. A green job that passed only on retry still needs a recorded
    flaky-test disposition before release.
@@ -32,8 +32,8 @@ Before merging a release candidate:
 2026-09-07). Its current policy:
 
 - requires a pull request before merging, without requiring a second-person approval;
-- requires `validate`, all 12 browser shards, `pwa`, `collaboration-e2e`, both CodeQL analyze
-  jobs, and the CodeQL result;
+- requires `validate`, `browsers` (which passes only when every browser shard passed), `pwa`,
+  `collaboration-e2e`, both CodeQL analyze jobs, and the CodeQL result;
 - requires branches to be up to date and conversations to be resolved;
 - applies to administrators and blocks force pushes and branch deletion.
 
