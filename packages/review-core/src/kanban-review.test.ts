@@ -220,13 +220,18 @@ describe("Kanban change review", () => {
     expect(isSelectableGroup(groups[0]!)).toBe(true);
   });
 
-  it("shows the conversion in parts around a change between the start and end lines", () => {
-    const groups = review(wbs(BASE, "* Website <<kanban>>"), wrap(BASE.replace("(max 3)", "(max 5)")));
+  it("keeps the conversion as one change around another between the start and end lines", () => {
+    const before = wbs(BASE, "* Website <<kanban>>");
+    const after = wrap(BASE.replace("(max 3)", "(max 5)"));
+    const groups = review(before, after);
     expect(groups.map((group) => [group.title, isSelectableGroup(group)])).toEqual([
-      ["Converted to a Kanban board (part 1)", false],
+      ["Converted to a Kanban board", true],
       ['Column "Doing": limit changed from 3 to 5', true],
-      ["Converted to a Kanban board (part 2)", false],
     ]);
+    expect(applyReviewGroups(before, groups, new Set([groups[0]!.id]))).toBe(wrap(BASE));
+    expect(applyReviewGroups(before, groups, new Set([groups[1]!.id]))).toBe(
+      wbs(BASE.replace("(max 3)", "(max 5)"), "* Website <<kanban>>"),
+    );
   });
 
   it("names the conversion when another edit shares its lines", () => {
@@ -257,12 +262,75 @@ describe("Kanban change review", () => {
     );
   });
 
-  it("keeps the parts of a move apart, and unticked, when another change lies between them", () => {
-    const after = edit("(max 3)", "(max 5)", move("*** Write the start page", "*** Pick a name"));
+  it.each([
+    ["LF", "\n"],
+    ["CRLF", "\r\n"],
+  ])("makes a move with a change between its two places one change to tick (%s)", (_name, eol) => {
+    const text = (body: string) => wrap(body).replace(/\n/g, eol);
+    const moved = move("*** Write the start page", "*** Pick a name");
+    const after = edit("(max 3)", "(max 5)", moved);
+    const groups = review(text(BASE), text(after));
+    expect(groups.map((group) => [group.title, group.confidence, isSelectableGroup(group)])).toEqual([
+      ['Card "Write the start page" moved from To do to Done', "confirmed", true],
+      ['Column "Doing": limit changed from 3 to 5', "confirmed", true],
+    ]);
+    expect(groups[0]!.more).toHaveLength(1);
+    expect(applyReviewGroups(text(BASE), groups, new Set([groups[0]!.id]))).toBe(text(moved));
+    expect(applyReviewGroups(text(BASE), groups, new Set([groups[1]!.id]))).toBe(text(edit("(max 3)", "(max 5)")));
+  });
+
+  it("keeps two crossing moves apart, each correct alone", () => {
+    const first = move("*** Choose photos <<high>>", "** Review");
+    const after = edit("** To do", "** To do\n*** Pick a name", edit("\n*** Pick a name", "", first));
     const groups = review(wrap(BASE), wrap(after));
-    const parts = groups.filter((group) => group.title.startsWith('Card "Write the start page" moved'));
-    expect(parts.length).toBeGreaterThan(1);
-    expect(parts.some(isSelectableGroup)).toBe(false);
+    expect(groups.map((group) => [group.title, isSelectableGroup(group)])).toEqual([
+      ['Card "Pick a name" moved from Done to To do', true],
+      ['Card "Choose photos" moved from To do to Review', true],
+    ]);
+    expect(applyReviewGroups(wrap(BASE), groups, new Set([groups[1]!.id]))).toBe(wrap(first));
+    expect(applyReviewGroups(wrap(BASE), groups, new Set([groups[0]!.id]))).toBe(
+      wrap(edit("** To do", "** To do\n*** Pick a name", edit("\n*** Pick a name", ""))),
+    );
+  });
+
+  it("ties a move into a new column to that column", () => {
+    const after = `${move("*** Write the start page", "*** Pick a name").replace("*** Pick a name\n*** Write", "*** Pick a name\n** Later\n*** Write")}`;
+    const groups = review(wrap(BASE), wrap(after));
+    expect(groups).toHaveLength(1);
+    expect(isSelectableGroup(groups[0]!)).toBe(true);
+    expect(groups[0]!.detail).toContain('Column "Later" added with 1 card');
+  });
+
+  it("leaves a rename of the target column apart from the move into it", () => {
+    const moved = move("*** Write the start page", "*** Pick a name");
+    const groups = review(wrap(BASE), wrap(edit("** Done", "** Finished", moved)));
+    expect(groups.map(isSelectableGroup)).toEqual([true, true]);
+    const move1 = groups.find((group) => group.title.startsWith("Card"))!;
+    expect(applyReviewGroups(wrap(BASE), groups, new Set([move1.id]))).toBe(wrap(moved));
+  });
+
+  it("moves a card of several lines and a left-side column's card around another change", () => {
+    const before = "** To do\n***:Long\ntext; <<high>>\n**** Sub\n** Doing\n*** Stay\n-- Ideas\n--- Idea";
+    const after = "** To do\n** Doing\n*** Stay <<done>>\n-- Ideas\n---:Long\ntext; <<high>>\n---- Sub\n--- Idea";
+    const groups = review(wrap(before), wrap(after));
+    expect(groups.map((group) => [group.title, isSelectableGroup(group)])).toEqual([
+      ['Card "Long" moved from To do to Ideas', true],
+      ['Card "Stay" marked as done', true],
+    ]);
+    expect(applyReviewGroups(wrap(before), groups, new Set([groups[0]!.id]))).toBe(
+      wrap(after.replace(" <<done>>", "")),
+    );
+  });
+
+  it("offers no part of a move to tick when the whole cannot be described", () => {
+    const moved = move("*** Write the start page", "*** Pick a name");
+    const after = edit("(max 3)", "(max 5)", `${moved}\n<style>\n</style>`);
+    const groups = review(wrap(BASE), wrap(after));
+    expect(groups.map((group) => [group.more, isSelectableGroup(group)])).toEqual([
+      [undefined, false],
+      [undefined, true],
+      [undefined, false],
+    ]);
   });
 
   it("leaves sources it cannot read as boards to the tree review", () => {

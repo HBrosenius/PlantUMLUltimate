@@ -99,6 +99,8 @@ export interface TreeDialect {
   allowEmptyRoot?: boolean;
   /** A `:...;` text that is still open stops before such a line, which ends the diagram. */
   textEnd?: RegExp;
+  /** A `:...;` text with no closing `;` is an error: the diagram would end without saying what it took. */
+  reportUnclosedText?: boolean;
   /** `**(id) Label` aliases. */
   allowAliases: boolean;
   /** `a -> b` relationship lines. */

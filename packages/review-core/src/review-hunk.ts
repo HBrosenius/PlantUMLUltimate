@@ -1,4 +1,5 @@
 import type { TextRange } from "@plantuml-studio/language-core";
+import type { SourceHunk } from "./kind-review";
 import type { VersionDiffLine } from "./version-diff";
 
 /**
@@ -271,13 +272,24 @@ export function describeLineHunk<Target>(
   deleteCount: number,
   startRight: number,
   addCount: number,
+  more: readonly SourceHunk[] = [],
 ): HunkDescription<Target> {
-  const inLeft = (line: number) => line >= startLeft && line < startLeft + deleteCount;
-  const inRight = (line: number) => line >= startRight && line < startRight + addCount;
+  const range = (start: number, count: number) => Array.from({ length: count }, (_, offset) => start + offset);
+  const removed = [
+    ...range(startLeft, deleteCount),
+    ...more.flatMap((hunk) => range(hunk.startLeft, hunk.deleteCount)),
+  ];
+  const added = [
+    ...range(startRight, addCount),
+    ...more.flatMap((hunk) => range(hunk.startRight, hunk.replacement.length)),
+  ];
+  const changedLeft = new Set(removed);
+  const changedRight = new Set(added);
+  const inLeft = (line: number) => changedLeft.has(line);
+  const inRight = (line: number) => changedRight.has(line);
   const touching = model.changes.filter(
     (change) => [...change.leftLines].some(inLeft) || [...change.rightLines].some(inRight),
   );
-  const range = (start: number, count: number) => Array.from({ length: count }, (_, offset) => start + offset);
   const quiet = (lines: string[], comments: Set<number>) => (line: number) => {
     const text = (lines[line] ?? "").trim();
     return !text || text.startsWith("'") || comments.has(line);
@@ -285,8 +297,8 @@ export function describeLineHunk<Target>(
   const leftQuiet = quiet(model.leftLines, model.leftComments);
   const rightQuiet = quiet(model.rightLines, model.rightComments);
   const unrecognized = [
-    ...range(startLeft, deleteCount).filter((line) => !model.leftRecognized.has(line) && !leftQuiet(line)),
-    ...range(startRight, addCount).filter((line) => !model.rightRecognized.has(line) && !rightQuiet(line)),
+    ...removed.filter((line) => !model.leftRecognized.has(line) && !leftQuiet(line)),
+    ...added.filter((line) => !model.rightRecognized.has(line) && !rightQuiet(line)),
   ];
   if (unrecognized.length)
     return {
@@ -297,8 +309,7 @@ export function describeLineHunk<Target>(
       rightTargets: [],
     };
   if (!touching.length) {
-    const onlyBlankOrComment =
-      range(startLeft, deleteCount).every(leftQuiet) && range(startRight, addCount).every(rightQuiet);
+    const onlyBlankOrComment = removed.every(leftQuiet) && added.every(rightQuiet);
     if (onlyBlankOrComment)
       return {
         title: "Edit comments or blank lines",
@@ -311,7 +322,7 @@ export function describeLineHunk<Target>(
       title: wording.reorder,
       detail:
         "The declarations keep their meaning; they are moved or rewritten. Where the other side of a move is in another change, apply them together.",
-      confidence: deleteCount > 0 && addCount > 0 ? "confirmed" : "probable",
+      confidence: removed.length && added.length ? "confirmed" : "probable",
       leftTargets: [],
       rightTargets: [],
     };

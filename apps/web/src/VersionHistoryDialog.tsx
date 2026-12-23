@@ -13,6 +13,7 @@ import {
   detectDiagramKind,
   redetectDiagramKind,
   diffVersionSources,
+  hunksOf,
   createUnifiedPatch,
   hasSemanticReview,
   isSelectableGroup,
@@ -152,12 +153,13 @@ export function VersionHistoryDialog({
   const diffGroupIds = useMemo(() => {
     const leftGroups = new Map<number, string>();
     const rightGroups = new Map<number, string>();
-    for (const group of reviewGroups) {
-      for (let line = group.startLeft; line < group.startLeft + group.deleteCount; line += 1)
-        leftGroups.set(line, group.id);
-      for (let line = group.startRight; line < group.startRight + group.replacement.length; line += 1)
-        rightGroups.set(line, group.id);
-    }
+    for (const group of reviewGroups)
+      for (const hunk of hunksOf(group)) {
+        for (let line = hunk.startLeft; line < hunk.startLeft + hunk.deleteCount; line += 1)
+          leftGroups.set(line, group.id);
+        for (let line = hunk.startRight; line < hunk.startRight + hunk.replacement.length; line += 1)
+          rightGroups.set(line, group.id);
+      }
     return visibleDiff.map((line) => {
       if (line.kind === "removed" && line.leftNumber !== undefined) return leftGroups.get(line.leftNumber - 1);
       if (line.kind === "added" && line.rightNumber !== undefined) return rightGroups.get(line.rightNumber - 1);

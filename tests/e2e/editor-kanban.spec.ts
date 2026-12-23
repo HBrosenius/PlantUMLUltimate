@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "./coverage";
 import {
+  fillSource,
   prepareEditor,
   readEditorSelection,
   readEditorSource,
@@ -88,6 +89,24 @@ test("turns a board written the old way into a board when asked", async ({ page 
     .click();
   await expect(page.getByRole("region", { name: "Kanban diagram preview" })).toBeVisible();
   await expect.poll(() => readEditorSource(page)).toBe(BOARD);
+});
+
+test("reports a card that is never closed and closes it when asked", async ({ page }) => {
+  const open = BOARD.replace("*** Write notes <<high>>", "***:Write notes\nmore <<high>>");
+  // Not setSource: the engine refuses the diagram, so there is no picture to wait for.
+  await fillSource(page, open);
+  await page
+    .locator(".statusbar")
+    .getByRole("button", { name: /\d+ issues??/ })
+    .click();
+  const issues = page.getByRole("complementary", { name: "Issues" });
+  await expect(issues).toContainText('The card "Write notes" is not closed. End its last line with a semicolon (;).');
+  await issues.getByText("Fix issue").first().click();
+  await page
+    .getByRole("button", { name: /Close the text with ;/ })
+    .first()
+    .click();
+  await expect.poll(() => readEditorSource(page)).toBe(open.replace("more <<high>>", "more; <<high>>"));
 });
 
 test("keeps focus, caret and undo while the start line is rewritten", async ({ page }) => {

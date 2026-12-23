@@ -77,8 +77,19 @@ export function wbsQuickFixes(source: string, expected?: "kanban"): WbsQuickFix[
             message: `Add ${end}`,
           },
     );
+  const unclosed = diagnostics.find((item) => item.code === "unclosed-text");
+  if (unclosed) fixes.push(closeTextFix(source, unclosed.range.to));
   if (!expected && isMarkedWbs(source)) fixes.push(turnIntoBoardFix(source));
   return fixes;
+}
+
+/** A `;` before the next column, card or end line, and before a label that ends the line it goes on. */
+function closeTextFix(source: string, from: number): WbsQuickFix {
+  const next = /\n[^\S\r\n]*(?:(?:\*{2,}|-{2,})(?:[^\S\r\n]|[:[_])|@end)/.exec(source.slice(from));
+  const text = source.slice(0, next ? from + next.index : source.length).trimEnd();
+  const label = text.endsWith(">>") ? text.lastIndexOf("<<") : -1;
+  const at = label > from ? text.slice(0, label).trimEnd().length : text.length;
+  return { from: at, to: at, replacement: ";", message: "Close the text with ;" };
 }
 
 /** One edit over the part that differs, so the lines around it are not rewritten. */

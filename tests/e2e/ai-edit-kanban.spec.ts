@@ -134,6 +134,36 @@ test("moves cards between columns for the whole board and applies only one of th
   await expect.poll(() => readEditorSource(page)).toBe(BOARD);
 });
 
+test("ticks a move and a change between its two places each on its own", async ({ page }) => {
+  test.setTimeout(150_000);
+  const marked = (source: string) => source.replace("*** Set up hosting", "*** Set up hosting <<done>>");
+  const moved = BOARD.replace("*** Write notes\n", "").replace("*** Pick a name", "*** Pick a name\n*** Write notes");
+  await openBoard(page);
+  await mockAnthropic(page, [answer(marked(moved)), answer(marked(moved))]);
+  await enableAi(page);
+  const move = 'Card "Write notes" moved from To do to Done';
+  const between = 'Card "Set up hosting" marked as done';
+  for (const [kept, dropped, result] of [
+    [move, between, moved],
+    [between, move, marked(BOARD)],
+  ] as const) {
+    await page.getByRole("button", { name: "Commands", exact: true }).click();
+    const palette = page.getByRole("dialog", { name: "Command palette" });
+    await palette.getByRole("combobox").fill("Ask AI");
+    await palette.getByRole("option", { name: /Ask AI to change the selection/ }).click();
+
+    const review = await send(page, "Finish the notes and mark the hosting done");
+    await expect(review.locator(".semantic-review-group")).toHaveCount(2);
+    await review.getByRole("checkbox", { name: `Select ${dropped}` }).uncheck();
+    await expect(review.getByRole("checkbox", { name: `Select ${kept}` })).toBeChecked();
+    await review.getByRole("button", { name: "Apply selected (1)" }).click();
+    await expect(aiDialog(page)).toBeHidden();
+    await expect.poll(() => readEditorSource(page)).toBe(result);
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await expect.poll(() => readEditorSource(page)).toBe(BOARD);
+  }
+});
+
 test("asks about a column from its panel and names a card the proposal would remove", async ({ page }) => {
   test.setTimeout(150_000);
   await openBoard(page);

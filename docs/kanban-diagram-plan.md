@@ -116,6 +116,7 @@ The engine in the app drew: the board above, six columns with 72 cards, empty co
 - **Recognition.** The first node of an `@startwbs` source must be a single `*`, `+` or `-` line (a colour, `_`, an alias or the `*:two lines;` form are fine) and end with `<<kanban>>`, after a space; the title may be empty. Letter case doesn't matter. Comments, `title`, `<style>`, `!theme`, skinparam and procedure blocks before it are skipped. The mark anywhere else means nothing.
 - **Switching.** Adding or removing the mark while editing turns the open tab into a board or back. A WBS that a Gantt chart is linked to stays WBS. A saved WBS that already had the mark stays WBS until its source changes.
 - **Limits.** `(max N)` must be last and N a whole number. `(max 0)` allows no cards. A huge number is never exceeded. `(max x)`, `(max -1)` or `(max 2.5)` stay part of the name and give an information note.
+- **A text that is never closed.** A `:...;` text with no closing `;` takes every line up to the end of the board, columns included. It is an error on the line that opens it, the board tools stop until it is closed, and a quick fix closes it before the next column or card.
 - **Themes.** The board look is added after `@startwbs`, or after the last `!theme` above the first node, so a theme does not override it. A `<style>` of your own wins when it comes after the theme; written before a `!theme`, the board look wins.
 - **Preview.** The plain picture with zoom, fit and pan. No selecting, side panel, outline or symbol rename.
 - **Change review** (board words since step 3, see section 13). A rule limited to `wbs` in a CLI rules file does not apply to boards.
@@ -207,7 +208,7 @@ The owner chose a clean switch from `@startwbs` with `<<kanban>>` to `@startkanb
 
 `packages/review-core/src/kanban-review.ts` (with `kanban-match.ts` and `kanban-names.ts`) describes cards, columns, limits, labels, colours, sub-items and the title: `Card "Build the page" moved from Doing to Done`, `Column "Doing": limit changed from 3 to 5`, `Sub-item "Add TLS" added to card "Set up hosting"`. It is used when the diagram's kind is Kanban, and when one side is `@startkanban` and the other `@startwbs`. A review of two WBS sources is unchanged.
 
-**Conversion.** Changing `@startwbs` to `@startkanban` (the offer "Turn into a Kanban board" does it) reads as `Converted to a Kanban board`: one change that covers the start and end lines, the `<<kanban>>` mark and the board look that was written into the file. The cards are matched as usual, so only real edits are listed beside it. The way back reads `Converted to a WBS`. When another change lies between the first and the last line, the conversion is shown in parts that can't be ticked alone. A `<<kanban>>` left on a board's title means nothing, so adding or removing it is only a change of the line.
+**Conversion.** Changing `@startwbs` to `@startkanban` (the offer "Turn into a Kanban board" does it) reads as `Converted to a Kanban board`: one change that covers the start and end lines, the `<<kanban>>` mark and the board look that was written into the file. The cards are matched as usual, so only real edits are listed beside it. The way back reads `Converted to a WBS`. It stays one change, to be ticked on its own, also when another change lies between the first and the last line. A `<<kanban>>` left on a board's title means nothing, so adding or removing it is only a change of the line.
 
 **Matching.** Ids follow positions, so items are matched by content, in this order:
 
@@ -218,7 +219,7 @@ The owner chose a clean switch from `@startwbs` with `<<kanban>>` to `@startkanb
 
 Where two readings are possible, the items are reported as removed and added. A card has "moved within" a column only if it is outside the longest run of cards that kept their order.
 
-**Applying.** A move is two places in the source. Neighbouring groups that hold two ends of one item are joined into one group. When another change lies between them, they stay apart, are "probable" and can't be ticked alone. A source that can't be read as a board (includes, mostly preprocessor code, errors, several first-level lines) gets the WBS review.
+**Applying.** A move is two places in the source. Groups of the line diff that hold two ends of one item are joined into one group with several regions (`more`, read through `hunksOf`), and changes between them stay groups of their own. `kanban-depends.ts` also joins groups that cannot be applied one without the other: a move into a column that is added or moved by the same proposal, a text of several lines, and any other choice that would hang a card or sub-item under another item than both boards do. If the joined change cannot be described, its parts are kept and none of them can be ticked. A source that can't be read as a board (includes, mostly preprocessor code, errors, several first-level lines) gets the WBS review.
 
 **The picture.** On a laid-out board Version history finds a changed item by its node id (`data-kanban-node`, the id of its own side) and outlines its box, so equal texts and the heading of a column with a limit are marked too. Otherwise (a WBS, a mindmap, or a board shown as the engine's tree) the item is found by its words; the engine writes each word as an element of its own, which are read as a line.
 
@@ -284,6 +285,7 @@ The AI assistant changes and drafts boards as it does other diagrams: with a pro
 **Known gaps**
 
 - Changes on neighbouring lines of the source are one group. Two moves, or a move and a new card, can then read "Move 2 cards" or "Add 1 card, move 1 card" and can't be ticked separately.
-- A move with another change between its two places is shown as "(part 1)" and "(part 2)". The parts can't be ticked; **Apply all changes** applies them, and **Apply selected** leaves the card where it was.
+- Changes that depend on each other are one tick: a move and the column it needs, or a move next to a change that cannot be read, which then has no tick.
+- Ticking one change of a proposal gives what its words say, not a part of the proposal as a whole. Where a card is read as removed and added (not as moved), ticking only the addition leaves two cards.
 - A card whose text and label are both changed much is shown as removed and added.
 - The rules were not tried against a real model. The eval tasks have no boards yet.

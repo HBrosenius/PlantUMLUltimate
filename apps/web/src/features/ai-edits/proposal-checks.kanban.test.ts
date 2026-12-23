@@ -4,12 +4,13 @@ import { applyReviewGroups, isSelectableGroup } from "@plantuml-studio/review-co
 import { parseKanban } from "@plantuml-studio/diagram-kanban";
 import { kanbanAnalysis } from "../kanban/kind-analysis";
 import type { AiRangeContext } from "../../ai-ranges";
+import { wbsQuickFixes } from "../../wbs-language";
 import { linkWarningsByGroup } from "./added-links";
 import { BOARD_FORM } from "./board-form";
 import { checkPastedReply } from "./copy-prompt";
 import { scoreResponse } from "./eval-scoring";
 import { selectionFromOffsets, systemPromptFor } from "./prompt";
-import { checkProposal, reviewProposal } from "./proposal-checks";
+import { checkProposal, groupsOutsideSelection, reviewProposal } from "./proposal-checks";
 
 /** A board in today's form; the only place in this file that writes its first and last lines. */
 const board = (...lines: string[]) => [BOARD_FORM.start, "* Release", ...lines, BOARD_FORM.end].join("\n");
@@ -87,6 +88,31 @@ describe("Kanban proposals", () => {
   it("flags a card moved into the selected column from outside it", () => {
     const review = reviewProposal("kanban", BOARD, MOVED, linesOf("Done"));
     expect(review.outsideGroupIds.size).toBe(1);
+  });
+
+  /** A move with a change between its two places: one change of two regions. */
+  const APART = MOVED.replace("*** Choose photos", "*** Plan the launch\n*** Choose photos");
+
+  it("offers a move and a change between its two places each on its own", () => {
+    const after = APART.replace("--- Set up hosting", "--- Set up hosting <<done>>");
+    const { groups, initiallySelected } = reviewProposal("kanban", BOARD, after, undefined);
+    expect(groups.map((group) => [group.title, isSelectableGroup(group), group.more?.length ?? 0])).toEqual([
+      ['Card "Plan the launch" added to To do', true, 0],
+      ['Card "Set up hosting" moved from Doing to Done and marked as done', true, 1],
+    ]);
+    expect(initiallySelected.size).toBe(2);
+  });
+
+  it("looks at every region of a change for added links and for the selection", () => {
+    const linked = APART.replace("--- Set up hosting", "--- Set up hosting\n---- [[https://example.com/x go]]");
+    const review = reviewProposal("kanban", BOARD, linked, linesOf("Set up hosting"));
+    const move = review.groups.find((group) => group.more)!;
+    // The selected line holds the first region of the move, but not the second.
+    const [first] = groupsOutsideSelection([move], { startLine: move.startLeft + 1, endLine: move.startLeft + 1 });
+    expect(first).toBe(move.id);
+    expect([...linkWarningsByGroup(BOARD, review.groups, linked).keys()]).toEqual([move.id]);
+    const only = reviewProposal("kanban", BOARD, APART, linesOf("Set up hosting"));
+    expect(only.groups.map((group) => only.outsideGroupIds.has(group.id))).toEqual([true, false]);
   });
 
   it("refuses an answer that is no longer a readable board", () => {
@@ -171,15 +197,14 @@ describe("Kanban proposals", () => {
     expect(result.ok && result.warnings).toEqual(["Doing has 3 cards, but the limit is 2"]);
   });
 
-  it("keeps the move joined, or says it is in parts when another change lies between its ends", () => {
-    const parts = MOVED.replace("***:Build the page", "***:Build the site")
+  it("keeps the move joined when another change lies between its ends", () => {
+    const after = MOVED.replace("***:Build the page", "***:Build the site")
       .replace("*** Choose photos <<high>>\n", "")
       .replace("--- Pick a name", "--- Pick a name\n--- Choose photos <<high>>");
-    const review = reviewProposal("kanban", BOARD, parts, undefined);
-    expect(applyReviewGroups(BOARD, review.groups, new Set(review.groups.map((group) => group.id)))).toBe(parts);
-    const split = review.groups.filter((group) => group.title.includes("(part"));
-    expect(split).toHaveLength(2);
-    expect(split.some(isSelectableGroup)).toBe(false);
+    const review = reviewProposal("kanban", BOARD, after, undefined);
+    expect(applyReviewGroups(BOARD, review.groups, new Set(review.groups.map((group) => group.id)))).toBe(after);
+    expect(review.groups.map((group) => group.title).join()).not.toContain("(part");
+    expect(review.groups.every(isSelectableGroup)).toBe(true);
   });
 
   it("flags an added link", () => {
@@ -231,5 +256,16 @@ describe("Kanban prompt", () => {
     expect(systemPromptFor("kanban")).toMatchSnapshot("edit");
     expect(systemPromptFor("kanban", "create")).toContain("Kanban board rules");
     expect(systemPromptFor("wbs")).not.toContain("Kanban");
+  });
+});
+
+describe("a card that is never closed", () => {
+  const open = BOARD.replace("Kim; <<blocked>>", "Kim <<blocked>>");
+
+  it("has a quick fix that closes it before its label and the next card", () => {
+    const [fix] = wbsQuickFixes(open, "kanban");
+    expect(open.slice(0, fix!.from) + fix!.replacement + open.slice(fix!.to)).toBe(
+      BOARD.replace("Kim; <<blocked>>", "Kim; <<blocked>>"),
+    );
   });
 });

@@ -15,6 +15,7 @@ import {
   applyReviewGroups,
   breakdownStartKind,
   buildReviewGroups,
+  hunksOf,
   type ReviewGroup,
 } from "@plantuml-studio/review-core";
 import { boardNotices, boardProblem, onlySelectedChanged, startProblem } from "./kanban-checks";
@@ -620,9 +621,9 @@ export function groupsOutsideSelection(
   const first = selection.startLine - 1;
   const last = selection.endLine - 1;
   for (const group of groups) {
-    const start = group.startLeft;
-    const end = group.startLeft + group.deleteCount - 1;
-    const inside = group.deleteCount === 0 ? start >= first && start <= last + 1 : start >= first && end <= last;
+    const inside = hunksOf(group).every(({ startLeft: start, deleteCount }) =>
+      deleteCount === 0 ? start >= first && start <= last + 1 : start >= first && start + deleteCount - 1 <= last,
+    );
     if (!inside) outside.add(group.id);
   }
   return outside;
