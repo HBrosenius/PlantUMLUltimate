@@ -102,7 +102,7 @@ describe("a draft from an image", () => {
       getCurrentSource: () => request.source,
     });
     expect(outcome).toMatchObject({ type: "proposal", source: drawn });
-    // The Class parser keeps `{field}` in the name, so an edit of the member writes it back.
+    // The Class parser reads `{field}` as a modifier, so it is not part of the name.
     expect(parseClassDiagram(drawn).entities[0]!.members).toMatchObject([
       { kind: "field", name: "email", type: "VARCHAR(255) NOT NULL" },
       { kind: "field", name: "total", type: "DECIMAL(10,2) <<FK>>" },
