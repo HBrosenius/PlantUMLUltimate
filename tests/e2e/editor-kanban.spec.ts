@@ -9,7 +9,7 @@ import {
 } from "./editor-helpers";
 
 const BOARD =
-  "@startwbs\n* Release <<kanban>>\n** To do\n*** Write notes <<high>>\n** Doing (max 1)\n*** Build <<blocked>>\n*** Test\n** Done\n@endwbs";
+  "@startkanban\n* Release\n** To do\n*** Write notes <<high>>\n** Doing (max 1)\n*** Build <<blocked>>\n*** Test\n** Done\n@endkanban";
 
 test.beforeEach(async ({ page }) => {
   await prepareEditor(page);
@@ -60,52 +60,130 @@ test("exports the board look while the source has no style", async ({ page }) =>
   expect(await readEditorSource(page)).toBe(BOARD);
 });
 
-test("is a WBS diagram while the mark is removed", async ({ page }) => {
-  await setSource(page, BOARD.replace(" <<kanban>>", ""));
+const WBS = BOARD.replace("@startkanban", "@startwbs").replace("@endkanban", "@endwbs");
+
+test("is a WBS diagram while the start line says so", async ({ page }) => {
+  await setSource(page, WBS);
   await expect(page.getByRole("region", { name: "WBS diagram preview" })).toBeVisible();
   await setSource(page, BOARD);
   await waitForDiagramRender(page);
   await expect(page.getByRole("region", { name: "Kanban diagram preview" })).toBeVisible();
 });
 
-test("keeps focus, caret, selection and undo while the mark is typed and deleted", async ({ page }) => {
+test("turns a board written the old way into a board when asked", async ({ page }) => {
+  const old = WBS.replace("* Release", "* Release <<kanban>>");
+  await setSource(page, old);
+  await expect(page.getByRole("region", { name: "WBS diagram preview" })).toBeVisible();
+  await expect.poll(() => readEditorSource(page)).toBe(old);
+  await page
+    .locator(".statusbar")
+    .getByRole("button", { name: /\d+ issues??/ })
+    .click();
+  const issues = page.getByRole("complementary", { name: "Issues" });
+  await expect(issues).toContainText("A Kanban board starts with @startkanban");
+  await issues.getByText("Fix issue").click();
+  await page
+    .getByRole("button", { name: /Turn into a Kanban board/ })
+    .first()
+    .click();
+  await expect(page.getByRole("region", { name: "Kanban diagram preview" })).toBeVisible();
+  await expect.poll(() => readEditorSource(page)).toBe(BOARD);
+});
+
+test("keeps focus, caret and undo while the start line is rewritten", async ({ page }) => {
   const wbs = "@startwbs\n* Release\n** To do\n@endwbs";
-  const board = wbs.replace("Release", "Release <<kanban>>");
   const editor = page.locator(".cm-content");
   const preview = (kind: string) => page.getByRole("region", { name: `${kind} diagram preview` });
   const caret = page.locator(".statusbar");
+  const selectBack = async (length: number) => {
+    for (let step = 0; step < length; step += 1) await page.keyboard.press("Shift+ArrowLeft");
+  };
 
   await setSource(page, wbs);
   await expect(preview("WBS")).toBeVisible();
-  await editor.locator(".cm-line").nth(1).click();
+  await editor.locator(".cm-line").first().click();
   await page.keyboard.press("End");
-  await page.keyboard.type(" <<kanban>>", { delay: 20 });
+  await selectBack("wbs".length);
+  await page.keyboard.type("kanban", { delay: 20 });
   await expect(preview("Kanban")).toBeVisible();
   await expect(editor).toBeFocused();
-  await expect(caret).toContainText("Ln 2, Col 21");
+  await expect(caret).toContainText("Ln 1, Col 13");
+  await expect.poll(() => readEditorSource(page)).toBe(wbs.replace("@startwbs", "@startkanban"));
 
-  await page.keyboard.press("Backspace");
+  await selectBack("kanban".length);
+  await expect.poll(() => readEditorSelection(page)).toBe("kanban");
+  await page.keyboard.insertText("wbs");
   await expect(preview("WBS")).toBeVisible();
   await expect(editor).toBeFocused();
-  await expect(caret).toContainText("Ln 2, Col 20");
-  await page.keyboard.type(">");
-  await expect(preview("Kanban")).toBeVisible();
-  await expect.poll(() => readEditorSource(page)).toBe(board);
-
-  // Deleting the selected mark, Undo and Redo. Undo in this app leaves no selection, in any kind of diagram.
-  for (let step = 0; step < "<<kanban>>".length; step += 1) await page.keyboard.press("Shift+ArrowLeft");
-  await expect.poll(() => readEditorSelection(page)).toBe("<<kanban>>");
-  await page.keyboard.press("Delete");
-  await expect(preview("WBS")).toBeVisible();
-  await expect(editor).toBeFocused();
+  await expect(caret).toContainText("Ln 1, Col 10");
   await page.keyboard.press("ControlOrMeta+z");
   await expect(preview("Kanban")).toBeVisible();
   await expect(editor).toBeFocused();
-  await expect(caret).toContainText("Ln 2, Col 11");
-  await expect.poll(() => readEditorSource(page)).toBe(board);
   await page.keyboard.press("ControlOrMeta+Shift+z");
   await expect(preview("WBS")).toBeVisible();
   await expect(editor).toBeFocused();
-  await expect(caret).toContainText("Ln 2, Col 11");
-  await expect.poll(() => readEditorSource(page)).toBe(wbs.replace("Release", "Release "));
+  await expect.poll(() => readEditorSource(page)).toBe(wbs);
+});
+
+type DiskWindow = Window & { __disk: { read(): string; write(text: string): void } };
+
+test("opens, saves and follows a board file on disk", async ({ page }) => {
+  await page.evaluate((source) => {
+    let text = source;
+    let modified = 1;
+    const handle = {
+      name: "plan.puml",
+      queryPermission: async () => "granted",
+      requestPermission: async () => "granted",
+      createWritable: async () => {
+        let pending = "";
+        return {
+          write: async (data: string | Uint8Array) => {
+            pending = typeof data === "string" ? data : new TextDecoder().decode(data);
+          },
+          close: async () => {
+            text = pending;
+            modified += 1;
+          },
+          abort: async () => undefined,
+        };
+      },
+      getFile: async () => new File([text], "plan.puml", { type: "text/plain", lastModified: modified }),
+    };
+    Object.assign(window, {
+      showOpenFilePicker: async () => [handle],
+      __disk: {
+        read: () => text,
+        write: (next: string) => {
+          text = next;
+          modified += 1;
+        },
+      },
+    });
+  }, BOARD);
+  const disk = () => page.evaluate(() => (window as unknown as DiskWindow).__disk.read());
+  const writeOutside = (next: string) =>
+    page.evaluate((value) => (window as unknown as DiskWindow).__disk.write(value), next);
+  const fileMenu = () => page.getByRole("button", { name: "File", exact: true }).click();
+  const preview = (kind: string) => page.getByRole("region", { name: `${kind} diagram preview` });
+
+  await fileMenu();
+  await page.getByRole("menuitem", { name: "Open", exact: true }).click();
+  await page.getByRole("menu", { name: "Open" }).getByRole("menuitem", { name: "Diagram…" }).click();
+  await expect(preview("Kanban").locator(".diagram svg")).toContainText("Write notes");
+  await fileMenu();
+  await page.getByRole("menuitemcheckbox", { name: "Follow changes on disk" }).click();
+
+  // An edit in the app is written back in the same form.
+  await page.locator(".cm-content").getByText("** Done").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type("\n*** Shipped");
+  await expect.poll(disk).toBe(BOARD.replace("** Done", "** Done\n*** Shipped"));
+
+  await writeOutside((await disk()).replace("*** Shipped", "*** Released"));
+  await expect(preview("Kanban").locator(".diagram svg")).toContainText("Released");
+  await writeOutside((await disk()).replace("@startkanban", "@startwbs").replace("@endkanban", "@endwbs"));
+  await expect(preview("WBS")).toBeVisible();
+  await writeOutside(BOARD);
+  await expect(preview("Kanban").locator(".diagram svg")).toContainText("Write notes");
 });

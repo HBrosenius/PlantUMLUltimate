@@ -16,12 +16,12 @@ import {
 } from "./operations";
 import { parseKanban } from "./parser";
 
-const BOARD = `@startwbs
+const BOARD = `@startkanban
 ' a comment
 <style>
 .mine { BackGroundColor pink }
 </style>
-* Release <<kanban>>
+* Release
 
 ** To do
 *** Write notes <<high>>
@@ -35,7 +35,7 @@ const BOARD = `@startwbs
 ***:Build the page
 Kim; <<blocked>>
 ** Done
-@endwbs
+@endkanban
 `;
 
 const board = (source: string) => parseKanban(source);
@@ -61,7 +61,7 @@ describe("columns", () => {
   it("adds, renames, limits and moves", () => {
     let source = ok(addColumn(BOARD, "Review", 2));
     expect(names(source)).toEqual(["To do", "Doing", "Done", "Review"]);
-    expect(source).toContain("** Review (max 2)\n@endwbs");
+    expect(source).toContain("** Review (max 2)\n@endkanban");
     source = ok(addColumn(source, "First (max 5)", undefined, 0));
     expect(names(source)[0]).toBe("First");
     expect(column(source, "First").limit).toBe(5);
@@ -98,17 +98,17 @@ describe("columns", () => {
   });
 
   it("starts a board without columns", () => {
-    const empty = "@startwbs\n* Board <<kanban>>\n@endwbs";
+    const empty = "@startkanban\n* Board\n@endkanban";
     expect(addCard(empty, "wbs-0", { text: "x" }).error).toBe("Add a column first.");
     const source = ok(addColumn(empty, "To do"));
-    expect(source).toBe("@startwbs\n* Board <<kanban>>\n** To do\n@endwbs");
+    expect(source).toBe("@startkanban\n* Board\n** To do\n@endkanban");
     expect(ok(addCard(source, column(source, "To do").id, { text: "First" }))).toBe(
-      "@startwbs\n* Board <<kanban>>\n** To do\n*** First\n@endwbs",
+      "@startkanban\n* Board\n** To do\n*** First\n@endkanban",
     );
     expect(ok(deleteColumn(source, column(source, "To do").id))).toBe(empty + "");
   });
 
-  const SIDES = "@startwbs\n* T <<kanban>>\n++ R1\n-- L1\n*** a\n** R2\n-- L2\n@endwbs";
+  const SIDES = "@startkanban\n* T\n++ R1\n-- L1\n*** a\n** R2\n-- L2\n@endkanban";
 
   it("moves left-side columns in the order they are drawn", () => {
     expect(names(SIDES)).toEqual(["L2", "L1", "R1", "R2"]);
@@ -166,9 +166,9 @@ describe("cards", () => {
   });
 
   it("gives a moved left-side card the marker of its column", () => {
-    const sides = "@startwbs\n* T <<kanban>>\n** A\n--- left\n** B\n@endwbs";
+    const sides = "@startkanban\n* T\n** A\n--- left\n** B\n@endkanban";
     expect(ok(moveCard(sides, card(sides, "left").id, column(sides, "B").id))).toBe(
-      "@startwbs\n* T <<kanban>>\n** A\n** B\n*** left\n@endwbs",
+      "@startkanban\n* T\n** A\n** B\n*** left\n@endkanban",
     );
   });
 
@@ -191,7 +191,7 @@ describe("cards", () => {
     }
     // The first "<<" of a line starts its label, also when a label follows.
     expect(editCard(BOARD, id, { text: "x <<y>>" }).error).toMatch(/Label field/);
-    for (const text of ["", "   ", "a; b;", ";", "a;\nb", "a\n@endwbs", ":colon", "[#red] x", "[[http://x y]]"])
+    for (const text of ["", "   ", "a; b;", ";", "a;\nb", "a\n@endkanban", ":colon", "[#red] x", "[[http://x y]]"])
       expect(editCard(BOARD, id, { text }).error, text).toBeDefined();
     expect(editCard(BOARD, id, { text: "x <<y>>", label: "" }).error).toMatch(/Label field/);
     expect(editCard(BOARD, id, { label: "a>b" }).error).toBeDefined();
@@ -199,7 +199,7 @@ describe("cards", () => {
   });
 
   it("moves and relabels a card that is only a label", () => {
-    const source = "@startwbs\n* T <<kanban>>\n** A\n*** <<done>>\n** B\n@endwbs";
+    const source = "@startkanban\n* T\n** A\n*** <<done>>\n** B\n@endkanban";
     const empty = board(source).columns[0]!.cards[0]!;
     expect(empty).toMatchObject({ text: "", label: "done" });
     const moved = ok(moveCard(source, empty.id, column(source, "B").id));
@@ -212,16 +212,16 @@ describe("cards", () => {
 
   it("refuses what is gone, and boards it can't read safely", () => {
     expect(deleteCard(BOARD, "wbs-99").error).toBeDefined();
-    expect(addColumn("@startwbs\n* T <<kanban>>\n", "x").error).toBeDefined();
-    expect(addColumn("@startwbs\n* T <<kanban>>\n* second\n@endwbs", "x").error).toBeDefined();
+    expect(addColumn("@startkanban\n* T\n", "x").error).toBeDefined();
+    expect(addColumn("@startkanban\n* T\n* second\n@endkanban", "x").error).toBeDefined();
   });
 });
 
 describe("title", () => {
   it("sets and empties it, keeping the mark", () => {
     const source = ok(setBoardTitle(BOARD, "Next release"));
-    expect(source).toContain("\n* Next release <<kanban>>\n");
-    expect(ok(setBoardTitle(source, ""))).toContain("\n* <<kanban>>\n");
+    expect(source).toContain("\n* Next release\n");
+    expect(ok(setBoardTitle(source, ""))).toContain("\n*\n");
     expect(board(ok(setBoardTitle(source, ""))).title).toBe("");
   });
 });
@@ -298,6 +298,46 @@ describe("random sequences of operations", () => {
       // Moving keeps every card as it was.
       if ([0, 3, 5].includes(operation)) expect(after).toEqual(before);
       expect(() => boardData(parsed)).not.toThrow();
+    }
+  });
+});
+
+describe("text outside the board's block", () => {
+  const AFTER = "** Stray\n*** Stray card\n\n@startkanban\n* Second\n** Other\n@endkanban\n";
+  const BEFORE = "@startuml\nAlice -> Bob\n** Stray\n@enduml\n";
+  const BLOCK = "@startkanban\n* Plan\n** To do\n*** A\n*** B\n** Done\n@endkanban\n";
+
+  it.each([
+    ["after", "", AFTER],
+    ["before and after", BEFORE, AFTER],
+    ["after, with CRLF", "", AFTER],
+  ])("is left as it is by every edit: %s", (name, before, after) => {
+    const eol = name.includes("CRLF") ? (text: string) => text.replace(/\n/g, "\r\n") : (text: string) => text;
+    const [head, block, tail] = [eol(before), eol(BLOCK), eol(after)];
+    const source = head + block + tail;
+    const [todo, done] = [column(source, "To do").id, column(source, "Done").id];
+    const a = card(source, "A").id;
+    expect(names(source)).toEqual(["To do", "Done"]);
+    for (const edit of [
+      addColumn(source, "Review"),
+      addColumn(source, "First", undefined, 0),
+      addCard(source, done, { text: "C" }),
+      addCard(source, todo, { text: "C" }, 0),
+      moveCard(source, a, done),
+      moveColumn(source, todo, 1),
+      renameColumn(source, done, "Shipped"),
+      setColumnLimit(source, done, 2),
+      editCard(source, a, { text: "A2" }),
+      deleteCard(source, a),
+      deleteColumn(source, todo),
+      deleteColumn(source, done),
+      setBoardTitle(source, "New"),
+      setBoardTitle(source, ""),
+    ]) {
+      const next = ok(edit);
+      expect(next).not.toBe(source);
+      expect(next.startsWith(head + eol("@startkanban\n"))).toBe(true);
+      expect(next.endsWith(eol("@endkanban\n") + tail)).toBe(true);
     }
   });
 });

@@ -5,7 +5,7 @@ date: 2026-12-23
 branch: kanban
 id: l-69c5716f
 scope: repo
-status: active
+status: superseded
 src: agent
 touches:
   - README.md

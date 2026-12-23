@@ -1,5 +1,5 @@
-@startwbs
-* Parts <<kanban>>
+@startkanban
+* Parts
 ** Doing
 *** Set up hosting
 **** Domain
@@ -8,4 +8,4 @@
 *** Set up mail
 **** Domain
 ** Done
-@endwbs
+@endkanban

@@ -13,3 +13,6 @@ tests/fixtures/state-svg/29-same-name-scopes.puml
 # parser reports it on purpose (unsupported-gantt-note-position); the large-document audit needs the original text.
 tests/fixtures/weekend-aware-large.puml
 docs/audits/2026-10-11-large-documents/fixtures/existing-project.puml
+
+# Kanban rule cases, some with deliberate errors (a missing or mismatched end line).
+packages/diagram-kanban/fixtures/cases/

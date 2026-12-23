@@ -35,7 +35,7 @@ describe("app link round trip", () => {
     ["CRLF and tabs", { ...diagram, source: "@startuml\r\nclass A\r\n\tclass B\r\n@enduml\r\n", kind: "class" }],
     ["a large source", { ...diagram, source: "@startuml\n" + "Alice -> Bob : hello\n".repeat(5000) + "@enduml\n" }],
     ["the generic kind", { ...diagram, kind: "plantuml", name: "" }],
-    ["a Kanban board", { kind: "kanban", name: "Board", source: "@startwbs\n* B <<kanban>>\n** To do\n@endwbs\n" }],
+    ["a Kanban board", { kind: "kanban", name: "Board", source: "@startkanban\n* B\n** To do\n@endkanban\n" }],
   ] as [string, SharedDiagram][])("keeps %s", async (_, value) => {
     await expect(decodeAppLink(payloadOf(encodeAppLink(APP, value)!))).resolves.toEqual(value);
   });

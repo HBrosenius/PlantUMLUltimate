@@ -9,10 +9,11 @@ The generic `plantuml` kind (no editor, rendering only) is the smallest example:
 (`apps/web/src/features/plantuml/descriptor.ts`, `kind-wiring.ts`, `kind-analysis.ts`) and say `"none"` where the kind has
 no such UI. `wbs` (`apps/web/src/features/wbs/`) is a mid-size full editor.
 
-`kanban` (`apps/web/src/features/kanban/`) shows a second small pattern: a kind that is another kind's syntax with a mark
-(`isKanbanSource` in `diagram-kind.ts`), a thin parser package on top of that kind's parser, a preview reused as it is,
-and a style the renderer adds when drawing (`render/kanban-style.ts`). Its tab kind follows the mark while the source is
-edited (`followBoardMark`).
+`kanban` (`apps/web/src/features/kanban/`) shows a second small pattern: a kind with a start line of its own
+(`@startkanban`) over another kind's lines. Its parser package sits on top of that kind's parser (the parser picks the
+start and end lines by what the source says), it reuses a preview, and the renderer turns it into the other kind before
+the engine sees it, adding a style (`render/board-look.ts`). A WBS or Kanban tab follows its start line while the source
+is edited (`followStartLine` in `diagram-kind.ts`).
 
 ## 1. The kind id
 

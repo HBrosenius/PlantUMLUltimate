@@ -4,7 +4,7 @@ import { prepareEditor, readEditorSource, setSource, waitForDiagramRender } from
 
 // Two cards "Test it", and a card "1" that reads like the count of its column.
 const BOARD =
-  "@startwbs\n* Release <<kanban>>\n** To do (max 4)\n*** Write notes\n*** Test it\n** Doing (max 3)\n*** Build the page\n** Done\n*** Pick a name\n*** Test it\n*** 1\n@endwbs";
+  "@startkanban\n* Release\n** To do (max 4)\n*** Write notes\n*** Test it\n** Doing (max 3)\n*** Build the page\n** Done\n*** Pick a name\n*** Test it\n*** 1\n@endkanban";
 const MOVED = BOARD.replace("*** Build the page\n", "").replace("*** 1\n", "*** 1\n*** Build the page\n");
 const AFTER = MOVED.replace("(max 4)", "(max 5)").replace(
   "*** Write notes\n*** Test it",
@@ -92,8 +92,16 @@ test("applies only the move of a card", async ({ page }) => {
   await expect.poll(async () => (await readEditorSource(page)).replace(/\r\n/g, "\n")).toBe(MOVED);
 });
 
+test("reads a WBS turned into a board as one change", async ({ page }) => {
+  const old = BOARD.replace("@startkanban", "@startwbs").replace("* Release", "* Release <<kanban>>");
+  await review(page, old.replace("@endkanban", "@endwbs"), BOARD);
+  const dialog = history(page);
+  await expect(dialog.getByText("Converted to a Kanban board", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("1 group", { exact: true })).toBeVisible();
+});
+
 test("marks the words of a board that keeps the engine's tree", async ({ page }) => {
-  const hand = (source: string) => source.replace("@startwbs\n", "@startwbs\n!option handwritten true\n");
+  const hand = (source: string) => source.replace("@startkanban\n", "@startkanban\n!option handwritten true\n");
   await review(page, hand(BOARD), hand(MOVED));
   const dialog = history(page);
   await dialog.getByRole("button", { name: "Show all in diagram" }).click();

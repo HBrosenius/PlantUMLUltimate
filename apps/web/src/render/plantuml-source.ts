@@ -8,8 +8,8 @@ import {
   type IncludeContext,
   type LineMap,
 } from "./includes";
-import { isKanbanSource } from "@plantuml-studio/review-core";
-import { boardLookAt } from "./board-look";
+import { breakdownStartKind } from "@plantuml-studio/review-core";
+import { boardLookAt, engineBoardLines } from "./board-look";
 import { KANBAN_STYLE_LINES } from "./kanban-style";
 
 /**
@@ -43,7 +43,7 @@ export function planForPlantUmlRenderer(source: string, context?: IncludeContext
   const expanded = mayContainIncludes(source) ? expandIncludes(source, context) : undefined;
   const guarded = guardLines((expanded?.text ?? source).split(/\r\n|\r|\n/), expanded?.map);
   const prepared = gantt(guarded, expanded?.map);
-  const { lines, map } = isKanbanSource(source) ? board(prepared.lines, prepared.map) : prepared;
+  const { lines, map } = breakdownStartKind(source) === "kanban" ? board(prepared.lines, prepared.map) : prepared;
   return {
     text: lines.join("\n"),
     atlasText: map?.files.some((file) => file.origin === "library")
@@ -57,11 +57,13 @@ export function planForPlantUmlRenderer(source: string, context?: IncludeContext
 }
 
 /**
- * Adds the board look of a Kanban diagram after its `@startwbs` line, or after the last `!theme` above the first
- * node, because a theme that follows the look overrides it. The added lines are mapped to the line before them,
- * so an engine error further down still names the person's own line.
+ * The engine does not know `@startkanban`: it gets the board as `@startwbs` with the board look. The look goes after
+ * the start line, or after the last `!theme` above the first node, because a theme that follows the look overrides
+ * it. The added lines are mapped to the line before them, so an engine error further down still names the person's
+ * own line.
  */
-function board(lines: string[], map: LineMap | undefined): { lines: string[]; map: LineMap | undefined } {
+function board(authored: string[], map: LineMap | undefined): { lines: string[]; map: LineMap | undefined } {
+  const lines = engineBoardLines(authored);
   // Theme bodies are left out of the search for the first node; they are not the person's own statements.
   const at = boardLookAt(lines, (index) => map?.files[map.file[index] ?? 0]?.origin === "theme");
   if (at === undefined) return { lines, map };

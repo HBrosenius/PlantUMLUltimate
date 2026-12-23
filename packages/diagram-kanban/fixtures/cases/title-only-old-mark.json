@@ -1,0 +1,14 @@
+{
+  "kind": "kanban",
+  "problems": [],
+  "board": {
+    "title": "",
+    "columns": [
+      {
+        "name": "To do",
+        "limit": null,
+        "cards": []
+      }
+    ]
+  }
+}

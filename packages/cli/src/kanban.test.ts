@@ -3,7 +3,7 @@ import { checkSource } from "./checks";
 import { KIND_LABEL, REVIEWED_KINDS } from "./model";
 import { compare } from "./review";
 
-const BOARD = "@startwbs\n* Board <<kanban>>\n** Doing (max 1)\n*** A\n** Done\n@endwbs\n";
+const BOARD = "@startkanban\n* Board\n** Doing (max 1)\n*** A\n** Done\n@endkanban\n";
 
 describe("Kanban boards in the CLI", () => {
   it("has a label and is reviewed", () => {
@@ -36,8 +36,8 @@ describe("Kanban boards in the CLI", () => {
     });
   });
 
-  it("review still compares a diagram when the mark is added or removed", () => {
-    const tree = BOARD.replace(" <<kanban>>", "");
+  it("review still compares a diagram when a WBS becomes a board or back", () => {
+    const tree = BOARD.replace("@startkanban", "@startwbs").replace("@endkanban", "@endwbs");
     expect(compare(tree, BOARD, "wbs", "kanban")).toMatchObject({ status: "reviewed" });
     expect(compare(BOARD, tree, "kanban", "wbs")).toMatchObject({ status: "reviewed" });
   });

@@ -8102,7 +8102,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           "id": "change-1",
           "leftTargets": [],
           "replacement": [
-            "* Team board <<kanban>>",
+            "* Team board",
           ],
           "rightTargets": [
             {
@@ -8223,7 +8223,7 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           "changeKind": "added",
           "confidence": "unclassified",
           "deleteCount": 0,
-          "detail": "This change includes lines that are not nodes or relationships the review understands (styles, directions, titles or preprocessor lines). Review every changed line in Source.",
+          "detail": "This change includes lines that are not columns, cards, sub-items or settings the review understands. Review every changed line in Source.",
           "id": "change-1",
           "leftTargets": [],
           "replacement": [
@@ -8238,69 +8238,76 @@ exports[`buildReviewGroups over every starter and example > gives the same group
           "changeKind": "removed",
           "confidence": "probable",
           "deleteCount": 1,
-          "detail": "The node "Update the price list / Kim, due Friday" under "Doing (max 2)" is removed. This change also touches other source regions, so partial acceptance is disabled; apply them together.",
+          "detail": "Column "Review" removed with 1 card; Column "Done" removed with 1 card; Card "Update the price list" removed from Doing; Card "Update the price list" added to Doing. This change also touches other source regions, so partial acceptance is disabled; apply them together.",
           "id": "change-2",
           "leftTargets": [
             {
+              "id": "wbs-7",
+              "kind": "tree-node",
+              "label": "Review",
+            },
+            {
+              "id": "wbs-9",
+              "kind": "tree-node",
+              "label": "Done",
+            },
+            {
               "id": "wbs-6",
               "kind": "tree-node",
-              "label": "Update the price list
-Kim, due Friday",
+              "label": "Update the price list",
             },
           ],
           "replacement": [],
-          "rightTargets": [],
-          "startLeft": 8,
-          "startRight": 9,
-          "title": "Remove "Update the price list / Kim, due Friday" (part 1)",
-        },
-      ],
-      "reorder (reversed)": [
-        {
-          "changeKind": "added",
-          "confidence": "probable",
-          "deleteCount": 0,
-          "detail": "A node "Update the price list / Kim, due Friday" is added under "Doing (max 2)". This change also touches other source regions, so partial acceptance is disabled; apply them together.",
-          "id": "change-1",
-          "leftTargets": [],
-          "replacement": [
-            "***:Update the price list",
-          ],
           "rightTargets": [
             {
               "id": "wbs-6",
               "kind": "tree-node",
-              "label": "Update the price list
-Kim, due Friday",
+              "label": "Update the price list",
             },
           ],
-          "startLeft": 7,
-          "startRight": 7,
-          "title": "Add "Update the price list / Kim, due Friday" (part 1)",
+          "startLeft": 8,
+          "startRight": 9,
+          "title": "Remove 2 columns and 1 card, add 1 card",
         },
+      ],
+      "reorder (reversed)": [
         {
-          "changeKind": "removed",
-          "confidence": "probable",
-          "deleteCount": 1,
-          "detail": "The node "Update the price list / ** Review / *** New start page / ** Done / *** Pick a name <<done>> / @endwbs" under "Doing (max 2)" is removed. This change also touches other source regions, so partial acceptance is disabled; apply them together.",
-          "id": "change-2",
+          "changeKind": "modified",
+          "confidence": "confirmed",
+          "deleteCount": 2,
+          "detail": "Column "Review" added with 1 card; Column "Done" added with 1 card; Card "Update the price list" removed from Doing; Card "Update the price list" added to Doing.",
+          "id": "change-1",
           "leftTargets": [
             {
               "id": "wbs-6",
               "kind": "tree-node",
-              "label": "Update the price list
-** Review
-*** New start page
-** Done
-*** Pick a name <<done>>
-@endwbs",
+              "label": "Update the price list",
             },
           ],
-          "replacement": [],
-          "rightTargets": [],
-          "startLeft": 8,
-          "startRight": 9,
-          "title": "Remove "Update the price list / ** Review / *** New start page / ** Done / *** Pick a name <<done>> / @endwbs" (part 1)",
+          "replacement": [
+            "***:Update the price list",
+            "Kim, due Friday; <<high>>",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-7",
+              "kind": "tree-node",
+              "label": "Review",
+            },
+            {
+              "id": "wbs-9",
+              "kind": "tree-node",
+              "label": "Done",
+            },
+            {
+              "id": "wbs-6",
+              "kind": "tree-node",
+              "label": "Update the price list",
+            },
+          ],
+          "startLeft": 7,
+          "startRight": 7,
+          "title": "Add 2 columns and 1 card, remove 1 card",
         },
       ],
       "theme": [
@@ -8382,7 +8389,7 @@ Kim, due Friday",
             "*** New start page",
             "** Done",
             "*** Pick a name <<done>>",
-            "@endwbs",
+            "@endkanban",
           ],
           "rightTargets": [
             {
@@ -8760,7 +8767,7 @@ Kim, due Friday",
           "id": "change-1",
           "leftTargets": [],
           "replacement": [
-            "* Release 2.0 <<kanban>>",
+            "* Release 2.0",
           ],
           "rightTargets": [
             {
@@ -9015,7 +9022,7 @@ Kim, due Friday",
             "** Done",
             "*** Freeze features <<done>>",
             "*** Create the release branch <<done>>",
-            "@endwbs",
+            "@endkanban",
           ],
           "rightTargets": [
             {

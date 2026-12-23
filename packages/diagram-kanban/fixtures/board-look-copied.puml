@@ -1,4 +1,4 @@
-@startwbs
+@startkanban
 <style>
 wbsDiagram {
   node {
@@ -6,7 +6,7 @@ wbsDiagram {
   }
 }
 </style>
-* Styled <<kanban>>
+* Styled
 ** To do
 *** Card
-@endwbs
+@endkanban

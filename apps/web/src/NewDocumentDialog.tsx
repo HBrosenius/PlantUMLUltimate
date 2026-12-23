@@ -92,7 +92,7 @@ export function NewDocumentDialog({
           : kind === "wbs"
             ? "@startwbs\n* Project\n@endwbs"
             : kind === "kanban"
-              ? "@startwbs\n* Board <<kanban>>\n** To do\n@endwbs"
+              ? "@startkanban\n* Board\n** To do\n@endkanban"
               : kind === "mindmap"
                 ? "@startmindmap\n* Topic\n@endmindmap"
                 : kind === "activity"

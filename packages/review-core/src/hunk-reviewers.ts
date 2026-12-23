@@ -9,6 +9,7 @@ import { buildStateReview, describeStateHunk } from "./state-review";
 import type { HunkDescription, KindReviewContext, KindReviewer, KindReviewerFactory, ReviewHunk } from "./kind-review";
 import { describeSequenceChange } from "./sequence-review";
 import type { ReviewGroup, ReviewTarget } from "./semantic-review";
+import { breakdownStartKind } from "./diagram-kind";
 
 type DescribedHunk = HunkDescription & { leftTargets: ReviewTarget[]; rightTargets: ReviewTarget[] };
 
@@ -51,10 +52,17 @@ export const mindmapReviewer: KindReviewerFactory = ({ leftSource, rightSource }
     describeTreeHunk(model, hunk.startLeft, hunk.deleteCount, hunk.startRight, hunk.replacement.length),
   );
 
-export const wbsReviewer: KindReviewerFactory = ({ leftSource, rightSource }) =>
+const treeReviewer: KindReviewerFactory = ({ leftSource, rightSource }) =>
   reviewerFromModel(buildWbsReview(leftSource, rightSource), (model, hunk) =>
     describeTreeHunk(model, hunk.startLeft, hunk.deleteCount, hunk.startRight, hunk.replacement.length),
   );
+
+/** A WBS compared with a board (one turned into the other) is described as a board. */
+export const wbsReviewer: KindReviewerFactory = (context) => {
+  const from = breakdownStartKind(context.leftSource);
+  const to = breakdownStartKind(context.rightSource);
+  return from && to && from !== to ? kanbanReviewer(context) : treeReviewer(context);
+};
 
 export const classReviewer: KindReviewerFactory = ({ leftSource, rightSource, diff }) =>
   reviewerFromModel(buildClassReview(leftSource, rightSource, diff), (model, hunk) =>
@@ -83,7 +91,7 @@ export const activityReviewer: KindReviewerFactory = ({ leftSource, rightSource,
  */
 export const kanbanReviewer: KindReviewerFactory = (context) => {
   const model = buildKanbanReview(context.leftSource, context.rightSource, context.diff);
-  if (!model) return wbsReviewer(context);
+  if (!model) return treeReviewer(context);
   return {
     ...reviewerFromModel(model, (found, hunk) =>
       describeKanbanHunk(found, hunk.startLeft, hunk.deleteCount, hunk.startRight, hunk.replacement.length),

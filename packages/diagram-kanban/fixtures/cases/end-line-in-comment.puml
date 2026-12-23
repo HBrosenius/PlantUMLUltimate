@@ -1,0 +1,9 @@
+@startkanban
+* Plan
+** To do
+/'
+@endkanban
+'/
+** Done
+@endkanban
+** Stray

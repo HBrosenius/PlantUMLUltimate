@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseKanban, visualColumns, type KanbanBoard } from "@plantuml-studio/diagram-kanban";
+import { boardAsWbs, withBoardLook } from "../../render/board-look";
 import { pictureLayout } from "../../render/kanban-picture";
 import { BOX, LANE, layoutKanbanSvg, NODE } from "./board-layout";
 import { bindBoard } from "./board-targets";
@@ -189,9 +190,22 @@ describe("laying out a board", () => {
     }
   });
 
-  it("does nothing to a WBS diagram", async () => {
+  it("lays out a board without a title, leaving no row for it", () => {
+    const { board, svg } = lay("no-title");
+    expect(board.title).toBe("");
+    checkBoard(board, svg);
+    expect(at(svg.querySelector(`[${LANE}]`)!).y).toBeLessThan(at(lay("simple").svg.querySelector(`[${LANE}]`)!).y);
+    expect(svg.textContent).not.toContain("<<kanban>>");
+  });
+
+  it("does nothing to a WBS diagram, also a marked one or a copy with the board look", async () => {
     const picture = engine("simple");
-    const layout = await pictureLayout(sourceOf("simple").replace(" <<kanban>>", ""));
-    expect(layout(picture)).toBe(picture);
+    const source = sourceOf("simple");
+    const marked = boardAsWbs(source);
+    expect(marked).toContain("<<kanban>>");
+    for (const wbs of [marked, withBoardLook(source), marked.replace(" <<kanban>>", "")]) {
+      const layout = await pictureLayout(wbs);
+      expect(layout(picture)).toBe(picture);
+    }
   });
 });

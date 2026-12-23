@@ -1,12 +1,14 @@
 import type { DiagramAdapter } from "@plantuml-studio/language-core";
 
-export type PlantUmlDiagramType = "gantt" | "uml" | "mindmap" | "wbs" | "json" | "yaml" | "chronology" | "unknown";
+export type PlantUmlDiagramType =
+  "gantt" | "uml" | "mindmap" | "wbs" | "kanban" | "json" | "yaml" | "chronology" | "unknown";
 
 const START_DIRECTIVES: Array<[RegExp, PlantUmlDiagramType]> = [
   [/^\s*@startgantt\b/im, "gantt"],
   [/^\s*@startuml\b/im, "uml"],
   [/^\s*@startmindmap\b/im, "mindmap"],
   [/^\s*@startwbs\b/im, "wbs"],
+  [/^\s*@startkanban\b/im, "kanban"],
   [/^\s*@startjson\b/im, "json"],
   [/^\s*@startyaml\b/im, "yaml"],
   [/^\s*@startchronology\b/im, "chronology"],

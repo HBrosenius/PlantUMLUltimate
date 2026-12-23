@@ -339,7 +339,7 @@ export function parseTree<TNode extends TreeNode = TreeNode>(
     let content = colorFirst ? body.replace(/^(\s*\[#[\w-]+\])_/, "$1") : boxless ? body.replace(/^_\s*/, "") : body;
     if (opensMultilineLabel(content)) {
       let closed = false;
-      while (!closed && lineIndex + 1 < lines.length) {
+      while (!closed && lineIndex + 1 < lines.length && !dialect.textEnd?.test(lines[lineIndex + 1]!)) {
         lineIndex += 1;
         const continuation = lines[lineIndex]!;
         content += `\n${continuation}`;
@@ -353,7 +353,7 @@ export function parseTree<TNode extends TreeNode = TreeNode>(
     // refers to it, and otherwise `(draft)` is part of the label.
     const spaced = hash ? true : /^\s*[*+-]+_?\s/.test(text);
     const details = nodeDetails(content, (name) => dialect.allowAliases && (!spaced || arrowNames.has(name)));
-    if (!details.label)
+    if (!details.label && !(dialect.allowEmptyRoot && depth === 1))
       diagnostics.push({
         severity: "error",
         message: `${dialect.label} node needs a label`,

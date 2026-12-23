@@ -1,16 +1,22 @@
 import { parseWbs } from "@plantuml-studio/diagram-wbs";
 import { describe, expect, it } from "vitest";
 import {
+  breakdownStartKind,
   comparableKind,
   detectDiagramKind,
-  followBoardMark,
-  isKanbanSource,
+  followStartLine,
+  isMarkedWbs,
+  normalizeDiagramKind,
+  reclassifyStoredKind,
   redetectDiagramKind,
 } from "./diagram-kind";
 
 const wrap = (body: string) => `@startwbs\n${body}\n@endwbs`;
 
-const BOARDS: Record<string, string> = {
+const board = (body: string) => `@startkanban\n${body}\n@endkanban`;
+
+// Written as boards were before `@startkanban`: WBS diagrams that can be turned into boards.
+const MARKED: Record<string, string> = {
   plain: wrap("* Board <<kanban>>\n** To do"),
   crlf: wrap("* Board <<kanban>>\n** To do").replace(/\n/g, "\r\n"),
   comments: wrap("' * Not this\n/'\n* Nor this\n'/\n\n* Board <<kanban>>"),
@@ -29,11 +35,11 @@ const BOARDS: Record<string, string> = {
   "multi-line root": wrap("*:Board\nsecond line; <<kanban>>\n** To do"),
   "coloured multi-line root": wrap("*[#pink]:Board\nsecond line; <<kanban>>"),
   "spaces and case": wrap("* Board << Kanban >>"),
-  // The engine reads the mark on an empty title as a stereotype, so this is a board.
+  // The engine reads the mark on an empty title as a stereotype.
   "mark without a title": wrap("* <<kanban>>\n** To do"),
 };
 
-const NOT_BOARDS: Record<string, string> = {
+const UNMARKED: Record<string, string> = {
   unmarked: wrap("* Board\n** To do"),
   "later node": wrap("* Board\n** To do <<kanban>>"),
   "second root": wrap("* Board\n* Other <<kanban>>"),
@@ -52,24 +58,38 @@ const NOT_BOARDS: Record<string, string> = {
 };
 
 describe("Kanban recognition", () => {
-  it.each(Object.entries(BOARDS))("is a board: %s", (_name, source) => {
-    expect(isKanbanSource(source)).toBe(true);
+  it.each([
+    ["plain", board("* Board\n** To do")],
+    ["CRLF", board("* Board\n** To do").replace(/\n/g, "\r\n")],
+    ["leading spaces and another case", "  @StartKanban\n* Board\n  @EndKanban"],
+    ["no title", board("*\n** To do")],
+    ["no end line yet", "@startkanban\n* Board"],
+    ["a comment before it", "' note\n@startkanban\n* Board\n@endkanban"],
+  ])("is a board: %s", (_name, source) => {
     expect(detectDiagramKind(source)).toBe("kanban");
+    expect(isMarkedWbs(source)).toBe(false);
   });
 
-  it.each(Object.entries(NOT_BOARDS))("is not a board: %s", (_name, source) => {
-    expect(isKanbanSource(source)).toBe(false);
+  it.each(Object.entries(MARKED))("is a WBS that can become a board: %s", (_name, source) => {
+    expect(detectDiagramKind(source)).toBe("wbs");
+    expect(isMarkedWbs(source)).toBe(true);
+  });
+
+  it.each(Object.entries(UNMARKED))("is a WBS with no offer: %s", (_name, source) => {
+    expect(isMarkedWbs(source)).toBe(false);
     expect(detectDiagramKind(source)).toBe("wbs");
   });
 
-  it("applies only to @startwbs", () => {
+  it("reads the start line only of WBS and Kanban", () => {
     expect(detectDiagramKind("@startmindmap\n* A <<kanban>>\n@endmindmap")).toBe("mindmap");
-    expect(isKanbanSource("@startuml\n* A <<kanban>>\n@enduml")).toBe(false);
+    expect(isMarkedWbs("@startuml\n* A <<kanban>>\n@enduml")).toBe(false);
+    expect(breakdownStartKind("@startkanbanish\n@endkanbanish")).toBeUndefined();
+    expect(detectDiagramKind("@startkanbanish\n@endkanbanish")).toBe("plantuml");
   });
 
   it("agrees with the WBS parser on the root's stereotype", () => {
     for (const name of ["plain", "crlf", "coloured root", "multi-line root", "plus root", "alias root"]) {
-      const source = BOARDS[name]!;
+      const source = MARKED[name]!;
       expect(parseWbs(source).roots[0]?.stereotype, name).toBe("kanban");
       expect(parseWbs(source).roots[0]?.label, name).toContain("Board");
     }
@@ -78,7 +98,7 @@ describe("Kanban recognition", () => {
   it("stays quick on a long unclosed first node", () => {
     const source = wrap(`*:<<kanban>>${" ;<<".repeat(5000)}\n${"text ;<<   \n".repeat(20000)}`);
     const start = Date.now();
-    isKanbanSource(source);
+    isMarkedWbs(source);
     expect(Date.now() - start).toBeLessThan(2000);
   });
 
@@ -86,20 +106,34 @@ describe("Kanban recognition", () => {
     const bad = piece.repeat(Math.ceil(100_000 / piece.length)).slice(0, 100_000);
     for (const source of [`*:<<kanban>>${bad}`, `* <<kanban>>${bad}x`, `*:a\n${bad}\n<<kanban>>`, bad]) {
       const start = Date.now();
-      isKanbanSource(wrap(source));
+      isMarkedWbs(wrap(source));
       expect(Date.now() - start).toBeLessThan(500);
     }
   });
 
-  it("follows the mark both ways, and only between WBS and Kanban", () => {
-    const board = BOARDS.plain!;
-    const tree = NOT_BOARDS.unmarked!;
-    expect(followBoardMark("wbs", board)).toBe("kanban");
-    expect(followBoardMark("kanban", tree)).toBe("wbs");
-    expect(followBoardMark("kanban", "* half typed")).toBe("kanban");
-    expect(followBoardMark("plantuml", board)).toBe("plantuml");
-    expect(redetectDiagramKind("wbs", board)).toBe("kanban");
+  it("follows the start line both ways, and only between WBS and Kanban", () => {
+    const kanban = board("* Board\n** To do");
+    const tree = UNMARKED.unmarked!;
+    expect(followStartLine("wbs", kanban)).toBe("kanban");
+    expect(followStartLine("kanban", tree)).toBe("wbs");
+    expect(followStartLine("kanban", MARKED.plain!)).toBe("wbs");
+    expect(followStartLine("kanban", "* half typed")).toBe("kanban");
+    expect(followStartLine("plantuml", kanban)).toBe("plantuml");
+    expect(redetectDiagramKind("wbs", kanban)).toBe("kanban");
     expect(redetectDiagramKind("kanban", tree)).toBe("wbs");
+  });
+
+  it("opens a stored board that was saved as @startwbs as a WBS", () => {
+    for (const source of [MARKED.plain!, MARKED.crlf!]) {
+      expect(normalizeDiagramKind("kanban", source)).toBe("wbs");
+      expect(reclassifyStoredKind("kanban", source)).toBe("wbs");
+    }
+    expect(normalizeDiagramKind("kanban", board("* B"))).toBe("kanban");
+    expect(normalizeDiagramKind("kanban", "* half typed")).toBe("kanban");
+    // A WBS linked to a Gantt keeps its kind whatever its start line says.
+    expect(normalizeDiagramKind("wbs", board("* B"))).toBe("wbs");
+    // A board stored under an older kind is not moved to the generic one.
+    expect(reclassifyStoredKind("sequence", board("* B"))).toBe("sequence");
   });
 
   it("compares a board with the same diagram as a WBS", () => {

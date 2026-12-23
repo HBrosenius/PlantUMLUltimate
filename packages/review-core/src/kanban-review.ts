@@ -28,10 +28,12 @@ import {
 } from "./review-hunk";
 import { settingsOf, type TreeReviewTarget } from "./tree-review";
 import type { VersionDiffLine } from "./version-diff";
+import { breakdownStartKind } from "./diagram-kind";
 
 /**
- * Semantic review of two Kanban boards, in board words: cards, columns, limits, sub-items. The sources are WBS, so
- * what cannot be read as a board is left to the WBS review.
+ * Semantic review of two Kanban boards, in board words: cards, columns, limits, sub-items. A board's lines are WBS
+ * lines, so what cannot be read as a board is left to the WBS review. One side may be `@startwbs`: the diagram was
+ * turned into a board, or back.
  */
 
 export interface KanbanReviewModel extends LineReviewModel<TreeReviewTarget> {
@@ -62,17 +64,30 @@ function openSide(source: string): Side | undefined {
   if (diagnostics.some((item) => item.code === "missing-end" || item.code === "missing-parent")) return undefined;
   scanned.lines.forEach((line, index) => {
     const word = line.trim().toLowerCase();
-    if (word.startsWith("@startwbs") || word.startsWith("@endwbs")) scanned.recognized.add(index);
+    if (["@startwbs", "@endwbs", "@startkanban", "@endkanban"].some((tag) => word.startsWith(tag)))
+      scanned.recognized.add(index);
   });
   const ranges = [...nodes.map((node) => node.sourceRange), ...settingsOf(board.tree).flatMap((item) => item.ranges)];
   for (const range of ranges) for (const line of rangeLineSet(scanned, range)) scanned.recognized.add(line);
   return { ...scanned, board, root: roots[0]!, nodes: new Map(nodes.map((node) => [node.id, node])) };
 }
 
-const isMark = (label: string) => label.startsWith("<<") && label.endsWith(">>") && isKanbanWord(label.slice(2, -2));
-const isKanbanWord = (value: string) => value.trim().toLowerCase() === "kanban";
-const isMarked = (root: WbsNode) => isKanbanWord(root.stereotype ?? "") || isMark(root.label);
+/**
+ * The board look as "Copy with board look" writes it into a WBS: its line numbers, or none. Known by what only the
+ * look has together, as the text itself belongs to the renderer.
+ */
+function boardLookLines(side: Side): number[] {
+  const first = side.lines.findIndex((line) => line.trim() === "<style>");
+  const last = side.lines.findIndex((line, index) => index > first && line.trim() === "</style>");
+  if (first < 0 || last < 0) return [];
+  const body = side.lines.slice(first, last).map((line) => line.trim());
+  const signs = ["wbsDiagram {", "MaximumWidth 170", ".blocked {", ".high {", ".done {"];
+  if (!signs.every((sign) => body.includes(sign))) return [];
+  return Array.from({ length: last - first + 1 }, (_, offset) => first + offset);
+}
 
+const isMarked = (root: WbsNode) =>
+  /kanban/i.test(`${root.stereotype ?? ""} ${/^<<.*>>$/.test(root.label) ? root.label : ""}`);
 const target = (id: string, text: string): TreeReviewTarget => ({ kind: "tree-node", id, label: drawnName(text) });
 const named = (text: string, noun = "card") => (shortName(text) ? quote(shortName(text)) : `without a text (${noun})`);
 const cardName = (slot: CardSlot) =>
@@ -136,11 +151,19 @@ export function buildKanbanReview(
   const left = openSide(leftSource);
   const right = openSide(rightSource);
   if (!left || !right) return undefined;
+  const from = breakdownStartKind(leftSource);
+  const to = breakdownStartKind(rightSource);
+  const converted = from && to && from !== to ? to : undefined;
   const changedLeft = new Set<number>();
   const changedRight = new Set<number>();
   for (const line of diff) {
     if (line.kind === "removed") changedLeft.add(line.leftNumber! - 1);
-    if (line.kind === "added") changedRight.add(line.rightNumber! - 1);
+    else if (line.kind === "added") changedRight.add(line.rightNumber! - 1);
+    else {
+      // An unchanged line inside a joined group never makes that group unclassified.
+      left.recognized.add(line.leftNumber! - 1);
+      right.recognized.add(line.rightNumber! - 1);
+    }
   }
   const changes: LineChange<TreeReviewTarget>[] = [];
   const wholeBoard = (): [TextRange[], TextRange[]] => [[left.root.subtreeRange], [right.root.subtreeRange]];
@@ -197,28 +220,58 @@ export function buildKanbanReview(
     [target(right.root.id, right.board.title)],
   ];
   const rootRanges: [TextRange[], TextRange[]] = [[left.root.sourceRange], [right.root.sourceRange]];
+  if (converted) {
+    // The start and end lines, the title line when its mark goes or comes, and the board look on the WBS side.
+    const lines = (side: Side) => {
+      const own = side.lines.flatMap((line, index) =>
+        /^\s*@(?:start|end)(?:wbs|kanban)\b/i.test(line) ? [index] : [],
+      );
+      const root = isMarked(side.root) ? rangeLineSet(side, side.root.sourceRange) : [];
+      return new Set([...own, ...root, ...boardLookLines(side)]);
+    };
+    const leftLines = lines(left);
+    const rightLines = lines(right);
+    for (const line of boardLookLines(left)) left.recognized.add(line);
+    for (const line of boardLookLines(right)) right.recognized.add(line);
+    const title = converted === "kanban" ? CONVERTED : "Converted to a WBS";
+    changes.push({
+      verb: "changed",
+      noun: "diagram",
+      title,
+      detail:
+        converted === "kanban"
+          ? `${title}: the diagram now starts with @startkanban and is drawn as a board.`
+          : `${title}: the diagram now starts with @startwbs and is drawn as a tree.`,
+      leftLines,
+      rightLines,
+      scoped: false,
+      leftTargets: boardTargets[0],
+      rightTargets: boardTargets[1],
+    });
+  }
   const titleChanged = left.board.title !== right.board.title;
-  const markChanged = isMarked(left.root) !== isMarked(right.root);
   const rootStyle = [colourWords(left.root.color, right.root.color), otherWords(left.root, right.root)].filter(
     (item): item is string => item !== undefined,
   );
-  if (titleChanged || markChanged || rootStyle.length) {
+  if (titleChanged || rootStyle.length) {
+    const before = left.board.title;
+    const after = right.board.title;
     const words = [
       ...(titleChanged
-        ? [`Board title changed: ${named(left.board.title, "board")} → ${named(right.board.title, "board")}`]
+        ? [
+            !before
+              ? `Board title ${named(after, "board")} added`
+              : !after
+                ? `Board title ${named(before, "board")} removed`
+                : `Board title changed: ${named(before, "board")} → ${named(after, "board")}`,
+          ]
         : []),
-      ...(markChanged ? [isMarked(right.root) ? "Kanban board mark added" : "Kanban board mark removed"] : []),
       ...(rootStyle.length ? [`Board title line: ${joined(rootStyle)}`] : []),
     ];
     add({
       verb: "changed",
       noun: "board",
       title: words.join("; "),
-      ...(markChanged
-        ? {
-            detail: `${words.join("; ")}: ${isMarked(right.root) ? "the diagram is drawn as a board" : "the diagram is drawn as a work breakdown structure"}.`,
-          }
-        : {}),
       ranges: rootRanges,
       targets: boardTargets,
     });
@@ -510,6 +563,8 @@ function tiesOf(lineMatch: ReadonlyMap<number, number>, diff: readonly VersionDi
   });
 }
 
+const CONVERTED = "Converted to a Kanban board";
+
 export function describeKanbanHunk(
   model: KanbanReviewModel,
   startLeft: number,
@@ -517,7 +572,7 @@ export function describeKanbanHunk(
   startRight: number,
   addCount: number,
 ) {
-  return describeLineHunk(
+  const described = describeLineHunk(
     model,
     {
       itemNoun: "board item",
@@ -530,4 +585,9 @@ export function describeKanbanHunk(
     startRight,
     addCount,
   );
+  // The conversion comes first in the model, so it also leads the detail of a change that holds more.
+  const mixed = described.detail.startsWith(`${CONVERTED}:`) || described.detail.startsWith(`${CONVERTED};`);
+  return mixed && !described.title.startsWith(CONVERTED)
+    ? { ...described, title: `${CONVERTED}, with other changes` }
+    : described;
 }

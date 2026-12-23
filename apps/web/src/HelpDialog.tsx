@@ -104,13 +104,14 @@ const topics: Topic[] = [
     title: "Kanban boards",
     group: "kanban",
     paragraphs: [
-      "Build a board on the picture: add columns and cards from the Insert ribbon, the context menu or the command palette, drag cards and columns to move them (with a finger, hold first), and edit the selected card or column in the side panel. Double-click or F2 renames in place. Deleting a column with cards asks first. Copy with board look puts the source with the board's colours and boxes on the clipboard; other PlantUML tools draw it as a tree, without the lanes.",
-      "A Kanban board is a WBS diagram with <<kanban>> at the end of its first line: that line is the title, ** lines are columns and *** lines are cards. Deeper lines are sub-items. Remove the mark to get a WBS diagram again.",
+      "Build a board on the picture: add columns and cards from the Insert ribbon, the context menu or the command palette, drag cards and columns to move them (with a finger, hold first), and edit the selected card or column in the side panel. Double-click or F2 renames in place. Deleting a column with cards asks first. Copy with board look puts an @startwbs copy with the board's colours and boxes on the clipboard; other PlantUML tools draw it as a tree, without the lanes.",
+      "A Kanban board is written between @startkanban and @endkanban. The * line is the title (a * alone for none), ** lines are columns and *** lines are cards. Deeper lines are sub-items. Other PlantUML tools don't know @startkanban: use Copy with board look to take the board there.",
       "End a column name with a limit, as in Doing (max 3). The problem list warns when the column has more cards; nothing is blocked. End a card with <<blocked>>, <<high>> or <<done>> to colour it, or start it with [#pink] for another colour. Write a card with more lines as ***:First line and end the last line with a semicolon.",
-      "The app draws the board in lanes, with the number of cards on each column (and the limit, marked when it is exceeded). The lanes and the board look are not saved in your source, so other PlantUML tools draw the same file as a tree. A hand-drawn board, or a picture the app can't read with certainty, is shown as that tree. Your own <style> wins over the board look, unless it is written before a !theme line.",
+      "The app draws the board in lanes, with the number of cards on each column (and the limit, marked when it is exceeded). The lanes and the board look are not saved in your source. A hand-drawn board, or a picture the app can't read with certainty, is shown as a tree. Your own <style> wins over the board look, unless it is written before a !theme line.",
+      "A board written the old way, as @startwbs with <<kanban>>, opens as a WBS; the problem list offers to turn it into a board.",
     ],
     example:
-      "@startwbs\n* Relaunch <<kanban>>\n** To do\n*** Write the start page <<high>>\n** Doing (max 3)\n** Done\n@endwbs",
+      "@startkanban\n* Relaunch\n** To do\n*** Write the start page <<high>>\n** Doing (max 3)\n** Done\n@endkanban",
   },
   {
     title: "Mindmap diagrams",

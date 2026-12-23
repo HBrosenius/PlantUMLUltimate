@@ -1,8 +1,8 @@
-@startwbs
-*(board) Linked <<kanban>>
+@startkanban
+*(board) Linked
 **(todo) To do
 ***(first) First
 ***_ Second without a box
 ***(third) Third
 first -> third
-@endwbs
+@endkanban

@@ -95,6 +95,10 @@ export interface TreeDialect {
   end: string;
   /** Lines that are recognised but are neither nodes nor unknown text. */
   control: RegExp;
+  /** A depth-1 node may have no label (a board with no title, written as a plain `*`). */
+  allowEmptyRoot?: boolean;
+  /** A `:...;` text that is still open stops before such a line, which ends the diagram. */
+  textEnd?: RegExp;
   /** `**(id) Label` aliases. */
   allowAliases: boolean;
   /** `a -> b` relationship lines. */

@@ -329,7 +329,7 @@ describe("with a repository", () => {
 });
 
 describe("rules limited to kinds and boards", () => {
-  const board = "@startwbs\n* Board <<kanban>>\n** To do\n@endwbs\n";
+  const board = "@startkanban\n* Board\n** To do\n@endkanban\n";
 
   it("applies a kanban rule to boards, and a wbs rule not", () => {
     const only = (kind: string) => parseRules(config({ "require-title": { kinds: [kind] } }));

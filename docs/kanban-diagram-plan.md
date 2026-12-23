@@ -1,6 +1,8 @@
 # Kanban boards: plan
 
-Status: steps 1 and 2, the [board layout](#11-board-layout) and the [change review of step 3](#12-step-3-notes-change-review) implemented (December 2026). The owner approved the three recommendations in [section 8](#8-decisions-needed). See [step 1 notes](#9-step-1-notes), [step 2 notes](#10-step-2-notes) and [step 3 notes](#12-step-3-notes-change-review).
+Status: steps 1 and 2, the [board layout](#11-board-layout) and the [change review of step 3](#13-step-3-notes-change-review) implemented (December 2026). The owner approved the three recommendations in [section 8](#8-decisions-needed). See [step 1 notes](#9-step-1-notes), [step 2 notes](#10-step-2-notes) and [step 3 notes](#13-step-3-notes-change-review).
+
+**Changed since (23 December 2026):** the owner reversed decision 1 of section 8. A board is now written between `@startkanban` and `@endkanban`, so boards and WBS diagrams can be told apart. See [section 12](#12-boards-have-their-own-start-line). The sections before it describe the first design; the drawing in [section 11](#11-board-layout) still applies.
 
 ## 1. The idea
 
@@ -116,7 +118,7 @@ The engine in the app drew: the board above, six columns with 72 cards, empty co
 - **Limits.** `(max N)` must be last and N a whole number. `(max 0)` allows no cards. A huge number is never exceeded. `(max x)`, `(max -1)` or `(max 2.5)` stay part of the name and give an information note.
 - **Themes.** The board look is added after `@startwbs`, or after the last `!theme` above the first node, so a theme does not override it. A `<style>` of your own wins when it comes after the theme; written before a `!theme`, the board look wins.
 - **Preview.** The plain picture with zoom, fit and pan. No selecting, side panel, outline or symbol rename.
-- **Change review** (board words since step 3, see section 12). A rule limited to `wbs` in a CLI rules file does not apply to boards.
+- **Change review** (board words since step 3, see section 13). A rule limited to `wbs` in a CLI rules file does not apply to boards.
 
 **Known gaps**
 
@@ -185,16 +187,29 @@ Nothing is dropped or guessed. The tree is shown as the engine drew it when the 
 
 **Known gaps**
 
-- **Copy with board look** gives the colours and boxes only. Other PlantUML tools draw a tree without lanes.
+- **Copy with board look** gives the colours and boxes only. Other PlantUML tools draw a tree without lanes, and so does this app: the copy is a WBS until it is turned into a board.
 - A card's words still wrap at 170 pixels in a lane that a long word has widened.
 - The width of text is not known without measuring, so the place of the count beside a long column name, and of a wide `header` or `title`, rests on an estimate.
 - In Stage mode's dark colours, cards without a label are darker than their lane.
 
 The example pictures for the unit tests are in `tests/fixtures/kanban-svg/`; `node scripts/render-kanban-fixtures.mjs` draws them again after a change of the engine or the board look.
 
-## 12. Step 3 notes: change review
+## 12. Boards have their own start line
 
-`packages/review-core/src/kanban-review.ts` (with `kanban-match.ts` and `kanban-names.ts`) describes cards, columns, limits, labels, colours, sub-items and the title: `Card "Build the page" moved from Doing to Done`, `Column "Doing": limit changed from 3 to 5`, `Sub-item "Add TLS" added to card "Set up hosting"`. It is used when the diagram's kind is Kanban. A WBS review is unchanged.
+The owner chose a clean switch from `@startwbs` with `<<kanban>>` to `@startkanban` ... `@endkanban`. The node lines are the same, and the title line needs no mark.
+
+- **Recognition.** The first `@startwbs` or `@startkanban` line decides. Switching one for the other turns the open tab into a board or back; a WBS that a Gantt chart is linked to stays WBS.
+- **Drawing.** PlantUML does not know `@startkanban`, so the renderer gives it `@startwbs` with the board look, line for line. An external renderer link gets `@startwbs` too.
+- **No title** is written as a plain `*` line. The engine needs something after the marker, so the renderer and "Copy with board look" give that line `<<kanban>>`, which is drawn as an empty box.
+- **Copy with board look** writes `@startwbs` with `<<kanban>>` on the title line and the style.
+- **Old boards** are WBS diagrams. The problem list offers "Turn into a Kanban board", which also removes an exact copy of the board look. Nothing is converted unasked. Stored sessions, project files and starters that say Kanban over such a source open as WBS.
+- **Given up:** a board file is no longer valid input for other PlantUML tools, the reason section 1 gave for the first design.
+
+## 13. Step 3 notes: change review
+
+`packages/review-core/src/kanban-review.ts` (with `kanban-match.ts` and `kanban-names.ts`) describes cards, columns, limits, labels, colours, sub-items and the title: `Card "Build the page" moved from Doing to Done`, `Column "Doing": limit changed from 3 to 5`, `Sub-item "Add TLS" added to card "Set up hosting"`. It is used when the diagram's kind is Kanban, and when one side is `@startkanban` and the other `@startwbs`. A review of two WBS sources is unchanged.
+
+**Conversion.** Changing `@startwbs` to `@startkanban` (the offer "Turn into a Kanban board" does it) reads as `Converted to a Kanban board`: one change that covers the start and end lines, the `<<kanban>>` mark and the board look that was written into the file. The cards are matched as usual, so only real edits are listed beside it. The way back reads `Converted to a WBS`. When another change lies between the first and the last line, the conversion is shown in parts that can't be ticked alone. A `<<kanban>>` left on a board's title means nothing, so adding or removing it is only a change of the line.
 
 **Matching.** Ids follow positions, so items are matched by content, in this order:
 

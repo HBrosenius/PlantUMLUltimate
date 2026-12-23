@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { createReviewMarkdown } from "./review-markdown";
 import { applyReviewGroups, buildReviewGroups, isSelectableGroup } from "./semantic-review";
 
-const wrap = (body: string, title = "* Website <<kanban>>") => `@startwbs\n${title}\n${body}\n@endwbs\n`;
+const wrap = (body: string, title = "* Website") => `@startkanban\n${title}\n${body}\n@endkanban\n`;
+const wbs = (body: string, title = "* Website") => `@startwbs\n${title}\n${body}\n@endwbs\n`;
 
 const BASE = [
   "** To do",
@@ -180,15 +181,58 @@ describe("Kanban change review", () => {
     expect(titles(`${before}\n-- Someday`, before)).toEqual(['Column "Someday" added']);
   });
 
-  it("describes the board title and the mark", () => {
-    const title = review(wrap(BASE), wrap(BASE, "* New site <<kanban>>"));
-    expect(title.map((group) => group.title)).toEqual(['Board title changed: "Website" → "New site"']);
-    const added = review(wrap(BASE, "* Website"), wrap(BASE));
-    expect(added.map((group) => group.title)).toEqual(["Kanban board mark added"]);
-    expect(added[0]!.detail).toContain("drawn as a board");
-    expect(review(wrap(BASE), wrap(BASE, "* Website")).map((group) => group.title)).toEqual([
-      "Kanban board mark removed",
+  it("describes the board title, also when a board has none", () => {
+    const titled = (from: string, to: string) => review(wrap(BASE, from), wrap(BASE, to)).map((group) => group.title);
+    expect(titled("* Website", "* New site")).toEqual(['Board title changed: "Website" → "New site"']);
+    expect(titled("*", "* New site")).toEqual(['Board title "New site" added']);
+    expect(titled("* Website", "*")).toEqual(['Board title "Website" removed']);
+    // A leftover mark means nothing on a board.
+    expect(titled("* Website <<kanban>>", "* Website")).toEqual(["Reorder or reformat board lines"]);
+    expect(titled("* <<kanban>>", "*")).toEqual(["Reorder or reformat board lines"]);
+  });
+
+  it.each([
+    ["with a title", "* Website <<kanban>>", "* Website"],
+    ["without a title", "* <<kanban>>", "*"],
+    ["from an unmarked WBS", "* Website", "* Website"],
+  ])("reads a WBS turned into a board, %s, as one change", (_name, old, title) => {
+    const groups = review(wbs(BASE, old), wrap(BASE, title));
+    expect(groups.map((group) => group.title)).toEqual(["Converted to a Kanban board"]);
+    expect(groups[0]).toMatchObject({ confidence: "confirmed" });
+    expect(isSelectableGroup(groups[0]!)).toBe(true);
+  });
+
+  it("describes the way back, under either kind", () => {
+    const before = wrap(BASE);
+    const after = wbs(BASE, "* Website <<kanban>>");
+    for (const kind of ["wbs", "kanban"] as const)
+      expect(
+        buildReviewGroups(before, after, kind).map((group) => group.title),
+        kind,
+      ).toEqual(["Converted to a WBS"]);
+  });
+
+  it("keeps the conversion and a move it encloses as one change, not every card", () => {
+    const moved = move("*** Set up hosting\n**** Buy domain", "*** Pick a name");
+    const groups = review(wbs(BASE, "* Website <<kanban>>"), wrap(moved));
+    expect(groups.map((group) => group.title)).toEqual(["Converted to a Kanban board, with other changes"]);
+    expect(groups[0]!.detail).toBe('Converted to a Kanban board; Card "Set up hosting" moved from Doing to Done.');
+    expect(isSelectableGroup(groups[0]!)).toBe(true);
+  });
+
+  it("shows the conversion in parts around a change between the start and end lines", () => {
+    const groups = review(wbs(BASE, "* Website <<kanban>>"), wrap(BASE.replace("(max 3)", "(max 5)")));
+    expect(groups.map((group) => [group.title, isSelectableGroup(group)])).toEqual([
+      ["Converted to a Kanban board (part 1)", false],
+      ['Column "Doing": limit changed from 3 to 5', true],
+      ["Converted to a Kanban board (part 2)", false],
     ]);
+  });
+
+  it("names the conversion when another edit shares its lines", () => {
+    const groups = review(wbs("** To do\n** Done", "* Old <<kanban>>"), wrap("** To do\n** Done", "* New"));
+    expect(groups.map((group) => group.title)).toEqual(["Converted to a Kanban board, with other changes"]);
+    expect(groups[0]!.detail).toContain('Board title changed: "Old" → "New"');
   });
 
   it("has nothing to say about equal boards, and calls layout edits by their name", () => {

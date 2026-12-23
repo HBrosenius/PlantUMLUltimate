@@ -4,7 +4,7 @@ import { expect, test } from "./coverage";
 import { prepareEditor, readEditorSource, setSource, waitForDiagramRender, waitForInitialFit } from "./editor-helpers";
 
 const BOARD =
-  "@startwbs\n* Release <<kanban>>\n** To do\n*** Write notes <<high>>\n**** Outline\n*** A card with a longer text that wraps over more than one line\n** Doing (max 1)\n*** Build <<blocked>>\n*** Test\n** Review\n** Done\n*** Pick a name <<done>>\n@endwbs";
+  "@startkanban\n* Release\n** To do\n*** Write notes <<high>>\n**** Outline\n*** A card with a longer text that wraps over more than one line\n** Doing (max 1)\n*** Build <<blocked>>\n*** Test\n** Review\n** Done\n*** Pick a name <<done>>\n@endkanban";
 
 const preview = (page: Page) => page.getByRole("region", { name: "Kanban diagram preview" });
 const item = (page: Page, name: RegExp) => preview(page).getByRole("button", { name });
@@ -111,7 +111,7 @@ test("gives the report's headless renderer the same board", async ({ page }) => 
 });
 
 test("keeps the engine's picture for a hand-drawn board", async ({ page }) => {
-  await setSource(page, BOARD.replace("@startwbs\n", "@startwbs\n!option handwritten true\n"));
+  await setSource(page, BOARD.replace("@startkanban\n", "@startkanban\n!option handwritten true\n"));
   await expect(preview(page).locator(".diagram svg polygon").first()).toBeAttached();
   await expect(preview(page).locator("rect.kanban-lane")).toHaveCount(0);
 });

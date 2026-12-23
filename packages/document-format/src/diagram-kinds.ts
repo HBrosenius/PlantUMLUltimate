@@ -20,7 +20,7 @@ export const DIAGRAM_KIND_ORDER = [
 
 export type DiagramKind = (typeof DIAGRAM_KIND_ORDER)[number];
 
-/** A work breakdown: WBS, or a Kanban board, which is a WBS with a mark. Only these can be linked to a Gantt. */
+/** A work breakdown: WBS, or a Kanban board, whose lines are those of a WBS. Only these can be linked to a Gantt. */
 export const isBreakdownKind = (kind: unknown): boolean => kind === "wbs" || kind === "kanban";
 
 /** True for one of the kind ids. Inherited names such as `constructor` are not kinds. */

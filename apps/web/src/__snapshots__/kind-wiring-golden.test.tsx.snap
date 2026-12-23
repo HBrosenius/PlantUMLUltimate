@@ -408,10 +408,10 @@ exports[`kind wiring golden record > outline entries per kind 1`] = `
     "separator:0 | gantt-separator | Separator | Test end after 0 days | group= | depth= | line=10 | 213-243 | gantt-separator:0",
   ],
   "kanban": [
-    "kanban:wbs-1 | wbs-node | Column | To do | group= | depth= | line=3 | 29-45 | semantic:wbs-node:wbs-1",
-    "kanban:wbs-2 | wbs-node | Card | Scope | group= | depth= | line=4 | 46-55 | semantic:wbs-node:wbs-2",
-    "kanban:wbs-3 | wbs-node | Card | Build | group= | depth= | line=5 | 56-65 | semantic:wbs-node:wbs-3",
-    "kanban:wbs-4 | wbs-node | Column | Done | group= | depth= | line=6 | 66-73 | semantic:wbs-node:wbs-4",
+    "kanban:wbs-1 | wbs-node | Column | To do | group= | depth= | line=3 | 21-37 | semantic:wbs-node:wbs-1",
+    "kanban:wbs-2 | wbs-node | Card | Scope | group= | depth= | line=4 | 38-47 | semantic:wbs-node:wbs-2",
+    "kanban:wbs-3 | wbs-node | Card | Build | group= | depth= | line=5 | 48-57 | semantic:wbs-node:wbs-3",
+    "kanban:wbs-4 | wbs-node | Column | Done | group= | depth= | line=6 | 58-65 | semantic:wbs-node:wbs-4",
   ],
   "mindmap": [
     "mindmap-node:mindmap-0 | mindmap-node | Mindmap node | Root | group= | depth= | line=2 | 16-20 | semantic:mindmap-node:mindmap-0",
@@ -915,7 +915,6 @@ exports[`kind wiring golden record > source cursor selection wiring per kind 1`]
     "moved @68: setSourceSymbol(undefined); setSourceSymbolPosition(undefined); selectWbsFromSource(undefined, undefined)",
     "moved @72: setSourceSymbol(undefined); setSourceSymbolPosition(undefined); selectWbsFromSource(undefined, undefined)",
     "moved @76: setSourceSymbol(undefined); setSourceSymbolPosition(undefined); selectWbsFromSource(undefined, undefined)",
-    "moved @80: setSourceSymbol(undefined); setSourceSymbolPosition(undefined); selectWbsFromSource(undefined, undefined)",
     "changed @0: setSourceSymbol(undefined); setSourceSymbolPosition(undefined); selectWbsFromSource(undefined, undefined)",
     "changed @4: setSourceSymbol(undefined); setSourceSymbolPosition(undefined); selectWbsFromSource(undefined, undefined)",
     "changed @8: setSourceSymbol(undefined); setSourceSymbolPosition(undefined); selectWbsFromSource(undefined, undefined)",
@@ -936,7 +935,6 @@ exports[`kind wiring golden record > source cursor selection wiring per kind 1`]
     "changed @68: setSourceSymbol(undefined); setSourceSymbolPosition(undefined); selectWbsFromSource(undefined, undefined)",
     "changed @72: setSourceSymbol(undefined); setSourceSymbolPosition(undefined); selectWbsFromSource(undefined, undefined)",
     "changed @76: setSourceSymbol(undefined); setSourceSymbolPosition(undefined); selectWbsFromSource(undefined, undefined)",
-    "changed @80: setSourceSymbol(undefined); setSourceSymbolPosition(undefined); selectWbsFromSource(undefined, undefined)",
     "rename=no menu=no",
   ],
   "mindmap": [
@@ -1476,7 +1474,6 @@ exports[`kind wiring golden record > stage selection re-resolved after a lens re
     "@66 (none): nothing",
     "@71 (none): nothing",
     "@76 (none): nothing",
-    "@81 (none): nothing",
   ],
   "mindmap": [
     "@1 (none): nothing",

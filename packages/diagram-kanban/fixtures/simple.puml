@@ -1,5 +1,5 @@
-@startwbs
-* Website relaunch <<kanban>>
+@startkanban
+* Website relaunch
 ** To do
 *** Write the start page
 *** Choose photos <<high>>
@@ -8,4 +8,4 @@
 ** Review
 ** Done
 *** Pick a name <<done>>
-@endwbs
+@endkanban

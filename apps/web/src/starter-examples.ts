@@ -147,8 +147,8 @@ export const STARTER_EXAMPLES: StarterExample[] = [
     kind: "kanban",
     title: "Team board",
     description: "Columns with limits, labelled cards and a card with more lines.",
-    source: `@startwbs
-* Team board <<kanban>>
+    source: `@startkanban
+* Team board
 ** Backlog
 *** Plan the next release
 *** Tidy up the wiki
@@ -160,7 +160,7 @@ Kim, due Friday; <<high>>
 *** New start page
 ** Done
 *** Pick a name <<done>>
-@endwbs`,
+@endkanban`,
   },
   {
     id: "release-board",
@@ -168,8 +168,8 @@ Kim, due Friday; <<high>>
     title: "Release checklist board",
     description: "Release work moving from to do to done, with the blocked item marked.",
     thumbnail: "release-board",
-    source: `@startwbs
-* Release 2.0 <<kanban>>
+    source: `@startkanban
+* Release 2.0
 ** To do
 *** Write the release notes
 *** Update screenshots
@@ -179,7 +179,7 @@ Kim, due Friday; <<high>>
 ** Done
 *** Freeze features <<done>>
 *** Create the release branch <<done>>
-@endwbs`,
+@endkanban`,
   },
   {
     id: "login-with-oauth",

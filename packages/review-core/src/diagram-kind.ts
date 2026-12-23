@@ -141,13 +141,14 @@ const MARK_BLOCKS: ReadonlyArray<readonly [start: RegExp, end: RegExp]> = [
   [/^!(?:unquoted\s+)?(?:procedure|function)\b(?!.*\breturn\b)/i, /^!end\s*(?:procedure|function)\b/i],
 ];
 const MARKED_NODE = /\s<<\s*kanban\s*>>$/i;
+const BREAKDOWN_START = /^[^\S\r\n]*@start(wbs|kanban)\b/im;
 const NODE_COLOR = /^\s*(?:\([A-Za-z_][\w-]*\)\s*)?(?:\[#[\w-]+\]\s*)?/;
 const NODE_CLOSED = /;\s*(?:<<[^<>]*>>\s*)?(?:#[\w-]+\s*)?$/;
 
 /**
- * The first node of a WBS source: its line and everything after the marker, with the further lines of a `:...;`
+ * The first node of a WBS or Kanban source: its line and everything after the marker, with the further lines of a `:...;`
  * text. Skips comments and the blocks whose lines may look like nodes, and calls `onStatement` for every other line
- * above the node. Undefined when there is no `@startwbs` line or no single root before `@endwbs`.
+ * above the node. Undefined when there is no start line or no single root before the end line.
  */
 export function firstWbsNode(
   lines: readonly string[],
@@ -158,7 +159,7 @@ export function firstWbsNode(
   for (let index = 0; index < lines.length; index += 1) {
     const text = lines[index]!.trim();
     if (!started) {
-      started = /^@startwbs\b/i.test(text);
+      started = /^@start(?:wbs|kanban)\b/i.test(text);
       continue;
     }
     if (end) {
@@ -170,7 +171,7 @@ export function firstWbsNode(
       if (!text.includes("'/", 2)) end = /'\//;
       continue;
     }
-    if (/^@endwbs\b/i.test(text)) return undefined;
+    if (/^@end(?:wbs|kanban)\b/i.test(text)) return undefined;
     const node = /^(\*+|\++|-+)_?([\s\S]*)$/.exec(text);
     if (!node) {
       onStatement?.(index);
@@ -193,24 +194,31 @@ export function firstWbsNode(
 }
 
 /**
- * A Kanban board is a WBS whose first node carries `<<kanban>>` (docs/kanban-diagram-plan.md). Only that node
- * counts: the mark in a comment, a `<style>` or other block, a later node or a card's text does not make a board.
- * The first node is a single `*`, `+` or `-` line; its text may continue over several lines as `:...;`. The mark
- * must be the last thing on it, after a space, as the engine reads a stereotype; the title may be empty.
+ * The kind the first `@startwbs` or `@startkanban` line names. A Kanban board is its own diagram type in the file
+ * (docs/kanban-diagram-plan.md); its lines are those of a WBS.
  */
-export function isKanbanSource(source: string): boolean {
-  if (!/<<\s*kanban\s*>>/i.test(source)) return false;
-  const root = firstWbsNode(source.split("\n"));
-  return root !== undefined && MARKED_NODE.test(root.content.trimEnd());
+export function breakdownStartKind(source: string): "wbs" | "kanban" | undefined {
+  return BREAKDOWN_START.exec(source)?.[1]?.toLowerCase() as "wbs" | "kanban" | undefined;
 }
 
 /**
- * The kind of an open WBS or Kanban tab after its source changed: the mark adds or removes the board. Other kinds,
- * and a source that has lost its `@startwbs` line while being typed, keep their kind.
+ * The kind of an open WBS or Kanban tab after its source changed: the start line decides. Other kinds, and a source
+ * that has lost its start line while being typed, keep their kind.
  */
-export function followBoardMark<T extends string>(kind: T, source: string): T | "wbs" | "kanban" {
-  if ((kind !== "wbs" && kind !== "kanban") || !/^[^\S\r\n]*@startwbs\b/im.test(source)) return kind;
-  return isKanbanSource(source) ? "kanban" : "wbs";
+export function followStartLine<T extends string>(kind: T, source: string): T | "wbs" | "kanban" {
+  if (kind !== "wbs" && kind !== "kanban") return kind;
+  return breakdownStartKind(source) ?? kind;
+}
+
+/**
+ * Whether this is an `@startwbs` text with `<<kanban>>` at the end of its first node: how a board was written
+ * before `@startkanban`, and how "Copy with board look" writes one. It is a WBS; the editor offers to turn it
+ * into a board. Only the first node counts.
+ */
+export function isMarkedWbs(source: string): boolean {
+  if (!/<<\s*kanban\s*>>/i.test(source) || breakdownStartKind(source) !== "wbs") return false;
+  const root = firstWbsNode(source.split("\n"));
+  return root !== undefined && MARKED_NODE.test(root.content.trimEnd());
 }
 
 /**
@@ -219,7 +227,8 @@ export function followBoardMark<T extends string>(kind: T, source: string): T | 
  */
 export function detectDiagramKind(source: string): DiagramKind | undefined {
   if (/^\s*@startgantt\b/im.test(source)) return "gantt";
-  if (/^[^\S\r\n]*@startwbs\b/im.test(source)) return isKanbanSource(source) ? "kanban" : "wbs";
+  const breakdown = breakdownStartKind(source);
+  if (breakdown) return breakdown;
   if (/^\s*@startmindmap\b/im.test(source)) return "mindmap";
   if (!/^\s*@startuml\b/im.test(source)) return /^\s*@start[a-z][a-z0-9]*\b/im.test(source) ? "plantuml" : undefined;
   // C4 first: its macros (`Component(...)`) would otherwise read as component declarations.
@@ -264,8 +273,8 @@ export function detectDiagramKind(source: string): DiagramKind | undefined {
 }
 
 /**
- * The kind two sources are compared as. Class and Component share a model, and a Kanban board is a WBS with a
- * mark, so adding or removing the mark is a change that review describes as WBS nodes.
+ * The kind two sources are compared as. Class and Component share a model, and so do WBS and Kanban, so turning
+ * one into the other is a change that review can describe.
  */
 export function comparableKind<T extends string>(kind: T | undefined): T | "component" | "wbs" | undefined {
   if (kind === "class") return "component";
@@ -279,7 +288,7 @@ export function comparableKind<T extends string>(kind: T | undefined): T | "comp
 function detectsAsOtherFamily(source: string): boolean {
   const start = /^\s*@start([a-z][a-z0-9]*)\b/im.exec(source)?.[1]?.toLowerCase();
   if (!start || start === "gantt") return false;
-  if (start !== "uml") return start !== "wbs" && start !== "mindmap";
+  if (start !== "uml") return start !== "wbs" && start !== "kanban" && start !== "mindmap";
   return (hasGenericFamilySignal(source) || hasErSignal(source)) && detectDiagramKind(source) === "plantuml";
 }
 
@@ -303,7 +312,12 @@ export function redetectDiagramKind(
   return current ?? "plantuml";
 }
 
-export function reclassifyStoredKind<T extends string>(kind: T, source: string): T | "state" | "class" | "plantuml" {
+export function reclassifyStoredKind<T extends string>(
+  kind: T,
+  source: string,
+): T | "state" | "class" | "plantuml" | "wbs" {
+  // Boards saved as `@startwbs` with a mark are WBS diagrams now. A stored WBS keeps its kind (it may be linked).
+  if (kind === "kanban" && breakdownStartKind(source) === "wbs") return "wbs";
   if (
     (kind === "sequence" || kind === "gantt") &&
     hasStateTransitionSignal(source) &&
@@ -321,7 +335,7 @@ export function reclassifyStoredKind<T extends string>(kind: T, source: string):
 }
 
 export function normalizeDiagramKind(value: unknown, source: string): DiagramKind {
-  if (value === "sequence" || value === "gantt") return reclassifyStoredKind(value, source);
+  if (value === "sequence" || value === "gantt" || value === "kanban") return reclassifyStoredKind(value, source);
   if (isDiagramKind(value)) return value;
   return detectDiagramKind(source) ?? "gantt";
 }
