@@ -71,7 +71,7 @@ export interface RibbonChromeInputs extends Pick<
   /** Return value of `useDocumentVersions`. */
   versions: Pick<Props, "openVersionHistory">;
   /** Return value of `useDocumentFiles`. */
-  files: Pick<Props, "openDocument">;
+  files: Pick<Props, "follow" | "openDocument">;
   /** Return value of `useCollaborationLifecycle`. */
   collaborationState: Pick<Props, "collaboration" | "collaborationAppliesToActiveDiagram">;
   /** Return value of `useProjectState`. */
@@ -160,6 +160,7 @@ export function buildRibbonChromeProps(inputs: RibbonChromeInputs): RibbonChrome
     openActivitySettingsFromToolbar: inputs.openActivitySettingsFromToolbar,
     openClassSettingsFromToolbar: inputs.openClassSettingsFromToolbar,
     openDialog: inputs.openDialog,
+    follow: files.follow,
     openDocument: files.openDocument,
     openPresentation: flags.openPresentation,
     openProjectInspector: inputs.openProjectInspector,

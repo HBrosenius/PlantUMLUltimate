@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
+import type { FollowFile } from "../features/follow-file/use-follow-file";
 import { PageHeadingAndSkipLinks } from "./SkipLinks";
 import { parseState } from "@plantuml-studio/diagram-state";
 import { stateContainers } from "../features/state/state-forms";
@@ -86,6 +87,7 @@ export interface RibbonChromeProps {
   projectInspectorOpen: boolean;
   redo: (steps?: unknown) => void;
   restoreWorkspace: () => Promise<void>;
+  follow: FollowFile;
   saveCurrentDocument: () => Promise<void>;
   saveCurrentDocumentAs: () => Promise<void>;
   saveNeeded: boolean;
@@ -187,6 +189,7 @@ export function RibbonChrome({
   projectInspectorOpen,
   redo,
   restoreWorkspace,
+  follow,
   saveCurrentDocument,
   saveCurrentDocumentAs,
   saveNeeded,
@@ -256,6 +259,13 @@ export function RibbonChrome({
   const redoSteps = useIdenticalList(commandReadOnly ? NO_HISTORY_STEPS : activeHistory.redoDescriptions);
   const historyHandlers = useStableHandlers({ onUndo: undo, onRedo: redo });
   const statusHandlers = useStableHandlers({ onRetrySave: () => void saveCurrentDocument() });
+  // Only a standalone diagram follows its file: not a document member, and not one edited together with others.
+  const shared = activeInSingleFileProject || activeInLegacyProject || collaborationAppliesToActiveDiagram;
+  const followable = !shared && follow.available(activeDocument.id);
+  const following = !shared && follow.isFollowing(activeDocument.id);
+  useEffect(() => {
+    if (shared) follow.stop(activeDocument.id);
+  }, [shared, follow, activeDocument.id]);
   const fileMenuHandlers = useStableHandlers({
     onNew: newDocument,
     onNewProject: () => openDialog({ kind: "new-project" }),
@@ -269,6 +279,7 @@ export function RibbonChrome({
     onProjectConnections: project ? showDocumentNavigator : undefined,
     onSave: () => void saveCurrentDocument(),
     onSaveAs: () => void saveCurrentDocumentAs(),
+    onToggleFollow: followable ? () => void follow.toggle(activeDocument.id) : undefined,
     onSaveAsStarter: () =>
       setStarterDraft({
         kind: workspace.diagramKind,
@@ -302,6 +313,7 @@ export function RibbonChrome({
               saving={fileSaving}
               canExport={exportReady}
               projectName={project?.manifest.name}
+              following={following}
               {...fileMenuHandlers}
               kindCopy={kindUi(workspace.diagramKind).menus.fileCopy}
             />
@@ -375,6 +387,7 @@ export function RibbonChrome({
                 fileCopy={fileCopy}
                 fileName={workspace.fileName}
                 state={currentFileSaveState}
+                following={following}
                 onRetry={statusHandlers.onRetrySave}
               />
               {activeDocument.githubOrigin && (

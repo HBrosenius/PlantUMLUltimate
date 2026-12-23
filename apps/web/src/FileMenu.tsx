@@ -18,6 +18,8 @@ function FileMenuView({
   projectName,
   onSave,
   onSaveAs,
+  following = false,
+  onToggleFollow,
   onSaveAsStarter,
   onVersionHistory,
   onDocumentSettings,
@@ -53,6 +55,9 @@ function FileMenuView({
   projectName?: string | undefined;
   onSave(): void;
   onSaveAs(): void;
+  following?: boolean;
+  /** Set only when the active tab can follow its file. */
+  onToggleFollow?: (() => void) | undefined;
   onSaveAsStarter?: (() => void) | undefined;
   onVersionHistory(): void;
   onDocumentSettings?: (() => void) | undefined;
@@ -110,7 +115,7 @@ function FileMenuView({
     const menu = document.activeElement?.closest('[role="menu"]') ?? root.current?.querySelector('[role="menu"]');
     const items = [
       ...(menu?.querySelectorAll<HTMLButtonElement>(
-        ':scope > button[role="menuitem"]:not(:disabled), :scope > .application-submenu > button[role="menuitem"]:not(:disabled)',
+        ':scope > button[role^="menuitem"]:not(:disabled), :scope > .application-submenu > button[role="menuitem"]:not(:disabled)',
       ) ?? []),
     ];
     if (!items.length) return;
@@ -295,6 +300,12 @@ function FileMenuView({
           >
             Save as…
           </button>
+          {onToggleFollow && (
+            <button role="menuitemcheckbox" aria-checked={following} onClick={() => run(onToggleFollow)}>
+              <span>Follow changes on disk</span>
+              <span aria-hidden="true">{following ? "✓" : ""}</span>
+            </button>
+          )}
           {onSaveAsStarter && (
             <button role="menuitem" onClick={() => run(onSaveAsStarter)}>
               Save as starter…

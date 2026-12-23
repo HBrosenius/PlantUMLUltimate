@@ -6,8 +6,8 @@ import { rasterExportError, svgRasterDimensions } from "./raster-export-limits";
 
 export interface WritableFileHandle {
   readonly name: string;
-  queryPermission?(options: { mode: "read" }): Promise<PermissionState>;
-  requestPermission?(options: { mode: "read" }): Promise<PermissionState>;
+  queryPermission?(options: { mode: "read" | "readwrite" }): Promise<PermissionState>;
+  requestPermission?(options: { mode: "read" | "readwrite" }): Promise<PermissionState>;
   isSameEntry?(other: WritableFileHandle): Promise<boolean>;
   getFile(): Promise<File>;
   createWritable(): Promise<{

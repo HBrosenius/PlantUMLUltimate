@@ -23,7 +23,7 @@ function inputs() {
       "setExportDialog",
     ),
     versions: group("openVersionHistory"),
-    files: group("openDocument"),
+    files: group("follow", "openDocument"),
     collaborationState: group("collaboration", "collaborationAppliesToActiveDiagram"),
     projectState: group(
       "activeInLegacyProject",
@@ -112,7 +112,7 @@ describe("buildRibbonChromeProps", () => {
     const keys = Object.keys(buildRibbonChromeProps(inputs()));
     expect(new Set(keys).size).toBe(keys.length);
     // A new RibbonChrome prop must be wired in the builder and its inputs; update this count with it.
-    expect(keys).toHaveLength(80);
+    expect(keys).toHaveLength(81);
   });
 
   it("keeps member identities between builds, so nothing new is created per render", () => {
