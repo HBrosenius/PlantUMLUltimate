@@ -28,6 +28,7 @@ import { mapErrorPictureToSource, mapSyntaxErrorToSource } from "./syntax-error"
 import { loadRendererAssets, frameDocument } from "./renderer-assets";
 import { renderSafetyError } from "./render-safety";
 import { sanitizeSvg } from "./sanitize-svg";
+import { pictureLayout, type PictureLayout } from "./kanban-picture";
 import { measurePreviewPhase, recordPreviewDuration, recordPreviewPhase } from "./preview-performance";
 import { buildFontAtlas } from "./font-atlas";
 import { renderDebounceMs } from "./render-debounce";
@@ -44,6 +45,8 @@ interface PendingRender {
   atlasSource?: string | undefined;
   /** Identifies the expanded text, so an included file that changed is not served from the cache. */
   includeKey: string;
+  /** Changes the finished picture; loaded while the render is prepared. */
+  layout?: PictureLayout;
 }
 interface FrameMessage {
   channel: string;
@@ -278,7 +281,8 @@ export function useRenderer(
       };
       // Graphviz joins the running worker the first time a diagram needs it; downloading it has its own
       // stall timeout, so the render timeout only starts once it is in place.
-      const preparation = ensureGraphviz(request).then(() => {
+      const preparation = Promise.all([ensureGraphviz(request), pictureLayout(request.source)]).then(([, layout]) => {
+        request.layout = layout;
         if (abandoned()) return undefined;
         armRenderTimeout();
         if (nativeTextMetrics && document.fonts.size === 0) return undefined;
@@ -299,7 +303,7 @@ export function useRenderer(
             return;
           }
           if (lastEditAt.current !== undefined) recordPreviewPhase("edit-to-post", lastEditAt.current);
-          const { lineMap: _lineMap, includeKey: _includeKey, atlasSource: _atlasSource, ...wire } = request;
+          const { lineMap: _lineMap, includeKey: _includeKey, atlasSource: _atlas, layout: _layout, ...wire } = request;
           frame?.contentWindow?.postMessage(
             { channel, type: "render", ...wire, fonts },
             "*",
@@ -441,6 +445,7 @@ export function useRenderer(
         } else if (typeof message.svg === "string") {
           const svg = request.lineMap ? mapErrorPictureToSource(message.svg, request.lineMap) : message.svg;
           completed.svg = measurePreviewPhase("sanitize-incoming", () => sanitizeSvg(svg));
+          if (request.layout) completed.svg = request.layout(completed.svg);
         } else completed.error = "The renderer returned no diagram";
       } catch (error) {
         completed.error = error instanceof Error ? error.message : "Invalid SVG";

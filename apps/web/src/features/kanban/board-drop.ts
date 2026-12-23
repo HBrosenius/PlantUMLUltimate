@@ -10,6 +10,8 @@ export interface Area {
 export interface ColumnArea {
   id: string;
   head: Area;
+  /** The column's lane, when the board is drawn with lanes; a drop anywhere in it belongs to the column. */
+  lane?: Area;
   cards: { id: string; area: Area | undefined }[];
 }
 
@@ -49,7 +51,8 @@ export function planCardDrop(
   x: number,
   y: number,
 ): CardDrop | undefined {
-  const distance = (column: ColumnArea) => Math.max(0, leftOf(column) - x, x - rightOf(column));
+  const distance = (column: ColumnArea) =>
+    Math.max(0, (column.lane?.left ?? leftOf(column)) - x, x - (column.lane?.right ?? rightOf(column)));
   const column = [...columns].sort((a, b) => distance(a) - distance(b))[0];
   if (!column) return undefined;
   const width = column.head.right - column.head.left;
@@ -74,6 +77,6 @@ export function planColumnDrop(columns: readonly ColumnArea[], columnId: string,
   const last = others[others.length - 1];
   const left = next ? leftOf(next) - LINE * 1.5 : last ? rightOf(last) + LINE / 2 : leftOf(columns[0]!);
   const top = columns.reduce((highest, column) => Math.min(highest, column.head.top), Infinity);
-  const bottom = columns.reduce((lowest, column) => Math.max(lowest, bottomOf(column)), 0);
+  const bottom = columns.reduce((lowest, column) => Math.max(lowest, column.lane?.bottom ?? bottomOf(column)), 0);
   return { index, marker: { left, top, width: LINE, height: bottom - top } };
 }

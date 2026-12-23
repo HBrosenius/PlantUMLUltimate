@@ -1,6 +1,6 @@
 # Kanban boards: plan
 
-Status: steps 1 and 2 implemented (December 2026). The owner approved the three recommendations in [section 8](#8-decisions-needed). See [step 1 notes](#9-step-1-notes) and [step 2 notes](#10-step-2-notes).
+Status: steps 1 and 2 and the [board layout](#11-board-layout) implemented (December 2026). The owner approved the three recommendations in [section 8](#8-decisions-needed). See [step 1 notes](#9-step-1-notes) and [step 2 notes](#10-step-2-notes).
 
 ## 1. The idea
 
@@ -22,7 +22,7 @@ Kim, due 30 December; <<blocked>>
 @endwbs
 ```
 
-**There is no new syntax.** The app recognises `<<kanban>>`, gives the drawing a board look and offers board tools. This picture is drawn by the PlantUML engine in the app, with the look added:
+**There is no new syntax.** The app recognises `<<kanban>>`, gives the drawing a board look and offers board tools. The words in this picture are drawn by the PlantUML engine in the app, with the look added; the app then [places them as a board](#11-board-layout):
 
 ![The board as the app would draw it](kanban-board-in-app.png)
 
@@ -34,7 +34,7 @@ Other PlantUML tools draw the same file as an ordinary tree. Nothing is lost and
 
 | Option                                  | For                                                                     | Against                                                                                                                                                            |
 | --------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **WBS with `<<kanban>>`** (recommended) | Valid PlantUML everywhere. Uses the engine, parser and edits that exist | Cards sit half a column to the right of their heading. The file says `wbs`                                                                                         |
+| **WBS with `<<kanban>>`** (recommended) | Valid PlantUML everywhere. Uses the engine, parser and edits that exist | The engine draws a tree, so the app has to [lay the picture out](#11-board-layout). The file says `wbs`                                                            |
 | **Own `@startkanban`**                  | Reads best. Full freedom over the drawing                               | Every other PlantUML tool shows an error. PlantUML may add its own `@startkanban` later with other rules                                                           |
 | **PlantUML's `@startboard`**            | Exists in the source code of the Java version                           | The engine in the app answers "not recognized", and it isn't in the list on plantuml.com. Lines with `+` are stages of an activity, so it is closer to a story map |
 | **Boxes in a component diagram**        | Valid PlantUML                                                          | Needs a hidden arrow between all cards to stack them, which is hard to write by hand                                                                               |
@@ -50,7 +50,7 @@ Other PlantUML tools draw the same file as an ordinary tree. Nothing is lost and
 | `***:Card` … `more text;`                    | A card with more lines, for a person, a date or a note. The app doesn't interpret that text |
 | `<<blocked>>`, `<<high>>` or `<<done>>` last | A label that colours the card. The label text itself isn't drawn                            |
 | `***[#pink] Card`                            | Any other colour                                                                            |
-| `**** Text`                                  | A sub-item. It is drawn below its card and moves with it, but has no board tools            |
+| `**** Text`                                  | A sub-item. It is drawn inside its card and moves with it, but has no board tools           |
 
 Everything else that WBS allows (`<style>`, `!theme`, links, comments, `title`) stays as written. A `<style>` of the person's own is applied after the board look and wins.
 
@@ -134,7 +134,7 @@ The engine in the app drew: the board above, six columns with 72 cards, empty co
 - **Rename** is a double-click, F2, the context menu, or Enter on the selected item. A card of several lines opens the side panel with the cursor in its text. The first click opens the panel, which can move the picture, so the board remembers that press: a second one within half a second and a few pixels renames that item, whatever is under the pointer then.
 - **Keyboard.** One Tab stop; arrows move focus, Enter selects, Alt+arrows move (also Alt+Left and Right, as on a mindmap). Alt+N adds a card.
 - **Touch.** Hold a card for a third of a second, then drag. A swipe scrolls the board. Releasing without moving selects.
-- **Finding items in the picture.** The engine writes no source positions, so boxes are matched in drawing order. When two readings are possible, the item is left out: it can't be pressed or dragged, but it can be edited in the source. Columns can be dragged only when all of them were found.
+- **Finding items in the picture.** The engine writes no source positions. A [laid-out](#11-board-layout) picture names the node of every element; in a picture that was not laid out, boxes are matched in drawing order. When two readings are possible, the item is left out: it can't be pressed or dragged, but it can be edited in the source. Columns can be dragged only when all of them were found.
 - **Edits** are read back and compared before they are written; one that would change anything else is refused.
   - Card text: not empty; only the last line may end with `;`; a line can't start with `@start` or `@end`; a text that would read as a label (`<<x>>`) is refused. A card that is only a label stays one.
   - Column names are one line. A name ending in `(max 3)` sets the limit of a column that has none; with a limit it stays part of the name.
@@ -147,7 +147,7 @@ The engine in the app drew: the board above, six columns with 72 cards, empty co
 
 **Known gaps**
 
-- Sub-items are edited in the source. They move and are deleted with their card.
+- Sub-items are edited in the source. They move and are deleted with their card. Pressing one selects its card.
 - In a hand-drawn board (`!option handwritten true` or `skinparam handwritten true`) the engine draws the boxes as polygons, which are not read, so nothing can be pressed. The `skinparam` form also draws the engine's own warning line.
 - While the picture is redrawn after a move, only the move keys work (Alt+arrows, each press one more step and one undo step). Other keys and clicks on the board wait for the picture.
 - A very large board (above about 2,000 nodes) whose picture doesn't agree item for item, and whose texts repeat, has nothing that can be pressed, so that the tab never freezes. The source can't be longer than 100,000 characters in any case.
@@ -156,3 +156,38 @@ The engine in the app drew: the board above, six columns with 72 cards, empty co
 - Touch dragging was tested with made-up pointer events, not on a phone.
 
 **Left for step 3:** change review in words, Mermaid `kanban` import, AI edits.
+
+## 11. Board layout
+
+The engine draws a board as a WBS tree: each card half a column to the right of its heading, uneven gaps and no lanes. The app therefore takes the engine's finished SVG and places it as a board. The source and the file format are unchanged.
+
+**What is drawn**
+
+- Lanes side by side, all as wide and as tall as the largest needs, with equal gaps. An empty column has a lane too.
+- The heading at the top of its lane, with the number of cards. With a limit it reads "2 / 3", and over the limit "4 / 3 over" in a marked pill. The raw "(max 3)" is left out.
+- Cards as wide as their lane. A very long word widens every lane. Sub-items are boxes inside their card, indented by level.
+- "Blocked", "High" or "Done" written on a card with that label, so the colour is not the only sign.
+- The board title above the first lane. Without a title there is no empty row.
+- The person's `title`, `header`, `footer`, `legend` and `caption` keep their alignment, above or below the lanes.
+- Words, rich text, icons, tables, links, fonts and colours are the engine's own, so a `<style>` of the person's still applies. Connecting lines of the tree are removed.
+
+**How it works**
+
+- `apps/web/src/features/kanban/board-layout.ts`: every element is given to one card, column, the title or the surroundings, in the engine's drawing order, checked against the words (`board-svg.ts`) and the shape of the tree. Elements are moved by rewriting their coordinates (`board-shapes.ts`); no transforms are added.
+- `apps/web/src/render/kanban-picture.ts` is the one step between the engine and everything that shows a picture. The app's renderer (preview, exports, copy image, thumbnails, change review pictures) and the headless renderer of the command line reports both use it. It runs on the sanitiser's output, and its result is sanitised again, because the engine's own SVG is not well-formed XML.
+- The layout code is loaded only for boards, before the engine's answer arrives, so the tree is never shown first.
+- Lanes and items carry `data-kanban-lane`, `data-kanban-node` and `data-kanban-box`; selecting and dragging read them, and a card can be dropped anywhere in a lane.
+- Measured in Chromium: about 10 ms for 72 cards and 60 ms for 400 cards, plus 25 ms and 125 ms to sanitise the result.
+
+**When the engine's picture is kept**
+
+Nothing is dropped or guessed. The tree is shown as the engine drew it when the board has no columns, when it is hand-drawn (`handwritten`), when it has a `mainframe` or arrows that can be seen, when the elements don't agree with the source (for example a multi-line card that the engine and the app end at different places, or cards from an `!include`), and for shapes the layout does not know.
+
+**Known gaps**
+
+- **Copy with board look** gives the colours and boxes only. Other PlantUML tools draw a tree without lanes.
+- A card's words still wrap at 170 pixels in a lane that a long word has widened.
+- The width of text is not known without measuring, so the place of the count beside a long column name, and of a wide `header` or `title`, rests on an estimate.
+- In Stage mode's dark colours, cards without a label are darker than their lane.
+
+The example pictures for the unit tests are in `tests/fixtures/kanban-svg/`; `node scripts/render-kanban-fixtures.mjs` draws them again after a change of the engine or the board look.
