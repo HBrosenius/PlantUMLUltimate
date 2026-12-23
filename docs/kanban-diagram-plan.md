@@ -1,0 +1,108 @@
+# Kanban boards: plan
+
+Status: proposal, 22 December 2026. Nothing is built. The choices in [section 8](#8-decisions-needed) are the owner's.
+
+## 1. The idea
+
+PlantUML has no Kanban diagram. But its **work breakdown structure (WBS)** already draws columns side by side with items stacked below them. So a board can be a normal WBS diagram with a mark on its first line:
+
+```text
+@startwbs
+* Website relaunch <<kanban>>
+** To do
+*** Write the start page
+*** Choose photos <<high>>
+** Doing (max 3)
+***:Build the page
+Kim, due 30 December; <<blocked>>
+*** Set up hosting
+** Review
+** Done
+*** Pick a name
+@endwbs
+```
+
+**There is no new syntax.** The app recognises `<<kanban>>`, gives the drawing a board look and offers board tools. This picture is drawn by the PlantUML engine in the app, with the look added:
+
+![The board as the app would draw it](kanban-board-in-app.png)
+
+Other PlantUML tools draw the same file as an ordinary tree. Nothing is lost and there is no error:
+
+![The same file without the board look](kanban-board-elsewhere.png)
+
+### Why not `@startkanban`?
+
+| Option                                  | For                                                                     | Against                                                                                                                                                            |
+| --------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **WBS with `<<kanban>>`** (recommended) | Valid PlantUML everywhere. Uses the engine, parser and edits that exist | Cards sit half a column to the right of their heading. The file says `wbs`                                                                                         |
+| **Own `@startkanban`**                  | Reads best. Full freedom over the drawing                               | Every other PlantUML tool shows an error. PlantUML may add its own `@startkanban` later with other rules                                                           |
+| **PlantUML's `@startboard`**            | Exists in the source code of the Java version                           | The engine in the app answers "not recognized", and it isn't in the list on plantuml.com. Lines with `+` are stages of an activity, so it is closer to a story map |
+| **Boxes in a component diagram**        | Valid PlantUML                                                          | Needs a hidden arrow between all cards to stack them, which is hard to write by hand                                                                               |
+
+## 2. Syntax
+
+| You write                                    | It means                                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `* Title <<kanban>>`                         | The board and its title. One per diagram                                                    |
+| `** Column`                                  | A column, left to right                                                                     |
+| `** Column (max 3)`                          | A column with a limit. It is ordinary text, so it shows in every tool                       |
+| `*** Card`                                   | A card, top to bottom                                                                       |
+| `***:Card` … `more text;`                    | A card with more lines, for a person, a date or a note. The app doesn't interpret that text |
+| `<<blocked>>`, `<<high>>` or `<<done>>` last | A label that colours the card. The label text itself isn't drawn                            |
+| `***[#pink] Card`                            | Any other colour                                                                            |
+| `**** Text`                                  | A sub-item. It is drawn below its card and moves with it, but has no board tools            |
+
+Everything else that WBS allows (`<style>`, `!theme`, links, comments, `title`) stays as written. A `<style>` of the person's own is applied after the board look and wins.
+
+## 3. What you can do in the app
+
+- **Create:** "Kanban" in the New document window, with a small example.
+- **Add:** a column or a card.
+- **Move:** drag a card within a column or to another column, and drag a column sideways. The same moves work with the keyboard.
+- **Edit:** the text, label and colour of a card, and the name and limit of a column, in the side panel. Double-click to rename.
+- **Delete:** a card, or a column. Deleting a column with cards asks first.
+- **Limit warning:** "Doing has 4 cards, but the limit is 3", as a warning in the problem list. Nothing is blocked.
+- **Copy with board look:** copies the source with the style block included, for tools where the board should look the same.
+- Undo, history, export, sharing and collaboration work as for other diagrams.
+
+**Left out to keep it simple:** swimlanes, separate fields for people and dates, filters, card numbers, automatic rules, and links to Gantt or Jira. A shared board with many users is a job for a real board tool.
+
+## 4. How it is built
+
+- **A new kind, `kanban`,** following [How to add a diagram kind](adding-a-diagram-kind.md). It is a kind of its own and not a WBS setting, so that menus, panel and texts can speak about columns and cards.
+- **Recognition:** `@startwbs` whose first node carries `<<kanban>>`. This must be tested before the plain WBS rule. Removing the mark makes it a WBS diagram again, with nothing else changed. Existing WBS files don't have the mark and are not affected.
+- **Parser:** `packages/diagram-kanban` is a thin layer on `parseWbs` and `packages/diagram-tree`. It turns levels 2 and 3 into columns and cards. Inserting, updating, moving and deleting use the tree operations that WBS already uses, so there is little new edit code.
+- **Drawing:** `planForPlantUmlRenderer` (`apps/web/src/render/plantuml-source.ts`) adds the board style right after `@startwbs`. The app and the headless renderer behind the command line reports both use this function. The style must come before the first node; at the end of the file the engine ignores it. Line numbers in errors are mapped back, as for includes. The saved file doesn't contain the style.
+- **Selecting and dragging:** a small preview of its own that reuses the hit areas in `apps/web/src/tree-preview/`. `WbsDiagramPreview.tsx` has 864 lines, much of it for left and right sides, nesting and arrows, which a board doesn't need.
+- **All on demand.** Only the row in the kind table and the descriptor go in the main bundle, which has about 1 KiB left. `App.tsx` is at its size limit.
+
+## 5. Steps
+
+| Step                     | Contents                                                                                                                      | Size | Done when                                                                                           |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------- |
+| **1. See a board**       | The kind, recognition, board look, New document example, problem list with the limit warning, source editing                  | M    | The example above opens, draws as a board and survives save, reload and export. No WBS test changes |
+| **2. Work with a board** | Add, edit, delete, drag and keyboard moves, side panel, outline, "Copy with board look", help text                            | M–L  | A board can be created and used without touching the source, in Chromium, Firefox and WebKit        |
+| **3. Extras, if wanted** | Change review in words ("Card moved from Doing to Done"), AI edits, import of Mermaid `kanban` with its people and priorities | M    | Each part can be a pull request of its own                                                          |
+
+Step 1 is useful alone for people who write the source. Steps 1 and 2 together are the first real version. Until step 3, a change review shows boards as added, changed and moved nodes, like WBS.
+
+## 6. Risks
+
+| Risk                                                      | How it is handled                                                                                                                 |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **An older copy of the app opens a project with a board** | The older version doesn't know the kind and refuses the project file. A `.puml` file opens as WBS. State this in the release note |
+| **The mark is removed by hand**                           | The diagram becomes a WBS. No text is lost, and putting the mark back restores the board                                          |
+| **Themes and dark mode**                                  | The look was tried with one theme and works. Fixed colours need a dark variant, or text can become unreadable                     |
+| **A very long word**                                      | The card grows wider than the others. Seen in the trial and accepted                                                              |
+| **Wide boards**                                           | Six columns with 12 cards each are about 1,700 pixels wide. Fit and zoom work as for other diagrams                               |
+| **The bundle limit**                                      | Measured in step 1. Something must move out if it doesn't fit                                                                     |
+
+## 7. What was tried
+
+The engine in the app drew: the board above, six columns with 72 cards, empty columns, long and multi-line cards, labels, colours, links, sub-items, one theme, and the person's own style on top. `@startkanban` and `@startboard` were refused. The app's present WBS code read the example without problems, and its move function put "Build the page" under Done with its second line and label intact. A board without a first `*` line is an error in PlantUML too, so the app must always write one.
+
+## 8. Decisions needed
+
+1. **WBS with `<<kanban>>`, or `@startkanban`?** _Recommended: WBS._ It is the only option where the file works in every PlantUML tool.
+2. **Where is the look kept?** _Recommended: added by the app when it draws,_ so the source stays short. The alternative is to write the 30 style lines into every file, so it looks like a board everywhere. "Copy with board look" covers that need.
+3. **First version:** _Recommended: steps 1 and 2._
