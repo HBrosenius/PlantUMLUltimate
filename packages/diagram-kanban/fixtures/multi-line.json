@@ -1,0 +1,34 @@
+{
+  "title": "Notes",
+  "columns": [
+    {
+      "name": "To do",
+      "limit": null,
+      "cards": [
+        {
+          "text": "Build the page\nKim, due 30 December",
+          "label": "blocked",
+          "color": null,
+          "subItems": []
+        },
+        {
+          "text": "Call the printer; ask for a quote",
+          "label": null,
+          "color": null,
+          "subItems": []
+        },
+        {
+          "text": "Two lines\nthe second ends here;",
+          "label": null,
+          "color": null,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "name": "Done",
+      "limit": null,
+      "cards": []
+    }
+  ]
+}

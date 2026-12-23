@@ -1,0 +1,10 @@
+@startwbs
+* Notes <<kanban>>
+** To do
+***:Build the page
+Kim, due 30 December; <<blocked>>
+*** Call the printer; ask for a quote
+***:Two lines
+the second ends here;;
+** Done
+@endwbs

@@ -155,7 +155,7 @@ The other diagram editors provide the same source-first workflow with diagram-sp
 - **Component** supports software components, interfaces, databases, queues, clouds, nodes, artifacts, files, folders, rectangles, packages, notes, relationships, general diagram settings, and AI-assisted edits (right-click a component or container, or use Ask AI to change this… in its inspector) that are reviewed per change before they are applied.
 - **Activity** supports actions, partitions, notes, control structures, terminals, arrows, visual reordering, connection workflows, and AI-assisted edits (right-click an action or partition, or use Ask AI to change this… in its inspector) that are reviewed per change before they are applied.
 - **WBS** supports node creation, structured branch editing, subtree movement, relationships, colors, and keyboard or pointer reordering.
-- **Kanban** boards are WBS source with `<<kanban>>` at the end of the first line: `**` lines are columns and `***` lines are cards. The app draws them as a board, adds the look only when drawing (your file keeps no style, so other PlantUML tools draw a tree), colours `<<blocked>>`, `<<high>>` and `<<done>>` cards, and warns when a column such as `** Doing (max 3)` holds more cards than its limit. Boards are edited in the source for now.
+- **Kanban** boards are WBS source with `<<kanban>>` at the end of the first line: `**` lines are columns and `***` lines are cards. The app draws them as a board, adds the look only when drawing (your file keeps no style, so other PlantUML tools draw a tree), colours `<<blocked>>`, `<<high>>` and `<<done>>` cards, and warns when a column such as `** Doing (max 3)` holds more cards than its limit. You work with a board on the picture: add, edit, drag and delete cards and columns with mouse, touch or keyboard, and use **Copy with board look** to take the source with its style to other tools. Example boards for other tools, with their contents as JSON, are in `packages/diagram-kanban/fixtures/`.
 - **Mindmap** supports adding, renaming, deleting, moving and reordering nodes, side changes, bulk actions, and copy, paste and duplicate for selected nodes.
 - **State** supports states, transitions, composite states, regions and history, with selection, inspectors, canvas gestures and Stage.
 - **C4** supports the Context, Container, Component, Dynamic and Deployment starters with the bundled C4-PlantUML library, plus ribbon, dialogs, a properties panel and canvas editing for elements and relationships. See [Includes and C4](docs/includes-c4-plan.md) and [C4 editing](docs/c4-editing-plan.md).
@@ -423,7 +423,7 @@ See [Persistence and files](docs/persistence-and-files.md) for implementation de
 | `?`                          | Open Help when not typing            |
 | `Escape`                     | Close the active menu or dialog      |
 
-In every kind except Gantt, a rendered diagram is one `Tab` stop: the arrow keys, `Home` and `End` move between its elements without selecting them, and `Enter` or `Space` selects (Mindmap arrows follow its tree). Menus and modal dialogs support keyboard focus management. Diagram task and dependency hit targets are exposed as semantic controls for keyboard and assistive-technology users.
+In every kind except Gantt, a rendered diagram is one `Tab` stop: the arrow keys, `Home` and `End` move between its elements without selecting them, and `Enter` or `Space` selects (Mindmap arrows follow its tree). On a Kanban board, `Alt` with an arrow moves the focused card or column, `F2` renames it, `Delete` removes it, `Alt + Enter` or `Insert` adds a card, `Alt + N` adds a card anywhere, and `Escape` cancels a drag. Menus and modal dialogs support keyboard focus management. Diagram task and dependency hit targets are exposed as semantic controls for keyboard and assistive-technology users.
 
 ## Rendering and privacy
 
@@ -509,7 +509,7 @@ packages/diagram-class/      Class parser, model, and source transformations
 packages/diagram-activity/   Activity parser, model, and source transformations
 packages/diagram-tree/       Shared marker-tree parser and subtree operations (used by WBS)
 packages/diagram-wbs/        WBS parser, model, and source transformations
-packages/diagram-kanban/     Kanban board view of a WBS: columns, cards and limits
+packages/diagram-kanban/     Kanban board view of a WBS: columns, cards, limits, board edits and example boards
 packages/diagram-mindmap/    Mindmap parser, model, and source transformations
 packages/diagram-state/      State parser, model, and source transformations
 packages/diagram-c4/         C4 parser, model, and source transformations

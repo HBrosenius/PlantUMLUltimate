@@ -12,6 +12,7 @@ const MULTI_SELECT: KindMultiSelect = {
 };
 
 export const wbsWiring = kindWiring({
+  tree: (source) => parseWbs(source),
   outline: {
     extras: ({ wbsDocument, entry, named }) => {
       const extras: DiagramOutlineEntry[] = [];

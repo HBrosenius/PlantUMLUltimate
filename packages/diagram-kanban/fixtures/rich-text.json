@@ -1,0 +1,53 @@
+{
+  "title": "Grüße",
+  "columns": [
+    {
+      "name": "Å göra",
+      "limit": null,
+      "cards": [
+        {
+          "text": "Read the docs",
+          "label": null,
+          "color": null,
+          "subItems": []
+        },
+        {
+          "text": "Starred",
+          "label": null,
+          "color": null,
+          "subItems": []
+        },
+        {
+          "text": "Make it <b>bold</b> and //italic//",
+          "label": null,
+          "color": null,
+          "subItems": []
+        },
+        {
+          "text": "Red words",
+          "label": null,
+          "color": null,
+          "subItems": []
+        },
+        {
+          "text": "A verylongwordwithoutanyspacesthatcannotbewrappedanywhere",
+          "label": null,
+          "color": null,
+          "subItems": []
+        },
+        {
+          "text": "A long sentence that wraps over several lines because a card is only one hundred and seventy pixels wide",
+          "label": null,
+          "color": null,
+          "subItems": []
+        },
+        {
+          "text": "",
+          "label": "done",
+          "color": null,
+          "subItems": []
+        }
+      ]
+    }
+  ]
+}

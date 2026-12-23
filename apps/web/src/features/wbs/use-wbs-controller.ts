@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { WbsDocument } from "@plantuml-studio/diagram-wbs";
+import { kindUi } from "../../diagram-kinds";
 import type { DiagramKind } from "../../model";
 
 export function useWbsController(diagramKind: DiagramKind, document: WbsDocument) {
@@ -42,7 +43,8 @@ export function useWbsController(diagramKind: DiagramKind, document: WbsDocument
   }, []);
 
   useEffect(() => {
-    if (diagramKind === "wbs") return;
+    // The WBS and the kinds built on its tree (the Kanban board) keep their selection.
+    if (kindUi(diagramKind).tree) return;
     setSelectedNodeId(undefined);
     setSelectedRelationshipId(undefined);
     setSettingsOpen(false);

@@ -6,6 +6,9 @@ import { phoneSheetActive, recentlyPressedDiagramElement, revealAboveSheet } fro
 import { TABLET_QUERY } from "./breakpoints";
 import { focusInspectorHeading, keyboardSelectionRecent, takeInspectorReturnTarget } from "./keyboard-selection-focus";
 
+/** While one of these is on screen, Escape cancels the drag and leaves the panel open. */
+const DRAG_IN_PROGRESS =
+  '.usecase-dragging-connection, .usecase-dragging-move, .kanban-dragging, [data-keyboard-connecting="true"]';
 const WIDTH_KEY = "plantuml-ultimate.properties-width";
 const clampWidth = (width: number) => Math.max(300, Math.min(600, Math.round(width)));
 const draftFields = (panel: HTMLElement) =>
@@ -166,13 +169,7 @@ export function InspectorPanel({
       if (event.key !== "Escape" || event.defaultPrevented) return;
       if (!closeOnOutsideEscape && !element.contains(event.target as Node)) return;
       // Modal dialogs, menus, and field popovers get first use of Escape.
-      if (
-        sidePanelOverlayOpen() ||
-        document.querySelector(
-          '.usecase-dragging-connection, .usecase-dragging-move, [data-keyboard-connecting="true"]',
-        )
-      )
-        return;
+      if (sidePanelOverlayOpen() || document.querySelector(DRAG_IN_PROGRESS)) return;
       const close =
         element.querySelector<HTMLButtonElement>('header button[aria-label^="Close"]') ??
         [...element.querySelectorAll<HTMLButtonElement>(".inspector-actions button")].find(
@@ -200,14 +197,7 @@ export function InspectorPanel({
       if (target instanceof Element && target.closest("button")?.textContent?.trim() === "Apply") submitted();
     };
     const guardShortcut = (event: KeyboardEvent) => {
-      if (
-        event.key === "Escape" &&
-        (sidePanelOverlayOpen() ||
-          document.querySelector(
-            '.usecase-dragging-connection, .usecase-dragging-move, [data-keyboard-connecting="true"]',
-          ))
-      )
-        return;
+      if (event.key === "Escape" && (sidePanelOverlayOpen() || document.querySelector(DRAG_IN_PROGRESS))) return;
       const target = event.target as Element | null;
       const outside = !element.contains(target);
       const closes =

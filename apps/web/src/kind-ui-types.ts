@@ -77,7 +77,8 @@ export type KindActionId =
   | "mindmap-settings"
   | "wbs-settings"
   | "mindmap-settings-toolbar"
-  | "wbs-settings-toolbar";
+  | "wbs-settings-toolbar"
+  | "copy-board";
 
 /** What an item does when chosen: open a dialog, or run a named App handler. */
 export type KindAction = { dialog: AppDialog } | { action: KindActionId };
@@ -131,6 +132,8 @@ export type KindMenus = {
   stageRelate: ((context: { selection: StageSelection | undefined }) => AppDialog) | "none";
   /** The "Diagram settings" handler for the ribbon and for the command palette; undefined means none. */
   settings: { ribbon?: KindActionId; command?: KindActionId };
+  /** A kind's own copy command in the File menu, next to "Copy as Markdown". */
+  fileCopy?: { label: string; run(): void };
 };
 
 /** Identity helper that type-checks one kind's menu data. */

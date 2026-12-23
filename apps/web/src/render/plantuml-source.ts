@@ -8,7 +8,8 @@ import {
   type IncludeContext,
   type LineMap,
 } from "./includes";
-import { firstWbsNode, isKanbanSource } from "@plantuml-studio/review-core";
+import { isKanbanSource } from "@plantuml-studio/review-core";
+import { boardLookAt } from "./board-look";
 import { KANBAN_STYLE_LINES } from "./kanban-style";
 
 /**
@@ -61,16 +62,9 @@ export function planForPlantUmlRenderer(source: string, context?: IncludeContext
  * so an engine error further down still names the person's own line.
  */
 function board(lines: string[], map: LineMap | undefined): { lines: string[]; map: LineMap | undefined } {
-  let at = lines.findIndex((text) => /^[ \t]*@startwbs\b/i.test(text)) + 1;
-  if (at === 0) return { lines, map };
   // Theme bodies are left out of the search for the first node; they are not the person's own statements.
-  const themed = (index: number) => map?.files[map.file[index] ?? 0]?.origin === "theme";
-  const own = lines.map((text, index) => (themed(index) ? "" : text));
-  const root = firstWbsNode(own, (index) => {
-    if (/^[ \t]*!theme\b/i.test(own[index]!)) at = index + 1;
-  });
-  // An expanded theme ends where the person's own lines resume.
-  for (let index = at; index < (root?.index ?? lines.length); index += 1) if (themed(index)) at = index + 1;
+  const at = boardLookAt(lines, (index) => map?.files[map.file[index] ?? 0]?.origin === "theme");
+  if (at === undefined) return { lines, map };
   const file = map ? [...map.file] : lines.map(() => 0);
   const line = map ? [...map.line] : lines.map((_, index) => index + 1);
   const added = <T>(value: T) => KANBAN_STYLE_LINES.map(() => value);

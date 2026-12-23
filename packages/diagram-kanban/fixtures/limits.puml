@@ -1,0 +1,13 @@
+@startwbs
+* Limits <<kanban>>
+** Zero (max 0)
+** Full (max 2)
+*** One
+*** Two
+** Over (MAX 1)
+*** One
+*** Two
+** Sprint (max 9) (max 5)
+** Unreadable (max x)
+** (max 4)
+@endwbs

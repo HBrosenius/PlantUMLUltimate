@@ -5,6 +5,7 @@ import { parseUseCase } from "@plantuml-studio/diagram-usecase";
 import { parseClassDiagram } from "@plantuml-studio/diagram-class";
 import { parseActivity } from "@plantuml-studio/diagram-activity";
 import { parseWbs } from "@plantuml-studio/diagram-wbs";
+import { kindUi } from "../diagram-kinds";
 import { usesClassModel } from "@plantuml-studio/review-core";
 import { applicationGanttAdapter, applicationWbsAdapter } from "../diagram-adapters";
 import { taskHoverDetails } from "../DiagramPreview";
@@ -111,7 +112,7 @@ export function useActiveDocumentModel({
     [activeKind, workspace.source],
   );
   const wbsDocument = useMemo(
-    () => (activeKind === "wbs" ? applicationWbsAdapter.parse(workspace.source).document : EMPTY_WBS_DOCUMENT),
+    () => kindUi(activeKind).tree?.(workspace.source) ?? EMPTY_WBS_DOCUMENT,
     [activeKind, workspace.source],
   );
   const sequenceStructures = useMemo(

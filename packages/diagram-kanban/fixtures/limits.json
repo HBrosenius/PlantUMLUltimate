@@ -1,0 +1,61 @@
+{
+  "title": "Limits",
+  "columns": [
+    {
+      "name": "Zero",
+      "limit": 0,
+      "cards": []
+    },
+    {
+      "name": "Full",
+      "limit": 2,
+      "cards": [
+        {
+          "text": "One",
+          "label": null,
+          "color": null,
+          "subItems": []
+        },
+        {
+          "text": "Two",
+          "label": null,
+          "color": null,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "name": "Over",
+      "limit": 1,
+      "cards": [
+        {
+          "text": "One",
+          "label": null,
+          "color": null,
+          "subItems": []
+        },
+        {
+          "text": "Two",
+          "label": null,
+          "color": null,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "name": "Sprint (max 9)",
+      "limit": 5,
+      "cards": []
+    },
+    {
+      "name": "Unreadable (max x)",
+      "limit": null,
+      "cards": []
+    },
+    {
+      "name": "",
+      "limit": 4,
+      "cards": []
+    }
+  ]
+}

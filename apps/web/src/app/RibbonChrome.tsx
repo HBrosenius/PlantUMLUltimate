@@ -303,6 +303,7 @@ export function RibbonChrome({
               canExport={exportReady}
               projectName={project?.manifest.name}
               {...fileMenuHandlers}
+              kindCopy={kindUi(workspace.diagramKind).menus.fileCopy}
             />
           </>
         }

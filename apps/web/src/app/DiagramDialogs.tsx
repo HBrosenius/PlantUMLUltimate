@@ -23,6 +23,7 @@ import {
   AddWbsNodeDialog,
   C4Panels,
   MindmapPanels,
+  KanbanPanels,
   StatePanels,
   WbsSettingsInspector,
   WbsNodeInspector,
@@ -293,6 +294,8 @@ export const DiagramDialogs = memoStable(function DiagramDialogs({
   const { selectedTaskId, setSelectedTaskId, setSelectedDependencyIndex } = gantt.selection;
   const { addTask, addMilestone, addDivider, connectTasks, applyProjectSettings } = gantt.actions;
   const { selectedNode: selectedWbsNode, selectedRelationship: selectedWbsRelationship } = wbs.controller;
+  // A board shares the WBS selection, but has its own panels.
+  const isBoard = workspace.diagramKind === "kanban";
   return (
     <>
       {dialog?.kind === "command-palette" && (
@@ -477,6 +480,21 @@ export const DiagramDialogs = memoStable(function DiagramDialogs({
       {workspace.diagramKind === "mindmap" && (
         <MindmapPanels mindmap={mindmap} dialog={dialog} closeDialog={closeDialog} multiple={diagramMulti.multiple} />
       )}
+      {isBoard && (
+        <KanbanPanels
+          source={workspace.source}
+          selectedId={wbs.controller.selectedNodeId}
+          settingsOpen={wbs.controller.settingsOpen}
+          readOnly={commandReadOnly}
+          multiple={diagramMulti.multiple}
+          dialog={dialog}
+          closeDialog={closeDialog}
+          onSelect={wbs.controller.selectNode}
+          onCloseSettings={wbs.controller.closeSettings}
+          commit={commitSource}
+          report={setInteractionMessage}
+        />
+      )}
       {dialog?.kind === "add-wbs-node" && (
         <AddWbsNodeDialog
           selected={selectedWbsNode}
@@ -485,14 +503,14 @@ export const DiagramDialogs = memoStable(function DiagramDialogs({
           onClose={() => closeDialog("add-wbs-node")}
         />
       )}
-      {wbs.controller.settingsOpen && (
+      {!isBoard && wbs.controller.settingsOpen && (
         <WbsSettingsInspector
           source={workspace.source}
           onApply={wbs.actions.applyWbsSettings}
           onClose={wbs.controller.closeSettings}
         />
       )}
-      {selectedWbsNode && !diagramMulti.multiple && (
+      {!isBoard && selectedWbsNode && !diagramMulti.multiple && (
         <WbsNodeInspector
           key={selectedWbsNode.id}
           node={selectedWbsNode}

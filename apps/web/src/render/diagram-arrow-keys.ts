@@ -4,7 +4,7 @@
  * selects. Gantt keeps its own keys; Mindmap shares the single stop but moves through its tree with its own arrows.
  * Loaded on demand by useDiagramNavigation, which keeps it out of the main bundle.
  */
-const MOVED = ["class", "usecase", "sequence", "activity", "state", "c4", "wbs"];
+const MOVED = ["class", "usecase", "sequence", "activity", "state", "c4", "wbs", "kanban"];
 const CONTAINERS = [...MOVED, "mindmap"].map((kind) => `.${kind}-diagram`);
 const SVGS = CONTAINERS.map((container) => `${container} svg`).join();
 const KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"];

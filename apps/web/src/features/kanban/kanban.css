@@ -1,0 +1,92 @@
+/* Loaded with the board preview. */
+.kanban-diagram svg {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.kanban-diagram .kanban-hit {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 2px;
+  cursor: pointer;
+}
+.kanban-diagram .kanban-hit[data-kanban="card"],
+.kanban-diagram .kanban-hit[data-kanban="column"] {
+  cursor: grab;
+}
+.kanban-diagram.kanban-dragging .kanban-hit {
+  cursor: grabbing;
+}
+/* Presses go through the words to the box behind them; a link keeps its own. */
+.kanban-diagram svg text {
+  pointer-events: none;
+}
+.kanban-diagram svg a text {
+  pointer-events: auto;
+}
+.kanban-diagram .kanban-hit:hover {
+  stroke: #94a3b8;
+}
+.kanban-diagram .kanban-hit.kanban-selected {
+  stroke: #2563eb;
+  stroke-width: 3px;
+}
+.kanban-diagram .kanban-hit:focus {
+  outline: none;
+}
+.kanban-diagram .kanban-hit:focus-visible {
+  stroke: #1d4ed8;
+  stroke-width: 3px;
+  stroke-dasharray: 6 3;
+}
+.kanban-drop-marker {
+  position: fixed;
+  z-index: var(--z-menu);
+  border-radius: 2px;
+  background: #2563eb;
+  pointer-events: none;
+}
+.kanban-drag-ghost {
+  position: fixed;
+  z-index: var(--z-menu);
+  max-width: 220px;
+  overflow: hidden;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transform: translate(12px, 12px);
+  pointer-events: none;
+}
+.kanban-menu button:focus-visible {
+  background: var(--bg);
+}
+.kanban-sub-items {
+  margin: 0;
+  padding-left: 18px;
+}
+.kanban-color {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.kanban-card-text {
+  display: contents;
+}
+/* What is being dragged, in its old place. */
+.kanban-diagram .kanban-dragged:not(.kanban-hit) {
+  opacity: 0.35;
+}
+.kanban-diagram .kanban-hit.kanban-dragged {
+  stroke: #2563eb;
+  stroke-dasharray: 4 4;
+}
+/* The hint is about keys, and there is no room for it on a narrow screen. */
+@media (pointer: coarse), (max-width: 850px) {
+  .kanban-preview .preview-tools-status {
+    display: none;
+  }
+}

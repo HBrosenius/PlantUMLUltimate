@@ -1,0 +1,10 @@
+@startwbs
+* Test <<kanban>>
+** Test
+*** Test
+*** Test
+**** Test
+*** Test <<high>>
+** Test
+*** Test
+@endwbs

@@ -2,6 +2,7 @@ import { requestRepository } from "../features/repository/repository-entry";
 import { requestAppLinkCopy } from "../features/app-link/app-link-store";
 import { formatSourceUnavailableReason, supportsFormatSource } from "@plantuml-studio/review-core";
 import { kindUi } from "../diagram-kinds";
+import { requestKanban } from "../features/kanban/kanban-bridge";
 import { runKindAction, type KindActionHandlers, type KindCommand } from "../kind-ui-types";
 import { useMemo, type Dispatch, type SetStateAction } from "react";
 import { useStableList } from "../use-stable-value";
@@ -195,6 +196,7 @@ export function useAppCommands({
       "state-settings": openStateSettingsFromToolbar,
       "mindmap-settings": openMindmapSettings,
       "wbs-settings": openWbsSettings,
+      "copy-board": () => requestKanban("copy"),
     };
     const kindCommandContext = { readOnly: commandReadOnly, taskCount: dependencyTaskCount };
     const toCommand = (command: KindCommand): Command => ({

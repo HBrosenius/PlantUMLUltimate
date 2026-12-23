@@ -1,0 +1,52 @@
+{
+  "title": "Sides",
+  "columns": [
+    {
+      "name": "Right one",
+      "limit": null,
+      "cards": [
+        {
+          "text": "a",
+          "label": null,
+          "color": null,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "name": "Left one",
+      "limit": null,
+      "cards": [
+        {
+          "text": "b",
+          "label": null,
+          "color": null,
+          "subItems": []
+        },
+        {
+          "text": "c",
+          "label": null,
+          "color": null,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "name": "Right two",
+      "limit": null,
+      "cards": [
+        {
+          "text": "d",
+          "label": null,
+          "color": null,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "name": "Left two",
+      "limit": null,
+      "cards": []
+    }
+  ]
+}

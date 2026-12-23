@@ -104,9 +104,10 @@ const topics: Topic[] = [
     title: "Kanban boards",
     group: "kanban",
     paragraphs: [
+      "Build a board on the picture: add columns and cards from the Insert ribbon, the context menu or the command palette, drag cards and columns to move them (with a finger, hold first), and edit the selected card or column in the side panel. Double-click or F2 renames in place. Deleting a column with cards asks first. Copy with board look puts the source and the board's style on the clipboard for other PlantUML tools.",
       "A Kanban board is a WBS diagram with <<kanban>> at the end of its first line: that line is the title, ** lines are columns and *** lines are cards. Deeper lines are sub-items. Remove the mark to get a WBS diagram again.",
       "End a column name with a limit, as in Doing (max 3). The problem list warns when the column has more cards; nothing is blocked. End a card with <<blocked>>, <<high>> or <<done>> to colour it, or start it with [#pink] for another colour. Write a card with more lines as ***:First line and end the last line with a semicolon.",
-      "The board look is added when the diagram is drawn and is not saved in your source, so other PlantUML tools draw the same file as a tree. Your own <style> wins over the board look, unless it is written before a !theme line. Boards are edited in the source editor for now.",
+      "The board look is added when the diagram is drawn and is not saved in your source, so other PlantUML tools draw the same file as a tree. Your own <style> wins over the board look, unless it is written before a !theme line.",
     ],
     example:
       "@startwbs\n* Relaunch <<kanban>>\n** To do\n*** Write the start page <<high>>\n** Doing (max 3)\n** Done\n@endwbs",
@@ -258,6 +259,15 @@ function shortcuts(): Shortcut[] {
   add("gantt", "Ctrl+↑ / ↓", "Reorder focused task (Control on every platform)");
   add("gantt", "Shift while dragging", "Snap movement to weeks");
   add("wbs", optionShortcut("N"), "Add WBS node…");
+  add("kanban", optionShortcut("N"), "Add card…");
+  add("kanban", "Arrow keys", "Move between cards and columns, following the picture");
+  add("kanban", `${apple ? "⌥" : "Alt+"}arrow keys`, "Move the focused card or column");
+  add("kanban", "Enter / Enter again", "Select the focused item / rename it");
+  add("kanban", "F2", "Rename the focused item in place");
+  add("kanban", `${apple ? "⌥" : "Alt+"}Enter or Insert`, "Add a card to the focused column");
+  add("kanban", "Delete or Backspace", "Delete the focused card or column");
+  add("kanban", "Shift+F10", "Open the menu of the focused item");
+  add("kanban", "Escape", "Cancel a drag");
   add("mindmap", optionShortcut("N"), "Add mindmap node…");
   add("mindmap", "Arrow keys", "Move between nodes, following the picture");
   add("mindmap", `${apple ? "⌥" : "Alt+"}arrow keys`, "Move the focused node: reorder, change side, indent, outdent");

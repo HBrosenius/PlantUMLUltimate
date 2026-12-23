@@ -1,0 +1,17 @@
+{
+  "title": "Around",
+  "columns": [
+    {
+      "name": "To do",
+      "limit": null,
+      "cards": [
+        {
+          "text": "Card",
+          "label": null,
+          "color": null,
+          "subItems": []
+        }
+      ]
+    }
+  ]
+}

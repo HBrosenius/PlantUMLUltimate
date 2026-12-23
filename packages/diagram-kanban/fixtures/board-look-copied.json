@@ -1,0 +1,17 @@
+{
+  "title": "Styled",
+  "columns": [
+    {
+      "name": "To do",
+      "limit": null,
+      "cards": [
+        {
+          "text": "Card",
+          "label": null,
+          "color": null,
+          "subItems": []
+        }
+      ]
+    }
+  ]
+}

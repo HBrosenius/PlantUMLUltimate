@@ -1,0 +1,11 @@
+@startwbs
+* Sides <<kanban>>
+++ Right one
+*** a
+-- Left one
+*** b
+--- c
+** Right two
++++ d
+-- Left two
+@endwbs

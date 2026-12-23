@@ -146,6 +146,8 @@ export type KindMultiSelect = {
 };
 
 export type KindWiring = {
+  /** The marker tree of a kind that uses the WBS selection (WBS itself and the Kanban board). */
+  tree?: (source: string) => WbsDocument;
   outline: KindOutline;
   editor: KindEditorWiring;
   selection: KindStageSelection;
