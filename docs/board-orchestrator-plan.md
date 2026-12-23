@@ -4,6 +4,8 @@ Status: proposal, 23 December 2026. Nothing is built. Your answers of the same d
 
 Statements about this repository were read from the code, the workflows or GitHub's settings. Anything not verified is marked _(to check)_ and belongs to step O0.
 
+"This repository" means PlantUMLUltimate, where the plan is written. The orchestrator itself gets a repository of its own.
+
 ## 1. The idea
 
 You write tasks as cards in the Backlog column of a Kanban board. A program on your computer, **the runner**, takes the top card, lets a coding agent implement it, tests it, opens a pull request, merges and deploys. The card moves through the columns as this happens, so the board always shows where each task is.
@@ -36,15 +38,16 @@ Done when: the file opens in Excel with åäö intact;
 
 ## 2. Decided
 
-| Question             | Your answer                                                                                                       |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| **The board itself** | Separate work, in the [Kanban plan](kanban-diagram-plan.md). This plan covers only the orchestrator               |
-| **Merge and deploy** | You approve each card. A card labelled `<<auto>>` goes all the way without you                                    |
-| **Where it runs**    | On your computer. The agent part sits behind an interface, so a cloud runner can be added                         |
-| **Projects**         | Any Git repository, with a settings file in each. This repository is the first                                    |
-| **Live view**        | The runner and the app share the board file on disk                                                               |
-| **WIP**              | One total for agents at work, plus optional limits per column. A full Review column stops new cards from starting |
-| **Vague cards**      | The agent asks on the card, which moves to Blocked. Other cards continue                                          |
+| Question                 | Your answer                                                                                                       |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| **The board itself**     | Separate work, in the [Kanban plan](kanban-diagram-plan.md). This plan covers only the orchestrator               |
+| **Merge and deploy**     | You approve each card. A card labelled `<<auto>>` goes all the way without you                                    |
+| **Where it runs**        | On your computer. The agent part sits behind an interface, so a cloud runner can be added                         |
+| **Projects**             | Any Git repository, with a settings file in each. This repository is the first                                    |
+| **Where the code lives** | A new repository of its own. PlantUMLUltimate gets only what the app needs, see [section 5](#5-design)            |
+| **Live view**            | The runner and the app share the board file on disk                                                               |
+| **WIP**                  | One total for agents at work, plus optional limits per column. A full Review column stops new cards from starting |
+| **Vague cards**          | The agent asks on the card, which moves to Blocked. Other cards continue                                          |
 
 ## 3. How a card travels
 
@@ -111,7 +114,14 @@ Done when: the file opens in Excel with åäö intact;
                                                +-->  Journal (state, logs)
 ```
 
-- **A package of its own, `packages/orchestrator`,** with the command `plantuml-board`. It shouldn't be part of the `plantuml-studio` command: that one promises for `check` and `review` to write nothing and use no network, and its package is at 616,993 of 700,000 allowed bytes.
+- **A repository of its own,** with the command `plantuml-board`. The tool works on any Git repository, so it shouldn't be tied to a diagram editor. It gets short checks and releases of its own, and a program that starts agents, merges and deploys is kept apart from the web app. It starts as private and can be opened when the safety parts have been tested.
+
+  | Repository           | Contents                                                                                                                                                              |
+  | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | **New**              | Runner, agents, tests, merge and deployment, its documentation, and this plan once the repository exists                                                              |
+  | **PlantUMLUltimate** | The Kanban view, "Follow changes on disk", the description of the board format with sample boards, and a `plantuml-board.json` as the first project the tool works on |
+
+- **Only the board format is shared.** The code that reads and moves cards is in packages here that aren't published (`diagram-tree` and `diagram-wbs`). The runner gets a copy of the parts it needs, with a note of the commit they came from. From the other packages, those parts use only type definitions. Both repositories test against the same sample boards, so a difference shows up as a failed test. If the copy becomes a burden, the packages can be published instead.
 - **Commands:** `init`, `start`, `status`, `pause`, `logs T-7`, and `start --dry-run`, which moves cards with a pretend agent.
 - **The runner is ordinary code, not an AI.** Order, limits, merge and deploy follow fixed rules. Only implementing and repairing use a model.
 - **The core is a pure function:** board + journal + events in, list of actions out. All rules in section 3 can then be tested without Git, GitHub or an agent.
@@ -190,17 +200,17 @@ One suggestion for that plan: make sub-items editable in the side panel, so that
 
 ## 8. Steps
 
-| Step                     | Contents                                                                                                                                       | Size | Done when                                                                                                          |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------ |
-| **O0. Try the unknowns** | One headless agent in a worktree on Windows: allowed tools, question and resume, stopping it, connectors. App and script writing the same file | S    | Each _(to check)_ has an answer in this document                                                                   |
-| **O1. Moving cards**     | Package, settings, board reading and writing, rules, WIP, journal, `init`, `status`, `--dry-run`                                               | M    | A pretend agent takes 10 cards through the board in the right order, within the limits, also after a forced stop   |
-| **O2. Implementing**     | Worktrees, Claude Code agent, questions, time and cost limits, logs                                                                            | M    | Two real cards are implemented in parallel, and a vague one asks and continues after the answer                    |
-| **O3. Testing**          | Local tests, pull request, waiting for checks, repairs                                                                                         | M    | A card reaches Review with a green pull request, and a planted test failure is repaired or ends in Blocked         |
-| **O4. Deploying**        | Approval, branch update, merge, following the deployment, `<<auto>>`, cleaning up                                                              | M    | One approved card and one `<<auto>>` card reach the live site, and a changed commit after approval stops the merge |
-| **O5. Live in the app**  | "Follow changes on disk"                                                                                                                       | S–M  | Cards move in an open tab without a dialog, and no unsaved edit is lost                                            |
-| **O6. Later, if wanted** | WSL2 sandbox, a second agent that reviews, cloud runner, GitLab, dependencies between cards                                                    | -    | Each is a pull request of its own                                                                                  |
+| Step                     | Contents                                                                                                                                                             | Size | Done when                                                                                                          |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------ |
+| **O0. Try the unknowns** | One headless agent in a worktree on Windows: allowed tools, question and resume, stopping it, connectors. App and script writing the same file                       | S    | Each _(to check)_ has an answer in this document                                                                   |
+| **O1. Moving cards**     | The new repository with its checks, the copied board code and sample boards, settings, board reading and writing, rules, WIP, journal, `init`, `status`, `--dry-run` | M    | A pretend agent takes 10 cards through the board in the right order, within the limits, also after a forced stop   |
+| **O2. Implementing**     | Worktrees, Claude Code agent, questions, time and cost limits, logs                                                                                                  | M    | Two real cards are implemented in parallel, and a vague one asks and continues after the answer                    |
+| **O3. Testing**          | Local tests, pull request, waiting for checks, repairs                                                                                                               | M    | A card reaches Review with a green pull request, and a planted test failure is repaired or ends in Blocked         |
+| **O4. Deploying**        | Approval, branch update, merge, following the deployment, `<<auto>>`, cleaning up                                                                                    | M    | One approved card and one `<<auto>>` card reach the live site, and a changed commit after approval stops the merge |
+| **O5. Live in the app**  | "Follow changes on disk"                                                                                                                                             | S–M  | Cards move in an open tab without a dialog, and no unsaved edit is lost                                            |
+| **O6. Later, if wanted** | WSL2 sandbox, a second agent that reviews, cloud runner, GitLab, dependencies between cards                                                                          | -    | Each is a pull request of its own                                                                                  |
 
-**O0 to O3 are the first useful version:** cards become tested pull requests, which you merge yourself. O4 is tried first in a small test repository, not here. O5 needs only the format and can be built in parallel with O2.
+**O0 to O3 are the first useful version:** cards become tested pull requests, which you merge yourself. O4 is tried first in a small test repository, not here. O5 is the only step built in PlantUMLUltimate; it needs only the format and can be built in parallel with O2. The trials in O0 need no repository.
 
 ## 9. Testing
 
@@ -211,15 +221,16 @@ One suggestion for that plan: make sub-items editable in the side panel, so that
 
 ## 10. Risks
 
-| Risk                                               | How it is handled                                                                                                                                      |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Parallel cards change the same files**           | Conflicts appear at the branch update, and the agent solves them, followed by a new review. Start with 2 agents                                        |
-| **Good-looking code that does the wrong thing**    | Review is the default. A "Done when" line on the card gives the agent something to test against                                                        |
-| **Agents weaken tests to get green**               | Deleted or skipped tests always stop in Review                                                                                                         |
-| **High usage**                                     | Limits for time, cost and repairs per card. `status` shows the use                                                                                     |
-| **Claude Code changes its options**                | All use is in one adapter, and `start` checks the version. `--bare` is announced as the future default for `-p`, and it can't use a subscription login |
-| **The computer sleeps**                            | Work stops and continues afterwards. Checks and deployments on GitHub go on meanwhile                                                                  |
-| **Disk space:** each worktree has its own packages | At most as many worktrees as started cards. Removed when a card is done                                                                                |
+| Risk                                                | How it is handled                                                                                                                                      |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **The board format changes in one repository only** | Shared sample boards are tested in both. The format is described in PlantUMLUltimate, and changes are made there first                                 |
+| **Parallel cards change the same files**            | Conflicts appear at the branch update, and the agent solves them, followed by a new review. Start with 2 agents                                        |
+| **Good-looking code that does the wrong thing**     | Review is the default. A "Done when" line on the card gives the agent something to test against                                                        |
+| **Agents weaken tests to get green**                | Deleted or skipped tests always stop in Review                                                                                                         |
+| **High usage**                                      | Limits for time, cost and repairs per card. `status` shows the use                                                                                     |
+| **Claude Code changes its options**                 | All use is in one adapter, and `start` checks the version. `--bare` is announced as the future default for `-p`, and it can't use a subscription login |
+| **The computer sleeps**                             | Work stops and continues afterwards. Checks and deployments on GitHub go on meanwhile                                                                  |
+| **Disk space:** each worktree has its own packages  | At most as many worktrees as started cards. Removed when a card is done                                                                                |
 
 ## 11. Not included
 
@@ -227,6 +238,7 @@ Working on others' boards, several repositories on one board, a web interface wi
 
 ## 12. Left to decide
 
-1. **The Kanban format,** decision 1 in the [Kanban plan](kanban-diagram-plan.md#8-decisions-needed). _Recommended: WBS with `<<kanban>>`._ This is the only one that blocks the start of O1.
+1. **The Kanban format,** decision 1 in the [Kanban plan](kanban-diagram-plan.md#8-decisions-needed). _Recommended: WBS with `<<kanban>>`._ This and the name below block the start of O1.
 2. **GitHub only at first?** _Recommended: yes._ "Any Git repository" then means any with a GitHub remote. GitLab can follow in O6.
 3. **Default values:** 2 agents, Sonnet, 60 minutes and 10 USD per card, 2 repairs. _Recommended: start there_ and adjust after ten cards.
+4. **The new repository's name.** _Recommended: `plantuml-board`,_ the same as the command. The repository is created when you have chosen.
