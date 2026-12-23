@@ -320,7 +320,8 @@ async function mockGitLab(page: Page) {
   return { state, push };
 }
 
-test("GitLab: open, edit, reload, refresh with an upstream change and discard", async ({ page }) => {
+/** Opens the GitLab project, edits flow.puml and then deploy.puml. */
+async function editTwoOnGitLab(page: Page) {
   const gitlab = await mockGitLab(page);
   await prepareEditor(page);
   await addGitLabToken(page);
@@ -332,6 +333,11 @@ test("GitLab: open, edit, reload, refresh with an upstream change and discard", 
   await openFile(page, "deploy.puml", DEPLOY);
   await setSource(page, DEPLOY_EDITED);
   await expect(panel(page)).toContainText("2 changes");
+  return gitlab;
+}
+
+test("GitLab: open, edit two files, close one and reload: both changes are there", async ({ page }) => {
+  await editTwoOnGitLab(page);
   await closeTab(page, "flow.puml");
   await expect(panel(page)).toContainText("changed, closed");
 
@@ -342,6 +348,12 @@ test("GitLab: open, edit, reload, refresh with an upstream change and discard", 
   await expect.poll(() => readEditorSource(page)).toBe(FLOW_EDITED);
   await addGitLabToken(page);
   await expect(panel(page)).toContainText("2 files · 2 changes");
+});
+
+test("GitLab: refresh with an upstream change, discard and update", async ({ page }) => {
+  const gitlab = await editTwoOnGitLab(page);
+  await file(page, "flow.puml").click();
+  await expect.poll(() => readEditorSource(page)).toBe(FLOW_EDITED);
 
   gitlab.push({ "docs/flow.puml": "@startuml\nA -> B : theirs\n@enduml\n" });
   await panel(page).getByRole("button", { name: "Refresh" }).click();
