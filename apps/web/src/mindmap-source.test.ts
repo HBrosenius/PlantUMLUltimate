@@ -61,6 +61,7 @@ describe("mindmap kind detection and normalisation", () => {
     const expected: Record<DiagramKind, string> = {
       gantt: "gantt",
       wbs: "wbs",
+      kanban: "wbs",
       mindmap: "mindmap",
       sequence: "uml",
       usecase: "uml",

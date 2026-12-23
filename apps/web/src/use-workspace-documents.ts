@@ -10,6 +10,7 @@ import {
   DEFAULT_MINDMAP_SOURCE,
   DEFAULT_STATE_SOURCE,
   DEFAULT_WBS_SOURCE,
+  DEFAULT_KANBAN_SOURCE,
   type DiagramKind,
 } from "./model";
 import { DIAGRAM_CAPABILITIES, setPlantUmlTheme } from "@plantuml-studio/review-core";
@@ -70,6 +71,8 @@ export function starterSource(diagramKind: DiagramKind): string {
       return DEFAULT_ACTIVITY_SOURCE;
     case "wbs":
       return DEFAULT_WBS_SOURCE;
+    case "kanban":
+      return DEFAULT_KANBAN_SOURCE;
     case "mindmap":
       return DEFAULT_MINDMAP_SOURCE;
     case "c4":

@@ -20,6 +20,7 @@ const HELP_KIND_ORDER: readonly DiagramKind[] = [
   "gantt",
   "sequence",
   "wbs",
+  "kanban",
   "mindmap",
   "usecase",
   "class",
@@ -98,6 +99,17 @@ const topics: Topic[] = [
       "Use repeated * markers to define hierarchy, and + or - markers for right and left branches. Select a rendered node to edit its label, branch side, color and stereotype.",
       "Drag a node onto another node to move its complete subtree. Use Plan → Linked diagrams to create or connect a Gantt plan. Add WBS node creates another work package.",
     ],
+  },
+  {
+    title: "Kanban boards",
+    group: "kanban",
+    paragraphs: [
+      "A Kanban board is a WBS diagram with <<kanban>> at the end of its first line: that line is the title, ** lines are columns and *** lines are cards. Deeper lines are sub-items. Remove the mark to get a WBS diagram again.",
+      "End a column name with a limit, as in Doing (max 3). The problem list warns when the column has more cards; nothing is blocked. End a card with <<blocked>>, <<high>> or <<done>> to colour it, or start it with [#pink] for another colour. Write a card with more lines as ***:First line and end the last line with a semicolon.",
+      "The board look is added when the diagram is drawn and is not saved in your source, so other PlantUML tools draw the same file as a tree. Your own <style> wins over the board look, unless it is written before a !theme line. Boards are edited in the source editor for now.",
+    ],
+    example:
+      "@startwbs\n* Relaunch <<kanban>>\n** To do\n*** Write the start page <<high>>\n** Doing (max 3)\n** Done\n@endwbs",
   },
   {
     title: "Mindmap diagrams",

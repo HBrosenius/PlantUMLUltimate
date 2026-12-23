@@ -1,13 +1,18 @@
 # How to add a diagram kind
 
 Written at the end of C1 ([plan](c1-diagram-kind-registry-plan.md)). A diagram kind is one of the ids in
-`DIAGRAM_KIND_ORDER` (`packages/document-format/src/diagram-kinds.ts`): sequence, gantt, c4, state, mindmap, wbs, class,
-usecase, activity, component and the generic `plantuml`. Per-kind behaviour lives in two registries, one per kind, and
+`DIAGRAM_KIND_ORDER` (`packages/document-format/src/diagram-kinds.ts`): sequence, gantt, c4, state, mindmap, wbs,
+kanban, class, usecase, activity, component and the generic `plantuml`. Per-kind behaviour lives in two registries, one per kind, and
 the compiler tells you which entries are missing. Work through the steps in order and let `npm run typecheck` lead you.
 
 The generic `plantuml` kind (no editor, rendering only) is the smallest example: copy its descriptor
 (`apps/web/src/features/plantuml/descriptor.ts`, `kind-wiring.ts`, `kind-analysis.ts`) and say `"none"` where the kind has
 no such UI. `wbs` (`apps/web/src/features/wbs/`) is a mid-size full editor.
+
+`kanban` (`apps/web/src/features/kanban/`) shows a second small pattern: a kind that is another kind's syntax with a mark
+(`isKanbanSource` in `diagram-kind.ts`), a thin parser package on top of that kind's parser, a preview reused as it is,
+and a style the renderer adds when drawing (`render/kanban-style.ts`). Its tab kind follows the mark while the source is
+edited (`followBoardMark`).
 
 ## 1. The kind id
 

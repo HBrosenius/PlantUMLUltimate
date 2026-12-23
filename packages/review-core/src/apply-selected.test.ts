@@ -12,6 +12,7 @@ const KINDS: Record<DiagramKind, true> = {
   component: true,
   activity: true,
   wbs: true,
+  kanban: true,
   mindmap: true,
   c4: true,
   state: true,

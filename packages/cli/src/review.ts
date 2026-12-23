@@ -1,4 +1,4 @@
-import { buildReviewGroups, detectDiagramKind, type DiagramKind } from "@plantuml-studio/review-core";
+import { buildReviewGroups, comparableKind, detectDiagramKind, type DiagramKind } from "@plantuml-studio/review-core";
 import { UsageError } from "./args";
 import { checkManifest, checkSource } from "./checks";
 import { diffChanges, listUntracked, resolveCommit, type RawChange } from "./git";
@@ -45,11 +45,6 @@ function toChanges(raw: readonly RawChange[]): Change[] {
   return changes;
 }
 
-/** A diagram that moves between `class` and `component` is still the same kind of diagram for the comparison. */
-function reviewKind(kind: DiagramKind | undefined): DiagramKind | undefined {
-  return kind === "class" ? "component" : kind;
-}
-
 function skipped(read: Extract<ReadResult, { state: "skipped" }>): FileReview {
   return { status: "not-reviewed", reason: "skipped", message: read.reason };
 }
@@ -61,7 +56,7 @@ export function compare(
   beforeKind: DiagramKind | undefined,
   afterKind: DiagramKind | undefined,
 ): FileReview {
-  if (reviewKind(beforeKind) !== reviewKind(afterKind)) {
+  if (comparableKind(beforeKind) !== comparableKind(afterKind)) {
     return {
       status: "not-reviewed",
       reason: "kind-changed",

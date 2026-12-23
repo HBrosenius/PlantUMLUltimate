@@ -9,6 +9,7 @@ export const DIAGRAM_CAPABILITIES: Readonly<Record<DiagramKind, DiagramCapabilit
   state: KIND_META.state.capabilities,
   mindmap: KIND_META.mindmap.capabilities,
   wbs: KIND_META.wbs.capabilities,
+  kanban: KIND_META.kanban.capabilities,
   class: KIND_META.class.capabilities,
   usecase: KIND_META.usecase.capabilities,
   activity: KIND_META.activity.capabilities,
@@ -21,7 +22,8 @@ export const supportsAiEdit = (kind: DiagramKind): boolean => DIAGRAM_CAPABILITI
 export const hasWorkList = (kind: DiagramKind): kind is "gantt" | "wbs" => DIAGRAM_CAPABILITIES[kind].workList;
 export const usesClassModel = (kind: DiagramKind): kind is "class" | "component" =>
   DIAGRAM_CAPABILITIES[kind].classModel;
-export const hasTreeMarkers = (kind: DiagramKind): kind is "wbs" | "mindmap" => DIAGRAM_CAPABILITIES[kind].treeMarkers;
+export const hasTreeMarkers = (kind: DiagramKind): kind is "wbs" | "kanban" | "mindmap" =>
+  DIAGRAM_CAPABILITIES[kind].treeMarkers;
 export const supportsPersonalStarter = (kind: DiagramKind): boolean => DIAGRAM_CAPABILITIES[kind].personalStarter;
 export const hasKindDiagnostics = (kind: DiagramKind): boolean => DIAGRAM_CAPABILITIES[kind].kindDiagnostics;
 export const supportsFormatSource = (kind: DiagramKind): boolean => DIAGRAM_CAPABILITIES[kind].formatSource;

@@ -231,6 +231,7 @@ describe("ProjectNavigator", () => {
       "usecase",
       "activity",
       "wbs",
+      "kanban",
       "mindmap",
       "c4",
       "state",

@@ -129,13 +129,97 @@ function hasStateDeclaration(source: string): boolean {
   return source.split("\n").some((line) => STATE_DECLARATION.test(line));
 }
 
+// Blocks whose lines may start with `*`, `+` or `-` without being nodes, and the line that closes each.
+const MARK_BLOCKS: ReadonlyArray<readonly [start: RegExp, end: RegExp]> = [
+  [/^<style>(?!.*<\/style>)/i, /<\/style>/i],
+  [/^title$/i, /^end\s*title\b/i],
+  [/^caption$/i, /^end\s*caption\b/i],
+  [/^(?:(?:left|right|center)\s+)?header$/i, /^end\s*header\b/i],
+  [/^(?:(?:left|right|center)\s+)?footer$/i, /^end\s*footer\b/i],
+  [/^legend(?:\s+(?:top|bottom|left|right|center))*$/i, /^end\s*legend\b/i],
+  [/^skinparam\b[^{]*\{$/i, /^\}$/],
+  [/^!(?:unquoted\s+)?(?:procedure|function)\b(?!.*\breturn\b)/i, /^!end\s*(?:procedure|function)\b/i],
+];
+const MARKED_NODE = /\s<<\s*kanban\s*>>$/i;
+const NODE_COLOR = /^\s*(?:\([A-Za-z_][\w-]*\)\s*)?(?:\[#[\w-]+\]\s*)?/;
+const NODE_CLOSED = /;\s*(?:<<[^<>]*>>\s*)?(?:#[\w-]+\s*)?$/;
+
+/**
+ * The first node of a WBS source: its line and everything after the marker, with the further lines of a `:...;`
+ * text. Skips comments and the blocks whose lines may look like nodes, and calls `onStatement` for every other line
+ * above the node. Undefined when there is no `@startwbs` line or no single root before `@endwbs`.
+ */
+export function firstWbsNode(
+  lines: readonly string[],
+  onStatement?: (index: number) => void,
+): { index: number; content: string } | undefined {
+  let started = false;
+  let end: RegExp | undefined;
+  for (let index = 0; index < lines.length; index += 1) {
+    const text = lines[index]!.trim();
+    if (!started) {
+      started = /^@startwbs\b/i.test(text);
+      continue;
+    }
+    if (end) {
+      if (end.test(text)) end = undefined;
+      continue;
+    }
+    if (!text || text.startsWith("'")) continue;
+    if (text.startsWith("/'")) {
+      if (!text.includes("'/", 2)) end = /'\//;
+      continue;
+    }
+    if (/^@endwbs\b/i.test(text)) return undefined;
+    const node = /^(\*+|\++|-+)_?([\s\S]*)$/.exec(text);
+    if (!node) {
+      onStatement?.(index);
+      end = MARK_BLOCKS.find(([start]) => start.test(text))?.[1];
+      continue;
+    }
+    if (node[1]!.length !== 1) return undefined;
+    let content = node[2]!;
+    if (content.replace(NODE_COLOR, "").startsWith(":")) {
+      // Each line is tested once, so a long unclosed text stays cheap.
+      const parts = [content];
+      let last = content;
+      let at = index;
+      while (!NODE_CLOSED.test(last.trim()) && at + 1 < lines.length) parts.push((last = lines[(at += 1)]!));
+      content = parts.join("\n");
+    }
+    return { index, content };
+  }
+  return undefined;
+}
+
+/**
+ * A Kanban board is a WBS whose first node carries `<<kanban>>` (docs/kanban-diagram-plan.md). Only that node
+ * counts: the mark in a comment, a `<style>` or other block, a later node or a card's text does not make a board.
+ * The first node is a single `*`, `+` or `-` line; its text may continue over several lines as `:...;`. The mark
+ * must be the last thing on it, after a space, as the engine reads a stereotype; the title may be empty.
+ */
+export function isKanbanSource(source: string): boolean {
+  if (!/<<\s*kanban\s*>>/i.test(source)) return false;
+  const root = firstWbsNode(source.split("\n"));
+  return root !== undefined && MARKED_NODE.test(root.content.trimEnd());
+}
+
+/**
+ * The kind of an open WBS or Kanban tab after its source changed: the mark adds or removes the board. Other kinds,
+ * and a source that has lost its `@startwbs` line while being typed, keep their kind.
+ */
+export function followBoardMark<T extends string>(kind: T, source: string): T | "wbs" | "kanban" {
+  if ((kind !== "wbs" && kind !== "kanban") || !/^[^\S\r\n]*@startwbs\b/im.test(source)) return kind;
+  return isKanbanSource(source) ? "kanban" : "wbs";
+}
+
 /**
  * The kind of a PlantUML document: one of the ten with an editor, `"plantuml"` for any other family (`@startjson`,
  * `@startsalt`, Timing, Object, Archimate, ER... inside `@startuml`), or undefined when there is no `@start` line.
  */
 export function detectDiagramKind(source: string): DiagramKind | undefined {
   if (/^\s*@startgantt\b/im.test(source)) return "gantt";
-  if (/^\s*@startwbs\b/im.test(source)) return "wbs";
+  if (/^[^\S\r\n]*@startwbs\b/im.test(source)) return isKanbanSource(source) ? "kanban" : "wbs";
   if (/^\s*@startmindmap\b/im.test(source)) return "mindmap";
   if (!/^\s*@startuml\b/im.test(source)) return /^\s*@start[a-z][a-z0-9]*\b/im.test(source) ? "plantuml" : undefined;
   // C4 first: its macros (`Component(...)`) would otherwise read as component declarations.
@@ -177,6 +261,15 @@ export function detectDiagramKind(source: string): DiagramKind | undefined {
   // No sequence evidence: an empty document stays undetected (callers treat it as a blank Sequence), anything else
   // is a family without an editor.
   return isEmptyBody(source) ? undefined : "plantuml";
+}
+
+/**
+ * The kind two sources are compared as. Class and Component share a model, and a Kanban board is a WBS with a
+ * mark, so adding or removing the mark is a change that review describes as WBS nodes.
+ */
+export function comparableKind<T extends string>(kind: T | undefined): T | "component" | "wbs" | undefined {
+  if (kind === "class") return "component";
+  return kind === "kanban" ? "wbs" : kind;
 }
 
 /**

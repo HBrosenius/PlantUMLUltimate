@@ -60,7 +60,7 @@ describe("starter examples", () => {
 
   it("gives every example of every kind its own thumbnail", () => {
     const kinds = [...new Set(STARTER_EXAMPLES.map((example) => example.kind))];
-    expect(kinds.length).toBe(10);
+    expect(kinds.length).toBe(11);
     for (const kind of kinds) {
       const cards = STARTER_EXAMPLES.filter((example) => example.kind === kind);
       expect(cards.length, kind).toBeGreaterThanOrEqual(2);

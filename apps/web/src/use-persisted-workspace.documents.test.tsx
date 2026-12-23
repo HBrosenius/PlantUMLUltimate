@@ -346,3 +346,31 @@ describe("persistence timing", () => {
     spy.mockRestore();
   });
 });
+
+describe("the Kanban mark", () => {
+  const tree = "@startwbs\n* Plan\n** To do\n@endwbs";
+  const board = "@startwbs\n* Plan <<kanban>>\n** To do\n@endwbs";
+  const edit = (view: Awaited<ReturnType<typeof ready>>, source: string) =>
+    act(() => view.result.current[1]((current) => ({ ...current, source })));
+
+  it("turns an edited WBS into a board, and back when it is removed", async () => {
+    const view = await ready();
+    act(() => view.result.current[1]((current) => ({ ...current, diagramKind: "wbs", source: tree })));
+    edit(view, board);
+    expect(view.result.current[0].diagramKind).toBe("kanban");
+    edit(view, tree);
+    expect(view.result.current[0].diagramKind).toBe("wbs");
+  });
+
+  it("leaves a WBS that a Gantt chart is linked to", async () => {
+    const view = await ready();
+    act(() => view.result.current[1]((current) => ({ ...current, diagramKind: "wbs", source: tree })));
+    const wbsId = controls(view).activeId;
+    act(() => {
+      controls(view).addDocument({ diagramKind: "gantt", linkedWbsDocumentId: wbsId });
+    });
+    act(() => controls(view).activateDocument(wbsId));
+    edit(view, board);
+    expect(view.result.current[0].diagramKind).toBe("wbs");
+  });
+});

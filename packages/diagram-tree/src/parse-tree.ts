@@ -12,7 +12,9 @@ export const MAX_TREE_SOURCE_LENGTH = 100_000;
 
 // A node's `:`-opened label may close on a later source line (e.g. `*: Line one\nLine two;`);
 // this recognizes a closing `;`, optionally trailed by a stereotype and/or a background color.
-const MULTILINE_CLOSE = /;\s*(?:<<\s*[^>]*>>\s*)?(?:#[\w-]+\s*)?$/;
+const MULTILINE_CLOSE = /;\s*(?:<<[^<>]*>>\s*)?(?:#[\w-]+\s*)?$/;
+/** How far back the close of a multiline label is looked for; a `;` and its stereotype and colour are short. */
+const CLOSE_WINDOW = 2_000;
 
 type ControlName = "title" | "caption" | "header" | "footer" | "legend";
 
@@ -35,14 +37,32 @@ function opensMultilineLabel(content: string): boolean {
   return stripNodePrefixes(content).trimStart().startsWith(":") && !MULTILINE_CLOSE.test(content.trim());
 }
 
+/**
+ * Splits a trailing `<<stereotype>>`, after whitespace and on one line, off a node's text. Written without a
+ * regular expression: one that searches for it takes quadratic time on a long text full of `<<`.
+ */
+function splitStereotype(value: string): { stereotype?: string; rest: string } {
+  const text = value.trimEnd();
+  if (!text.endsWith(">>")) return { rest: value };
+  const body = text.slice(0, -2).trimEnd();
+  const newline = Math.max(...["\n", "\r", "\u2028", "\u2029"].map((end) => body.lastIndexOf(end)));
+  // The last character before that line break which is not blank: the mark can't open before it.
+  const earliest = body.slice(0, newline + 1).trimEnd().length - 1;
+  for (let at = body.indexOf("<<"); at >= 0; at = body.indexOf("<<", at + 1)) {
+    if (at + 2 <= earliest || !/\s/.test(body.charAt(at - 1))) continue;
+    const stereotype = body.slice(at + 2).trim();
+    return stereotype ? { stereotype, rest: text.slice(0, at).trimEnd() } : { rest: value };
+  }
+  return { rest: value };
+}
+
 function nodeDetails(value: string, isAlias: (name: string) => boolean) {
   const aliasMatch = value.match(/^\s*\(([A-Za-z_][\w-]*)\)\s*/);
   const alias = aliasMatch && isAlias(aliasMatch[1]!) ? aliasMatch[1] : undefined;
   const withoutAlias = alias ? value.slice(aliasMatch![0].length) : value;
   const leadingColor = withoutAlias.match(/^\s*\[(#[\w-]+)\]\s*/)?.[1];
   const withoutLeadingColor = leadingColor ? withoutAlias.replace(/^\s*\[#[\w-]+\]\s*/, "") : withoutAlias;
-  const stereotype = withoutLeadingColor.match(/\s+<<\s*(.*?)\s*>>\s*$/)?.[1];
-  const withoutStereotype = stereotype ? withoutLeadingColor.replace(/\s+<<\s*.*?\s*>>\s*$/, "") : withoutLeadingColor;
+  const { stereotype, rest: withoutStereotype } = splitStereotype(withoutLeadingColor);
   // PlantUML colors a node with the leading `[#color]`; a trailing `#color` only follows a `:` ... `;`
   // label, so `** Fix issue #123` keeps `#123` as label text.
   const trailingColor = withoutStereotype.match(/;\s*(#[\w-]+)\s*$/)?.[1];
@@ -318,12 +338,15 @@ export function parseTree<TNode extends TreeNode = TreeNode>(
     const body = hash ? hash[3]! : (match![3] ?? "");
     let content = colorFirst ? body.replace(/^(\s*\[#[\w-]+\])_/, "$1") : boxless ? body.replace(/^_\s*/, "") : body;
     if (opensMultilineLabel(content)) {
-      while (lineIndex + 1 < lines.length && !MULTILINE_CLOSE.test(content.trim())) {
+      let closed = false;
+      while (!closed && lineIndex + 1 < lines.length) {
         lineIndex += 1;
         const continuation = lines[lineIndex]!;
         content += `\n${continuation}`;
         range.to = offset + continuation.length;
         offset += continuation.length + 1;
+        // Only the end can close the label, so a long one isn't searched from the start again for every line.
+        closed = Boolean(continuation.trim()) && MULTILINE_CLOSE.test(content.slice(-CLOSE_WINDOW).trim());
       }
     }
     // `**(plan) Plan` always declares an alias; a spaced `** (draft) Plan` only does when an arrow

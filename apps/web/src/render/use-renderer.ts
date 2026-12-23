@@ -131,7 +131,7 @@ function publishIncludes(set: Dispatch<SetStateAction<RenderIncludeInfo | undefi
 
 export type RendererLayoutEngine = "native" | "graphviz";
 export function rendererLayoutEngineForDiagramKind(kind: string): RendererLayoutEngine {
-  return ["gantt", "sequence", "wbs", "mindmap"].includes(kind) ? "native" : "graphviz";
+  return ["gantt", "sequence", "wbs", "kanban", "mindmap"].includes(kind) ? "native" : "graphviz";
 }
 export function useRenderer(
   source: string,

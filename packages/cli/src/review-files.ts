@@ -1,4 +1,4 @@
-import { detectDiagramKind } from "@plantuml-studio/review-core";
+import { comparableKind, detectDiagramKind } from "@plantuml-studio/review-core";
 import { UsageError } from "./args";
 import { checkSource } from "./checks";
 import { compareFindings, isOk, isPlantUmlPath, JSON_VERSION, kindLabel, summarize, type ReviewResult } from "./model";
@@ -56,8 +56,7 @@ export function reviewTexts(options: ReviewTextsOptions): ReviewResult {
   const { before, after, baseName, headName } = options;
   const beforeKind = detectDiagramKind(before);
   const afterKind = detectDiagramKind(after);
-  const same = (kind: typeof beforeKind) => (kind === "class" ? "component" : kind);
-  if (same(beforeKind) !== same(afterKind))
+  if (comparableKind(beforeKind) !== comparableKind(afterKind))
     throw new UsageError(
       `the files are different kinds of diagram (${baseName}: ${kindLabel(beforeKind)}, ${headName}: ${kindLabel(afterKind)}); cannot compare them`,
     );

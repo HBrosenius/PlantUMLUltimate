@@ -7751,6 +7751,1355 @@ exports[`buildReviewGroups over every starter and example > gives the same group
 ]
 `;
 
+exports[`buildReviewGroups over every starter and example > gives the same groups for kanban as before the per-kind split 1`] = `
+[
+  {
+    "id": "team-board",
+    "results": {
+      "add": [
+        {
+          "changeKind": "added",
+          "confidence": "confirmed",
+          "deleteCount": 0,
+          "detail": "A node "Extra" is added under "Team board".",
+          "id": "change-1",
+          "leftTargets": [],
+          "replacement": [
+            "** Extra",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-11",
+              "kind": "tree-node",
+              "label": "Extra",
+            },
+          ],
+          "startLeft": 13,
+          "startRight": 13,
+          "title": "Add "Extra"",
+        },
+      ],
+      "add (reversed)": [
+        {
+          "changeKind": "removed",
+          "confidence": "confirmed",
+          "deleteCount": 1,
+          "detail": "The node "Extra" under "Team board" is removed.",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-11",
+              "kind": "tree-node",
+              "label": "Extra",
+            },
+          ],
+          "replacement": [],
+          "rightTargets": [],
+          "startLeft": 13,
+          "startRight": 13,
+          "title": "Remove "Extra"",
+        },
+      ],
+      "addAndRemove": [
+        {
+          "changeKind": "removed",
+          "confidence": "probable",
+          "deleteCount": 1,
+          "detail": "The node "Update the price list / Kim, due Friday" under "Doing (max 2)" is removed. This change also touches other source regions, so partial acceptance is disabled; apply them together.",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-6",
+              "kind": "tree-node",
+              "label": "Update the price list
+Kim, due Friday",
+            },
+          ],
+          "replacement": [],
+          "rightTargets": [],
+          "startLeft": 7,
+          "startRight": 7,
+          "title": "Remove "Update the price list / Kim, due Friday" (part 1)",
+        },
+        {
+          "changeKind": "added",
+          "confidence": "confirmed",
+          "deleteCount": 0,
+          "detail": "A node "Extra" is added under "Team board".",
+          "id": "change-2",
+          "leftTargets": [],
+          "replacement": [
+            "** Extra",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-10",
+              "kind": "tree-node",
+              "label": "Extra",
+            },
+          ],
+          "startLeft": 13,
+          "startRight": 12,
+          "title": "Add "Extra"",
+        },
+      ],
+      "addAndRemove (reversed)": [
+        {
+          "changeKind": "added",
+          "confidence": "probable",
+          "deleteCount": 0,
+          "detail": "A node "Update the price list / Kim, due Friday" is added under "Doing (max 2)". This change also touches other source regions, so partial acceptance is disabled; apply them together.",
+          "id": "change-1",
+          "leftTargets": [],
+          "replacement": [
+            "***:Update the price list",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-6",
+              "kind": "tree-node",
+              "label": "Update the price list
+Kim, due Friday",
+            },
+          ],
+          "startLeft": 7,
+          "startRight": 7,
+          "title": "Add "Update the price list / Kim, due Friday" (part 1)",
+        },
+        {
+          "changeKind": "removed",
+          "confidence": "confirmed",
+          "deleteCount": 1,
+          "detail": "The node "Extra" under "Team board" is removed.",
+          "id": "change-2",
+          "leftTargets": [
+            {
+              "id": "wbs-10",
+              "kind": "tree-node",
+              "label": "Extra",
+            },
+          ],
+          "replacement": [],
+          "rightTargets": [],
+          "startLeft": 12,
+          "startRight": 13,
+          "title": "Remove "Extra"",
+        },
+      ],
+      "addAndRename": [
+        {
+          "changeKind": "modified",
+          "confidence": "probable",
+          "deleteCount": 1,
+          "detail": "The node "Doing (max 2)" is renamed to "DoingRenamed (max 2)"; its place and styling stay the same.",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-4",
+              "kind": "tree-node",
+              "label": "Doing (max 2)",
+            },
+          ],
+          "rename": true,
+          "replacement": [
+            "** DoingRenamed (max 2)",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-4",
+              "kind": "tree-node",
+              "label": "DoingRenamed (max 2)",
+            },
+          ],
+          "startLeft": 5,
+          "startRight": 5,
+          "title": "Possible rename: "Doing (max 2)" → "DoingRenamed (max 2)"",
+        },
+        {
+          "changeKind": "added",
+          "confidence": "confirmed",
+          "deleteCount": 0,
+          "detail": "A node "Extra" is added under "Team board".",
+          "id": "change-2",
+          "leftTargets": [],
+          "replacement": [
+            "** Extra",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-11",
+              "kind": "tree-node",
+              "label": "Extra",
+            },
+          ],
+          "startLeft": 13,
+          "startRight": 13,
+          "title": "Add "Extra"",
+        },
+      ],
+      "addAndRename (reversed)": [
+        {
+          "changeKind": "modified",
+          "confidence": "probable",
+          "deleteCount": 1,
+          "detail": "The node "DoingRenamed (max 2)" is renamed to "Doing (max 2)"; its place and styling stay the same.",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-4",
+              "kind": "tree-node",
+              "label": "DoingRenamed (max 2)",
+            },
+          ],
+          "rename": true,
+          "replacement": [
+            "** Doing (max 2)",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-4",
+              "kind": "tree-node",
+              "label": "Doing (max 2)",
+            },
+          ],
+          "startLeft": 5,
+          "startRight": 5,
+          "title": "Possible rename: "DoingRenamed (max 2)" → "Doing (max 2)"",
+        },
+        {
+          "changeKind": "removed",
+          "confidence": "confirmed",
+          "deleteCount": 1,
+          "detail": "The node "Extra" under "Team board" is removed.",
+          "id": "change-2",
+          "leftTargets": [
+            {
+              "id": "wbs-11",
+              "kind": "tree-node",
+              "label": "Extra",
+            },
+          ],
+          "replacement": [],
+          "rightTargets": [],
+          "startLeft": 13,
+          "startRight": 13,
+          "title": "Remove "Extra"",
+        },
+      ],
+      "dependenciesToStarts": [],
+      "dependenciesToStarts (reversed)": [],
+      "firstDependencyToStart": [],
+      "firstDependencyToStart (reversed)": [],
+      "identical": [],
+      "identical (reversed)": [],
+      "moveDown": [
+        {
+          "changeKind": "removed",
+          "confidence": "probable",
+          "deleteCount": 1,
+          "detail": "The nodes keep their meaning; their lines are moved or rewritten (for example indentation or spacing). Where the other side of a move is in another change, apply them together.",
+          "id": "change-1",
+          "leftTargets": [],
+          "replacement": [],
+          "rightTargets": [],
+          "startLeft": 2,
+          "startRight": 2,
+          "title": "Reorder or reformat node lines",
+        },
+        {
+          "changeKind": "added",
+          "confidence": "probable",
+          "deleteCount": 0,
+          "detail": "The nodes keep their meaning; their lines are moved or rewritten (for example indentation or spacing). Where the other side of a move is in another change, apply them together.",
+          "id": "change-2",
+          "leftTargets": [],
+          "replacement": [
+            "** Backlog",
+          ],
+          "rightTargets": [],
+          "startLeft": 6,
+          "startRight": 5,
+          "title": "Reorder or reformat node lines",
+        },
+      ],
+      "moveDown (reversed)": [
+        {
+          "changeKind": "added",
+          "confidence": "probable",
+          "deleteCount": 0,
+          "detail": "The node "Backlog" keeps its parent but moves to another position among its siblings. This change also touches other source regions, so partial acceptance is disabled; apply them together.",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-4",
+              "kind": "tree-node",
+              "label": "Backlog",
+            },
+          ],
+          "replacement": [
+            "** Backlog",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-1",
+              "kind": "tree-node",
+              "label": "Backlog",
+            },
+          ],
+          "startLeft": 2,
+          "startRight": 2,
+          "title": "Reorder "Backlog" under "Team board" (part 1)",
+        },
+        {
+          "changeKind": "removed",
+          "confidence": "probable",
+          "deleteCount": 1,
+          "detail": "The node "Backlog" keeps its parent but moves to another position among its siblings. This change also touches other source regions, so partial acceptance is disabled; apply them together.",
+          "id": "change-2",
+          "leftTargets": [
+            {
+              "id": "wbs-4",
+              "kind": "tree-node",
+              "label": "Backlog",
+            },
+          ],
+          "replacement": [],
+          "rightTargets": [
+            {
+              "id": "wbs-1",
+              "kind": "tree-node",
+              "label": "Backlog",
+            },
+          ],
+          "startLeft": 5,
+          "startRight": 6,
+          "title": "Reorder "Backlog" under "Team board" (part 2)",
+        },
+      ],
+      "removeFirst": [
+        {
+          "changeKind": "removed",
+          "confidence": "probable",
+          "deleteCount": 1,
+          "detail": "The node "Team board" as a top-level node is removed together with 10 descendants. This change also touches other source regions, so partial acceptance is disabled; apply them together.",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-0",
+              "kind": "tree-node",
+              "label": "Team board",
+            },
+          ],
+          "replacement": [],
+          "rightTargets": [],
+          "startLeft": 1,
+          "startRight": 1,
+          "title": "Remove "Team board" and its 10 descendants (part 1)",
+        },
+      ],
+      "removeFirst (reversed)": [
+        {
+          "changeKind": "added",
+          "confidence": "probable",
+          "deleteCount": 0,
+          "detail": "A node "Team board" is added as a top-level node together with 10 descendants. This change also touches other source regions, so partial acceptance is disabled; apply them together.",
+          "id": "change-1",
+          "leftTargets": [],
+          "replacement": [
+            "* Team board <<kanban>>",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-0",
+              "kind": "tree-node",
+              "label": "Team board",
+            },
+          ],
+          "startLeft": 1,
+          "startRight": 1,
+          "title": "Add "Team board" with 10 descendants (part 1)",
+        },
+      ],
+      "removeMiddle": [
+        {
+          "changeKind": "removed",
+          "confidence": "probable",
+          "deleteCount": 1,
+          "detail": "The node "Update the price list / Kim, due Friday" under "Doing (max 2)" is removed. This change also touches other source regions, so partial acceptance is disabled; apply them together.",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-6",
+              "kind": "tree-node",
+              "label": "Update the price list
+Kim, due Friday",
+            },
+          ],
+          "replacement": [],
+          "rightTargets": [],
+          "startLeft": 7,
+          "startRight": 7,
+          "title": "Remove "Update the price list / Kim, due Friday" (part 1)",
+        },
+      ],
+      "removeMiddle (reversed)": [
+        {
+          "changeKind": "added",
+          "confidence": "probable",
+          "deleteCount": 0,
+          "detail": "A node "Update the price list / Kim, due Friday" is added under "Doing (max 2)". This change also touches other source regions, so partial acceptance is disabled; apply them together.",
+          "id": "change-1",
+          "leftTargets": [],
+          "replacement": [
+            "***:Update the price list",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-6",
+              "kind": "tree-node",
+              "label": "Update the price list
+Kim, due Friday",
+            },
+          ],
+          "startLeft": 7,
+          "startRight": 7,
+          "title": "Add "Update the price list / Kim, due Friday" (part 1)",
+        },
+      ],
+      "rename": [
+        {
+          "changeKind": "modified",
+          "confidence": "probable",
+          "deleteCount": 1,
+          "detail": "The node "Doing (max 2)" is renamed to "DoingRenamed (max 2)"; its place and styling stay the same.",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-4",
+              "kind": "tree-node",
+              "label": "Doing (max 2)",
+            },
+          ],
+          "rename": true,
+          "replacement": [
+            "** DoingRenamed (max 2)",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-4",
+              "kind": "tree-node",
+              "label": "DoingRenamed (max 2)",
+            },
+          ],
+          "startLeft": 5,
+          "startRight": 5,
+          "title": "Possible rename: "Doing (max 2)" → "DoingRenamed (max 2)"",
+        },
+      ],
+      "rename (reversed)": [
+        {
+          "changeKind": "modified",
+          "confidence": "probable",
+          "deleteCount": 1,
+          "detail": "The node "DoingRenamed (max 2)" is renamed to "Doing (max 2)"; its place and styling stay the same.",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-4",
+              "kind": "tree-node",
+              "label": "DoingRenamed (max 2)",
+            },
+          ],
+          "rename": true,
+          "replacement": [
+            "** Doing (max 2)",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-4",
+              "kind": "tree-node",
+              "label": "Doing (max 2)",
+            },
+          ],
+          "startLeft": 5,
+          "startRight": 5,
+          "title": "Possible rename: "DoingRenamed (max 2)" → "Doing (max 2)"",
+        },
+      ],
+      "reorder": [
+        {
+          "changeKind": "added",
+          "confidence": "unclassified",
+          "deleteCount": 0,
+          "detail": "This change includes lines that are not nodes or relationships the review understands (styles, directions, titles or preprocessor lines). Review every changed line in Source.",
+          "id": "change-1",
+          "leftTargets": [],
+          "replacement": [
+            "Kim, due Friday; <<high>>",
+          ],
+          "rightTargets": [],
+          "startLeft": 7,
+          "startRight": 7,
+          "title": "Unclassified source change",
+        },
+        {
+          "changeKind": "removed",
+          "confidence": "probable",
+          "deleteCount": 1,
+          "detail": "The node "Update the price list / Kim, due Friday" under "Doing (max 2)" is removed. This change also touches other source regions, so partial acceptance is disabled; apply them together.",
+          "id": "change-2",
+          "leftTargets": [
+            {
+              "id": "wbs-6",
+              "kind": "tree-node",
+              "label": "Update the price list
+Kim, due Friday",
+            },
+          ],
+          "replacement": [],
+          "rightTargets": [],
+          "startLeft": 8,
+          "startRight": 9,
+          "title": "Remove "Update the price list / Kim, due Friday" (part 1)",
+        },
+      ],
+      "reorder (reversed)": [
+        {
+          "changeKind": "added",
+          "confidence": "probable",
+          "deleteCount": 0,
+          "detail": "A node "Update the price list / Kim, due Friday" is added under "Doing (max 2)". This change also touches other source regions, so partial acceptance is disabled; apply them together.",
+          "id": "change-1",
+          "leftTargets": [],
+          "replacement": [
+            "***:Update the price list",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-6",
+              "kind": "tree-node",
+              "label": "Update the price list
+Kim, due Friday",
+            },
+          ],
+          "startLeft": 7,
+          "startRight": 7,
+          "title": "Add "Update the price list / Kim, due Friday" (part 1)",
+        },
+        {
+          "changeKind": "removed",
+          "confidence": "probable",
+          "deleteCount": 1,
+          "detail": "The node "Update the price list / ** Review / *** New start page / ** Done / *** Pick a name <<done>> / @endwbs" under "Doing (max 2)" is removed. This change also touches other source regions, so partial acceptance is disabled; apply them together.",
+          "id": "change-2",
+          "leftTargets": [
+            {
+              "id": "wbs-6",
+              "kind": "tree-node",
+              "label": "Update the price list
+** Review
+*** New start page
+** Done
+*** Pick a name <<done>>
+@endwbs",
+            },
+          ],
+          "replacement": [],
+          "rightTargets": [],
+          "startLeft": 8,
+          "startRight": 9,
+          "title": "Remove "Update the price list / ** Review / *** New start page / ** Done / *** Pick a name <<done>> / @endwbs" (part 1)",
+        },
+      ],
+      "theme": [
+        {
+          "changeKind": "added",
+          "confidence": "confirmed",
+          "deleteCount": 0,
+          "detail": "The changed source is a native PlantUML theme directive.",
+          "id": "change-1",
+          "leftTargets": [],
+          "replacement": [
+            "!theme plain",
+          ],
+          "rightTargets": [],
+          "startLeft": 1,
+          "startRight": 1,
+          "title": "Set diagram theme to plain",
+        },
+      ],
+      "theme (reversed)": [
+        {
+          "changeKind": "removed",
+          "confidence": "confirmed",
+          "deleteCount": 1,
+          "detail": "The changed source is a native PlantUML theme directive.",
+          "id": "change-1",
+          "leftTargets": [],
+          "replacement": [],
+          "rightTargets": [],
+          "startLeft": 1,
+          "startRight": 1,
+          "title": "Remove diagram theme plain",
+        },
+      ],
+      "truncated": [
+        {
+          "changeKind": "removed",
+          "confidence": "confirmed",
+          "deleteCount": 7,
+          "detail": "Remove "Review" and its 1 descendant; Remove "Done" and its 1 descendant; Remove "Update the price list / Kim, due Friday".",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-7",
+              "kind": "tree-node",
+              "label": "Review",
+            },
+            {
+              "id": "wbs-9",
+              "kind": "tree-node",
+              "label": "Done",
+            },
+            {
+              "id": "wbs-6",
+              "kind": "tree-node",
+              "label": "Update the price list
+Kim, due Friday",
+            },
+          ],
+          "replacement": [],
+          "rightTargets": [],
+          "startLeft": 7,
+          "startRight": 7,
+          "title": "Remove 3 nodes",
+        },
+      ],
+      "truncated (reversed)": [
+        {
+          "changeKind": "added",
+          "confidence": "confirmed",
+          "deleteCount": 0,
+          "detail": "Add "Review" with 1 descendant; Add "Done" with 1 descendant; Add "Update the price list / Kim, due Friday".",
+          "id": "change-1",
+          "leftTargets": [],
+          "replacement": [
+            "***:Update the price list",
+            "Kim, due Friday; <<high>>",
+            "** Review",
+            "*** New start page",
+            "** Done",
+            "*** Pick a name <<done>>",
+            "@endwbs",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-7",
+              "kind": "tree-node",
+              "label": "Review",
+            },
+            {
+              "id": "wbs-9",
+              "kind": "tree-node",
+              "label": "Done",
+            },
+            {
+              "id": "wbs-6",
+              "kind": "tree-node",
+              "label": "Update the price list
+Kim, due Friday",
+            },
+          ],
+          "startLeft": 7,
+          "startRight": 7,
+          "title": "Add 3 nodes",
+        },
+      ],
+    },
+  },
+  {
+    "id": "release-board",
+    "results": {
+      "add": [
+        {
+          "changeKind": "added",
+          "confidence": "confirmed",
+          "deleteCount": 0,
+          "detail": "A node "Extra" is added under "Release 2.0".",
+          "id": "change-1",
+          "leftTargets": [],
+          "replacement": [
+            "** Extra",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-10",
+              "kind": "tree-node",
+              "label": "Extra",
+            },
+          ],
+          "startLeft": 11,
+          "startRight": 11,
+          "title": "Add "Extra"",
+        },
+      ],
+      "add (reversed)": [
+        {
+          "changeKind": "removed",
+          "confidence": "confirmed",
+          "deleteCount": 1,
+          "detail": "The node "Extra" under "Release 2.0" is removed.",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-10",
+              "kind": "tree-node",
+              "label": "Extra",
+            },
+          ],
+          "replacement": [],
+          "rightTargets": [],
+          "startLeft": 11,
+          "startRight": 11,
+          "title": "Remove "Extra"",
+        },
+      ],
+      "addAndRemove": [
+        {
+          "changeKind": "removed",
+          "confidence": "confirmed",
+          "deleteCount": 1,
+          "detail": "The node "Test the upgrade" under "In progress (max 2)" is removed.",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-5",
+              "kind": "tree-node",
+              "label": "Test the upgrade",
+            },
+          ],
+          "replacement": [],
+          "rightTargets": [],
+          "startLeft": 6,
+          "startRight": 6,
+          "title": "Remove "Test the upgrade"",
+        },
+        {
+          "changeKind": "added",
+          "confidence": "confirmed",
+          "deleteCount": 0,
+          "detail": "A node "Extra" is added under "Release 2.0".",
+          "id": "change-2",
+          "leftTargets": [],
+          "replacement": [
+            "** Extra",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-9",
+              "kind": "tree-node",
+              "label": "Extra",
+            },
+          ],
+          "startLeft": 11,
+          "startRight": 10,
+          "title": "Add "Extra"",
+        },
+      ],
+      "addAndRemove (reversed)": [
+        {
+          "changeKind": "added",
+          "confidence": "confirmed",
+          "deleteCount": 0,
+          "detail": "A node "Test the upgrade" is added under "In progress (max 2)".",
+          "id": "change-1",
+          "leftTargets": [],
+          "replacement": [
+            "*** Test the upgrade <<high>>",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-5",
+              "kind": "tree-node",
+              "label": "Test the upgrade",
+            },
+          ],
+          "startLeft": 6,
+          "startRight": 6,
+          "title": "Add "Test the upgrade"",
+        },
+        {
+          "changeKind": "removed",
+          "confidence": "confirmed",
+          "deleteCount": 1,
+          "detail": "The node "Extra" under "Release 2.0" is removed.",
+          "id": "change-2",
+          "leftTargets": [
+            {
+              "id": "wbs-9",
+              "kind": "tree-node",
+              "label": "Extra",
+            },
+          ],
+          "replacement": [],
+          "rightTargets": [],
+          "startLeft": 10,
+          "startRight": 11,
+          "title": "Remove "Extra"",
+        },
+      ],
+      "addAndRename": [
+        {
+          "changeKind": "modified",
+          "confidence": "probable",
+          "deleteCount": 1,
+          "detail": "The node "Update screenshots" is renamed to "Update screenshotsRenamed"; its place and styling stay the same.",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-3",
+              "kind": "tree-node",
+              "label": "Update screenshots",
+            },
+          ],
+          "rename": true,
+          "replacement": [
+            "*** Update screenshotsRenamed",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-3",
+              "kind": "tree-node",
+              "label": "Update screenshotsRenamed",
+            },
+          ],
+          "startLeft": 4,
+          "startRight": 4,
+          "title": "Possible rename: "Update screenshots" → "Update screenshotsRenamed"",
+        },
+        {
+          "changeKind": "added",
+          "confidence": "confirmed",
+          "deleteCount": 0,
+          "detail": "A node "Extra" is added under "Release 2.0".",
+          "id": "change-2",
+          "leftTargets": [],
+          "replacement": [
+            "** Extra",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-10",
+              "kind": "tree-node",
+              "label": "Extra",
+            },
+          ],
+          "startLeft": 11,
+          "startRight": 11,
+          "title": "Add "Extra"",
+        },
+      ],
+      "addAndRename (reversed)": [
+        {
+          "changeKind": "modified",
+          "confidence": "probable",
+          "deleteCount": 1,
+          "detail": "The node "Update screenshotsRenamed" is renamed to "Update screenshots"; its place and styling stay the same.",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-3",
+              "kind": "tree-node",
+              "label": "Update screenshotsRenamed",
+            },
+          ],
+          "rename": true,
+          "replacement": [
+            "*** Update screenshots",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-3",
+              "kind": "tree-node",
+              "label": "Update screenshots",
+            },
+          ],
+          "startLeft": 4,
+          "startRight": 4,
+          "title": "Possible rename: "Update screenshotsRenamed" → "Update screenshots"",
+        },
+        {
+          "changeKind": "removed",
+          "confidence": "confirmed",
+          "deleteCount": 1,
+          "detail": "The node "Extra" under "Release 2.0" is removed.",
+          "id": "change-2",
+          "leftTargets": [
+            {
+              "id": "wbs-10",
+              "kind": "tree-node",
+              "label": "Extra",
+            },
+          ],
+          "replacement": [],
+          "rightTargets": [],
+          "startLeft": 11,
+          "startRight": 11,
+          "title": "Remove "Extra"",
+        },
+      ],
+      "dependenciesToStarts": [],
+      "dependenciesToStarts (reversed)": [],
+      "firstDependencyToStart": [],
+      "firstDependencyToStart (reversed)": [],
+      "identical": [],
+      "identical (reversed)": [],
+      "moveDown": [
+        {
+          "changeKind": "removed",
+          "confidence": "probable",
+          "deleteCount": 1,
+          "detail": "The nodes keep their meaning; their lines are moved or rewritten (for example indentation or spacing). Where the other side of a move is in another change, apply them together.",
+          "id": "change-1",
+          "leftTargets": [],
+          "replacement": [],
+          "rightTargets": [],
+          "startLeft": 2,
+          "startRight": 2,
+          "title": "Reorder or reformat node lines",
+        },
+        {
+          "changeKind": "added",
+          "confidence": "probable",
+          "deleteCount": 0,
+          "detail": "The nodes keep their meaning; their lines are moved or rewritten (for example indentation or spacing). Where the other side of a move is in another change, apply them together.",
+          "id": "change-2",
+          "leftTargets": [],
+          "replacement": [
+            "** To do",
+          ],
+          "rightTargets": [],
+          "startLeft": 6,
+          "startRight": 5,
+          "title": "Reorder or reformat node lines",
+        },
+      ],
+      "moveDown (reversed)": [
+        {
+          "changeKind": "added",
+          "confidence": "probable",
+          "deleteCount": 0,
+          "detail": "The node "To do" keeps its parent but moves to another position among its siblings. This change also touches other source regions, so partial acceptance is disabled; apply them together.",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-4",
+              "kind": "tree-node",
+              "label": "To do",
+            },
+          ],
+          "replacement": [
+            "** To do",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-1",
+              "kind": "tree-node",
+              "label": "To do",
+            },
+          ],
+          "startLeft": 2,
+          "startRight": 2,
+          "title": "Reorder "To do" under "Release 2.0" (part 1)",
+        },
+        {
+          "changeKind": "removed",
+          "confidence": "probable",
+          "deleteCount": 1,
+          "detail": "The node "To do" keeps its parent but moves to another position among its siblings. This change also touches other source regions, so partial acceptance is disabled; apply them together.",
+          "id": "change-2",
+          "leftTargets": [
+            {
+              "id": "wbs-4",
+              "kind": "tree-node",
+              "label": "To do",
+            },
+          ],
+          "replacement": [],
+          "rightTargets": [
+            {
+              "id": "wbs-1",
+              "kind": "tree-node",
+              "label": "To do",
+            },
+          ],
+          "startLeft": 5,
+          "startRight": 6,
+          "title": "Reorder "To do" under "Release 2.0" (part 2)",
+        },
+      ],
+      "removeFirst": [
+        {
+          "changeKind": "removed",
+          "confidence": "probable",
+          "deleteCount": 1,
+          "detail": "The node "Release 2.0" as a top-level node is removed together with 9 descendants. This change also touches other source regions, so partial acceptance is disabled; apply them together.",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-0",
+              "kind": "tree-node",
+              "label": "Release 2.0",
+            },
+          ],
+          "replacement": [],
+          "rightTargets": [],
+          "startLeft": 1,
+          "startRight": 1,
+          "title": "Remove "Release 2.0" and its 9 descendants (part 1)",
+        },
+      ],
+      "removeFirst (reversed)": [
+        {
+          "changeKind": "added",
+          "confidence": "probable",
+          "deleteCount": 0,
+          "detail": "A node "Release 2.0" is added as a top-level node together with 9 descendants. This change also touches other source regions, so partial acceptance is disabled; apply them together.",
+          "id": "change-1",
+          "leftTargets": [],
+          "replacement": [
+            "* Release 2.0 <<kanban>>",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-0",
+              "kind": "tree-node",
+              "label": "Release 2.0",
+            },
+          ],
+          "startLeft": 1,
+          "startRight": 1,
+          "title": "Add "Release 2.0" with 9 descendants (part 1)",
+        },
+      ],
+      "removeMiddle": [
+        {
+          "changeKind": "removed",
+          "confidence": "confirmed",
+          "deleteCount": 1,
+          "detail": "The node "Test the upgrade" under "In progress (max 2)" is removed.",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-5",
+              "kind": "tree-node",
+              "label": "Test the upgrade",
+            },
+          ],
+          "replacement": [],
+          "rightTargets": [],
+          "startLeft": 6,
+          "startRight": 6,
+          "title": "Remove "Test the upgrade"",
+        },
+      ],
+      "removeMiddle (reversed)": [
+        {
+          "changeKind": "added",
+          "confidence": "confirmed",
+          "deleteCount": 0,
+          "detail": "A node "Test the upgrade" is added under "In progress (max 2)".",
+          "id": "change-1",
+          "leftTargets": [],
+          "replacement": [
+            "*** Test the upgrade <<high>>",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-5",
+              "kind": "tree-node",
+              "label": "Test the upgrade",
+            },
+          ],
+          "startLeft": 6,
+          "startRight": 6,
+          "title": "Add "Test the upgrade"",
+        },
+      ],
+      "rename": [
+        {
+          "changeKind": "modified",
+          "confidence": "probable",
+          "deleteCount": 1,
+          "detail": "The node "Update screenshots" is renamed to "Update screenshotsRenamed"; its place and styling stay the same.",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-3",
+              "kind": "tree-node",
+              "label": "Update screenshots",
+            },
+          ],
+          "rename": true,
+          "replacement": [
+            "*** Update screenshotsRenamed",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-3",
+              "kind": "tree-node",
+              "label": "Update screenshotsRenamed",
+            },
+          ],
+          "startLeft": 4,
+          "startRight": 4,
+          "title": "Possible rename: "Update screenshots" → "Update screenshotsRenamed"",
+        },
+      ],
+      "rename (reversed)": [
+        {
+          "changeKind": "modified",
+          "confidence": "probable",
+          "deleteCount": 1,
+          "detail": "The node "Update screenshotsRenamed" is renamed to "Update screenshots"; its place and styling stay the same.",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-3",
+              "kind": "tree-node",
+              "label": "Update screenshotsRenamed",
+            },
+          ],
+          "rename": true,
+          "replacement": [
+            "*** Update screenshots",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-3",
+              "kind": "tree-node",
+              "label": "Update screenshots",
+            },
+          ],
+          "startLeft": 4,
+          "startRight": 4,
+          "title": "Possible rename: "Update screenshotsRenamed" → "Update screenshots"",
+        },
+      ],
+      "reorder": [
+        {
+          "changeKind": "added",
+          "confidence": "probable",
+          "deleteCount": 0,
+          "detail": "The node "Sign the installers" keeps its parent but moves to another position among its siblings. This change also touches other source regions, so partial acceptance is disabled; apply them together.",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-6",
+              "kind": "tree-node",
+              "label": "Sign the installers",
+            },
+          ],
+          "replacement": [
+            "*** Sign the installers <<blocked>>",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-5",
+              "kind": "tree-node",
+              "label": "Sign the installers",
+            },
+          ],
+          "startLeft": 6,
+          "startRight": 6,
+          "title": "Reorder "Sign the installers" under "In progress (max 2)" (part 1)",
+        },
+        {
+          "changeKind": "removed",
+          "confidence": "probable",
+          "deleteCount": 1,
+          "detail": "The node "Sign the installers" keeps its parent but moves to another position among its siblings. This change also touches other source regions, so partial acceptance is disabled; apply them together.",
+          "id": "change-2",
+          "leftTargets": [
+            {
+              "id": "wbs-6",
+              "kind": "tree-node",
+              "label": "Sign the installers",
+            },
+          ],
+          "replacement": [],
+          "rightTargets": [
+            {
+              "id": "wbs-5",
+              "kind": "tree-node",
+              "label": "Sign the installers",
+            },
+          ],
+          "startLeft": 7,
+          "startRight": 8,
+          "title": "Reorder "Sign the installers" under "In progress (max 2)" (part 2)",
+        },
+      ],
+      "reorder (reversed)": [
+        {
+          "changeKind": "added",
+          "confidence": "probable",
+          "deleteCount": 0,
+          "detail": "The node "Test the upgrade" keeps its parent but moves to another position among its siblings. This change also touches other source regions, so partial acceptance is disabled; apply them together.",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-6",
+              "kind": "tree-node",
+              "label": "Test the upgrade",
+            },
+          ],
+          "replacement": [
+            "*** Test the upgrade <<high>>",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-5",
+              "kind": "tree-node",
+              "label": "Test the upgrade",
+            },
+          ],
+          "startLeft": 6,
+          "startRight": 6,
+          "title": "Reorder "Test the upgrade" under "In progress (max 2)" (part 1)",
+        },
+        {
+          "changeKind": "removed",
+          "confidence": "probable",
+          "deleteCount": 1,
+          "detail": "The node "Test the upgrade" keeps its parent but moves to another position among its siblings. This change also touches other source regions, so partial acceptance is disabled; apply them together.",
+          "id": "change-2",
+          "leftTargets": [
+            {
+              "id": "wbs-6",
+              "kind": "tree-node",
+              "label": "Test the upgrade",
+            },
+          ],
+          "replacement": [],
+          "rightTargets": [
+            {
+              "id": "wbs-5",
+              "kind": "tree-node",
+              "label": "Test the upgrade",
+            },
+          ],
+          "startLeft": 7,
+          "startRight": 8,
+          "title": "Reorder "Test the upgrade" under "In progress (max 2)" (part 2)",
+        },
+      ],
+      "theme": [
+        {
+          "changeKind": "added",
+          "confidence": "confirmed",
+          "deleteCount": 0,
+          "detail": "The changed source is a native PlantUML theme directive.",
+          "id": "change-1",
+          "leftTargets": [],
+          "replacement": [
+            "!theme plain",
+          ],
+          "rightTargets": [],
+          "startLeft": 1,
+          "startRight": 1,
+          "title": "Set diagram theme to plain",
+        },
+      ],
+      "theme (reversed)": [
+        {
+          "changeKind": "removed",
+          "confidence": "confirmed",
+          "deleteCount": 1,
+          "detail": "The changed source is a native PlantUML theme directive.",
+          "id": "change-1",
+          "leftTargets": [],
+          "replacement": [],
+          "rightTargets": [],
+          "startLeft": 1,
+          "startRight": 1,
+          "title": "Remove diagram theme plain",
+        },
+      ],
+      "truncated": [
+        {
+          "changeKind": "removed",
+          "confidence": "confirmed",
+          "deleteCount": 6,
+          "detail": "Remove "Done" and its 2 descendants; Remove "Test the upgrade"; Remove "Sign the installers".",
+          "id": "change-1",
+          "leftTargets": [
+            {
+              "id": "wbs-7",
+              "kind": "tree-node",
+              "label": "Done",
+            },
+            {
+              "id": "wbs-5",
+              "kind": "tree-node",
+              "label": "Test the upgrade",
+            },
+            {
+              "id": "wbs-6",
+              "kind": "tree-node",
+              "label": "Sign the installers",
+            },
+          ],
+          "replacement": [],
+          "rightTargets": [],
+          "startLeft": 6,
+          "startRight": 6,
+          "title": "Remove 3 nodes",
+        },
+      ],
+      "truncated (reversed)": [
+        {
+          "changeKind": "added",
+          "confidence": "confirmed",
+          "deleteCount": 0,
+          "detail": "Add "Done" with 2 descendants; Add "Test the upgrade"; Add "Sign the installers".",
+          "id": "change-1",
+          "leftTargets": [],
+          "replacement": [
+            "*** Test the upgrade <<high>>",
+            "*** Sign the installers <<blocked>>",
+            "** Done",
+            "*** Freeze features <<done>>",
+            "*** Create the release branch <<done>>",
+            "@endwbs",
+          ],
+          "rightTargets": [
+            {
+              "id": "wbs-7",
+              "kind": "tree-node",
+              "label": "Done",
+            },
+            {
+              "id": "wbs-5",
+              "kind": "tree-node",
+              "label": "Test the upgrade",
+            },
+            {
+              "id": "wbs-6",
+              "kind": "tree-node",
+              "label": "Sign the installers",
+            },
+          ],
+          "startLeft": 6,
+          "startRight": 6,
+          "title": "Add 3 nodes",
+        },
+      ],
+    },
+  },
+]
+`;
+
 exports[`buildReviewGroups over every starter and example > gives the same groups for mindmap as before the per-kind split 1`] = `
 [
   {

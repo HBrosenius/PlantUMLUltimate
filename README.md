@@ -1,6 +1,6 @@
 # PlantUML Ultimate
 
-PlantUML Ultimate is a local-first, browser-based editor for creating and maintaining PlantUML WBS, Gantt, Activity, Sequence, Use Case, Class, Component, Mindmap, State, and C4 diagrams. It combines a source-code editor with a directly interactive diagram while keeping the PlantUML text as the single source of truth.
+PlantUML Ultimate is a local-first, browser-based editor for creating and maintaining PlantUML WBS, Kanban, Gantt, Activity, Sequence, Use Case, Class, Component, Mindmap, State, and C4 diagrams. It combines a source-code editor with a directly interactive diagram while keeping the PlantUML text as the single source of truth.
 
 The application runs entirely in the browser. Diagram rendering, editing, workspace recovery, and exports do not require a PlantUML server.
 
@@ -8,7 +8,7 @@ Try the hosted application at [plantuml.brosenius.se](https://plantuml.brosenius
 
 ## Highlights
 
-- Diagram-type chooser for WBS, Gantt, Activity, Sequence, Use Case, Class, Component, Mindmap, State, and C4 documents
+- Diagram-type chooser for WBS, Kanban, Gantt, Activity, Sequence, Use Case, Class, Component, Mindmap, State, and C4 documents
 - CodeMirror editor with diagram-specific syntax highlighting, diagnostics, quick fixes, and context-aware completion
 - Semantic reference highlighting, navigation, and document-wide rename actions
 - Conservative semantic review for every diagram kind, with grouped acceptance and local patch/report export
@@ -146,7 +146,7 @@ Sequence documents support the common PlantUML object and interaction families t
 
 The Add menu creates participants, messages, fragments, activations, notes, references, participant boxes, and timeline controls. Clicking supported diagram objects opens their inspector; participants and messages can also be reordered or reconnected by dragging. The code editor remains the authoritative escape hatch for valid PlantUML syntax that does not need a dedicated visual control.
 
-## Use Case, Class, Component, Activity, WBS, Mindmap, State, and C4 diagrams
+## Use Case, Class, Component, Activity, WBS, Kanban, Mindmap, State, and C4 diagrams
 
 The other diagram editors provide the same source-first workflow with diagram-specific creation tools and inspectors:
 
@@ -155,6 +155,7 @@ The other diagram editors provide the same source-first workflow with diagram-sp
 - **Component** supports software components, interfaces, databases, queues, clouds, nodes, artifacts, files, folders, rectangles, packages, notes, relationships, general diagram settings, and AI-assisted edits (right-click a component or container, or use Ask AI to change this… in its inspector) that are reviewed per change before they are applied.
 - **Activity** supports actions, partitions, notes, control structures, terminals, arrows, visual reordering, connection workflows, and AI-assisted edits (right-click an action or partition, or use Ask AI to change this… in its inspector) that are reviewed per change before they are applied.
 - **WBS** supports node creation, structured branch editing, subtree movement, relationships, colors, and keyboard or pointer reordering.
+- **Kanban** boards are WBS source with `<<kanban>>` at the end of the first line: `**` lines are columns and `***` lines are cards. The app draws them as a board, adds the look only when drawing (your file keeps no style, so other PlantUML tools draw a tree), colours `<<blocked>>`, `<<high>>` and `<<done>>` cards, and warns when a column such as `** Doing (max 3)` holds more cards than its limit. Boards are edited in the source for now.
 - **Mindmap** supports adding, renaming, deleting, moving and reordering nodes, side changes, bulk actions, and copy, paste and duplicate for selected nodes.
 - **State** supports states, transitions, composite states, regions and history, with selection, inspectors, canvas gestures and Stage.
 - **C4** supports the Context, Container, Component, Dynamic and Deployment starters with the bundled C4-PlantUML library, plus ribbon, dialogs, a properties panel and canvas editing for elements and relationships. See [Includes and C4](docs/includes-c4-plan.md) and [C4 editing](docs/c4-editing-plan.md).
@@ -508,6 +509,7 @@ packages/diagram-class/      Class parser, model, and source transformations
 packages/diagram-activity/   Activity parser, model, and source transformations
 packages/diagram-tree/       Shared marker-tree parser and subtree operations (used by WBS)
 packages/diagram-wbs/        WBS parser, model, and source transformations
+packages/diagram-kanban/     Kanban board view of a WBS: columns, cards and limits
 packages/diagram-mindmap/    Mindmap parser, model, and source transformations
 packages/diagram-state/      State parser, model, and source transformations
 packages/diagram-c4/         C4 parser, model, and source transformations
