@@ -93,12 +93,12 @@ describe("requests with material", () => {
     );
     expect(system).not.toContain("become entities");
     expect(system).toContain(
-      "In a class diagram a column line must not contain parentheses, because PlantUML reads a member with parentheses as a method: write the type without its length or precision (`email : VARCHAR`, `total : NUMERIC`), and mark keys with a stereotype such as `<<PK>>` or `<<FK>>` after the type.",
+      "In a class diagram, start a column line that contains parentheses with `{field}`, as in `{field} email : VARCHAR(255)`, because PlantUML otherwise reads it as a method; never change or drop the parentheses. Mark keys with a stereotype such as `<<PK>>` or `<<FK>>` after the type.",
     );
   });
 
   it("keep the column rule out of requests without material", () => {
-    expect(buildProviderRequest(draft).system).not.toContain("must not contain parentheses");
+    expect(buildProviderRequest(draft).system).not.toContain("contains parentheses");
   });
 
   it("cannot have their fence closed by the material", () => {

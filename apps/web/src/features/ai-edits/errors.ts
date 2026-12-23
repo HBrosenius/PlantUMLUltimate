@@ -39,6 +39,7 @@ export function mapAiError(
   error: unknown,
   signal?: AbortSignal,
   providerId: AiProviderId = DEFAULT_AI_PROVIDER,
+  withImage = false,
 ): AiEditError {
   const console_ = AI_PROVIDERS[providerId].consoleName;
   if (error instanceof AiEditError) return error;
@@ -79,7 +80,9 @@ export function mapAiError(
       "invalid_request",
       /credit balance|insufficient|quota/i.test(message)
         ? `The account behind this key has no credits left. Add credits in the ${console_}.`
-        : "The service rejected the request. Shorten the instruction or the selection and try again.",
+        : withImage
+          ? "The service rejected the request. The selected model may not accept images: pick another model in Settings > AI assistant, or remove the image and describe the diagram in text."
+          : "The service rejected the request. Shorten the instruction or the selection and try again.",
     );
   if (status !== undefined && status >= 500)
     return new AiEditError("server", "The service had an error. Try again in a minute.");

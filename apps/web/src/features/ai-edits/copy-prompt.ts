@@ -4,6 +4,10 @@ import { checkProposal } from "./proposal-checks";
 import { parseProposalText } from "./provider-types";
 import { AI_OUTPUT_SCHEMA, buildProviderRequest, checkRequestSize, type AiEditRequest } from "./prompt";
 
+/** Only for a draft with an image: the clipboard cannot carry it, so the user attaches it. */
+export const ATTACHED_IMAGE_NOTE =
+  "The image is attached to this message separately from this text. If you cannot see an attached image, ask for it in `questions` and leave `revisedSource` empty.";
+
 const REPLY_FORMAT = [
   "How to answer: reply with one JSON object and nothing else, shaped like this schema.",
   "Put the whole PlantUML document in `revisedSource`.",
@@ -14,8 +18,9 @@ const REPLY_FORMAT = [
  * built by the same function (`buildProviderRequest`), plus the reply format a provider would get from the schema.
  */
 export function buildCopyPrompt(request: AiEditRequest): string {
-  const { system, user } = buildProviderRequest(request);
-  return [system, "----", user, "----", REPLY_FORMAT, JSON.stringify(AI_OUTPUT_SCHEMA, null, 2)].join("\n\n");
+  const { system, user, image } = buildProviderRequest(request);
+  const note = image ? [ATTACHED_IMAGE_NOTE] : [];
+  return [system, "----", user, "----", ...note, REPLY_FORMAT, JSON.stringify(AI_OUTPUT_SCHEMA, null, 2)].join("\n\n");
 }
 
 const NO_DIAGRAM = "That reply has no diagram in it. Paste the whole reply, including the @start and @end lines.";

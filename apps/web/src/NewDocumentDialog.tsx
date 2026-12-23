@@ -271,8 +271,8 @@ export function NewDocumentDialog({
                 onChange={(event) => setDescription(event.target.value)}
               />
               <small>
-                Creates the diagram, then drafts it with AI. You can add code, an OpenAPI description or SQL in the next
-                step. You review the draft before it is applied.
+                Creates the diagram, then drafts it with AI. You can add code, an OpenAPI description, SQL or an image
+                in the next step. You review the draft before it is applied.
               </small>
             </label>
           )}

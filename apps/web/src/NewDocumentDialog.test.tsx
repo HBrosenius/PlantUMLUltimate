@@ -108,7 +108,7 @@ describe("NewDocumentDialog create route", () => {
 
   it("offers the AI draft without a description, for somebody who only has material", () => {
     const { onChoose } = open();
-    expect(screen.getByText(/add code, an OpenAPI description or SQL in the next/)).toBeTruthy();
+    expect(screen.getByText(/add code, an OpenAPI description, SQL or an image in the next/)).toBeTruthy();
     const draft = screen.getByRole("button", { name: "Create and draft with AI" }) as HTMLButtonElement;
     expect(draft.disabled).toBe(false);
     fireEvent.click(draft);

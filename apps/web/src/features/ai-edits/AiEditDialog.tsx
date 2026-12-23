@@ -6,7 +6,7 @@ import { instructionWithAnswers, runAiEdit, type AiEditOutcome, type AiEditPhase
 import { estimateCostUsd, findAiModel, hasPrice, type AiUsage } from "./models";
 import { AI_PROVIDERS } from "./providers";
 import {
-  DEFAULT_MATERIAL_INSTRUCTION,
+  defaultInstructionFor,
   hasRequestInput,
   materialOf,
   materialSizeProblem,
@@ -19,6 +19,8 @@ import { checkPastedReply } from "./copy-prompt";
 import { CopyPromptPanel } from "./CopyPromptPanel";
 import { WhatWillBeSent } from "./WhatWillBeSent";
 import { MaterialField } from "./MaterialField";
+import { ImageField } from "./ImageField";
+import { useDraftImage } from "./use-draft-image";
 import { ProposalReview } from "./ProposalReview";
 
 type View =
@@ -90,6 +92,7 @@ export function AiEditDialog({
   const [view, setView] = useState<View>({ name: "compose" });
   const [instruction, setInstruction] = useState(create?.description ?? "");
   const [material, setMaterial] = useState("");
+  const picture = useDraftImage();
   const [reply, setReply] = useState("");
   const [via, setVia] = useState<"provider" | "paste">("provider");
   const [answers, setAnswers] = useState<string[]>([]);
@@ -106,7 +109,7 @@ export function AiEditDialog({
   useEffect(() => () => abort.current?.abort(), []);
 
   const mode = create ? "create" : "edit";
-  const request: AiEditRequest = { kind, source: opened, selection, instruction, mode, material };
+  const request: AiEditRequest = { kind, source: opened, selection, instruction, mode, material, image: picture.image };
   const keyReady = isAiAssistantReady(settings);
 
   const showOutcome = (outcome: AiEditOutcome) => {
@@ -160,7 +163,7 @@ export function AiEditDialog({
   };
 
   const tooMuchMaterial = Boolean(materialSizeProblem(materialOf(request)));
-  const canSend = hasRequestInput(request) && !tooMuchMaterial && !readOnly && keyReady;
+  const canSend = hasRequestInput(request) && !tooMuchMaterial && !picture.busy && !readOnly && keyReady;
   const working = view.name === "working";
 
   return (
@@ -210,6 +213,7 @@ export function AiEditDialog({
               />
             </label>
             {create && <MaterialField value={material} onChange={setMaterial} />}
+            {create && <ImageField draft={picture} />}
             {keyReady ? (
               <>
                 <WhatWillBeSent request={request} model={settings.model} provider={settings.provider} />
@@ -225,6 +229,7 @@ export function AiEditDialog({
                     onCheck={checkReply}
                     canCheck={!readOnly}
                     create={Boolean(create)}
+                    preparing={picture.busy}
                   />
                 </details>
               </>
@@ -237,6 +242,7 @@ export function AiEditDialog({
                   onCheck={checkReply}
                   canCheck={!readOnly}
                   create={Boolean(create)}
+                  preparing={picture.busy}
                 />
                 <p>To send it straight from here instead, add your own API key in Settings → AI assistant.</p>
               </>
@@ -368,8 +374,8 @@ export function AiEditDialog({
               <button
                 type="button"
                 onClick={() => {
-                  // With material alone, keep saying what was asked for above the answers.
-                  const asked = instruction.trim() || (materialOf(request) ? DEFAULT_MATERIAL_INSTRUCTION : "");
+                  // With material or an image alone, keep saying what was asked for above the answers.
+                  const asked = instruction.trim() || defaultInstructionFor(request);
                   const next = instructionWithAnswers(asked, view.questions, answers);
                   setInstruction(next);
                   if (via === "paste") setView({ name: "compose" });

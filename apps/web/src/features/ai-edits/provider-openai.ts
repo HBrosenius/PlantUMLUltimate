@@ -1,4 +1,4 @@
-import type { ResponseCreateParamsBase } from "openai/resources/responses/responses";
+import type { ResponseCreateParamsBase, ResponseInput } from "openai/resources/responses/responses";
 import { AiEditError, mapAiError } from "./errors";
 import type { AiProviderRequest } from "./prompt";
 import {
@@ -61,12 +61,26 @@ export interface OpenAiClientLike {
 
 export type OpenAiClientFactory = (apiKey: string) => Promise<OpenAiClientLike> | OpenAiClientLike;
 
+/** The user message alone, or with the image before it. */
+function userInput({ user, image }: AiProviderRequest): string | ResponseInput {
+  if (!image) return user;
+  return [
+    {
+      role: "user",
+      content: [
+        { type: "input_image", image_url: `data:${image.mediaType};base64,${image.data}`, detail: "high" },
+        { type: "input_text", text: user },
+      ],
+    },
+  ];
+}
+
 /** The exact body sent to the API (the key travels in a header and is never part of it). */
 export function buildOpenAiBody(request: AiProviderRequest, model: string): OpenAiRequestBody {
   return {
     model,
     instructions: request.system,
-    input: request.user,
+    input: userInput(request),
     max_output_tokens: Math.min(MAX_OUTPUT_TOKENS, request.maxOutputTokens + REASONING_HEADROOM_TOKENS),
     // The assistant is stateless: the answer is not kept on the provider's side for later retrieval.
     store: false,
@@ -154,7 +168,7 @@ function sendFor(provider: OpenAiCompatibleId) {
         signal?.removeEventListener("abort", abort);
       }
     } catch (error) {
-      throw error instanceof AiEditError ? error : mapAiError(error, signal, provider);
+      throw error instanceof AiEditError ? error : mapAiError(error, signal, provider, Boolean(request.image));
     }
   };
 }

@@ -54,6 +54,41 @@
 .ai-material [role="status"] {
   color: var(--warning, var(--status-warning-strong));
 }
+.ai-image {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 10px 0;
+  padding: 8px;
+  border: 1px dashed var(--border, currentColor);
+  border-radius: 6px;
+}
+.ai-image p,
+.ai-image figure,
+.ai-sent-image {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ai-image img,
+.ai-sent-image img {
+  display: block;
+  max-width: 100%;
+  border: 1px solid var(--border, currentColor);
+}
+.ai-image img {
+  max-height: 160px;
+}
+.ai-sent-image img {
+  max-height: 320px;
+}
+.ai-image-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ai-image .ai-image-error {
+  color: var(--danger, #b3261e);
+}
 .ai-selection-preview {
   max-height: 120px;
   overflow: auto;
