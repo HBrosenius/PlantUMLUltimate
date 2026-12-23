@@ -13,6 +13,7 @@ import {
   type SetStateAction,
 } from "react";
 import { redetectDiagramKind, reclassifyStoredKind } from "@plantuml-studio/review-core";
+import { useFollowFile } from "./features/follow-file/use-follow-file";
 import {
   decodeDocument,
   encodeDocument,
@@ -162,6 +163,26 @@ export function useDocumentFiles({
   latestTabs.current = tabs;
   const stillOwned = (captured: DocumentSnapshot) =>
     latestTabs.current.getDocument(captured.id)?.historyId === captured.historyId;
+
+  const raiseFollowConflict = useCallback(
+    (conflict: ExternalFileConflict) => setExternalConflict((current) => current ?? conflict),
+    [],
+  );
+  const follow = useFollowFile({
+    hydrated,
+    tabs,
+    fileHandles,
+    fileSnapshots,
+    externalCheckSnoozedUntil,
+    saving,
+    externalConflict,
+    raiseConflict: raiseFollowConflict,
+    recordDocumentVersion,
+    setFileSaveState,
+    reportError,
+    reportSuccess,
+    setInteractionMessage,
+  });
 
   const addOpenedDocument = useCallback(
     async (opened: OpenedDocument | undefined) => {
@@ -374,6 +395,7 @@ export function useDocumentFiles({
 
   const saveDocument = useCallback(async () => {
     const active = tabs.getDocument(tabs.activeId);
+    if (active && follow.isFollowing(active.id)) return follow.saveNow(active.id);
     if (!active?.native) return saveDocumentAs();
     const handle = fileHandles.current.get(active.id);
     if (!handle) return saveDocumentAs();
@@ -451,6 +473,7 @@ export function useDocumentFiles({
   }, [
     fileHandles,
     fileSnapshots,
+    follow,
     recordDocumentVersion,
     reportError,
     saveDocumentAs,
@@ -555,13 +578,16 @@ export function useDocumentFiles({
     try {
       for (const [documentId, handle] of fileHandles.current) {
         const previous = fileSnapshots.current.get(documentId);
-        if (!previous) continue;
+        // A followed file has its own, faster check that takes turns with its writes.
+        if (!previous || follow.isFollowing(documentId)) continue;
         if (!latestTabs.current.getDocument(documentId)) continue;
         const externalResult = await readExternalFileSnapshot(handle, previous, documentKey(documentId));
         const external = externalResult.snapshot;
         // Read after the await: edits made while the file was being read must count as dirty.
         const documentSnapshot = latestTabs.current.getDocument(documentId);
-        if (!documentSnapshot) continue;
+        // Following may have started, or a save finished, while the file was being read.
+        if (!documentSnapshot || follow.isFollowing(documentId)) continue;
+        if (fileSnapshots.current.get(documentId) !== previous) continue;
         if (!externalFileChanged(previous, external)) {
           fileSnapshots.current.set(documentId, external);
           continue;
@@ -635,6 +661,7 @@ export function useDocumentFiles({
     externalCheckSnoozedUntil,
     fileHandles,
     fileSnapshots,
+    follow,
     recordDocumentVersion,
     reportError,
     setInteractionMessage,
@@ -823,8 +850,10 @@ export function useDocumentFiles({
     ],
   );
 
+  const savingNow = fileSaveState?.status === "saving" && fileSaveState.documentId === tabs.activeId;
   return {
-    fileSaveState,
+    fileSaveState: (savingNow ? undefined : follow.failureState(tabs.activeId)) ?? fileSaveState,
+    follow,
     externalConflict,
     openDocument,
     importDocumentFile: addOpenedFile,

@@ -1,4 +1,6 @@
 import type { Text } from "@codemirror/state";
+import { minimalChange } from "./features/follow-file/follow-file";
+import { followedDocuments } from "./features/follow-file/followed-documents";
 
 export { isStaleEcho } from "./stale-echo";
 
@@ -19,4 +21,13 @@ export function docText(doc: Text | undefined): string | undefined {
     texts.set(doc, text);
   }
   return text;
+}
+
+/**
+ * How the source editor takes a new value. A followed document keeps the cursor and scroll position when its file
+ * is reloaded, so only the changed part is replaced; every other document is replaced whole.
+ */
+export function editorValueChange(documentId: string | undefined, before: string, value: string) {
+  if (!documentId || !followedDocuments.has(documentId)) return { from: 0, to: before.length, insert: value };
+  return minimalChange(before, value.replace(/\r\n?/g, "\n"));
 }
