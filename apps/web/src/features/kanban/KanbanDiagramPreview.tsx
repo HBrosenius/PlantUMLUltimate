@@ -86,23 +86,31 @@ function moveDirection(event: KeyboardEvent | React.KeyboardEvent): Direction | 
  * panel, which moves the picture, so the second one is caught wherever it lands and nothing under it gets it.
  * Returns how to stop waiting.
  */
-function onSecondPress(x: number, y: number, slop: number, run: () => void): () => void {
+function onSecondPress(first: React.MouseEvent, slop: number, run: () => void): () => void {
+  const { clientX: x, clientY: y } = first;
   let second: number | undefined;
+  // The wait is counted from when the first press's result is on screen: a slow computer can take longer than the
+  // whole wait to draw the selection. The times are those of the presses themselves, not of a timer, which could run
+  // out before a press that was made in time is handled.
+  let shown = first.timeStamp;
+  let frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(() => (shown = performance.now()));
+  });
   const near = (event: PointerEvent) => Math.hypot(event.clientX - x, event.clientY - y) <= slop;
   const swallow = (event: Event) => {
     event.preventDefault();
     event.stopImmediatePropagation();
   };
   const stop = () => {
-    window.clearTimeout(timer);
+    cancelAnimationFrame(frame);
     window.removeEventListener("pointerdown", down, true);
     window.removeEventListener("pointermove", move, true);
     window.removeEventListener("pointerup", up, true);
     window.removeEventListener("pointercancel", stop, true);
   };
   const down = (event: PointerEvent) => {
-    if (event.button !== 0 || event.shiftKey || event.ctrlKey || event.metaKey || !near(event)) return stop();
-    window.clearTimeout(timer);
+    const late = event.timeStamp - shown > DOUBLE_MS;
+    if (late || event.button !== 0 || event.shiftKey || event.ctrlKey || event.metaKey || !near(event)) return stop();
     second = event.pointerId;
     swallow(event);
   };
@@ -117,7 +125,6 @@ function onSecondPress(x: number, y: number, slop: number, run: () => void): () 
     window.setTimeout(() => window.removeEventListener("click", swallow, true));
     run();
   };
-  const timer = window.setTimeout(stop, DOUBLE_MS);
   window.addEventListener("pointerdown", down, true);
   window.addEventListener("pointermove", move, true);
   window.addEventListener("pointerup", up, true);
@@ -561,7 +568,7 @@ export function KanbanDiagramPreview({
               // A click made with a key has no place for a second press to follow.
               if (!id || !editing || !event.detail || event.shiftKey || event.ctrlKey || event.metaKey) return;
               const slop = pressedWith.current === "touch" ? DOUBLE_SLOP.touch : DOUBLE_SLOP.mouse;
-              stopSecondPress.current = onSecondPress(event.clientX, event.clientY, slop, () => {
+              stopSecondPress.current = onSecondPress(event, slop, () => {
                 const element = root.current && itemElement(root.current, id);
                 if (element) latest.current.startRename(id, element);
               });

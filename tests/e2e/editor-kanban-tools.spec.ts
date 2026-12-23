@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./coverage";
-import { prepareEditor, readEditorSource, setSource, waitForDiagramRender } from "./editor-helpers";
+import { prepareEditor, readEditorSource, setSource, waitForDiagramRender, waitForInitialFit } from "./editor-helpers";
 
 const EMPTY = "@startwbs\n* <<kanban>>\n@endwbs";
 const BOARD =
@@ -26,12 +26,37 @@ const outline = (text: string) =>
     .map((row) => row.replace(/,$/, ""));
 const rows = (page: Page) => expect.poll(async () => outline(await readEditorSource(page)));
 
+/**
+ * Waits until the board has been drawn in one place for 20 frames. Closing the side panel widens the pane, and the
+ * board zooms to fit it a few frames later, after the render has already said it is up to date.
+ */
+const holdsStill = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let last = "";
+        let same = 0;
+        const look = () => {
+          const box = document.querySelector(".kanban-diagram svg")?.getBoundingClientRect();
+          const now = box ? `${box.x},${box.y},${box.width}` : "";
+          same = now && now === last ? same + 1 : 0;
+          last = now;
+          if (same >= 20) resolve();
+          else requestAnimationFrame(look);
+        };
+        look();
+      }),
+  );
+
 async function open(page: Page, text = BOARD) {
   await setSource(page, text);
   await expect(preview(page).locator(".kanban-hit").first()).toBeAttached();
+  // Presses and drags here go to measured places, so the picture must have stopped moving.
+  await waitForDiagramRender(page);
   // With the caret on the first line nothing is selected, so no side panel covers the board.
   await page.locator(".cm-content .cm-line").first().click();
   await expect(page.getByRole("button", { name: /^Close (card|column|board) properties$/ })).toHaveCount(0);
+  await holdsStill(page);
 }
 
 async function centre(target: Locator) {
@@ -66,6 +91,9 @@ test.beforeEach(async ({ page }) => {
   await chooser.getByRole("button", { name: "Kanban", exact: true }).click();
   await chooser.getByRole("button", { name: "Create diagram", exact: true }).click();
   await expect(preview(page).locator(".diagram svg")).toBeVisible({ timeout: 45_000 });
+  // The first fit zooms the new board a few frames after showing it. Later, a source set by a test could be on
+  // screen before that, and a press at a measured place would miss.
+  await waitForInitialFit(page);
 });
 
 test("builds a board from empty without touching the source", async ({ page }) => {
@@ -286,6 +314,9 @@ test("copies the source with the board look, once", async ({ page }) => {
 
 /** A real double-click: two presses at one place, although the first one opens the panel and moves the picture. */
 async function doubleClick(page: Page, target: Locator) {
+  // The picture may still be fitting itself to the pane: a press at a measured place would miss it.
+  await waitForDiagramRender(page);
+  await holdsStill(page);
   const at = await centre(target);
   await page.mouse.click(at.x, at.y);
   await page.mouse.click(at.x, at.y);
@@ -315,6 +346,55 @@ test("opens the card text for a card of several lines on a double-click", async 
   await doubleClick(page, card(page, "First line"));
   await expect(page.getByRole("textbox", { name: "Card text" })).toBeFocused();
   await expect(renameBox(page)).toHaveCount(0);
+});
+
+/** Holds up the next click, as a slow computer does while it draws the selection. */
+const slowNextClick = (page: Page) =>
+  page.evaluate(() => {
+    const stall = () => {
+      const until = performance.now() + 900;
+      while (performance.now() < until);
+    };
+    // After the board's own handler, so the time it starts waiting is before the stall.
+    window.addEventListener("click", stall, { once: true });
+  });
+
+test("still renames when the computer is slow to show the first click", async ({ page }) => {
+  // Wide enough that the side panel, once open, does not cover the place that was clicked.
+  await page.setViewportSize({ width: 1600, height: 720 });
+  await open(page);
+  await waitForDiagramRender(page);
+  const at = await centre(card(page, "Build the page"));
+  await slowNextClick(page);
+  await page.mouse.click(at.x, at.y);
+  // The second press follows when the first click's result is on screen, well over half a second after it.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+      ),
+  );
+  await page.mouse.click(at.x, at.y);
+  await expect(renameBox(page).getByRole("textbox")).toHaveValue("Build the page");
+});
+
+test("keeps a request made before the board's panels have loaded", async ({ page }) => {
+  await setSource(page, "@startwbs\n* B <<kanban>>\n** To do\n***: First line\nSecond line;\n@endwbs");
+  await expect(card(page, "First line")).toBeAttached();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/KanbanPanels\.tsx/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.reload();
+  await expect(card(page, "First line")).toBeAttached();
+  await waitForDiagramRender(page);
+  await card(page, "First line").focus();
+  await page.keyboard.press("F2");
+  await expect(preview(page).getByRole("status", { name: "Board changes" })).toHaveText(/side panel/);
+  release();
+  await expect(page.getByRole("textbox", { name: "Card text" })).toBeFocused();
 });
 
 test("takes two slow or far apart clicks for single clicks", async ({ page }) => {

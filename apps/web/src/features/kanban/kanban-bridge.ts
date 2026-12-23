@@ -10,7 +10,18 @@ export interface KanbanRequest {
 
 export const KANBAN_REQUEST = "kanban-request";
 
+/** A request nobody has taken yet: the panels may still be loading when it is made. */
+let waiting: KanbanRequest | undefined;
+
+/** The request that is waiting, once. */
+export function takeKanbanRequest(): KanbanRequest | undefined {
+  const request = waiting;
+  waiting = undefined;
+  return request;
+}
+
 export function requestKanban(action: KanbanRequest["action"], id?: string): void {
   const request: KanbanRequest = id ? { action, id } : { action };
+  waiting = request;
   window.dispatchEvent(new CustomEvent<KanbanRequest>(KANBAN_REQUEST, { detail: request }));
 }

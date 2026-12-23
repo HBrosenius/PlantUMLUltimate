@@ -23,7 +23,7 @@ import { withBoardLook } from "../../render/board-look";
 import type { AppDialog } from "../../use-app-dialog";
 import { useDialogFocus } from "../../use-dialog-focus";
 import { boardItem } from "./board-targets";
-import { KANBAN_REQUEST, type KanbanRequest } from "./kanban-bridge";
+import { KANBAN_REQUEST, takeKanbanRequest, type KanbanRequest } from "./kanban-bridge";
 import { cardTitle, columnTitle, confirmDeleteColumn, findCard } from "./kanban-text";
 import "./kanban.css";
 
@@ -79,12 +79,15 @@ export function KanbanPanels(props: Props) {
   }, [report, source]);
 
   useEffect(() => {
-    const answer = (event: Event) => {
-      const request = (event as CustomEvent<KanbanRequest>).detail;
+    const answer = () => {
+      const request = takeKanbanRequest();
+      if (!request) return;
       if (request.action === "copy") copy();
       else if (!readOnly) setRequested(request);
     };
     window.addEventListener(KANBAN_REQUEST, answer);
+    // One made while this was loading.
+    answer();
     return () => window.removeEventListener(KANBAN_REQUEST, answer);
   }, [copy, readOnly]);
 
