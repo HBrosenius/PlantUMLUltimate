@@ -22,5 +22,5 @@ In the code: docs/plan.md in the private plantuml-board repository; allowed host
 
 ## Watch out
 - A card can carry only one label. In the code: parseWbs reads `<<auto>> <<high>>` as one stereotype, `auto>> <<high`. Status therefore goes in sub-items, which moveWbsSubtree moves with the card.
-- The app shows a conflict dialog for every outside change, so live card moves need a "follow changes on disk" option. Live view needs Chrome or Edge.
+- The app already reloads a file changed on disk by itself; the conflict dialog appears only when the tab has unsaved edits. What is missing is the other direction: the app cannot save back to a plain PlantUML file, only to its own document format, so cards cannot be moved from the app until that is built. Live view needs Chrome or Edge. In the code: checkExternalFiles, and the save function that falls back to saveDocumentAs when the file is not native, in apps/web/src/use-document-files.ts.
 - Deploying is the bottleneck: branches must be up to date with main, a full main CI run took 46 minutes, and a new push to main cancels the run that contains the deployment.
