@@ -241,3 +241,25 @@ describe("FileMenu", () => {
     expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Export…" }));
   });
 });
+
+describe("Follow changes on disk", () => {
+  const item = () => screen.getByRole("menuitemcheckbox", { name: "Follow changes on disk" });
+
+  it("is shown only when the tab can follow its file", () => {
+    menu();
+    open();
+    expect(screen.queryByRole("menuitemcheckbox")).toBeNull();
+  });
+
+  it("shows whether it is on, toggles, and is reachable with the arrow keys", () => {
+    const onToggleFollow = vi.fn();
+    menu({ following: true, onToggleFollow });
+    open();
+    expect(item().getAttribute("aria-checked")).toBe("true");
+    screen.getByRole("menuitem", { name: "Save as…" }).focus();
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(item());
+    fireEvent.click(item());
+    expect(onToggleFollow).toHaveBeenCalledOnce();
+  });
+});

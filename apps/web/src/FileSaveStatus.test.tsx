@@ -24,3 +24,8 @@ it.each([
   );
   expect(screen.getByRole("status").textContent).toContain(label);
 });
+
+it("says that the file is followed", () => {
+  render(<FileSaveStatus dirty={false} fileCopy="file" fileName="board.puml" following onRetry={vi.fn()} />);
+  expect(screen.getByRole("status").textContent).toBe("Saved to board.puml · Following");
+});

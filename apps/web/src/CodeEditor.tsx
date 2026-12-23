@@ -1,4 +1,4 @@
-import { docText, isStaleEcho } from "./doc-text";
+import { docText, editorValueChange, isStaleEcho } from "./doc-text";
 import { focusEditorOrInspector } from "./keyboard-selection-focus";
 import { colorOrFallback } from "./safe-css-color";
 import { useEditorPreferences, editorPreferenceExtensions, loadEditorPreferences } from "./editor-preferences";
@@ -706,7 +706,7 @@ export function CodeEditor({
     synchronizingValue.current = true;
     try {
       editor.dispatch({
-        changes: { from: 0, to: editor.state.doc.length, insert: value },
+        changes: editorValueChange(documentIdRef.current, docText(editor.state.doc), value),
         annotations: externalSync.of(true),
       });
     } finally {

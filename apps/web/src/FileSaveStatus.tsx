@@ -3,6 +3,8 @@ export interface FileSaveState {
   documentId: string;
   status: "saving" | "saved" | "downloaded" | "error" | "cancelled";
   message?: string;
+  /** Replaces the text of an error status. */
+  label?: string;
 }
 
 function FileSaveStatusView({
@@ -10,19 +12,22 @@ function FileSaveStatusView({
   state,
   fileCopy,
   fileName,
+  following = false,
   onRetry,
 }: {
   dirty: boolean;
   fileCopy?: "new" | "file" | "download" | undefined;
   fileName?: string | undefined;
   state?: FileSaveState | undefined;
+  /** Edits are written to the file and outside changes are loaded. */
+  following?: boolean;
   onRetry(): void;
 }) {
   const label =
     state?.status === "saving"
       ? "Saving…"
       : state?.status === "error"
-        ? "Save failed"
+        ? (state.label ?? "Save failed")
         : state?.status === "cancelled"
           ? dirty
             ? "Save cancelled · Unsaved changes"
@@ -52,12 +57,14 @@ function FileSaveStatusView({
       role="status"
       title={
         state?.message ??
-        (state?.status === "downloaded" || fileCopy === "download"
-          ? "A snapshot download was requested. Check your browser downloads for the file."
-          : "File saving is separate from browser recovery and collaboration.")
+        (following
+          ? "Following changes on disk: edits are written to this file and outside changes are loaded."
+          : state?.status === "downloaded" || fileCopy === "download"
+            ? "A snapshot download was requested. Check your browser downloads for the file."
+            : "File saving is separate from browser recovery and collaboration.")
       }
     >
-      {label}
+      {following ? `${label} · Following` : label}
       {state?.status === "error" && (
         <button type="button" onClick={onRetry}>
           Retry save
