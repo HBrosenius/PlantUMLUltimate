@@ -1,4 +1,13 @@
 import type { GitOrigin } from "./git-origin";
+import type {
+  GitCommitChange,
+  GitCommitResult,
+  GitListTreeOptions,
+  GitReadOptions,
+  GitReadResult,
+  GitTree,
+  GitTreeFile,
+} from "./git-workspace";
 
 /**
  * What the propose, upstream-merge and new-file flows and the dialogs need from a Git host. GitHub and GitLab
@@ -152,6 +161,18 @@ export interface GitProvider {
   fileUrl(owner: string, repo: string, ref: string, path: string): string;
   /** Opens a file from a pasted link, resolving the ref/path split against the host. */
   openFileFromUrl(input: string | GitFileLink): Promise<GitOpenedFile>;
+  /** The PlantUML files of a branch (or commit), all read at one commit. */
+  listTree(owner: string, repo: string, ref: string, options?: GitListTreeOptions): Promise<GitTree>;
+  /** Many files at once. What could not be read is reported per file, never as empty text. */
+  readFiles(
+    owner: string,
+    repo: string,
+    commit: string,
+    files: GitTreeFile[],
+    options?: GitReadOptions,
+  ): Promise<GitReadResult>;
+  /** One commit with several files on a new or proposal branch; writes nothing if a file is not as expected. */
+  commitFiles(owner: string, repo: string, change: GitCommitChange): Promise<GitCommitResult>;
 }
 
 export const PLANTUML_EXTENSIONS = [".puml", ".plantuml", ".pu", ".iuml", ".wsd"] as const;
