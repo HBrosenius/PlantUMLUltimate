@@ -9,13 +9,13 @@ scope: repo
 status: active
 src: agent
 touches:
-  - docs/board-orchestrator-plan.md
+  - docs/kanban-diagram-plan.md
 ---
 
 ## Decided
 The orchestrator will live in a new repository, because it works on any Git repository, needs short checks of its own, and a program that starts agents, merges and deploys should be kept apart from the web app. The app keeps the Kanban view, live reload and the format description. Format changes are made in the app's repository first.
 
-In the code: docs/board-orchestrator-plan.md, section 5.
+In the code: docs/plan.md in the private plantuml-board repository, section 5.
 
 ## Tried and ruled out
 - A package inside this repository: shares the parser directly, but every change waits for this repository's long CI and releases get mixed.

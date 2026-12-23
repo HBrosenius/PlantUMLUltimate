@@ -13,7 +13,7 @@ src: agent
 ## Decided
 Planned, not built. A local runner takes cards from a Kanban board and drives coding agents. The owner chose that runner and app share the board file on disk, because the published app's security policy blocks connections to programs on the computer. Also chosen: approval per card unless it is labelled auto, a total agent limit plus column limits, vague cards ask and wait, GitHub or other Git repositories with their own settings file, local first with a cloud runner possible later. The Kanban view is separate work.
 
-In the code: docs/board-orchestrator-plan.md; allowed hosts in apps/web/src/connect-sources.ts; the 5-second disk check in apps/web/src/use-document-files.ts.
+In the code: docs/plan.md in the private plantuml-board repository; allowed hosts in apps/web/src/connect-sources.ts; the 5-second disk check in apps/web/src/use-document-files.ts.
 
 ## Tried and ruled out
 - The runner serving its own local copy of the app with a live connection: works in every browser, but is more to build and maintain. Also declined as a planned later step.
