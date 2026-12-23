@@ -36,7 +36,7 @@ const SHAPE_LIST: ReadonlyArray<readonly [string, string, boolean, string]> = [
   [")", "(", true, "()"],
 ];
 
-interface Shaped {
+export interface Shaped {
   label: string;
   id: string;
   approximated: boolean;
@@ -45,7 +45,7 @@ interface Shaped {
   tail: string;
 }
 
-const isIcon = (text: string) => text.startsWith("::icon(") && text.endsWith(")");
+export const isIcon = (text: string) => text.startsWith("::icon(") && text.endsWith(")");
 const isTail = (text: string) => text === "" || text.startsWith(":::") || text.startsWith("%%") || isIcon(text);
 
 function balanced(text: string, pair: string): boolean {
@@ -61,7 +61,7 @@ function balanced(text: string, pair: string): boolean {
  * The `id` and opening bracket a shaped node starts with. Only an id without spaces or quotes is taken off the line;
  * see `hidesText` for what Mermaid does with the others.
  */
-function opening(text: string) {
+export function opening(text: string) {
   const at = text.search(/[()[\]{}]/);
   if (at < 0) return undefined;
   const id = text.slice(0, at);
@@ -71,7 +71,7 @@ function opening(text: string) {
 }
 
 /** A node written `id[text]` and the like, or undefined: the line is then plain text, brackets and all. */
-function readShape(text: string): Shaped | undefined {
+export function readShape(text: string): Shaped | undefined {
   const found = opening(text);
   // `[[…]]` is a PlantUML link, not a shape that Mermaid's syntax reference shows.
   if (!found || text.startsWith("[[")) return undefined;
@@ -95,7 +95,7 @@ function readShape(text: string): Shaped | undefined {
 }
 
 /** `<<x>>` is text, so it is kept from the removal of HTML tags. */
-function readText(raw: string) {
+export function readText(raw: string) {
   const read = readLabel(raw.replaceAll("<<", "\u0001"));
   return { text: read.text.replaceAll("\u0001", "<<"), lost: read.lost };
 }
@@ -105,7 +105,7 @@ function readText(raw: string) {
  * hold spaces, so `Uses (advanced)` shows only `advanced`. That needs a complete shape that ends the line, give or
  * take `:::classes`, `::icon(…)` or a comment, with no further brackets in an unquoted text.
  */
-function hidesText(text: string): boolean {
+export function hidesText(text: string): boolean {
   const at = text.search(/[()[\]{}]/);
   if (at < 0 || !/\s/.test(text.slice(0, at))) return false;
   // A stand-in for the id, so that the rest is read as any shaped node is.
@@ -116,14 +116,14 @@ function hidesText(text: string): boolean {
 }
 
 /** For each line, the first line at or after it that `matches`. */
-function nextWhere(lines: MermaidLine[], matches: (text: string) => boolean): number[] {
+export function nextWhere(lines: MermaidLine[], matches: (text: string) => boolean): number[] {
   const next = new Array<number>(lines.length + 1).fill(Infinity);
   for (let at = lines.length - 1; at >= 0; at--) next[at] = matches(lines[at]!.text) ? at : next[at + 1]!;
   return next;
 }
 
 /** Whether the line that ends a markdown string does so before another one starts. */
-function closesBefore(line: string, end: number, nextStart: number): boolean {
+export function closesBefore(line: string, end: number, nextStart: number): boolean {
   if (line.length > MAX_LINE || nextStart < end) return false;
   const opener = line.indexOf('"`');
   return opener < 0 || line.indexOf('`"') < opener;
@@ -205,10 +205,13 @@ function escapeEnds(line: string, multiline: boolean, formatted: boolean): strin
   return out.replace(/;(?=[ \t]*(?:#[\w-]+[ \t]*)?$)/, code);
 }
 
-const clean = (line: string) => line.replace(/[\p{Cc}\u2028\u2029]/gu, " ").trim();
+export const clean = (line: string) => line.replace(/[\p{Cc}\u2028\u2029]/gu, " ").trim();
 
-/** The label as PlantUML lines: one of them, or several for a `:`…`;` label. */
-function writeLines(label: string, markdown: boolean): string[] {
+/**
+ * The label as PlantUML lines: one of them, or several for a `:`…`;` label. `multiline` says that the caller joins
+ * them with further lines, so a single one is escaped as a line of a `:`…`;` label too.
+ */
+export function writeLines(label: string, markdown: boolean, multiline = false): string[] {
   const runs = markdown ? markdownRuns(label) : [{ text: label, bold: false, italic: false }];
   // Formatting does not carry over a line break in PlantUML, so every line opens and closes its own.
   const lines: Run[][] = [[]];
@@ -233,7 +236,7 @@ function writeLines(label: string, markdown: boolean): string[] {
       return { text: clean(text), formatted: Boolean(first?.bold || first?.italic) };
     })
     .filter((line) => line.text !== "");
-  return written.map((line) => escapeEnds(line.text, written.length > 1, line.formatted));
+  return written.map((line) => escapeEnds(line.text, multiline || written.length > 1, line.formatted));
 }
 
 interface Entry {

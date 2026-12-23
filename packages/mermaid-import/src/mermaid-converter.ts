@@ -2,6 +2,7 @@ import { convertClass } from "./class";
 import { detectMermaid, type MermaidKind } from "./detect";
 import { convertFlowchart } from "./flowchart";
 import { convertGantt } from "./gantt";
+import { convertKanban } from "./kanban";
 import { convertMindmap } from "./mindmap";
 import { convertSequence } from "./sequence";
 import { convertState } from "./state";
@@ -19,6 +20,7 @@ export const CONVERTIBLE_MERMAID_KINDS: readonly MermaidKind[] = [
   "state",
   "flowchart",
   "mindmap",
+  "kanban",
 ];
 
 /**
@@ -36,5 +38,6 @@ export function convertMermaid(text: string): MermaidResult {
   if (source.kind === "state") return convertState(source);
   if (source.kind === "flowchart") return convertFlowchart(source);
   if (source.kind === "mindmap") return convertMindmap(source);
+  if (source.kind === "kanban") return convertKanban(source);
   return { unsupported: source.kind };
 }

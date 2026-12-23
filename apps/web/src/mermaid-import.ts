@@ -13,7 +13,7 @@ type Open = (file: OpenedFileBytes) => Promise<boolean>;
 export interface MermaidDetection {
   kind: MermaidKind;
   label: string;
-  /** Only Sequence, Class, State, Gantt, flowcharts and mindmaps convert today. */
+  /** Only Sequence, Class, State, Gantt, flowcharts, mindmaps and Kanban boards convert today. */
   convertible: boolean;
 }
 
@@ -25,7 +25,7 @@ export function detectMermaidInput(text: string): MermaidDetection | undefined {
   return {
     kind: found.kind,
     label: mermaidKindLabel(found.kind),
-    convertible: ["sequence", "gantt", "class", "state", "flowchart", "mindmap"].includes(found.kind),
+    convertible: ["sequence", "gantt", "class", "state", "flowchart", "mindmap", "kanban"].includes(found.kind),
   };
 }
 
@@ -36,7 +36,7 @@ export function isMermaidFile(file: OpenedFileBytes): boolean {
 }
 
 export const MERMAID_ONLY_SOME =
-  "Only Sequence diagrams, Class diagrams, State diagrams, Gantt charts, flowcharts and mindmaps convert from Mermaid today.";
+  "Only Sequence diagrams, Class diagrams, State diagrams, Gantt charts, flowcharts, mindmaps and Kanban boards convert from Mermaid today.";
 
 /** Loads the converter on demand; the converted source becomes a new document of its own kind. */
 export async function convertMermaidToFile(

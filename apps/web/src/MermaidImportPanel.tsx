@@ -12,6 +12,7 @@ const REPORT_LABEL: Record<MermaidReport["kind"], string> = {
   activity: "Activity diagram",
   component: "Component diagram",
   mindmap: "Mindmap",
+  kanban: "Kanban board",
 };
 
 /**

@@ -1,6 +1,6 @@
 # Kanban boards: plan
 
-Status: steps 1 and 2, the [board layout](#11-board-layout) and the [change review of step 3](#13-step-3-notes-change-review) implemented (December 2026). The owner approved the three recommendations in [section 8](#8-decisions-needed). See [step 1 notes](#9-step-1-notes), [step 2 notes](#10-step-2-notes) and [step 3 notes](#13-step-3-notes-change-review).
+Status: steps 1 and 2, the [board layout](#11-board-layout) and the [change review](#13-step-3-notes-change-review) and [Mermaid import](#14-step-3-notes-mermaid-import) of step 3 implemented (December 2026). The owner approved the three recommendations in [section 8](#8-decisions-needed). See [step 1 notes](#9-step-1-notes), [step 2 notes](#10-step-2-notes) and step 3 notes on the [change review](#13-step-3-notes-change-review) and [Mermaid import](#14-step-3-notes-mermaid-import).
 
 **Changed since (23 December 2026):** the owner reversed decision 1 of section 8. A board is now written between `@startkanban` and `@endkanban`, so boards and WBS diagrams can be told apart. See [section 12](#12-boards-have-their-own-start-line). The sections before it describe the first design; the drawing in [section 11](#11-board-layout) still applies.
 
@@ -86,7 +86,7 @@ Everything else that WBS allows (`<style>`, `!theme`, links, comments, `title`) 
 | **2. Work with a board** | Add, edit, delete, drag and keyboard moves, side panel, outline, "Copy with board look", help text                            | M–L  | A board can be created and used without touching the source, in Chromium, Firefox and WebKit        |
 | **3. Extras, if wanted** | Change review in words ("Card moved from Doing to Done"), AI edits, import of Mermaid `kanban` with its people and priorities | M    | Each part can be a pull request of its own                                                          |
 
-Step 1 is useful alone for people who write the source. Steps 1 and 2 together are the first real version. A change review describes boards in board words; Mermaid import and AI edits are still to come.
+Step 1 is useful alone for people who write the source. Steps 1 and 2 together are the first real version. A change review describes boards in board words and Mermaid `kanban` boards can be imported; AI edits are still to come.
 
 ## 6. Risks
 
@@ -157,7 +157,7 @@ The engine in the app drew: the board above, six columns with 72 cards, empty co
 - A double-click that turns into a drag does nothing.
 - Touch dragging was tested with made-up pointer events, not on a phone.
 
-**Left for step 3:** Mermaid `kanban` import, AI edits.
+**Left for step 3:** AI edits. (Mermaid `kanban` import is done, see section 14.)
 
 ## 11. Board layout
 
@@ -231,3 +231,35 @@ Where two readings are possible, the items are reported as removed and added. A 
 - In the engine's tree (a WBS, or a board the layout cannot place) a highlight is found by the first line of the text, so two items with the same text are not marked.
 - A column renamed while all its cards are replaced reads as removed and added.
 - Arrows between aliases, which a board does not draw, are reported as unclassified changes.
+
+## 14. Step 3 notes: Mermaid import
+
+`packages/mermaid-import/src/kanban.ts` (with `kanban-metadata.ts`) turns a Mermaid `kanban` into a board. It works where the other Mermaid diagrams convert: pasting into an empty editor, the Open dialog, and `.mmd` files that are dropped or launched, also inside a Markdown ` ```mermaid ` fence. It loads with the converter, on demand. The command line does not convert Mermaid.
+
+| Mermaid                                 | On the board                                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `title:` in front matter                | The board title. Without one the board has none (a plain `*` line)                         |
+| A node at the first node's indentation  | A column                                                                                   |
+| A node indented further                 | A card of the column above, however deep. There are no sub-items                           |
+| `id[Text]`, `[Text]`, `Text`, any shape | The text. Ids are not kept                                                                 |
+| Quoted and markdown strings, `<br/>`    | A card of several lines; bold and italics stay                                             |
+| `assigned`                              | A further line on the card                                                                 |
+| `ticket`                                | A further line. With `ticketBaseUrl`, a link `[[url ticket]]`, for `http` and `https` only |
+| `priority: High`                        | The `<<high>>` label                                                                       |
+| `priority: Very High`                   | The `<<high>>` label and the line "Very High priority"                                     |
+| Any other priority                      | A line: "Low priority", "Very Low priority" or "Priority: …"                               |
+| `label` in metadata                     | Replaces the text, as in Mermaid                                                           |
+| `%%` comments                           | `'` comments                                                                               |
+
+**Why lines on the card.** A board has no fields for a person or a ticket, and the card's words are what every tool shows. Blocked and done are never set: Mermaid has neither.
+
+**Reported as left out or approximated**, with line numbers: Very High and other priorities, `:::` classes, icons, other metadata keys, a person or priority on a column, directives and other configuration, a metadata block that is not closed, a card indented below another, a column indented less than the first (Mermaid refuses the chart), text in front of a bracket that Mermaid would hide, a ticket that could not be linked, and what did not fit in 99,000 characters.
+
+**Kept literal.** Text that PlantUML, the preprocessor or the board would read as markup, a label or a limit is written with `<U+…>` codes, so the card shows what Mermaid said. Those codes are what the source and the card's text field show.
+
+**Known gaps**
+
+- The metadata is read with a small reader, not a YAML library: one `key: value` per line or between commas. Anchors, block scalars and nested values are not read.
+- A ticket link shows its full address in the source, the card's text field and the outline.
+- A person, a ticket and a priority are ordinary lines and look like the rest of the card.
+- Checked against Mermaid 11.17's lexer and database code and its documentation, not by running Mermaid.

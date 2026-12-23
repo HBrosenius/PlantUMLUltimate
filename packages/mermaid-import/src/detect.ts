@@ -1,4 +1,4 @@
-/** The Mermaid diagram families this package can name. Only `sequence`, `gantt`, `class`, `state`, `flowchart` and `mindmap` convert today. */
+/** The Mermaid diagram families this package can name. Only `sequence`, `gantt`, `class`, `state`, `flowchart`, `mindmap` and `kanban` convert today. */
 export type MermaidKind =
   | "sequence"
   | "gantt"
@@ -39,6 +39,8 @@ export interface MermaidSource {
   frontMatterTitle?: string;
   /** Front matter keys other than `title`, which are not converted. */
   frontMatterIgnored: string[];
+  /** The lines between the front matter's `---`, without the block's own indentation. Kanban reads its config. */
+  frontMatter?: string[];
 }
 
 export interface MermaidLine {
@@ -87,6 +89,7 @@ export function detectMermaid(text: string): MermaidSource | undefined {
   let index = 0;
   const frontMatterIgnored: string[] = [];
   let frontMatterTitle: string | undefined;
+  let frontMatter: string[] | undefined;
   const skipBlank = () => {
     while (index < raw.length) {
       const trimmed = raw[index]!.trim();
@@ -107,6 +110,7 @@ export function detectMermaid(text: string): MermaidSource | undefined {
     const margin = /^\s*/.exec(raw[index]!)![0];
     for (let at = index + 1; at < close; at++) {
       const line = raw[at]!.startsWith(margin) ? raw[at]!.slice(margin.length) : raw[at]!;
+      (frontMatter ??= []).push(line);
       const key = /^([A-Za-z][\w-]*)\s*:\s*(.*)$/.exec(line);
       if (!key) continue; // nested `config:` values are reported through their parent key
       if (key[1]!.toLowerCase() === "title") frontMatterTitle = key[2]!.replace(/^(["'])(.*)\1$/, "$2").trim();
@@ -141,6 +145,7 @@ export function detectMermaid(text: string): MermaidSource | undefined {
       indents,
       frontMatterIgnored,
       ...(frontMatterTitle ? { frontMatterTitle } : {}),
+      ...(frontMatter ? { frontMatter } : {}),
     };
   }
   return undefined;
@@ -170,6 +175,8 @@ export function mermaidKindLabel(kind: MermaidKind): string {
       return "flowchart";
     case "mindmap":
       return "mindmap";
+    case "kanban":
+      return "Kanban board";
     case "er":
       return "entity relationship diagram";
     case "c4":
