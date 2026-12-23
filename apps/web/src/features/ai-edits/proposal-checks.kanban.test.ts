@@ -264,8 +264,6 @@ describe("a card that is never closed", () => {
 
   it("has a quick fix that closes it before its label and the next card", () => {
     const [fix] = wbsQuickFixes(open, "kanban");
-    expect(open.slice(0, fix!.from) + fix!.replacement + open.slice(fix!.to)).toBe(
-      BOARD.replace("Kim; <<blocked>>", "Kim; <<blocked>>"),
-    );
+    expect(open.slice(0, fix!.from) + fix!.replacement + open.slice(fix!.to)).toBe(BOARD);
   });
 });
