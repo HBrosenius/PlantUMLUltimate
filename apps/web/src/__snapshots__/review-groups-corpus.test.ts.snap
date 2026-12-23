@@ -8106,7 +8106,7 @@ Kim, due Friday",
           "id": "change-1",
           "leftTargets": [],
           "replacement": [
-            "* Team board <<kanban>>",
+            "* Team board",
           ],
           "rightTargets": [
             {
@@ -8290,7 +8290,7 @@ Kim, due Friday",
           "changeKind": "removed",
           "confidence": "probable",
           "deleteCount": 1,
-          "detail": "The node "Update the price list / ** Review / *** New start page / ** Done / *** Pick a name <<done>> / @endwbs" under "Doing (max 2)" is removed. This change also touches other source regions, so partial acceptance is disabled; apply them together.",
+          "detail": "The node "Update the price list / ** Review / *** New start page / ** Done / *** Pick a name" under "Doing (max 2)" is removed. This change also touches other source regions, so partial acceptance is disabled; apply them together.",
           "id": "change-2",
           "leftTargets": [
             {
@@ -8300,15 +8300,14 @@ Kim, due Friday",
 ** Review
 *** New start page
 ** Done
-*** Pick a name <<done>>
-@endwbs",
+*** Pick a name",
             },
           ],
           "replacement": [],
           "rightTargets": [],
           "startLeft": 8,
           "startRight": 9,
-          "title": "Remove "Update the price list / ** Review / *** New start page / ** Done / *** Pick a name <<done>> / @endwbs" (part 1)",
+          "title": "Remove "Update the price list / ** Review / *** New start page / ** Done / *** Pick a name" (part 1)",
         },
       ],
       "theme": [
@@ -8390,7 +8389,7 @@ Kim, due Friday",
             "*** New start page",
             "** Done",
             "*** Pick a name <<done>>",
-            "@endwbs",
+            "@endkanban",
           ],
           "rightTargets": [
             {
@@ -8768,7 +8767,7 @@ Kim, due Friday",
           "id": "change-1",
           "leftTargets": [],
           "replacement": [
-            "* Release 2.0 <<kanban>>",
+            "* Release 2.0",
           ],
           "rightTargets": [
             {
@@ -9071,7 +9070,7 @@ Kim, due Friday",
             "** Done",
             "*** Freeze features <<done>>",
             "*** Create the release branch <<done>>",
-            "@endwbs",
+            "@endkanban",
           ],
           "rightTargets": [
             {

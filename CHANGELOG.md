@@ -6,6 +6,7 @@ All notable changes to PlantUML Ultimate are documented in this file.
 
 ### Added
 
+- **Kanban boards**, a diagram type of their own, written between `@startkanban` and `@endkanban`: `* Title`, `**` columns and `***` cards, with column limits, and cards and columns that are added, edited and dragged on the picture. PlantUML does not know `@startkanban`; **Copy with board look** gives an `@startwbs` diagram that other tools draw. A board written during development as `@startwbs` with `<<kanban>>` opens as a WBS with a fix that turns it into a board.
 - **The Class editor reads `entity`, `struct`, `record`, `exception`, `protocol`, `dataclass`, `metaclass`, `stereotype` and `static class`**, and `{field}` and `{method}` in front of a member.
 - **Entity-relationship files open in the Class editor** instead of as generic PlantUML. A mandatory `*` and separators are kept, and editing a relationship keeps its crow's-foot ends.
 

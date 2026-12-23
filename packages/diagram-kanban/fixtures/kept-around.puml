@@ -1,4 +1,4 @@
-@startwbs
+@startkanban
 ' A comment stays.
 !theme plain
 <style>
@@ -7,7 +7,7 @@ wbsDiagram {
 }
 </style>
 title Above the board
-* Around <<kanban>>
+* Around
 /'
 ** Not a column
 '/
@@ -17,4 +17,4 @@ title Above the board
 legend
 A legend
 endlegend
-@endwbs
+@endkanban

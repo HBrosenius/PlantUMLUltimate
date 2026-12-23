@@ -261,8 +261,8 @@ export function setBoardTitle(source: string, title: string): KanbanEdit {
   const line = source.slice(root.sourceRange.from, root.sourceRange.to);
   const carriage = line.endsWith("\r") ? "\r" : "";
   const prefix = /^[ \t]*[*+-]+(?:\([A-Za-z_][\w-]*\))?(?:\[#[\w-]+\])?_?/.exec(line)![0];
-  const mark = /<<\s*kanban\s*>>/i.exec(line)?.[0] ?? "<<kanban>>";
-  const written = `${prefix} ${value ? `${value} ` : ""}${mark}${carriage}`;
+  // With no title the line is only its marker, `*`.
+  const written = `${prefix}${value ? ` ${value}` : ""}${carriage}`;
   const next = `${source.slice(0, root.sourceRange.from)}${written}${source.slice(root.sourceRange.to)}`;
   const expected = snapshot(board);
   expected.text = value;

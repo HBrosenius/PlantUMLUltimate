@@ -1,6 +1,6 @@
-@startwbs
-* <<kanban>>
+@startkanban
+*
 ** To do
 ** Doing (max 1)
 ** Done
-@endwbs
+@endkanban

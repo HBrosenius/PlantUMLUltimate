@@ -4661,8 +4661,8 @@ exports[`analysis golden (C1 step 8) > kanban (errors): bulk operations 1`] = `
   "color": {
     "applied": 0,
     "skipped": 0,
-    "source": "@startwbs
-* Board <<kanban>>
+    "source": "@startkanban
+* Board
 }
 ** To do (max ->
 *** Scope
@@ -4676,8 +4676,8 @@ unknwn statement (((",
   "colorClear": {
     "applied": 0,
     "skipped": 0,
-    "source": "@startwbs
-* Board <<kanban>>
+    "source": "@startkanban
+* Board
 }
 ** To do (max ->
 *** Scope
@@ -4700,8 +4700,8 @@ unknwn statement (((",
   "stereotype": {
     "applied": 0,
     "skipped": 0,
-    "source": "@startwbs
-* Board <<kanban>>
+    "source": "@startkanban
+* Board
 }
 ** To do (max ->
 *** Scope
@@ -4712,8 +4712,8 @@ unknwn statement (((",
   "tags": {
     "applied": 0,
     "skipped": 0,
-    "source": "@startwbs
-* Board <<kanban>>
+    "source": "@startkanban
+* Board
 }
 ** To do (max ->
 *** Scope
@@ -4729,23 +4729,23 @@ exports[`analysis golden (C1 step 8) > kanban (errors): diagnostics and quick fi
   "diagnostics": [
     {
       "actions": [
-        "Insert @endwbs",
+        "Insert @endkanban",
       ],
-      "from": 96,
-      "message": "Diagram is missing @endwbs",
+      "from": 88,
+      "message": "Diagram is missing @endkanban",
       "severity": "error",
       "source": undefined,
-      "to": 96,
+      "to": 88,
     },
   ],
   "quickFixes": [
     {
-      "from": 96,
-      "label": "Insert @endwbs",
-      "message": "Diagram is missing @endwbs",
+      "from": 88,
+      "label": "Insert @endkanban",
+      "message": "Diagram is missing @endkanban",
       "replacement": "
-@endwbs",
-      "to": 96,
+@endkanban",
+      "to": 88,
     },
   ],
   "viaHelpers": [
@@ -4760,8 +4760,8 @@ exports[`analysis golden (C1 step 8) > kanban (errors): formatter 1`] = `
   {
     "changes": [],
     "reason": "Unbalanced braces are not formatted on line 3. Nothing was changed.",
-    "source": "@startwbs
-* Board <<kanban>>
+    "source": "@startkanban
+* Board
 }
 ** To do (max ->
 *** Scope
@@ -4772,8 +4772,8 @@ unknwn statement (((",
   {
     "changes": [],
     "reason": "Unbalanced braces are not formatted on line 3. Nothing was changed.",
-    "source": "@startwbs
-    * Board <<kanban>>
+    "source": "@startkanban
+    * Board
     }
     ** To do (max ->
     *** Scope
@@ -4784,8 +4784,8 @@ unknwn statement (((",
   {
     "changes": [],
     "reason": "Unbalanced braces are not formatted on line 3. Nothing was changed.",
-    "source": "@startwbs
-* Board <<kanban>>
+    "source": "@startkanban
+* Board
 }
 ** To do (max ->
 *** Scope
@@ -4802,12 +4802,12 @@ exports[`analysis golden (C1 step 8) > kanban (errors): language extension 1`] =
   "linted": [
     {
       "actions": [
-        "Insert @endwbs",
+        "Insert @endkanban",
       ],
-      "from": 96,
-      "message": "Diagram is missing @endwbs",
+      "from": 88,
+      "message": "Diagram is missing @endkanban",
       "severity": "error",
-      "to": 96,
+      "to": 88,
     },
   ],
   "name": "plantuml-wbs",
@@ -4815,7 +4815,6 @@ exports[`analysis golden (C1 step 8) > kanban (errors): language extension 1`] =
     "Document": 1,
     "meta": 1,
     "operator": 5,
-    "typeName": 1,
     "variableName": 12,
   },
 }
@@ -4852,13 +4851,13 @@ exports[`analysis golden (C1 step 8) > kanban (valid): bulk operations 1`] = `
   "color": {
     "applied": 0,
     "skipped": 0,
-    "source": "@startwbs
-* Board <<kanban>>
+    "source": "@startkanban
+* Board
 ** To do (max 1)
 *** Scope
 *** Build
 ** Done
-@endwbs",
+@endkanban",
   },
   "colorBad": {
     "error": "Enter a color name or hex color.",
@@ -4866,13 +4865,13 @@ exports[`analysis golden (C1 step 8) > kanban (valid): bulk operations 1`] = `
   "colorClear": {
     "applied": 0,
     "skipped": 0,
-    "source": "@startwbs
-* Board <<kanban>>
+    "source": "@startkanban
+* Board
 ** To do (max 1)
 *** Scope
 *** Build
 ** Done
-@endwbs",
+@endkanban",
   },
   "copyAll": undefined,
   "copyOne": undefined,
@@ -4889,24 +4888,24 @@ exports[`analysis golden (C1 step 8) > kanban (valid): bulk operations 1`] = `
   "stereotype": {
     "applied": 0,
     "skipped": 0,
-    "source": "@startwbs
-* Board <<kanban>>
+    "source": "@startkanban
+* Board
 ** To do (max 1)
 *** Scope
 *** Build
 ** Done
-@endwbs",
+@endkanban",
   },
   "tags": {
     "applied": 0,
     "skipped": 0,
-    "source": "@startwbs
-* Board <<kanban>>
+    "source": "@startkanban
+* Board
 ** To do (max 1)
 *** Scope
 *** Build
 ** Done
-@endwbs",
+@endkanban",
   },
 }
 `;
@@ -4916,11 +4915,11 @@ exports[`analysis golden (C1 step 8) > kanban (valid): diagnostics and quick fix
   "diagnostics": [
     {
       "actions": undefined,
-      "from": 29,
+      "from": 21,
       "message": "To do has 2 cards, but the limit is 1",
       "severity": "warning",
       "source": "PlantUML Kanban",
-      "to": 45,
+      "to": 37,
     },
   ],
   "quickFixes": [],
@@ -4936,35 +4935,35 @@ exports[`analysis golden (C1 step 8) > kanban (valid): formatter 1`] = `
   {
     "changes": [],
     "reason": "No supported whitespace changes are needed.",
-    "source": "@startwbs
-* Board <<kanban>>
+    "source": "@startkanban
+* Board
 ** To do (max 1)
 *** Scope
 *** Build
 ** Done
-@endwbs",
+@endkanban",
   },
   {
     "changes": [],
     "reason": "No supported whitespace changes are needed.",
-    "source": "@startwbs
-    * Board <<kanban>>
+    "source": "@startkanban
+    * Board
     ** To do (max 1)
     *** Scope
     *** Build
     ** Done
-@endwbs",
+@endkanban",
   },
   {
     "changes": [],
     "reason": "No supported whitespace changes are needed.",
-    "source": "@startwbs
-* Board <<kanban>>
+    "source": "@startkanban
+* Board
 ** To do (max 1)
 *** Scope
 *** Build
 ** Done
-@endwbs",
+@endkanban",
   },
 ]
 `;
@@ -4975,10 +4974,10 @@ exports[`analysis golden (C1 step 8) > kanban (valid): language extension 1`] = 
   "linted": [
     {
       "actions": undefined,
-      "from": 29,
+      "from": 21,
       "message": "To do has 2 cards, but the limit is 1",
       "severity": "warning",
-      "to": 45,
+      "to": 37,
     },
   ],
   "name": "plantuml-wbs",
@@ -4986,7 +4985,6 @@ exports[`analysis golden (C1 step 8) > kanban (valid): language extension 1`] = 
     "Document": 1,
     "meta": 2,
     "operator": 5,
-    "typeName": 1,
     "variableName": 8,
   },
 }

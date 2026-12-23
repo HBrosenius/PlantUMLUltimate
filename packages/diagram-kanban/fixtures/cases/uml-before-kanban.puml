@@ -1,0 +1,9 @@
+@startuml
+Alice -> Bob : hello
+** not a column
+@enduml
+
+@startkanban
+* Board
+** To do
+@endkanban

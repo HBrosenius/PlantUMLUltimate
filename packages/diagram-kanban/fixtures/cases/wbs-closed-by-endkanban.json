@@ -1,0 +1,9 @@
+{
+  "kind": "wbs",
+  "problems": [
+    {
+      "severity": "error",
+      "code": "missing-end"
+    }
+  ]
+}

@@ -137,8 +137,8 @@ partition "Order processing" {
 stop
 @enduml`;
 
-export const DEFAULT_KANBAN_SOURCE = `@startwbs
-* Website relaunch <<kanban>>
+export const DEFAULT_KANBAN_SOURCE = `@startkanban
+* Website relaunch
 ** To do
 *** Write the start page
 *** Choose photos <<high>>
@@ -146,7 +146,7 @@ export const DEFAULT_KANBAN_SOURCE = `@startwbs
 *** Build the page <<blocked>>
 ** Done
 *** Pick a name <<done>>
-@endwbs
+@endkanban
 `;
 
 export const DEFAULT_WBS_SOURCE = `@startwbs

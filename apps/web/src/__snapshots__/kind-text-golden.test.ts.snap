@@ -24,7 +24,7 @@ exports[`per-kind text tables (golden) > keeps the example in the manual error g
   ],
   "kanban": [
     "Check the label syntax for this KANBAN diagram, for example: *** Order details Quotes are not needed around this label. Review the intended text before editing it manually.",
-    "Use the same diagram suffix on the opening and closing tags: @startwbs and @endwbs for this KANBAN diagram. Check which diagram type you intended before editing the tags.",
+    "Use the same diagram suffix on the opening and closing tags: @startkanban and @endkanban for this KANBAN diagram. Check which diagram type you intended before editing the tags.",
   ],
   "mindmap": [
     "Check the label syntax for this MINDMAP diagram, for example: * Order details Quotes are not needed around this label. Review the intended text before editing it manually.",
@@ -147,8 +147,8 @@ exports[`per-kind text tables (golden) > keeps the start and end lines an AI pro
     "@endgantt",
   ],
   "kanban": [
-    "@startwbs",
-    "@endwbs",
+    "@startkanban",
+    "@endkanban",
   ],
   "mindmap": [
     "@startmindmap",
@@ -214,12 +214,12 @@ Project starts 2026-09-01
 [Build] starts at [Plan]'s end
 [Build] lasts 4 days
 @endgantt",
-  "kanban": "@startwbs
-* Board <<kanban>>
+  "kanban": "@startkanban
+* Board
 ** To do
 *** Plan
 ** Done
-@endwbs",
+@endkanban",
   "mindmap": "@startmindmap
 * Project
 ** Discovery

@@ -12,5 +12,8 @@
   "dependencies": {
     "@plantuml-studio/diagram-wbs": "*",
     "@plantuml-studio/language-core": "*"
+  },
+  "devDependencies": {
+    "@plantuml-studio/review-core": "*"
   }
 }

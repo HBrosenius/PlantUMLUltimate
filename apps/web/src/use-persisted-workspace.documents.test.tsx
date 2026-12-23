@@ -347,13 +347,13 @@ describe("persistence timing", () => {
   });
 });
 
-describe("the Kanban mark", () => {
+describe("the Kanban start line", () => {
   const tree = "@startwbs\n* Plan\n** To do\n@endwbs";
-  const board = "@startwbs\n* Plan <<kanban>>\n** To do\n@endwbs";
+  const board = "@startkanban\n* Plan\n** To do\n@endkanban";
   const edit = (view: Awaited<ReturnType<typeof ready>>, source: string) =>
     act(() => view.result.current[1]((current) => ({ ...current, source })));
 
-  it("turns an edited WBS into a board, and back when it is removed", async () => {
+  it("turns an edited WBS into a board and back, by its start line", async () => {
     const view = await ready();
     act(() => view.result.current[1]((current) => ({ ...current, diagramKind: "wbs", source: tree })));
     edit(view, board);

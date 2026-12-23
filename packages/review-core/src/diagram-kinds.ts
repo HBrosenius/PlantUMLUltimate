@@ -35,7 +35,7 @@ export interface DiagramCapabilities {
 export type DiagramCapability = Exclude<keyof DiagramCapabilities, "label">;
 
 /** The `@start…` / `@end…` suffix PlantUML uses for a kind. */
-export type DiagramTagSuffix = "gantt" | "wbs" | "mindmap" | "uml";
+export type DiagramTagSuffix = "gantt" | "wbs" | "kanban" | "mindmap" | "uml";
 
 /**
  * Everything pure that is known about one kind. UI behaviour (previews, dialogs, menus) does not belong here: this
@@ -169,15 +169,15 @@ export const KIND_META: Readonly<Record<DiagramKind, KindMeta>> = {
     },
     "wbs",
   ),
-  // A WBS with `<<kanban>>` on its first node. Change review describes it as WBS nodes.
+  // Written with WBS lines between `@startkanban` and `@endkanban`. Change review describes it as WBS nodes.
   kanban: meta(
     row("Kanban", { symbolRename: false, treeMarkers: true, personalStarter: true }),
     {
       keywords: [],
-      themePreview: lines("@startwbs", "* Board <<kanban>>", "** To do", "*** Plan", "** Done", "@endwbs"),
+      themePreview: lines("@startkanban", "* Board", "** To do", "*** Plan", "** Done", "@endkanban"),
       errorExample: "*** Order details",
     },
-    "wbs",
+    "kanban",
   ),
   class: meta(row("Class", { aiEdit: true, classModel: true, personalStarter: true }), {
     keywords: ["class", "interface", "enum", "annotation", "abstract", "package", "namespace"],

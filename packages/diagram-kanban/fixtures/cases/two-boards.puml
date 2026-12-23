@@ -1,0 +1,10 @@
+@startkanban
+* First
+** To do
+*** Card
+@endkanban
+
+@startkanban
+* Second
+** Other
+@endkanban

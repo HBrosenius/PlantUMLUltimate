@@ -1,5 +1,5 @@
-@startwbs
-* Grüße <<kanban>>
+@startkanban
+* Grüße
 ** Å göra
 *** [[https://example.com Read the docs]]
 *** <&star> Starred
@@ -8,4 +8,4 @@
 *** A verylongwordwithoutanyspacesthatcannotbewrappedanywhere
 *** A long sentence that wraps over several lines because a card is only one hundred and seventy pixels wide
 *** <<done>>
-@endwbs
+@endkanban
