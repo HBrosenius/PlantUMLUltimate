@@ -12,6 +12,7 @@ type StartRoute = "create" | "open" | "examples";
 
 const OPTIONS: Array<{ kind: DiagramKind; title: string; description: string }> = [
   { kind: "wbs", title: "WBS diagram", description: "Break a project into visual work packages and deliverables." },
+  { kind: "kanban", title: "Kanban", description: "Track work as cards in columns, with limits for each column." },
   { kind: "gantt", title: "Gantt diagram", description: "Plan tasks, milestones, dependencies, and resources." },
   {
     kind: "activity",
@@ -90,15 +91,17 @@ export function NewDocumentDialog({
           ? `@startgantt\nProject starts ${projectStart}\n@endgantt`
           : kind === "wbs"
             ? "@startwbs\n* Project\n@endwbs"
-            : kind === "mindmap"
-              ? "@startmindmap\n* Topic\n@endmindmap"
-              : kind === "activity"
-                ? "@startuml\nstart\nstop\n@enduml"
-                : kind === "c4"
-                  ? `@startuml\n!include <C4/C4_${c4Level[0]!.toUpperCase()}${c4Level.slice(1)}>\n@enduml`
-                  : kind === "state"
-                    ? "@startuml\n[*] --> Idle\n@enduml"
-                    : "@startuml\n@enduml"
+            : kind === "kanban"
+              ? "@startwbs\n* Board <<kanban>>\n** To do\n@endwbs"
+              : kind === "mindmap"
+                ? "@startmindmap\n* Topic\n@endmindmap"
+                : kind === "activity"
+                  ? "@startuml\nstart\nstop\n@enduml"
+                  : kind === "c4"
+                    ? `@startuml\n!include <C4/C4_${c4Level[0]!.toUpperCase()}${c4Level.slice(1)}>\n@enduml`
+                    : kind === "state"
+                      ? "@startuml\n[*] --> Idle\n@enduml"
+                      : "@startuml\n@enduml"
         : kind === "wbs"
           ? "@startwbs\n* Project\n** Deliverable\n@endwbs"
           : kind === "c4"
@@ -544,6 +547,21 @@ function ExampleVariantPreview({ kind, variant }: { kind: DiagramKind; variant: 
         </text>
       </>,
     );
+  if (kind === "kanban" && variant === "release-board")
+    return frame(
+      <>
+        <g fill="#94a3b8">
+          <rect x="18" y="16" width="60" height="16" rx="5" />
+          <rect x="90" y="16" width="60" height="16" rx="5" />
+          <rect x="162" y="16" width="60" height="16" rx="5" />
+        </g>
+        <rect x="18" y="40" width="60" height="18" rx="5" fill="#60a5fa" />
+        <rect x="90" y="40" width="60" height="18" rx="5" fill="#f59e0b" />
+        <rect x="90" y="64" width="60" height="18" rx="5" fill="#ef4444" />
+        <rect x="162" y="40" width="60" height="18" rx="5" fill="#10b981" />
+        <rect x="162" y="64" width="60" height="18" rx="5" fill="#10b981" />
+      </>,
+    );
   if (kind === "activity" && variant === "triage")
     return frame(
       <>
@@ -703,6 +721,24 @@ function DiagramKindPreview({ kind, variant }: { kind: DiagramKind; variant?: st
           <text x="182" y="81">
             Deliver
           </text>
+        </g>
+      </svg>
+    );
+  if (kind === "kanban")
+    return (
+      <svg className="diagram-kind-preview" viewBox="0 0 240 112" aria-hidden="true">
+        <rect className="preview-canvas" x="1" y="1" width="238" height="110" rx="10" />
+        <g fill="#94a3b8">
+          <rect x="18" y="16" width="60" height="16" rx="5" />
+          <rect x="90" y="16" width="60" height="16" rx="5" />
+          <rect x="162" y="16" width="60" height="16" rx="5" />
+        </g>
+        <g fill="#60a5fa">
+          <rect x="18" y="40" width="60" height="18" rx="5" />
+          <rect x="18" y="64" width="60" height="18" rx="5" />
+          <rect x="90" y="40" width="60" height="18" rx="5" fill="#f59e0b" />
+          <rect x="162" y="40" width="60" height="18" rx="5" fill="#10b981" />
+          <rect x="18" y="88" width="60" height="12" rx="4" />
         </g>
       </svg>
     );

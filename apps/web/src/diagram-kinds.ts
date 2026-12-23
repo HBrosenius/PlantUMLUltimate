@@ -4,6 +4,7 @@ import { activityDescriptor } from "./features/activity/descriptor";
 import { c4Descriptor } from "./features/c4/descriptor";
 import { classDescriptor } from "./features/class/descriptor";
 import { ganttDescriptor } from "./features/gantt/descriptor";
+import { kanbanDescriptor } from "./features/kanban/descriptor";
 import { mindmapDescriptor } from "./features/mindmap/descriptor";
 import { plantumlDescriptor } from "./features/plantuml/descriptor";
 import { sequenceDescriptor } from "./features/sequence/descriptor";
@@ -23,6 +24,7 @@ export const KIND_UI: { [K in DiagramKind]: KindUi } = {
   state: stateDescriptor,
   mindmap: mindmapDescriptor,
   wbs: wbsDescriptor,
+  kanban: kanbanDescriptor,
   class: classDescriptor,
   usecase: usecaseDescriptor,
   activity: activityDescriptor,

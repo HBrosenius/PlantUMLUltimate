@@ -1,0 +1,108 @@
+import { readFileSync } from "node:fs";
+import { expect, test } from "./coverage";
+import {
+  prepareEditor,
+  readEditorSelection,
+  readEditorSource,
+  setSource,
+  waitForDiagramRender,
+} from "./editor-helpers";
+
+const BOARD =
+  "@startwbs\n* Release <<kanban>>\n** To do\n*** Write notes <<high>>\n** Doing (max 1)\n*** Build <<blocked>>\n*** Test\n** Done\n@endwbs";
+
+test.beforeEach(async ({ page }) => {
+  await prepareEditor(page);
+  await page.getByRole("button", { name: "New diagram tab" }).click();
+  const chooser = page.getByRole("dialog", { name: "Choose a diagram type" });
+  await chooser.getByRole("button", { name: "Kanban", exact: true }).click();
+  await expect(chooser.getByLabel("Describe it (optional)")).toHaveCount(0);
+  await expect(chooser.getByRole("button", { name: "Create and draft with AI" })).toHaveCount(0);
+  await chooser.getByRole("button", { name: "Create diagram", exact: true }).click();
+});
+
+test("creates a board, warns about a limit and keeps it after a reload", async ({ page }) => {
+  const preview = page.getByRole("region", { name: "Kanban diagram preview" });
+  await expect(preview.locator(".diagram svg")).toContainText("Doing (max 3)", { timeout: 20_000 });
+  // The board look: columns have no connecting lines and a card is filled with its label's colour.
+  await expect(preview.locator('.diagram svg rect[fill="#FEE2E2" i]')).toHaveCount(1);
+  await expect(preview.locator(".diagram svg")).not.toContainText("<<");
+
+  await setSource(page, BOARD);
+  await expect(preview.locator(".diagram svg")).toContainText("Write notes");
+  await page
+    .locator(".statusbar")
+    .getByRole("button", { name: /\d+ issues??/ })
+    .click();
+  const issues = page.getByRole("complementary", { name: "Issues" });
+  await expect(issues).toContainText("Doing has 2 cards, but the limit is 1");
+  await page.getByRole("button", { name: "Close issues" }).click();
+
+  await expect(page.locator(".statusbar")).toContainText("Autosaved in this browser");
+  await page.reload();
+  await expect(preview.locator(".diagram svg")).toContainText("Write notes", { timeout: 20_000 });
+  await expect(preview.locator('.diagram svg rect[fill="#FEF3C7" i]')).toHaveCount(1);
+  await expect.poll(() => readEditorSource(page)).toBe(BOARD);
+});
+
+test("exports the board look while the source has no style", async ({ page }) => {
+  await setSource(page, BOARD);
+  await page.getByRole("button", { name: "File", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Export" }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("menu", { name: "Export" }).getByRole("menuitem", { name: "Quick download SVG" }).click();
+  const svg = readFileSync((await (await download).path())!, "utf8");
+  expect(svg).toMatch(/fill="#E2E8F0"/i);
+  expect(svg).toMatch(/fill="#FEE2E2"/i);
+  expect(await readEditorSource(page)).toBe(BOARD);
+});
+
+test("is a WBS diagram while the mark is removed", async ({ page }) => {
+  await setSource(page, BOARD.replace(" <<kanban>>", ""));
+  await expect(page.getByRole("region", { name: "WBS diagram preview" })).toBeVisible();
+  await setSource(page, BOARD);
+  await waitForDiagramRender(page);
+  await expect(page.getByRole("region", { name: "Kanban diagram preview" })).toBeVisible();
+});
+
+test("keeps focus, caret, selection and undo while the mark is typed and deleted", async ({ page }) => {
+  const wbs = "@startwbs\n* Release\n** To do\n@endwbs";
+  const board = wbs.replace("Release", "Release <<kanban>>");
+  const editor = page.locator(".cm-content");
+  const preview = (kind: string) => page.getByRole("region", { name: `${kind} diagram preview` });
+  const caret = page.locator(".statusbar");
+
+  await setSource(page, wbs);
+  await expect(preview("WBS")).toBeVisible();
+  await editor.locator(".cm-line").nth(1).click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" <<kanban>>", { delay: 20 });
+  await expect(preview("Kanban")).toBeVisible();
+  await expect(editor).toBeFocused();
+  await expect(caret).toContainText("Ln 2, Col 21");
+
+  await page.keyboard.press("Backspace");
+  await expect(preview("WBS")).toBeVisible();
+  await expect(editor).toBeFocused();
+  await expect(caret).toContainText("Ln 2, Col 20");
+  await page.keyboard.type(">");
+  await expect(preview("Kanban")).toBeVisible();
+  await expect.poll(() => readEditorSource(page)).toBe(board);
+
+  // Deleting the selected mark, Undo and Redo. Undo in this app leaves no selection, in any kind of diagram.
+  for (let step = 0; step < "<<kanban>>".length; step += 1) await page.keyboard.press("Shift+ArrowLeft");
+  await expect.poll(() => readEditorSelection(page)).toBe("<<kanban>>");
+  await page.keyboard.press("Delete");
+  await expect(preview("WBS")).toBeVisible();
+  await expect(editor).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(preview("Kanban")).toBeVisible();
+  await expect(editor).toBeFocused();
+  await expect(caret).toContainText("Ln 2, Col 11");
+  await expect.poll(() => readEditorSource(page)).toBe(board);
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(preview("WBS")).toBeVisible();
+  await expect(editor).toBeFocused();
+  await expect(caret).toContainText("Ln 2, Col 11");
+  await expect.poll(() => readEditorSource(page)).toBe(wbs.replace("Release", "Release "));
+});

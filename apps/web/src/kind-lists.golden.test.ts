@@ -14,6 +14,7 @@ const GOLDEN_ORDER = [
   "state",
   "mindmap",
   "wbs",
+  "kanban",
   "class",
   "usecase",
   "activity",

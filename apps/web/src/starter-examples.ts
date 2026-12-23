@@ -143,6 +143,45 @@ export const STARTER_EXAMPLES: StarterExample[] = [
 @endwbs`,
   },
   {
+    id: "team-board",
+    kind: "kanban",
+    title: "Team board",
+    description: "Columns with limits, labelled cards and a card with more lines.",
+    source: `@startwbs
+* Team board <<kanban>>
+** Backlog
+*** Plan the next release
+*** Tidy up the wiki
+** Doing (max 2)
+*** Fix the sign-in error <<blocked>>
+***:Update the price list
+Kim, due Friday; <<high>>
+** Review
+*** New start page
+** Done
+*** Pick a name <<done>>
+@endwbs`,
+  },
+  {
+    id: "release-board",
+    kind: "kanban",
+    title: "Release checklist board",
+    description: "Release work moving from to do to done, with the blocked item marked.",
+    thumbnail: "release-board",
+    source: `@startwbs
+* Release 2.0 <<kanban>>
+** To do
+*** Write the release notes
+*** Update screenshots
+** In progress (max 2)
+*** Test the upgrade <<high>>
+*** Sign the installers <<blocked>>
+** Done
+*** Freeze features <<done>>
+*** Create the release branch <<done>>
+@endwbs`,
+  },
+  {
     id: "login-with-oauth",
     kind: "sequence",
     title: "Login with OAuth",

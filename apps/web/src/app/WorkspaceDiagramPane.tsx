@@ -1,6 +1,7 @@
 import { memoStable } from "../memo-stable";
 import type { JiraDiagramStatus } from "@plantuml-studio/jira-integration";
 import { DiagramPreview } from "../DiagramPreview";
+import { DIAGRAM_CAPABILITIES } from "@plantuml-studio/review-core";
 import { PreviewBootPlaceholder } from "../render/PreviewBootPlaceholder";
 import { shouldShowPreviewBootPlaceholder } from "../render/preview-boot-state";
 import { moveTasksByDays } from "../gantt-bulk-operations";
@@ -728,9 +729,11 @@ export const WorkspaceDiagramPane = memoStable(function WorkspaceDiagramPane({
             onRelationshipReconnect={wbs.actions.reconnectWbsArrow}
           />
         );
+      case "kanban":
       case "plantuml":
         return (
           <PlantUmlPreview
+            name={`${DIAGRAM_CAPABILITIES[workspace.diagramKind].label} diagram`}
             initialFit={initialDiagramFit}
             svg={previewSvg}
             zoom={workspace.zoom}

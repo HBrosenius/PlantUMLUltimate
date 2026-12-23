@@ -20,6 +20,7 @@ const ADDED_LINE: Record<DiagramKind, string> = {
   state: "state Zed",
   mindmap: "** Extra",
   wbs: "** Extra",
+  kanban: "** Extra",
   class: "class Zed",
   usecase: "actor Zed",
   activity: ":Extra step;",

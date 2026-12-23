@@ -7,6 +7,8 @@ import { useDiagramNavigation, type InitialDiagramFit } from "./useDiagramNaviga
 
 interface Props {
   svg?: string | undefined;
+  /** What the picture is called for assistive technology; a kind that reuses this preview passes its own name. */
+  name?: string;
   initialFit?: InitialDiagramFit | undefined;
   zoom: number;
   onZoomChange(zoom: number, source?: "auto"): void;
@@ -18,6 +20,7 @@ interface Props {
 /** The picture for a PlantUML document with no dedicated kind: the engine's output with zoom and fit, nothing to edit. */
 export function PlantUmlPreview({
   svg,
+  name = "PlantUML diagram",
   initialFit,
   zoom,
   onZoomChange,
@@ -28,13 +31,9 @@ export function PlantUmlPreview({
   const navigation = useDiagramNavigation(zoom, onZoomChange, { svg, initialFit });
   const svgMarkup = useMemo(() => ({ __html: svg ?? "" }), [svg]);
   const root = useRef<HTMLDivElement>(null);
-  useDiagramSvgName(root, "PlantUML diagram");
+  useDiagramSvgName(root, name);
   return (
-    <section
-      className="preview plantuml-preview"
-      aria-label="PlantUML diagram preview"
-      data-render-status={renderStatus}
-    >
+    <section className="preview plantuml-preview" aria-label={`${name} preview`} data-render-status={renderStatus}>
       <PreviewToolbar zoom={zoom} onZoomChange={onZoomChange} onFit={navigation.fit} askAi={false} />
       <div
         className={`preview-viewport${renderStatus !== "idle" && svg ? " stale-preview" : ""}`}

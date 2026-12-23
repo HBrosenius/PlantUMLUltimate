@@ -61,15 +61,23 @@ describe("analysis slots of the kind registry", () => {
       "none",
       "none",
     ]);
-    for (const kind of DIAGRAM_KIND_ORDER.filter((item) => item !== "plantuml")) {
+    // Kanban has its own diagnostics; its symbols, AI ranges and bulk operations arrive with the board tools.
+    const kanban = analysis("kanban");
+    expect([kanban.symbols, kanban.aiRange, kanban.bulk]).toEqual(["none", "none", "none"]);
+    expect(kanban.diagnostics).not.toBe("none");
+    for (const kind of DIAGRAM_KIND_ORDER.filter((item) => item !== "plantuml" && item !== "kanban")) {
       expect(analysis(kind).diagnostics, kind).not.toBe("none");
       expect(typeof analysis(kind).symbols, kind).toBe("function");
       expect(analysis(kind).aiRange, kind).not.toBe("none");
     }
   });
 
-  it("has bulk operations for every kind except Gantt, which has its own task selection, and the generic kind", () => {
-    expect(DIAGRAM_KIND_ORDER.filter((kind) => analysis(kind).bulk === "none").sort()).toEqual(["gantt", "plantuml"]);
+  it("has bulk operations for every kind except Gantt, which has its own task selection, Kanban so far, and the generic kind", () => {
+    expect(DIAGRAM_KIND_ORDER.filter((kind) => analysis(kind).bulk === "none").sort()).toEqual([
+      "gantt",
+      "kanban",
+      "plantuml",
+    ]);
   });
 
   it("builds bulk items through the slot", () => {

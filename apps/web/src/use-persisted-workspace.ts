@@ -1,5 +1,6 @@
 import { forgetLiveCursor, subscribeToCursors, withLiveCursors } from "./app/cursor-store";
 import { loadEditorPreferences } from "./editor-preferences";
+import { followBoardMark } from "@plantuml-studio/review-core";
 import { migrateSavedScenarios } from "./saved-delivery-scenarios";
 import { createCoalescedWriter } from "./coalesced-writer";
 import { sameWorkspaceContent } from "./workspace-content";
@@ -140,7 +141,12 @@ export function usePersistedWorkspace() {
           item.id === current.activeDocumentId
             ? {
                 ...item,
-                diagramKind: next.diagramKind,
+                // Adding or removing `<<kanban>>` turns a WBS into a board and back. A WBS linked to a Gantt stays WBS.
+                diagramKind:
+                  item.source === next.source ||
+                  current.documents.some((other) => other.linkedWbsDocumentId === item.id)
+                    ? next.diagramKind
+                    : followBoardMark(next.diagramKind, next.source),
                 source: next.source,
                 fileName: next.fileName,
                 dirty: next.dirty,

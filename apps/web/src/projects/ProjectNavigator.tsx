@@ -308,6 +308,7 @@ export function ProjectNavigator({
                 <option value="usecase">Use Case</option>
                 <option value="activity">Activity</option>
                 <option value="wbs">WBS</option>
+                <option value="kanban">Kanban</option>
                 <option value="mindmap">Mindmap</option>
                 <option value="c4">C4</option>
                 <option value="state">State</option>

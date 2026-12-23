@@ -1,5 +1,5 @@
 import { normalizeSession, type DocumentVersion, type WorkspaceSession } from "./workspace-storage";
-import { isDiagramKind, validateDeliveryScenarios } from "@plantuml-studio/document-format";
+import { isBreakdownKind, isDiagramKind, validateDeliveryScenarios } from "@plantuml-studio/document-format";
 
 interface WorkspaceBackup {
   kind: "plantuml-studio-workspace";
@@ -177,7 +177,7 @@ export function parseWorkspaceBackupBundle(source: string): { session: Workspace
       document.linkedWbsDocumentId !== undefined &&
       (!ids.has(document.linkedWbsDocumentId) ||
         !candidate.documents.some(
-          (target) => target.id === document.linkedWbsDocumentId && target.diagramKind === "wbs",
+          (target) => target.id === document.linkedWbsDocumentId && isBreakdownKind(target.diagramKind),
         ))
     )
       throw new Error("The backup contains invalid diagram links");
