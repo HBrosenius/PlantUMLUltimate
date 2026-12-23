@@ -412,6 +412,7 @@ See [Persistence and files](docs/persistence-and-files.md) for implementation de
 | `Cmd/Ctrl + 3`               | Diagram view                         |
 | `Cmd/Ctrl + Shift + P`       | Command palette                      |
 | `Up / Down`                  | Move focus between diagram tasks     |
+| `Arrows / Home / End`        | Move between diagram elements        |
 | `Enter / Space`              | Select the focused task or milestone |
 | `Alt + Left / Right`         | Move the focused item one day        |
 | `Alt + Shift + Left / Right` | Resize the focused task one day      |
@@ -419,7 +420,7 @@ See [Persistence and files](docs/persistence-and-files.md) for implementation de
 | `?`                          | Open Help when not typing            |
 | `Escape`                     | Close the active menu or dialog      |
 
-Menus and modal dialogs support keyboard focus management. Diagram task and dependency hit targets are exposed as semantic controls for keyboard and assistive-technology users.
+In every kind except Gantt, a rendered diagram is one `Tab` stop: the arrow keys, `Home` and `End` move between its elements without selecting them, and `Enter` or `Space` selects (Mindmap arrows follow its tree). Menus and modal dialogs support keyboard focus management. Diagram task and dependency hit targets are exposed as semantic controls for keyboard and assistive-technology users.
 
 ## Rendering and privacy
 

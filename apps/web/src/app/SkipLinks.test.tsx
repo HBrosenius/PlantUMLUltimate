@@ -39,6 +39,28 @@ describe("PageHeadingAndSkipLinks", () => {
   });
 });
 
+describe("Skip to diagram", () => {
+  it("lands on the diagram's tab stop, not on the preview around it", () => {
+    render(
+      <>
+        <PageHeadingAndSkipLinks title="App" />
+        <main className="workspace">
+          <div className="preview">
+            <div className="diagram class-diagram">
+              <svg aria-describedby="diagram-arrow-keys-help">
+                <rect tabIndex={-1} />
+                <rect tabIndex={0} data-testid="stop" />
+              </svg>
+            </div>
+          </div>
+        </main>
+      </>,
+    );
+    fireEvent.click(screen.getByRole("link", { name: "Skip to diagram" }));
+    expect(document.activeElement).toBe(screen.getByTestId("stop"));
+  });
+});
+
 describe("SplitDivider", () => {
   const setup = (percent: number) => {
     const changes: number[] = [];
