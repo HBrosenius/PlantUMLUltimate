@@ -23,7 +23,9 @@ test.beforeEach(async ({ page }) => {
 
 test("creates a board, warns about a limit and keeps it after a reload", async ({ page }) => {
   const preview = page.getByRole("region", { name: "Kanban diagram preview" });
-  await expect(preview.locator(".diagram svg")).toContainText("Doing (max 3)", { timeout: 20_000 });
+  // The limit is said by the count: "0 / 3", never the raw "(max 3)".
+  await expect(preview.locator(".diagram svg")).toContainText("1 / 3", { timeout: 20_000 });
+  await expect(preview.locator(".diagram svg")).not.toContainText("(max");
   // The board look: columns have no connecting lines and a card is filled with its label's colour.
   await expect(preview.locator('.diagram svg rect[fill="#FEE2E2" i]')).toHaveCount(1);
   await expect(preview.locator(".diagram svg")).not.toContainText("<<");
@@ -52,7 +54,8 @@ test("exports the board look while the source has no style", async ({ page }) =>
   const download = page.waitForEvent("download");
   await page.getByRole("menu", { name: "Export" }).getByRole("menuitem", { name: "Quick download SVG" }).click();
   const svg = readFileSync((await (await download).path())!, "utf8");
-  expect(svg).toMatch(/fill="#E2E8F0"/i);
+  expect(svg).toMatch(/class="kanban-lane"/);
+  expect(svg).toMatch(/fill="#F1F5F9"/i);
   expect(svg).toMatch(/fill="#FEE2E2"/i);
   expect(await readEditorSource(page)).toBe(BOARD);
 });

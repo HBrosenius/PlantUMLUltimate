@@ -1,6 +1,7 @@
 /** Puts a hit box behind every node found in the rendered board, and reads the boxes back for dragging. */
 import { visualColumns, type KanbanBoard } from "@plantuml-studio/diagram-kanban";
-import { matchBoard, svgShapes } from "./board-svg";
+import { BOX, LANE, NODE } from "./board-layout";
+import { matchBoard, svgShapes, type BoardSegment, type ShapeBounds } from "./board-svg";
 import type { Area, ColumnArea } from "./board-drop";
 import { cardTitle, columnTitle, count } from "./kanban-text";
 
@@ -66,12 +67,39 @@ function around(boxes: Iterable<Area>): Area {
   return area;
 }
 
+/** The laid-out picture says which node every element belongs to; the engine's own picture has to be read. */
+function segmentsOf(svg: Element, board: KanbanBoard): Map<string, BoardSegment<SVGGraphicsElement>> {
+  const marked = svg.querySelectorAll<SVGGraphicsElement>(`[${NODE}]`);
+  if (!marked.length) return matchBoard(board, svgShapes(svg, ".kanban-hit"));
+  const found = new Map<string, BoardSegment<SVGGraphicsElement>>();
+  for (const element of marked) {
+    const id = element.getAttribute(NODE)!;
+    let segment = found.get(id);
+    if (!segment) found.set(id, (segment = { box: undefined, texts: [] }));
+    if (element.hasAttribute(BOX)) {
+      const bounds = Object.fromEntries(
+        ["x", "y", "width", "height"].map((name) => [name, Number(element.getAttribute(name))]),
+      ) as unknown as ShapeBounds;
+      segment.box = { bounds, element };
+    } else if (element.localName === "text")
+      segment.texts.push({ element, text: element.textContent ?? "", y: Number(element.getAttribute("y")) });
+  }
+  return found;
+}
+
 export function bindBoard(host: Element, board: KanbanBoard): void {
   host.querySelectorAll(".kanban-hit").forEach((item) => item.remove());
   const svg = host.querySelector("svg");
   if (!svg) return;
   const items = describe(board);
-  const found = matchBoard(board, svgShapes(svg, ".kanban-hit"));
+  const found = segmentsOf(svg, board);
+  // Words, icons and the limit's mark of a laid-out board; those of a sub-item stand for its card.
+  for (const element of svg.querySelectorAll(`[${NODE}]:not([${BOX}])`)) {
+    const item = items.get(element.getAttribute(NODE)!);
+    if (!item) continue;
+    element.setAttribute(ID, item.id);
+    element.setAttribute(PART, item.id);
+  }
   for (const [nodeId, segment] of found) {
     const item = items.get(nodeId);
     if (!item) continue;
@@ -131,13 +159,18 @@ export function boardAreas(host: Element, board: KanbanBoard): { columns: Column
     const boxes = hits.get(id);
     return boxes && around(boxes);
   };
+  const lanes = new Map(
+    [...host.querySelectorAll(`[${LANE}]`)].map((lane) => [lane.getAttribute(LANE)!, lane.getBoundingClientRect()]),
+  );
   const columns: ColumnArea[] = [];
   for (const column of visualColumns(board)) {
     const head = areaOf(column.id);
+    const lane = lanes.get(column.id);
     if (head)
       columns.push({
         id: column.id,
         head,
+        ...(lane ? { lane } : {}),
         cards: column.cards.map((card) => ({ id: card.id, area: areaOf(card.id) })),
       });
   }

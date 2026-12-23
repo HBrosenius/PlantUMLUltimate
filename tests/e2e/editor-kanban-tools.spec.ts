@@ -59,6 +59,9 @@ async function open(page: Page, text = BOARD) {
   await holdsStill(page);
 }
 
+/** A card's middle may be one of its sub-items, which are drawn inside it; its own words are at the top. */
+const ownWords = { position: { x: 20, y: 10 } };
+
 async function centre(target: Locator) {
   const box = (await target.boundingBox())!;
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -172,7 +175,7 @@ test("drags a column and cancels a drag with Escape", async ({ page }) => {
 
 test("cancels a card drag with Escape and keeps its panel", async ({ page }) => {
   await open(page);
-  await card(page, "Write notes").click();
+  await card(page, "Write notes").click(ownWords);
   const panel = page.getByRole("complementary", { name: "Card properties" });
   await expect(panel).toBeVisible();
   await waitForDiagramRender(page);
@@ -402,7 +405,7 @@ test("takes two slow or far apart clicks for single clicks", async ({ page }) =>
   await card(page, "Build the page").click();
   await page.waitForTimeout(700);
   await card(page, "Build the page").click();
-  await card(page, "Write notes").click();
+  await card(page, "Write notes").click(ownWords);
   await expect(page.getByRole("complementary", { name: "Card properties" })).toContainText("In To do");
   await expect(renameBox(page)).toHaveCount(0);
   await card(page, "Choose photos").click({ modifiers: ["Shift"] });
