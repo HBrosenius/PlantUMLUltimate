@@ -279,7 +279,19 @@ export function usePersistedWorkspace() {
       }),
     [],
   );
-  const restoreSession = useCallback((next: WorkspaceSession) => setSession(normalizeSession(next)), []);
+  // A backup without a repository keeps the open one, so that a restore does not drop its changes.
+  const restoreSession = useCallback(
+    (next: WorkspaceSession) => setSession(({ repository }) => normalizeSession({ repository, ...next })),
+    [],
+  );
+  const setRepository = useCallback(
+    (update: (current: object | undefined) => object | undefined) =>
+      setSession(({ repository, ...current }) => {
+        const next = update(repository);
+        return next ? { ...current, repository: next } : current;
+      }),
+    [],
+  );
   const setOnboarded = useCallback(() => setSession((current) => ({ ...current, onboarded: true })), []);
   const setDocumentHistoryId = useCallback((id: string, historyId: string) => {
     setSession((current) => ({
@@ -351,6 +363,7 @@ export function usePersistedWorkspace() {
       closeOtherDocuments,
       reorderDocument,
       restoreSession,
+      setRepository,
       setDocumentHistoryId,
       setDocumentBaselineVersionId,
       replaceDocumentFromFile,
@@ -368,6 +381,7 @@ export function usePersistedWorkspace() {
       duplicateDocument,
       reorderDocument,
       restoreSession,
+      setRepository,
       setDocumentHistoryId,
       setDocumentBaselineVersionId,
       replaceDocumentFromFile,

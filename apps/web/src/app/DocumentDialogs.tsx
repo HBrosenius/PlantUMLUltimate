@@ -1,6 +1,7 @@
 import { memoStable } from "../memo-stable";
 import type { GanttWorkspace } from "../features/gantt/use-gantt-workspace";
 import { ProjectNavigator } from "./lazy-panels";
+import { RepositorySlot } from "./RepositorySlot";
 import { ProjectNameDialog } from "../projects/ProjectNameDialog";
 import { convertWbsToGantt, setGeneratedGanttProjectStart } from "../wbs-gantt";
 import { ProjectUnlockDialog } from "../projects/ProjectUnlockDialog";
@@ -114,6 +115,8 @@ export interface DocumentDialogsProps {
   jiraLinkTaskId: string | undefined;
   onJiraDialogClose: () => void;
   jiraDialogOpen: boolean;
+  importDocumentFile: ComponentProps<typeof RepositorySlot>["importDocumentFile"];
+  setSettingsCategory: (category: string) => void;
   keepLocalExternalConflict: () => void;
   leaveCollaboration: () => void;
   openExternalConflictCopy: () => Promise<void>;
@@ -186,6 +189,7 @@ export interface DocumentDialogsProps {
     updateDocumentFormat: (id: string, patch: Partial<DocumentSnapshot>, flushRecovery?: boolean) => void;
     getDocument: (id: string) => DocumentSnapshot | undefined;
     setOnboarded: () => void;
+    setRepository: ComponentProps<typeof RepositorySlot>["tabs"]["setRepository"];
     session: WorkspaceSession;
   };
   updateElements: (elements: readonly ProjectElement[]) => void;
@@ -225,6 +229,8 @@ export const DocumentDialogs = memoStable(function DocumentDialogs({
   jiraLinkTaskId,
   onJiraDialogClose,
   jiraDialogOpen,
+  importDocumentFile,
+  setSettingsCategory,
   keepLocalExternalConflict,
   leaveCollaboration,
   openExternalConflictCopy,
@@ -369,6 +375,19 @@ export const DocumentDialogs = memoStable(function DocumentDialogs({
             : {})}
         />
       )}
+      <RepositorySlot
+        tabs={tabs}
+        commitSource={commitSource}
+        importDocumentFile={importDocumentFile}
+        notify={setInteractionMessage}
+        openSettings={(provider) => {
+          setSettingsCategory(provider === "gitlab" ? "GitLab" : "GitHub");
+          setSettingsOpen(true);
+        }}
+        occupied={sideInspectorOpen || diagramMulti.multiple}
+        navigatorOpen={Boolean(project && projectNavigatorOpen)}
+        closeNavigator={() => setProjectNavigatorOpen(false)}
+      />
       {dialog?.kind === "new-project" && (
         <ProjectNameDialog
           title="New document"

@@ -1,3 +1,4 @@
+import { requestRepository } from "./features/repository/repository-entry";
 import { requestAppLinkCopy } from "./features/app-link/app-link-store";
 import { memo, useEffect, useRef, useState } from "react";
 
@@ -244,6 +245,16 @@ function FileMenuView({
                 {onOpenGitLab && (
                   <button role="menuitem" onClick={() => run(onOpenGitLab)}>
                     From GitLab…
+                  </button>
+                )}
+                {onOpenGitHub && (
+                  <button role="menuitem" onClick={() => run(() => requestRepository("github"))}>
+                    Repository from GitHub…
+                  </button>
+                )}
+                {onOpenGitLab && (
+                  <button role="menuitem" onClick={() => run(() => requestRepository("gitlab"))}>
+                    Repository from GitLab…
                   </button>
                 )}
                 {onOpenProject && (

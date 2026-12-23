@@ -137,6 +137,14 @@ const topics: Topic[] = [
       "[*] --> Idle\nIdle --> Working : start\nstate Working {\n  [*] --> Running\n  Running --> Paused : pause\n  Paused --> Running : resume\n}\nWorking --> [*] : done",
   },
   {
+    title: "Git repositories",
+    group: "Editing",
+    paragraphs: [
+      "File → Open → Repository from GitHub or Repository from GitLab (GitLab once a token is set) lists the PlantUML files of a branch, optionally of one folder, in a Repository panel beside the editor. Choosing a file opens it as a tab. Move in the tree with the arrow keys, Home, End and by typing the start of a name.",
+      "A changed file is marked in the panel and stays changed there when you close its tab, also after a reload. Discard change goes back to the version it started from. Refresh lists the newest commit: your changes are kept and marked when the host changed the same file, and an unchanged open file can be updated. To propose, open each changed file and use Propose change; proposing several files at once is not available yet.",
+    ],
+  },
+  {
     title: "Includes",
     group: "Editing",
     paragraphs: [

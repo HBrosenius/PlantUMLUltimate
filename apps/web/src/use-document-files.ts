@@ -167,7 +167,7 @@ export function useDocumentFiles({
     async (opened: OpenedDocument | undefined) => {
       if (!opened) return;
       const historyId = `history-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      const diagramKind = importedDiagramKind(opened.source);
+      const diagramKind = opened.diagramKind ?? importedDiagramKind(opened.source);
       await recordDocumentVersion("opened", "Opened file", {
         historyId,
         source: opened.source,
@@ -209,6 +209,7 @@ export function useDocumentFiles({
           fileName: opened.fileName,
           ...(opened.handle ? { handle: opened.handle } : {}),
           ...(opened.githubOrigin ? { githubOrigin: opened.githubOrigin } : {}),
+          ...(opened.diagramKind ? { diagramKind: opened.diagramKind } : {}),
           lastModified: opened.lastModified,
           size: opened.size,
         });

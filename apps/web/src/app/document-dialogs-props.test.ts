@@ -23,6 +23,7 @@ function inputs(overrides: { selectedTaskId?: string; jiraLinkTaskId?: string } 
       "configureDocumentFormat",
       "dismissExternalConflict",
       "externalConflict",
+      "importDocumentFile",
       "keepLocalExternalConflict",
       "openExternalConflictCopy",
       "reloadExternalConflict",
@@ -60,6 +61,7 @@ function inputs(overrides: { selectedTaskId?: string; jiraLinkTaskId?: string } 
       settingsCategory: "<settingsCategory>",
       settingsOpen: true,
       setSettingsOpen: mark("setSettingsOpen"),
+      setSettingsCategory: mark("setSettingsCategory"),
     },
     jira: group("jiraBinding", "jiraDialogOpen", "setJiraDialogOpen", "defaultJiraEndpoint"),
     editing: group(
@@ -112,7 +114,7 @@ describe("buildDocumentDialogsProps", () => {
     const keys = Object.keys(buildDocumentDialogsProps(inputs().value));
     expect(new Set(keys).size).toBe(keys.length);
     // A new DocumentDialogs prop must be wired in the builder and its inputs; update this count with it.
-    expect(keys).toHaveLength(74);
+    expect(keys).toHaveLength(76);
   });
 
   it("uses the Jira link task id of the dialog flags before the Gantt selection", () => {

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from "react";
 import type { DocumentSnapshot } from "./workspace-storage";
+import { repositoryKeeps } from "./features/repository/repository-entry";
 
 type TabControls = {
   activeId: string;
   documents: DocumentSnapshot[];
+  session?: { repository?: object | undefined };
   activateDocument: (id: string) => void;
   closeDocument: (id: string) => void;
   duplicateDocument: (id: string) => string;
@@ -82,8 +84,9 @@ export function useDocumentTabLifecycle({
     (id: string) => {
       const document = tabs.documents.find((item) => item.id === id);
       if (!document) return;
+      const kept = Boolean(tabs.session?.repository) && repositoryKeeps(document);
       const confirmation = closeDocumentConfirmation(document);
-      if (confirmation && !window.confirm(confirmation)) return;
+      if (confirmation && !kept && !window.confirm(confirmation)) return;
       const closingLastDocument = tabs.documents.length === 1;
       tabs.closeDocument(id);
       removeHistory(id);
@@ -109,7 +112,11 @@ export function useDocumentTabLifecycle({
 
   const closeOtherTabs = useCallback(
     (id: string) => {
-      const confirmation = closeOtherDocumentsConfirmation(tabs.documents, id);
+      const kept = (document: DocumentSnapshot) => Boolean(tabs.session?.repository) && repositoryKeeps(document);
+      const confirmation = closeOtherDocumentsConfirmation(
+        tabs.documents.filter((document) => document.id === id || !kept(document)),
+        id,
+      );
       if (confirmation && !window.confirm(confirmation)) return;
       tabs.closeOtherDocuments(id);
       retainHistories([id]);

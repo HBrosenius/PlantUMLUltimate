@@ -1,3 +1,4 @@
+import { requestRepository } from "../features/repository/repository-entry";
 import { requestAppLinkCopy } from "../features/app-link/app-link-store";
 import { formatSourceUnavailableReason, supportsFormatSource } from "@plantuml-studio/review-core";
 import { kindUi } from "../diagram-kinds";
@@ -306,6 +307,12 @@ export function useAppCommands({
       ...(openFromGitLab
         ? [{ id: "file.open-gitlab", label: "Open from GitLab…", category: "File", run: openFromGitLab }]
         : []),
+      ...(openFromGitLab ? (["github", "gitlab"] as const) : (["github"] as const)).map((host) => ({
+        id: `file.open-${host}-repository`,
+        label: `Open repository from ${host === "github" ? "GitHub" : "GitLab"}…`,
+        category: "File",
+        run: () => requestRepository(host),
+      })),
       ...(proposeOnGit
         ? [
             {
