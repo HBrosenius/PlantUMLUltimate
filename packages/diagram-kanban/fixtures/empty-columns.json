@@ -1,0 +1,20 @@
+{
+  "title": "",
+  "columns": [
+    {
+      "name": "To do",
+      "limit": null,
+      "cards": []
+    },
+    {
+      "name": "Doing",
+      "limit": 1,
+      "cards": []
+    },
+    {
+      "name": "Done",
+      "limit": null,
+      "cards": []
+    }
+  ]
+}

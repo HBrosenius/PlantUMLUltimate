@@ -1,6 +1,6 @@
 # Kanban boards: plan
 
-Status: step 1 implemented (December 2026). The owner approved the three recommendations in [section 8](#8-decisions-needed). See [step 1 notes](#9-step-1-notes).
+Status: steps 1 and 2 implemented (December 2026). The owner approved the three recommendations in [section 8](#8-decisions-needed). See [step 1 notes](#9-step-1-notes) and [step 2 notes](#10-step-2-notes).
 
 ## 1. The idea
 
@@ -59,7 +59,7 @@ Everything else that WBS allows (`<style>`, `!theme`, links, comments, `title`) 
 - **Create:** "Kanban" in the New document window, with a small example.
 - **Add:** a column or a card.
 - **Move:** drag a card within a column or to another column, and drag a column sideways. The same moves work with the keyboard.
-- **Edit:** the text, label and colour of a card, and the name and limit of a column, in the side panel. Double-click to rename.
+- **Edit:** the text, label and colour of a card, and the name and limit of a column, in the side panel. Double-click to rename. F2 renames in place.
 - **Delete:** a card, or a column. Deleting a column with cards asks first.
 - **Limit warning:** "Doing has 4 cards, but the limit is 3", as a warning in the problem list. Nothing is blocked.
 - **Copy with board look:** copies the source with the style block included, for tools where the board should look the same.
@@ -125,3 +125,34 @@ The engine in the app drew: the board above, six columns with 72 cards, empty co
 - The engine's error picture lists the added style lines. Its line numbers are the person's own.
 
 **Left for step 2:** board tools, side panel, outline, keyboard moves, "Copy with board look", symbol rename.
+
+## 10. Step 2 notes
+
+**Decided while building**
+
+- **Selection** is the WBS one: a board is a WBS, so the ids are WBS node ids. The kind wiring has a new `tree` slot for this.
+- **Rename** is a double-click, F2, the context menu, or Enter on the selected item. A card of several lines opens the side panel with the cursor in its text. The first click opens the panel, which can move the picture, so the board remembers that press: a second one within half a second and a few pixels renames that item, whatever is under the pointer then.
+- **Keyboard.** One Tab stop; arrows move focus, Enter selects, Alt+arrows move (also Alt+Left and Right, as on a mindmap). Alt+N adds a card.
+- **Touch.** Hold a card for a third of a second, then drag. A swipe scrolls the board. Releasing without moving selects.
+- **Finding items in the picture.** The engine writes no source positions, so boxes are matched in drawing order. When two readings are possible, the item is left out: it can't be pressed or dragged, but it can be edited in the source. Columns can be dragged only when all of them were found.
+- **Edits** are read back and compared before they are written; one that would change anything else is refused.
+  - Card text: not empty; only the last line may end with `;`; a line can't start with `@start` or `@end`; a text that would read as a label (`<<x>>`) is refused. A card that is only a label stays one.
+  - Column names are one line. A name ending in `(max 3)` sets the limit of a column that has none; with a limit it stays part of the name.
+  - Labels can't contain `<` or `>`. Colours are a name or a hex value.
+  - Boards with Markdown markers or a second first-level line are edited in the source only.
+  - A moved card takes the marker of its new column. A column moved past the left-side (`--`) columns changes side.
+- **Deleting** a column with cards asks first. A card is deleted at once (with its sub-items); Undo brings it back.
+- **Copy with board look** and the drawing use one function. A source that already has the look is not given it twice.
+- **None:** symbol rename, multi-select and bulk actions. The outline lists columns and cards.
+
+**Known gaps**
+
+- Sub-items are edited in the source. They move and are deleted with their card.
+- In a hand-drawn board (`!option handwritten true` or `skinparam handwritten true`) the engine draws the boxes as polygons, which are not read, so nothing can be pressed. The `skinparam` form also draws the engine's own warning line.
+- While the picture is redrawn after a move, only the move keys work (Alt+arrows, each press one more step and one undo step). Other keys and clicks on the board wait for the picture.
+- A very large board (above about 2,000 nodes) whose picture doesn't agree item for item, and whose texts repeat, has nothing that can be pressed, so that the tab never freezes. The source can't be longer than 100,000 characters in any case.
+- While dragging on a board with thousands of cards, the boxes are measured at every pointer move and it can feel slow.
+- A double-click that turns into a drag does nothing.
+- Touch dragging was tested with made-up pointer events, not on a phone.
+
+**Left for step 3:** change review in words, Mermaid `kanban` import, AI edits.

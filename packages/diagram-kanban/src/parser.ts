@@ -34,6 +34,19 @@ export function splitColumnName(text: string): { name: string; limit?: number } 
   return match ? { name: match[1]!.trim(), limit: Number(match[2]) } : { name: text };
 }
 
+/** The text of a node without the carriage returns a CRLF file leaves inside its lines. */
+export const nodeText = (node: WbsNode) => node.label.replace(/\r(?=\n)/g, "");
+
+/** A card that is nothing but a label, `*** <<done>>`: the engine draws it empty, in the label's look. */
+export function cardContent(node: WbsNode): { text: string; label?: string } {
+  const text = nodeText(node);
+  if (!node.stereotype && text.startsWith("<<") && text.endsWith(">>")) {
+    const label = text.slice(2, -2).trim();
+    if (label && !/[<>]/.test(label)) return { text: "", label };
+  }
+  return { text, ...(node.stereotype ? { label: node.stereotype } : {}) };
+}
+
 const item = (node: WbsNode) => ({ id: node.id, sourceRange: node.sourceRange, subtreeRange: node.subtreeRange });
 const styling = (node: WbsNode) => ({
   ...(node.stereotype ? { label: node.stereotype } : {}),
@@ -53,21 +66,21 @@ export function parseKanban(source: string): KanbanBoard {
   for (const node of tree.nodes) {
     if (!node.parentId) continue;
     if (node.parentId === root?.id) {
-      const column: KanbanColumn = { ...item(node), ...splitColumnName(node.label), ...styling(node), cards: [] };
+      const column: KanbanColumn = { ...item(node), ...splitColumnName(nodeText(node)), ...styling(node), cards: [] };
       columns.push(column);
       columnById.set(node.id, column);
       continue;
     }
     const column = columnById.get(node.parentId);
     if (column) {
-      const card: KanbanCard = { ...item(node), text: node.label, ...styling(node), subItems: [] };
+      const card: KanbanCard = { ...item(node), ...styling(node), ...cardContent(node), subItems: [] };
       column.cards.push(card);
       cardByNode.set(node.id, { card, level: 0 });
       continue;
     }
     const above = cardByNode.get(node.parentId);
     if (!above) continue;
-    const subItem: KanbanSubItem = { ...item(node), text: node.label, level: above.level + 1 };
+    const subItem: KanbanSubItem = { ...item(node), text: nodeText(node), level: above.level + 1 };
     above.card.subItems.push(subItem);
     cardByNode.set(node.id, { card: above.card, level: subItem.level });
   }

@@ -44,7 +44,8 @@ describe("useActiveDocumentModel", () => {
     const model = result.current;
     expect(model.sequenceDocument.messages.length).toBe(kind === "sequence" ? 1 : 0);
     expect(model.classDocument.entities.length > 0).toBe(kind === "class" || kind === "component");
-    expect(model.wbsDocument.nodes.length > 0).toBe(kind === "wbs");
+    // A board is a WBS and shares its tree.
+    expect(model.wbsDocument.nodes.length > 0).toBe(kind === "wbs" || kind === "kanban");
     expect(model.parseResult.document.tasks.length > 0).toBe(kind === "gantt");
     expect(model.previewSequence !== undefined).toBe(kind === "sequence");
     expect(model.previewClass !== undefined).toBe(kind === "class" || kind === "component");

@@ -18,6 +18,7 @@ import {
   StateDiagramPreview,
   PlantUmlPreview,
   WbsDiagramPreview,
+  KanbanDiagramPreview,
 } from "./lazy-previews";
 import type { DocumentSnapshot, DocumentVersion, WorkspaceSession, WorkspaceSnapshot } from "../workspace-storage";
 import type { UseCaseWorkspace } from "../features/usecase/use-usecase-workspace";
@@ -730,6 +731,34 @@ export const WorkspaceDiagramPane = memoStable(function WorkspaceDiagramPane({
           />
         );
       case "kanban":
+        return (
+          <KanbanDiagramPreview
+            source={workspace.source}
+            renderedSource={result?.source}
+            readOnly={commandReadOnly}
+            initialFit={initialDiagramFit}
+            svg={previewSvg}
+            selectedId={wbs.controller.sourceHighlightedNodeId ?? wbs.controller.selectedNodeId}
+            zoom={workspace.zoom}
+            renderStatus={status}
+            renderError={result?.error}
+            onRenderRetry={retryRender}
+            onZoomChange={(zoom, source) => update("zoom", zoom, source)}
+            onSelect={(id) => {
+              setMobileReveal(undefined);
+              wbs.controller.selectNode(id);
+              wbs.controller.setSourceHighlightedNodeId(undefined);
+              const node = wbs.document.nodes.find((item) => item.id === id);
+              if (node) setSelectionRequest({ ...node.sourceRange });
+            }}
+            onReselect={(id) => {
+              wbs.controller.selectNode(id);
+              wbs.controller.setSourceHighlightedNodeId(undefined);
+            }}
+            commit={commitGeneratedSource}
+            report={setInteractionMessage}
+          />
+        );
       case "plantuml":
         return (
           <PlantUmlPreview

@@ -315,6 +315,7 @@ export function RibbonChrome({
               projectName={project?.manifest.name}
               following={following}
               {...fileMenuHandlers}
+              kindCopy={kindUi(workspace.diagramKind).menus.fileCopy}
             />
           </>
         }

@@ -1,0 +1,20 @@
+@startwbs
+' A comment stays.
+!theme plain
+<style>
+wbsDiagram {
+  node { FontName serif }
+}
+</style>
+title Above the board
+* Around <<kanban>>
+/'
+** Not a column
+'/
+** To do
+' between cards
+*** Card
+legend
+A legend
+endlegend
+@endwbs

@@ -1,0 +1,46 @@
+{
+  "title": "Test",
+  "columns": [
+    {
+      "name": "Test",
+      "limit": null,
+      "cards": [
+        {
+          "text": "Test",
+          "label": null,
+          "color": null,
+          "subItems": []
+        },
+        {
+          "text": "Test",
+          "label": null,
+          "color": null,
+          "subItems": [
+            {
+              "text": "Test",
+              "level": 1
+            }
+          ]
+        },
+        {
+          "text": "Test",
+          "label": "high",
+          "color": null,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "name": "Test",
+      "limit": null,
+      "cards": [
+        {
+          "text": "Test",
+          "label": null,
+          "color": null,
+          "subItems": []
+        }
+      ]
+    }
+  ]
+}

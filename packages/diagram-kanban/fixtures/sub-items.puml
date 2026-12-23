@@ -1,0 +1,11 @@
+@startwbs
+* Parts <<kanban>>
+** Doing
+*** Set up hosting
+**** Domain
+***** DNS records
+**** Certificate
+*** Set up mail
+**** Domain
+** Done
+@endwbs

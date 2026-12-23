@@ -1,0 +1,29 @@
+{
+  "title": "Linked",
+  "columns": [
+    {
+      "name": "To do",
+      "limit": null,
+      "cards": [
+        {
+          "text": "First",
+          "label": null,
+          "color": null,
+          "subItems": []
+        },
+        {
+          "text": "Second without a box",
+          "label": null,
+          "color": null,
+          "subItems": []
+        },
+        {
+          "text": "Third",
+          "label": null,
+          "color": null,
+          "subItems": []
+        }
+      ]
+    }
+  ]
+}

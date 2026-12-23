@@ -1,6 +1,13 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./coverage";
-import { openRibbonGroup, prepareEditor, setSourceAndFit, source } from "./editor-helpers";
+import {
+  openRibbonGroup,
+  prepareEditor,
+  setSourceAndFit,
+  source,
+  waitForDiagramRender,
+  waitForInitialFit,
+} from "./editor-helpers";
 
 // WCAG 2.5.8: every pointer target is at least 24 CSS px in both directions (or, for the Activity handle, 24 px in the
 // diagram's own units at the zoom the diagram is fitted to).
@@ -100,6 +107,8 @@ test.describe("pointer targets", () => {
     expect(await dot.getAttribute("r")).toBe("8");
     expect(await dot.evaluate((element) => getComputedStyle(element).pointerEvents)).toBe("none");
     // The hit shape is what a pointer reaches at the dot's centre and 11 units out.
+    // The box and the hit test are two separate looks: the picture must have stopped moving between them.
+    await waitForDiagramRender(page);
     const box = (await connect.boundingBox())!;
     const hit = await page.evaluate(
       ([x, y]) => document.elementFromPoint(x!, y!)?.getAttribute("class"),
@@ -119,6 +128,8 @@ test.describe("pointer targets", () => {
     await chooseKind(page, /Mindmap/);
     const node = page.locator('text[aria-label^="Select mindmap node"]').first();
     const id = await node.getAttribute("data-mindmap-node-id");
+    // A new diagram is shown before it zooms and moves to fit: measured earlier, the points miss the node.
+    await waitForInitialFit(page);
     const hitRect = (await page.locator(`.mindmap-node-hit[data-mindmap-node-id="${id}"]`).boundingBox())!;
     expect(hitRect.height).toBeGreaterThanOrEqual(24);
     expect(hitRect.width).toBeGreaterThanOrEqual(24);

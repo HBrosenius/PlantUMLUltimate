@@ -16,6 +16,8 @@ export type AppDialog =
   | { kind: "add-milestone" }
   | { kind: "delivery-scenario" }
   | { kind: "add-wbs-node" }
+  | { kind: "add-kanban-column" }
+  | { kind: "add-kanban-card" }
   | { kind: "add-mindmap-node"; position?: "child" | "sibling" }
   | { kind: "add-activity-action" }
   | { kind: "add-activity-partition" }

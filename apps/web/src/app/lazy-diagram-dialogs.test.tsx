@@ -8,6 +8,7 @@ const stub = (name: string) => () => <div data-testid={`stub-${name}`}>{name}</d
 vi.mock("../features/wbs/WbsDialogs", () => ({ AddWbsNodeDialog: stub("AddWbsNodeDialog") }));
 vi.mock("../features/mindmap/MindmapPanels", () => ({ MindmapPanels: stub("MindmapPanels") }));
 vi.mock("../features/c4/C4Panels", () => ({ C4Panels: stub("C4Panels") }));
+vi.mock("../features/kanban/KanbanPanels", () => ({ KanbanPanels: stub("KanbanPanels") }));
 vi.mock("../features/state/StatePanels", () => ({ StatePanels: stub("StatePanels") }));
 vi.mock("../features/wbs/WbsInspectors", () => ({
   WbsSettingsInspector: stub("WbsSettingsInspector"),
@@ -36,6 +37,7 @@ describe("lazy diagram dialogs", () => {
       "ActivityDialogs",
       "AddWbsNodeDialog",
       "C4Panels",
+      "KanbanPanels",
       "LinkedWorkPreviewDialog",
       "MindmapPanels",
       "NewDocumentDialog",

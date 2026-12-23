@@ -1,0 +1,12 @@
+@startwbs
+* Labels <<kanban>>
+** Cards
+*** Plain
+*** Blocked <<blocked>>
+*** High <<high>>
+*** Done <<done>>
+*** Own label <<waiting for Kim>>
+***[#pink] Pink
+***[#D1FAE5] Mint and high <<high>>
+**[#gold] Gold column <<special>>
+@endwbs

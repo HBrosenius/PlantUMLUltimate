@@ -1,0 +1,12 @@
+@startwbs
+<style>
+wbsDiagram {
+  node {
+    BackGroundColor white
+  }
+}
+</style>
+* Styled <<kanban>>
+** To do
+*** Card
+@endwbs

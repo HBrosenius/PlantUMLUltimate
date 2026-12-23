@@ -407,7 +407,12 @@ exports[`kind wiring golden record > outline entries per kind 1`] = `
     "dependency:1 | gantt-dependency | Dependency | Build → Test | group=Dependencies | depth= | line=9 | 182-212 | gantt-dependency:1",
     "separator:0 | gantt-separator | Separator | Test end after 0 days | group= | depth= | line=10 | 213-243 | gantt-separator:0",
   ],
-  "kanban": [],
+  "kanban": [
+    "kanban:wbs-1 | wbs-node | Column | To do | group= | depth= | line=3 | 29-45 | semantic:wbs-node:wbs-1",
+    "kanban:wbs-2 | wbs-node | Card | Scope | group= | depth= | line=4 | 46-55 | semantic:wbs-node:wbs-2",
+    "kanban:wbs-3 | wbs-node | Card | Build | group= | depth= | line=5 | 56-65 | semantic:wbs-node:wbs-3",
+    "kanban:wbs-4 | wbs-node | Column | Done | group= | depth= | line=6 | 66-73 | semantic:wbs-node:wbs-4",
+  ],
   "mindmap": [
     "mindmap-node:mindmap-0 | mindmap-node | Mindmap node | Root | group= | depth= | line=2 | 16-20 | semantic:mindmap-node:mindmap-0",
     "mindmap-node:mindmap-1 | mindmap-node | Mindmap node | Left | group=Root | depth=1 | line=3 | 24-28 | semantic:mindmap-node:mindmap-1",

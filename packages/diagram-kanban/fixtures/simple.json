@@ -1,0 +1,52 @@
+{
+  "title": "Website relaunch",
+  "columns": [
+    {
+      "name": "To do",
+      "limit": null,
+      "cards": [
+        {
+          "text": "Write the start page",
+          "label": null,
+          "color": null,
+          "subItems": []
+        },
+        {
+          "text": "Choose photos",
+          "label": "high",
+          "color": null,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "name": "Doing",
+      "limit": 3,
+      "cards": [
+        {
+          "text": "Set up hosting",
+          "label": "blocked",
+          "color": null,
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "name": "Review",
+      "limit": null,
+      "cards": []
+    },
+    {
+      "name": "Done",
+      "limit": null,
+      "cards": [
+        {
+          "text": "Pick a name",
+          "label": "done",
+          "color": null,
+          "subItems": []
+        }
+      ]
+    }
+  ]
+}

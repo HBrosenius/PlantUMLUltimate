@@ -1,0 +1,11 @@
+@startwbs
+* Website relaunch <<kanban>>
+** To do
+*** Write the start page
+*** Choose photos <<high>>
+** Doing (max 3)
+*** Set up hosting <<blocked>>
+** Review
+** Done
+*** Pick a name <<done>>
+@endwbs

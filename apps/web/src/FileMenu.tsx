@@ -35,6 +35,7 @@ function FileMenuView({
   onCopyImage,
   onCopyMarkdown,
   onCopyConfluence,
+  kindCopy,
 }: {
   canExport: boolean;
   saving?: boolean;
@@ -72,6 +73,8 @@ function FileMenuView({
   onCopyImage(): void;
   onCopyMarkdown(): void;
   onCopyConfluence(): void;
+  /** The open kind's own copy command (the Kanban board's). */
+  kindCopy?: { label: string; run(): void } | undefined;
 }) {
   const [open, setOpen] = useState(false);
   const [activeSubmenu, setActiveSubmenu] = useState<"project" | "new" | "open" | "export">();
@@ -411,6 +414,11 @@ function FileMenuView({
                 >
                   Copy as Markdown
                 </button>
+                {kindCopy && (
+                  <button role="menuitem" onClick={() => run(kindCopy.run)}>
+                    {kindCopy.label}
+                  </button>
+                )}
                 <button
                   role="menuitem"
                   title="Copy a link that contains the whole diagram"

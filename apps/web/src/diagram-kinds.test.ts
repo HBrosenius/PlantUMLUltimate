@@ -91,10 +91,10 @@ describe("web UI registry", () => {
     expect(kindUi("component").editor).toBe(kindUi("class").editor);
   });
 
-  it("describes gantt and sequence selections through the registry, and leaves the other kinds generic", () => {
+  it("describes gantt, sequence and board selections through the registry, and leaves the other kinds generic", () => {
     expect(kindUi("gantt").selection.describe).toBeTypeOf("function");
     expect(kindUi("sequence").selection.describe).toBeTypeOf("function");
-    for (const kind of DIAGRAM_KIND_ORDER.filter((item) => item !== "gantt" && item !== "sequence")) {
+    for (const kind of DIAGRAM_KIND_ORDER.filter((item) => !["gantt", "sequence", "kanban"].includes(item))) {
       expect(kindUi(kind).selection.describe, kind).toBeUndefined();
     }
   });
@@ -102,7 +102,7 @@ describe("web UI registry", () => {
   it("restores a Stage selection for every kind that has a visual selection", () => {
     const restoring = DIAGRAM_KIND_ORDER.filter((kind) => kindUi(kind).selection.restore);
     expect(restoring.sort()).toEqual(
-      ["activity", "c4", "class", "component", "gantt", "sequence", "state", "usecase", "wbs"].sort(),
+      ["activity", "c4", "class", "component", "gantt", "kanban", "sequence", "state", "usecase", "wbs"].sort(),
     );
   });
 

@@ -1,0 +1,58 @@
+{
+  "title": "Labels",
+  "columns": [
+    {
+      "name": "Cards",
+      "limit": null,
+      "cards": [
+        {
+          "text": "Plain",
+          "label": null,
+          "color": null,
+          "subItems": []
+        },
+        {
+          "text": "Blocked",
+          "label": "blocked",
+          "color": null,
+          "subItems": []
+        },
+        {
+          "text": "High",
+          "label": "high",
+          "color": null,
+          "subItems": []
+        },
+        {
+          "text": "Done",
+          "label": "done",
+          "color": null,
+          "subItems": []
+        },
+        {
+          "text": "Own label",
+          "label": "waiting for Kim",
+          "color": null,
+          "subItems": []
+        },
+        {
+          "text": "Pink",
+          "label": null,
+          "color": "#pink",
+          "subItems": []
+        },
+        {
+          "text": "Mint and high",
+          "label": "high",
+          "color": "#D1FAE5",
+          "subItems": []
+        }
+      ]
+    },
+    {
+      "name": "Gold column",
+      "limit": null,
+      "cards": []
+    }
+  ]
+}

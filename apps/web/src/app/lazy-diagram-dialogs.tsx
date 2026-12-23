@@ -2,6 +2,7 @@ import type { ComponentProps } from "react";
 import { lazyFeature, lazySlot } from "../lazy-feature";
 import { activityDescriptor } from "../features/activity/descriptor";
 import { c4Descriptor } from "../features/c4/descriptor";
+import { kanbanDescriptor } from "../features/kanban/descriptor";
 import { mindmapDescriptor } from "../features/mindmap/descriptor";
 import { sequenceDescriptor } from "../features/sequence/descriptor";
 import { stateDescriptor } from "../features/state/descriptor";
@@ -11,6 +12,7 @@ import { wbsDescriptor } from "../features/wbs/descriptor";
 // Per-kind dialogs and inspectors come from the descriptors' slots (C1, PR 5); the wrappers below keep the old names.
 export const AddWbsNodeDialog = lazySlot(wbsDescriptor.dialogs.addNode);
 export const MindmapPanels = lazySlot(mindmapDescriptor.dialogs.panels);
+export const KanbanPanels = lazySlot(kanbanDescriptor.dialogs.panels);
 export const C4Panels = lazySlot(c4Descriptor.dialogs.panels);
 export const StatePanels = lazySlot(stateDescriptor.dialogs.panels);
 export const WbsSettingsInspector = lazySlot(wbsDescriptor.inspector.settings);

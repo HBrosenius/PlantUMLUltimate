@@ -1,0 +1,11 @@
+@startwbs
+* Grüße <<kanban>>
+** Å göra
+*** [[https://example.com Read the docs]]
+*** <&star> Starred
+*** Make it <b>bold</b> and //italic//
+*** <color:red>Red words</color>
+*** A verylongwordwithoutanyspacesthatcannotbewrappedanywhere
+*** A long sentence that wraps over several lines because a card is only one hundred and seventy pixels wide
+*** <<done>>
+@endwbs

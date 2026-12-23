@@ -1,0 +1,46 @@
+{
+  "title": "Parts",
+  "columns": [
+    {
+      "name": "Doing",
+      "limit": null,
+      "cards": [
+        {
+          "text": "Set up hosting",
+          "label": null,
+          "color": null,
+          "subItems": [
+            {
+              "text": "Domain",
+              "level": 1
+            },
+            {
+              "text": "DNS records",
+              "level": 2
+            },
+            {
+              "text": "Certificate",
+              "level": 1
+            }
+          ]
+        },
+        {
+          "text": "Set up mail",
+          "label": null,
+          "color": null,
+          "subItems": [
+            {
+              "text": "Domain",
+              "level": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Done",
+      "limit": null,
+      "cards": []
+    }
+  ]
+}

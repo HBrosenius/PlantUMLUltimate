@@ -1,0 +1,6 @@
+@startwbs
+* <<kanban>>
+** To do
+** Doing (max 1)
+** Done
+@endwbs
