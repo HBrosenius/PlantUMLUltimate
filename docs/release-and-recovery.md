@@ -17,7 +17,7 @@ Cloudflare tokens into an issue, command line, workflow input, screenshot, or sa
 Before merging a release candidate:
 
 1. Confirm `npm run validate`, `browsers` (all browser shards), PWA, and live collaboration are green
-   for the exact candidate commit.
+   for the exact candidate commit (see below).
 2. Review Playwright retries. A green job that passed only on retry still needs a recorded
    flaky-test disposition before release.
 3. Confirm the change set identifies whether it affects the web client, collaboration
@@ -27,6 +27,18 @@ Before merging a release candidate:
 5. Confirm repository secrets are present if a Worker is expected to deploy. A green Worker
    job may mean **validated but not deployed**; inspect the named deploy step rather than
    relying only on the job conclusion.
+
+A push to `main` runs only `validate` and the Pages deployment, so a commit on `main` has no browser,
+PWA or collaboration results of its own. They are on the run of the pull request that was merged,
+which tested the same code because the pull request had to be up to date. A nightly run tests the tip
+of `main`. For full results on an exact commit, start a manual run on a branch or tag that points to
+it (a manual run can't take a bare commit SHA, and a `v*` tag would publish a release), then check the
+run's `headSha`:
+
+```sh
+gh workflow run ci.yml --ref BRANCH_OR_TAG
+gh run list --workflow ci.yml --event workflow_dispatch --limit 5 --json databaseId,headSha,status,conclusion,url
+```
 
 `main` has classic branch protection configured (verified through the GitHub API on
 2026-09-07). Its current policy:
