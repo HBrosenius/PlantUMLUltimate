@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useDialogFocus } from "./use-dialog-focus";
 import { downloadText, downloadSvgAsPng, svgFileName } from "./file-service";
 import { copyText, downloadDiagramPdf, pdfPageSize } from "./diagram-export";
-import { boardAsWbs } from "./render/board-look";
+import { boardAsWbs } from "./render/board-copy";
 import { encodedDiagramUrl, exportPreferencesKey, loadExportOptions, prepareExportSvg } from "./export-preview";
 import type { RenderStatus } from "./model";
 import { rasterExportError, rasterExportSize } from "./raster-export-limits";

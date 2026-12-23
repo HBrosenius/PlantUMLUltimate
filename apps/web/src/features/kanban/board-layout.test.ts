@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseKanban, visualColumns, type KanbanBoard } from "@plantuml-studio/diagram-kanban";
-import { boardAsWbs, withBoardLook } from "../../render/board-look";
+import { boardAsWbs, withBoardLook } from "../../render/board-copy";
 import { pictureLayout } from "../../render/kanban-picture";
 import { BOX, LANE, layoutKanbanSvg, NODE } from "./board-layout";
 import { bindBoard } from "./board-targets";

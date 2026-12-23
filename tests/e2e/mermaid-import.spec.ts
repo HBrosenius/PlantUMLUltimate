@@ -228,7 +228,7 @@ test("names an unsupported Mermaid kind and says which kinds convert", async ({ 
   await dialog.getByLabel("PlantUML source", { exact: true }).fill(PIE);
   await expect(dialog).toContainText("This is a Mermaid pie diagram");
   await expect(dialog).toContainText(
-    "Only Sequence diagrams, Class diagrams, State diagrams, Gantt charts, flowcharts and mindmaps convert from Mermaid today.",
+    "Only Sequence diagrams, Class diagrams, State diagrams, Gantt charts, flowcharts, mindmaps and Kanban boards convert from Mermaid today.",
   );
   await expect(dialog.getByRole("button", { name: "Convert from Mermaid" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Cancel" }).click();
@@ -236,7 +236,7 @@ test("names an unsupported Mermaid kind and says which kinds convert", async ({ 
   const offer = page.getByTestId("mermaid-offer");
   await expect(offer).toContainText("Mermaid pie diagram");
   await expect(offer).toContainText(
-    "Only Sequence diagrams, Class diagrams, State diagrams, Gantt charts, flowcharts and mindmaps convert from Mermaid today.",
+    "Only Sequence diagrams, Class diagrams, State diagrams, Gantt charts, flowcharts, mindmaps and Kanban boards convert from Mermaid today.",
   );
   await expect(offer.getByRole("button", { name: "Convert from Mermaid" })).toHaveCount(0);
   await expect(tabs(page)).toHaveCount(count);

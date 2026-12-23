@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildReviewGroups, detectDiagramKind, isMarkedWbs } from "@plantuml-studio/review-core";
-import { boardAsWbs, boardFromMarkedWbs, boardLookAt, withBoardLook } from "./board-look";
+import { boardAsWbs, withBoardLook } from "./board-copy";
+import { boardFromMarkedWbs, boardLookAt } from "./board-look";
 import { sourceForPlantUmlRenderer } from "./plantuml-source";
 
 const BOARD = "@startkanban\n* B\n** To do\n@endkanban";

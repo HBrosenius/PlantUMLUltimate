@@ -11,7 +11,7 @@ import {
 import { parseWbs } from "@plantuml-studio/diagram-wbs";
 import { diagnosticsForDiagram, quickFixesForDiagram } from "./diagram-diagnostics";
 import { PERSONAL_STARTERS_KEY, loadPersonalStarters } from "./personal-starters";
-import { withBoardLook } from "./render/board-look";
+import { withBoardLook } from "./render/board-copy";
 import { normalizeSession } from "./workspace-storage";
 
 const BOARD = "@startkanban\n* Plan\n** To do\n*** A\n** Done\n@endkanban";

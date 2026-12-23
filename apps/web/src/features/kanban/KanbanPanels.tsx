@@ -19,7 +19,7 @@ import { ColorField } from "../../ColorField";
 import { copyText } from "../../diagram-export";
 import { CommitArea, CommitField, CommitSelect, InspectorHeader } from "../../InspectorFields";
 import { InspectorPanel } from "../../InspectorPanel";
-import { withBoardLook } from "../../render/board-look";
+import { withBoardLook } from "../../render/board-copy";
 import type { AppDialog } from "../../use-app-dialog";
 import { useDialogFocus } from "../../use-dialog-focus";
 import { boardItem } from "./board-targets";
