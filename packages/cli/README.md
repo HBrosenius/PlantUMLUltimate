@@ -144,7 +144,7 @@ severity the rule is configured with, so `error` rules fail the check (exit 1) a
 | `max-elements`     | `max` (1 to 100000) | More statements than `max`, reported on the first one over the limit.                                                        |
 
 Every rule also takes `severity` (`"error"`, `"warning"` (the default) or `"note"`) and `kinds` (a list of diagram
-kinds: `gantt`, `sequence`, `usecase`, `class`, `component`, `activity`, `wbs`, `mindmap`, `c4`, `state`; the rule then
+kinds: `gantt`, `sequence`, `usecase`, `class`, `component`, `activity`, `wbs`, `kanban`, `mindmap`, `c4`, `state` (a Kanban board is its own kind, so a rule for `wbs` only does not apply to boards); the rule then
 skips other diagrams, and diagrams whose kind is unknown). A rule that is not in the file is off. Matching of names and
 targets ignores case. `forbid-include` compares the target without its `<...>` or `"..."` and without surrounding
 spaces (`!include <C4/C4_Container>` is `C4/C4_Container`), and an entry matches a whole target or its beginning, so

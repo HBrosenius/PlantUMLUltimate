@@ -28,9 +28,12 @@ describe("Kanban boards in the CLI", () => {
     ]);
   });
 
-  it("review describes board changes as WBS nodes", () => {
-    const after = BOARD.replace("*** A", "*** A\n*** B");
-    expect(compare(BOARD, after, "kanban", "kanban")).toMatchObject({ status: "reviewed" });
+  it("review describes board changes in board words", () => {
+    const after = BOARD.replace("*** A\n** Done", "** Done\n*** A <<done>>");
+    expect(compare(BOARD, after, "kanban", "kanban")).toMatchObject({
+      status: "reviewed",
+      groups: [{ title: 'Card "A" moved from Doing to Done and marked as done', confidence: "confirmed" }],
+    });
   });
 
   it("review still compares a diagram when the mark is added or removed", () => {

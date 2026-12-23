@@ -20,6 +20,8 @@ import {
 } from "@plantuml-studio/review-core";
 import { findRelationshipShapes } from "./review-relationship-highlight";
 import { useDiagramNavigation } from "./useDiagramNavigation";
+import { findTextRun } from "./tree-preview/find-text-run";
+import { findBoardItem } from "./features/kanban/find-board-item";
 import { addCanonicalGanttOverlay } from "./render/canonical-gantt-overlay";
 import { parseGantt } from "@plantuml-studio/diagram-gantt";
 import { colorOrFallback } from "./safe-css-color";
@@ -819,6 +821,11 @@ function highlightReviewSvg(svg: string, highlights: readonly ReviewHighlight[])
       mark(dependency, state);
       continue;
     }
+    const item = target.kind === "tree-node" ? findBoardItem(root, target.id) : undefined;
+    if (item) {
+      item.forEach((element) => mark(element, state));
+      continue;
+    }
     const text = [...root.querySelectorAll<SVGTextElement>("text")];
     if (target.kind === "sequence-participant") {
       const labels = new Set([target.label.trim(), target.alias?.trim()].filter(Boolean));
@@ -839,6 +846,8 @@ function highlightReviewSvg(svg: string, highlights: readonly ReviewHighlight[])
       const labels = new Set([target.label.trim(), target.alias?.trim()].filter(Boolean));
       const matches = text.filter((element) => labels.has(element.textContent?.trim() ?? ""));
       if (matches.length === 1) mark(matches[0], state);
+      // A tree drawing writes a label of several words as several elements.
+      else if (target.kind === "tree-node") findTextRun(root, target.label).forEach((word) => mark(word, state));
       continue;
     }
     if (
