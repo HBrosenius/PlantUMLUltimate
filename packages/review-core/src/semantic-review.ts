@@ -3,6 +3,7 @@ import {
   c4Reviewer,
   classReviewer,
   componentReviewer,
+  kanbanReviewer,
   lineReviewer,
   mindmapReviewer,
   stateReviewer,
@@ -65,8 +66,9 @@ function reviewerFor(kind: DiagramKind, context: KindReviewContext): KindReviewe
     case "mindmap":
       return mindmapReviewer(context);
     case "wbs":
-    case "kanban":
       return wbsReviewer(context);
+    case "kanban":
+      return kanbanReviewer(context);
     case "class":
       return classReviewer(context);
     case "component":

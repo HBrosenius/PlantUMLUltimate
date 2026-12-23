@@ -327,3 +327,13 @@ describe("with a repository", () => {
     expect(outcome.stderr).toContain("larger than 64 KiB");
   });
 });
+
+describe("rules limited to kinds and boards", () => {
+  const board = "@startkanban\n* Board\n** To do\n@endkanban\n";
+
+  it("applies a kanban rule to boards, and a wbs rule not", () => {
+    const only = (kind: string) => parseRules(config({ "require-title": { kinds: [kind] } }));
+    expect(applyRules("board.puml", "kanban", board, only("wbs"))).toEqual([]);
+    expect(applyRules("board.puml", "kanban", board, only("kanban"))).toHaveLength(1);
+  });
+});

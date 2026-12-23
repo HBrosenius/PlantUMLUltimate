@@ -274,7 +274,7 @@ export function detectDiagramKind(source: string): DiagramKind | undefined {
 
 /**
  * The kind two sources are compared as. Class and Component share a model, and so do WBS and Kanban, so turning
- * one into the other is a change that review describes as WBS nodes.
+ * one into the other is a change that review can describe.
  */
 export function comparableKind<T extends string>(kind: T | undefined): T | "component" | "wbs" | undefined {
   if (kind === "class") return "component";

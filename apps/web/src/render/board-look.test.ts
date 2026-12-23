@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectDiagramKind, isMarkedWbs } from "@plantuml-studio/review-core";
+import { buildReviewGroups, detectDiagramKind, isMarkedWbs } from "@plantuml-studio/review-core";
 import { boardAsWbs, boardFromMarkedWbs, boardLookAt, withBoardLook } from "./board-look";
 import { sourceForPlantUmlRenderer } from "./plantuml-source";
 
@@ -62,5 +62,15 @@ describe("boardFromMarkedWbs", () => {
   it("keeps a style that is not an exact copy of the board look", () => {
     const own = "@startwbs\n<style>\nwbsDiagram {\n}\n</style>\n* B <<kanban>>\n@endwbs";
     expect(boardFromMarkedWbs(own)).toContain("<style>\nwbsDiagram {\n}\n</style>");
+  });
+});
+
+describe("change review of a conversion", () => {
+  // The review knows the look by its content, so this fails if the two drift apart.
+  it("counts the written look as part of the conversion", () => {
+    const board = "@startkanban\n* Board\n** To do\n*** Write\n@endkanban\n";
+    expect(buildReviewGroups(withBoardLook(board), board, "kanban").map((group) => group.title)).toEqual([
+      "Converted to a Kanban board",
+    ]);
   });
 });

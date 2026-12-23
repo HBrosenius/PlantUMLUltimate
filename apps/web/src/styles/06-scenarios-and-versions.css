@@ -193,6 +193,11 @@
   stroke-width: 3px;
   paint-order: stroke fill;
 }
+/* A card or heading of a board: its own outline is set inline, so this must be stronger. */
+.version-render-canvas rect[data-kanban-box].semantic-render-highlight {
+  stroke: var(--review-highlight) !important;
+  stroke-width: 3px !important;
+}
 .version-render-error {
   color: var(--status-error-strong);
 }

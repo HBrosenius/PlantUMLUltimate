@@ -69,14 +69,14 @@ export interface TreeReviewDocument {
   sideSwitches?: TreeControls["sideSwitches"];
 }
 
-interface DiagramSetting {
+export interface DiagramSetting {
   name: string;
   value: string;
   ranges: TextRange[];
 }
 
 /** Title, caption, header, footer, legend, direction and `left side` / `right side` lines of a parsed tree. */
-function settingsOf(document: TreeReviewDocument): DiagramSetting[] {
+export function settingsOf(document: TreeReviewDocument): DiagramSetting[] {
   const controls = document.controls;
   const result: DiagramSetting[] = [];
   const furniture = (name: string, control: TreeControl | undefined) => {

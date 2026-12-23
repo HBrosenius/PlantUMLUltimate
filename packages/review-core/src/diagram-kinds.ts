@@ -169,7 +169,7 @@ export const KIND_META: Readonly<Record<DiagramKind, KindMeta>> = {
     },
     "wbs",
   ),
-  // Written with WBS lines between `@startkanban` and `@endkanban`. Change review describes it as WBS nodes.
+  // Written with WBS lines between `@startkanban` and `@endkanban`. Change review has board words (`kanban-review.ts`).
   kanban: meta(
     row("Kanban", { symbolRename: false, treeMarkers: true, personalStarter: true }),
     {

@@ -1,6 +1,6 @@
 # Kanban boards: plan
 
-Status: steps 1 and 2 and the [board layout](#11-board-layout) implemented (December 2026). The owner approved the three recommendations in [section 8](#8-decisions-needed). See [step 1 notes](#9-step-1-notes) and [step 2 notes](#10-step-2-notes).
+Status: steps 1 and 2, the [board layout](#11-board-layout) and the [change review of step 3](#13-step-3-notes-change-review) implemented (December 2026). The owner approved the three recommendations in [section 8](#8-decisions-needed). See [step 1 notes](#9-step-1-notes), [step 2 notes](#10-step-2-notes) and [step 3 notes](#13-step-3-notes-change-review).
 
 **Changed since (23 December 2026):** the owner reversed decision 1 of section 8. A board is now written between `@startkanban` and `@endkanban`, so boards and WBS diagrams can be told apart. See [section 12](#12-boards-have-their-own-start-line). The sections before it describe the first design; the drawing in [section 11](#11-board-layout) still applies.
 
@@ -86,7 +86,7 @@ Everything else that WBS allows (`<style>`, `!theme`, links, comments, `title`) 
 | **2. Work with a board** | Add, edit, delete, drag and keyboard moves, side panel, outline, "Copy with board look", help text                            | M–L  | A board can be created and used without touching the source, in Chromium, Firefox and WebKit        |
 | **3. Extras, if wanted** | Change review in words ("Card moved from Doing to Done"), AI edits, import of Mermaid `kanban` with its people and priorities | M    | Each part can be a pull request of its own                                                          |
 
-Step 1 is useful alone for people who write the source. Steps 1 and 2 together are the first real version. Until step 3, a change review shows boards as added, changed and moved nodes, like WBS.
+Step 1 is useful alone for people who write the source. Steps 1 and 2 together are the first real version. A change review describes boards in board words; Mermaid import and AI edits are still to come.
 
 ## 6. Risks
 
@@ -118,7 +118,7 @@ The engine in the app drew: the board above, six columns with 72 cards, empty co
 - **Limits.** `(max N)` must be last and N a whole number. `(max 0)` allows no cards. A huge number is never exceeded. `(max x)`, `(max -1)` or `(max 2.5)` stay part of the name and give an information note.
 - **Themes.** The board look is added after `@startwbs`, or after the last `!theme` above the first node, so a theme does not override it. A `<style>` of your own wins when it comes after the theme; written before a `!theme`, the board look wins.
 - **Preview.** The plain picture with zoom, fit and pan. No selecting, side panel, outline or symbol rename.
-- **Change review** describes boards as WBS nodes, also when the mark was added or removed. A rule limited to `wbs` in a CLI rules file does not apply to boards.
+- **Change review** (board words since step 3, see section 13). A rule limited to `wbs` in a CLI rules file does not apply to boards.
 
 **Known gaps**
 
@@ -157,7 +157,7 @@ The engine in the app drew: the board above, six columns with 72 cards, empty co
 - A double-click that turns into a drag does nothing.
 - Touch dragging was tested with made-up pointer events, not on a phone.
 
-**Left for step 3:** change review in words, Mermaid `kanban` import, AI edits.
+**Left for step 3:** Mermaid `kanban` import, AI edits.
 
 ## 11. Board layout
 
@@ -204,3 +204,30 @@ The owner chose a clean switch from `@startwbs` with `<<kanban>>` to `@startkanb
 - **Copy with board look** writes `@startwbs` with `<<kanban>>` on the title line and the style.
 - **Old boards** are WBS diagrams. The problem list offers "Turn into a Kanban board", which also removes an exact copy of the board look. Nothing is converted unasked. Stored sessions, project files and starters that say Kanban over such a source open as WBS.
 - **Given up:** a board file is no longer valid input for other PlantUML tools, the reason section 1 gave for the first design.
+
+## 13. Step 3 notes: change review
+
+`packages/review-core/src/kanban-review.ts` (with `kanban-match.ts` and `kanban-names.ts`) describes cards, columns, limits, labels, colours, sub-items and the title: `Card "Build the page" moved from Doing to Done`, `Column "Doing": limit changed from 3 to 5`, `Sub-item "Add TLS" added to card "Set up hosting"`. It is used when the diagram's kind is Kanban, and when one side is `@startkanban` and the other `@startwbs`. A review of two WBS sources is unchanged.
+
+**Conversion.** Changing `@startwbs` to `@startkanban` (the offer "Turn into a Kanban board" does it) reads as `Converted to a Kanban board`: one change that covers the start and end lines, the `<<kanban>>` mark and the board look that was written into the file. The cards are matched as usual, so only real edits are listed beside it. The way back reads `Converted to a WBS`. When another change lies between the first and the last line, the conversion is shown in parts that can't be ticked alone. A `<<kanban>>` left on a board's title means nothing, so adding or removing it is only a change of the line.
+
+**Matching.** Ids follow positions, so items are matched by content, in this order:
+
+1. Columns: the same name (first those with the same cards); then at least half of the cards the same; then the only unmatched column in the same place, if both are empty or the names are similar.
+2. Cards: the same text, label, colour and sub-items in the same column; the same across columns if there is one of them on each side; then the same text alone, in that order.
+3. Cards with another text: similar text (letter pairs, 0.75 or more, numbers equal) where each is the other's one best match, first within a column; then the only unmatched card in the same place with the same label, colour and sub-items; then similar text across columns. These are guesses and the group says "probable". Above 20,000 comparisons, similarity is not tried.
+4. Sub-items: within their card; a text left over once on each side moved between cards.
+
+Where two readings are possible, the items are reported as removed and added. A card has "moved within" a column only if it is outside the longest run of cards that kept their order.
+
+**Applying.** A move is two places in the source. Neighbouring groups that hold two ends of one item are joined into one group. When another change lies between them, they stay apart, are "probable" and can't be ticked alone. A source that can't be read as a board (includes, mostly preprocessor code, errors, several first-level lines) gets the WBS review.
+
+**The picture.** On a laid-out board Version history finds a changed item by its node id (`data-kanban-node`, the id of its own side) and outlines its box, so equal texts and the heading of a column with a limit are marked too. Otherwise (a WBS, a mindmap, or a board shown as the engine's tree) the item is found by its words; the engine writes each word as an element of its own, which are read as a line.
+
+**Rules files.** `kinds: ["kanban"]` applies to boards; `["wbs"]` does not.
+
+**Known gaps**
+
+- In the engine's tree (a WBS, or a board the layout cannot place) a highlight is found by the first line of the text, so two items with the same text are not marked.
+- A column renamed while all its cards are replaced reads as removed and added.
+- Arrows between aliases, which a board does not draw, are reported as unclassified changes.
