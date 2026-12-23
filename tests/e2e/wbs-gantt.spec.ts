@@ -1,4 +1,4 @@
-import { openRibbonGroup, linkedDiagramMenu, prepareEditor, setSource } from "./editor-helpers";
+import { closeDocumentNavigator, openRibbonGroup, linkedDiagramMenu, prepareEditor, setSource } from "./editor-helpers";
 import { expect, test } from "./coverage";
 
 async function selectWbsNode(page: import("@playwright/test").Page, name: string) {
@@ -71,7 +71,7 @@ test("converts a nested WBS into linked Gantt entries without explicit dates", a
   await expect(page.getByRole("navigation", { name: "Open documents" })).toContainText("Work breakdown");
   await expect(existingLinks).toContainText("Work breakdown: Design");
   await expect(existingLinks.locator("li")).toHaveCount(4);
-  await page.getByRole("button", { name: "Close document navigator" }).click();
+  await closeDocumentNavigator(page);
   const code = page.locator(".cm-content");
   await expect(code).toContainText("[Project] as [wbs_project] requires 5 days");
   await expect(code).toContainText("Project starts 2026-09-01");
@@ -170,7 +170,7 @@ test("keeps a generated task's dependency and position when completion changes",
   const project = page.getByRole("dialog", { name: "Create document from WBS" });
   await project.getByLabel("Project start date").fill("2026-10-05");
   await project.getByRole("button", { name: "Create Gantt chart" }).click();
-  await page.getByRole("button", { name: "Close document navigator" }).click();
+  await closeDocumentNavigator(page);
 
   const code = page.locator(".cm-content");
   const dependency = "[wbs_content_inventory] starts at [wbs_discovery]'s end";
@@ -244,7 +244,7 @@ test("shows unlinked work in the project and adds selected items in either direc
   await createProject.getByLabel("Project start date").fill("2026-09-01");
   await createProject.getByRole("button", { name: "Create Gantt chart" }).click();
   await expect(page.locator(".cm-content")).toContainText("[wbs_design] starts at [wbs_project]'s end");
-  await page.getByRole("button", { name: "Close document navigator" }).click();
+  await closeDocumentNavigator(page);
   await openRibbonGroup(page, "Insert", "Insert elements");
   await page.getByRole("button", { name: "Task…" }).click();
   const add = page.getByRole("dialog", { name: "Add task" });
@@ -267,7 +267,7 @@ test("shows unlinked work in the project and adds selected items in either direc
   await page.getByRole("menuitem", { name: /Document: / }).click();
   await page.getByRole("menu", { name: "Document" }).getByRole("menuitem", { name: "Diagram connections" }).click();
   await expect(coverage).toContainText("Unlinked: 0 WBS nodes · 0 Gantt tasks");
-  await page.getByRole("button", { name: "Close document navigator" }).click();
+  await closeDocumentNavigator(page);
   const wbsSource = await page.locator(".cm-content").innerText();
   await setSource(page, wbsSource.replace("@endwbs", "**(build) Build\n@endwbs"));
   await page.getByRole("button", { name: "File", exact: true }).click();
@@ -304,7 +304,7 @@ test("links two existing unlinked items from project coverage", async ({ page })
     .getByRole("dialog", { name: "Create document from WBS" })
     .getByRole("button", { name: "Create Gantt chart" })
     .click();
-  await page.getByRole("button", { name: "Close document navigator" }).click();
+  await closeDocumentNavigator(page);
   await openRibbonGroup(page, "Insert", "Insert elements");
   await page.getByRole("button", { name: "Task…" }).click();
   const add = page.getByRole("dialog", { name: "Add task" });
@@ -353,7 +353,7 @@ test("adds an unlinked Gantt task beneath its predecessor in the WBS once", asyn
     .getByRole("dialog", { name: "Create document from WBS" })
     .getByRole("button", { name: "Create Gantt chart" })
     .click();
-  await page.getByRole("button", { name: "Close document navigator" }).click();
+  await closeDocumentNavigator(page);
   await openRibbonGroup(page, "Plan", "Linked diagrams");
   const importButton = (await linkedDiagramMenu(page)).getByRole("button", {
     name: "Add missing Gantt tasks to WBS (0)",
@@ -424,7 +424,7 @@ for (const policy of ["keep", "delete"] as const) {
       .getByRole("dialog", { name: "Create document from WBS" })
       .getByRole("button", { name: "Create Gantt chart" })
       .click();
-    await page.getByRole("button", { name: "Close document navigator" }).click();
+    await closeDocumentNavigator(page);
     await page.locator('[data-task-id="wbs_design"]').first().click();
     await page.getByRole("complementary", { name: "Task inspector" }).getByRole("button", { name: "Delete" }).click();
     const confirmation = page.getByRole("dialog", { name: "Delete linked Gantt work?" });
@@ -482,7 +482,7 @@ for (const policy of ["keep", "delete"] as const) {
       .getByRole("dialog", { name: "Create document from WBS" })
       .getByRole("button", { name: "Create Gantt chart" })
       .click();
-    await page.getByRole("button", { name: "Close document navigator" }).click();
+    await closeDocumentNavigator(page);
     await expectToolbarButtonInViewport(page, "Add");
     await openRibbonGroup(page, "Insert", "Insert elements");
     await page.getByRole("button", { name: "Task…" }).click();
@@ -530,7 +530,7 @@ test("keeps scheduled Gantt work when deleting its linked WBS node", async ({ pa
   const createProject = page.getByRole("dialog", { name: "Create document from WBS" });
   await createProject.getByLabel("Project start date").fill("2026-09-01");
   await createProject.getByRole("button", { name: "Create Gantt chart" }).click();
-  await page.getByRole("button", { name: "Close document navigator" }).click();
+  await closeDocumentNavigator(page);
   await page.locator('[data-task-id="wbs_project"]').first().click();
   const task = page.getByRole("complementary", { name: "Task inspector" });
   await task.getByLabel("Start", { exact: true }).fill("2026-09-24");
@@ -581,7 +581,7 @@ test("deletes linked Gantt work when deleting in both diagrams", async ({ page }
     .getByRole("dialog", { name: "Create document from WBS" })
     .getByRole("button", { name: "Create Gantt chart" })
     .click();
-  await page.getByRole("button", { name: "Close document navigator" }).click();
+  await closeDocumentNavigator(page);
   await page.locator('[data-task-id="wbs_design"]').first().click();
   await page
     .getByRole("complementary", { name: "Task inspector" })
@@ -664,7 +664,7 @@ test("opens linked diagrams from both node context menus", async ({ page }) => {
     .getByRole("dialog", { name: "Create document from WBS" })
     .getByRole("button", { name: "Create Gantt chart" })
     .click();
-  await page.getByRole("button", { name: "Close document navigator" }).click();
+  await closeDocumentNavigator(page);
   await page.locator('[data-task-id="wbs_design"]').first().click({ button: "right" });
   await page
     .getByRole("menu", { name: "Symbol actions" })
@@ -763,7 +763,7 @@ test("saves and reopens WBS and Gantt as one linked project file", async ({ page
   const rename = page.getByRole("dialog", { name: "Rename diagram" });
   await rename.getByLabel("Name").fill("Work breakdown");
   await rename.getByRole("button", { name: "Rename", exact: true }).click();
-  await page.getByRole("button", { name: "Close document navigator" }).click();
+  await closeDocumentNavigator(page);
   await page.locator('[data-task-id="wbs_plan"]').first().click();
   const task = page.getByRole("complementary", { name: "Task inspector" });
   await task.getByLabel("Start", { exact: true }).fill("2026-09-23");
@@ -900,7 +900,7 @@ test("adds a task after an aliased WBS summary without invalidating the Gantt", 
     .getByRole("dialog", { name: "Create document from WBS" })
     .getByRole("button", { name: "Create Gantt chart" })
     .click();
-  await page.getByRole("button", { name: "Close document navigator" }).click();
+  await closeDocumentNavigator(page);
   await expectToolbarButtonInViewport(page, "Add");
   await openRibbonGroup(page, "Insert", "Insert elements");
   await page.getByRole("button", { name: "Task…" }).click();
