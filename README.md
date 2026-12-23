@@ -435,7 +435,7 @@ See [Architecture](docs/architecture.md) and [Rendering](docs/rendering.md) for 
 
 ## Browser behavior
 
-The committed Playwright suite defines Chromium, Firefox, and WebKit projects. All three browser engines are CI quality gates and run before GitHub Pages deployment. A small number of browser-specific pointer, focus, and clipboard assertions are omitted where Playwright automation differs from the corresponding browser's interactive behavior.
+The committed Playwright suite defines Chromium, Firefox, and WebKit projects. All three browser engines are CI quality gates: they run on every pull request before it can be merged, and so before GitHub Pages deployment. A small number of browser-specific pointer, focus, and clipboard assertions are omitted where Playwright automation differs from the corresponding browser's interactive behavior.
 
 The File System Access API is currently available only in some browsers. When it is unavailable:
 
@@ -488,7 +488,7 @@ npm run test:e2e:collaboration
 npm run bench
 ```
 
-`npm run validate` runs linting, formatting checks, unit tests, type checking, and the production build. CI runs that validation alongside the complete Chromium, Firefox, and WebKit suites, plus a real local Worker/Durable Object collaboration security test. The GitHub Pages deployment uses the same gate and uploads Playwright traces and screenshots when a browser test fails.
+`npm run validate` runs linting, formatting checks, unit tests, type checking, and the production build. On pull requests, CI runs that validation alongside the complete Chromium, Firefox, and WebKit suites, plus a real local Worker/Durable Object collaboration security test, and uploads Playwright traces and screenshots when a browser test fails. A nightly run and manual runs do the same on their branch and also measure coverage. A merge to `main` repeats only the validation before deploying to GitHub Pages, because branch protection requires the pull request to be up to date, so the merged code is the tested code.
 
 See [Release verification and recovery](docs/release-and-recovery.md) for production smoke checks, client/Worker rollout ordering, deployed-version identification, and rollback procedures.
 

@@ -1,16 +1,24 @@
 name: CI
 
 on:
+  # A push to main only validates and deploys. GitHub runs at most 20 jobs at once for this account, and
+  # branch protection requires pull requests to be up to date, so the merged code was already tested on the
+  # pull request. Repeating those tests would make the next pull request wait for machines.
   push:
     branches: [main]
   pull_request:
+  # Once a night, at an off-peak minute: all tests and coverage on main. A manual run does the same.
+  schedule:
+    - cron: "17 2 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # The event is in the group so that a push to main can't cancel the nightly or a manual run, or the
+  # other way round. A new push to a pull request still cancels its older run.
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -33,9 +41,9 @@ jobs:
   coverage-browser:
     # Report-only: runs the Chromium browser tests against an Istanbul-instrumented app (E2E_COVERAGE)
     # and uploads what they executed; the `coverage` job merges it with the unit coverage. Separate
-    # from `browser` so instrumentation can never slow or fail a required check. Runs only on main and
-    # on manual runs, not on pull requests (`push` is limited to main above).
-    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
+    # from `browser` so instrumentation can never slow or fail a required check. Runs only nightly and
+    # on manual runs: its four jobs hold machines for a long time.
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     container:
@@ -77,10 +85,10 @@ jobs:
   coverage:
     # Report-only: measures the unit and component tests (not the Workers) and, when the browser
     # shards above produced any, merges in what the Chromium browser tests covered. It is not a
-    # required check, so a failure here never blocks a merge. Like `coverage-browser`, it runs only on
-    # main and on manual runs; it still runs there when a browser coverage shard failed.
+    # required check, so a failure here never blocks a merge. Like `coverage-browser`, it runs only
+    # nightly and on manual runs; it still runs there when a browser coverage shard failed.
     needs: coverage-browser
-    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -132,6 +140,8 @@ jobs:
   browser:
     # Starts at once, alongside `validate`, so pull requests don't wait for validation first.
     # Branch protection requires the `browsers` job below, not these shards by name.
+    # Not on a push to main (see `on` above).
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     # Preinstalled browsers and libraries avoid repeated Ubuntu mirror timeouts.
@@ -193,10 +203,11 @@ jobs:
   browsers:
     # The one required check for the browser matrix, so shard counts can change without touching
     # branch protection. `always()` matters: without it this job is skipped when a shard fails, and
-    # GitHub counts a skipped required check as passed.
+    # GitHub counts a skipped required check as passed. It is skipped only on a push to main, where the
+    # shards don't run and no pull request depends on it.
     name: browsers
     needs: browser
-    if: ${{ always() }}
+    if: ${{ always() && github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -211,7 +222,8 @@ jobs:
           echo "All browser test shards passed."
 
   pwa:
-    # This job installs its own dependencies; run alongside validation.
+    # This job installs its own dependencies; run alongside validation. Not on a push to main.
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     container:
@@ -239,7 +251,8 @@ jobs:
           retention-days: 7
 
   collaboration-e2e:
-    # This job installs its own dependencies; run alongside validation.
+    # This job installs its own dependencies; run alongside validation. Not on a push to main.
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     container:
