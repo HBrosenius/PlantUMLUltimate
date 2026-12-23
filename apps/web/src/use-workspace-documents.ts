@@ -15,7 +15,8 @@ import {
 } from "./model";
 import { DIAGRAM_CAPABILITIES, setPlantUmlTheme } from "@plantuml-studio/review-core";
 import { c4StarterSource } from "./c4-starters";
-import { exampleFileName, type StarterExample } from "./starter-examples";
+import { exampleFileName } from "./example-file-name";
+import type { StarterExample } from "./starter-examples";
 import { parseWorkspaceBackupBundle, prepareWorkspaceRestore, serializeWorkspaceBackup } from "./workspace-backup";
 import {
   importDocumentVersions,
