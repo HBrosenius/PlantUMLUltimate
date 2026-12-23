@@ -56,7 +56,8 @@ for (const [name, source] of Object.entries(BOARDS)) {
           const title = /^(?:Card|Column|Board title) (.*?)(?:, |$)/.exec(label)![1]!;
           const plain = title
             .replace(/\[\[\S+ ([^\]]*)\]\]/g, "$1")
-            .replace(/<[^<>]*>|\/\//g, "")
+            .split(/<[^<>]*>|\/\//)
+            .join("")
             .replace(/\s+/g, "");
           return /\(no |notext/.test(plain) || inside.includes(plain.split(";")[0]!) ? "" : `${label} => ${inside}`;
         })
