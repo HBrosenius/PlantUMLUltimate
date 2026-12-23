@@ -16,7 +16,7 @@ const count = (source) => countKindSwitches(source, ids);
 
 describe("readKindIds", () => {
   it("reads the kind list from document-format", () => {
-    expect(ids).toHaveLength(11);
+    expect(ids).toHaveLength(12);
     expect(ids).toContain("plantuml");
     expect(ids[0]).toBe("sequence");
   });

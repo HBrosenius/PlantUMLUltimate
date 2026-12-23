@@ -110,6 +110,7 @@ export const KIND_LABEL: Record<DiagramKind, string> = {
   component: kindCliLabel("component"),
   activity: kindCliLabel("activity"),
   wbs: kindCliLabel("wbs"),
+  kanban: kindCliLabel("kanban"),
   mindmap: kindCliLabel("mindmap"),
   c4: kindCliLabel("c4"),
   state: kindCliLabel("state"),

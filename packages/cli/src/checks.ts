@@ -2,6 +2,7 @@ import { parseActivity } from "@plantuml-studio/diagram-activity";
 import { c4DiagnosticCode, c4Diagnostics } from "@plantuml-studio/diagram-c4";
 import { parseClassDiagram } from "@plantuml-studio/diagram-class";
 import { parseGantt } from "@plantuml-studio/diagram-gantt";
+import { parseKanban } from "@plantuml-studio/diagram-kanban";
 import { parseMindmap } from "@plantuml-studio/diagram-mindmap";
 import { sequenceDiagnosticCode, sequenceDiagnostics } from "@plantuml-studio/diagram-sequence";
 import { parseState } from "@plantuml-studio/diagram-state";
@@ -65,6 +66,8 @@ function syntaxDiagnostics(kind: DiagramKind | undefined, source: string): Synta
       return fromParser(parseMindmap(source).diagnostics);
     case "wbs":
       return fromParser(parseWbs(source).diagnostics);
+    case "kanban":
+      return fromParser(parseKanban(source).diagnostics);
     default:
       return undefined;
   }

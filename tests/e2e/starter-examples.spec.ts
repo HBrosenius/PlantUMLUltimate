@@ -50,6 +50,7 @@ const secondExamples = [
   { kind: "class", title: "Payment methods", source: "abstract class BasePayment", text: "CardPayment" },
   { kind: "component", title: "Reporting plugins", source: 'interface "Export API" as ExportApi', text: "PDF export" },
   { kind: "state", title: "Download job", source: "Failed --> Queued : retry", text: "Verifying" },
+  { kind: "kanban", title: "Release checklist board", source: "** In progress (max 2)", text: "Sign the installers" },
 ] as const;
 
 for (const example of secondExamples) {
@@ -74,6 +75,7 @@ for (const example of secondExamples) {
 for (const [kind, count] of [
   ["c4", 5],
   ["wbs", 2],
+  ["kanban", 2],
   ["activity", 2],
   ["mindmap", 2],
 ] as const) {

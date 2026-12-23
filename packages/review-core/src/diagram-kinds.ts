@@ -169,6 +169,16 @@ export const KIND_META: Readonly<Record<DiagramKind, KindMeta>> = {
     },
     "wbs",
   ),
+  // A WBS with `<<kanban>>` on its first node. Change review describes it as WBS nodes.
+  kanban: meta(
+    row("Kanban", { symbolRename: false, treeMarkers: true, personalStarter: true }),
+    {
+      keywords: [],
+      themePreview: lines("@startwbs", "* Board <<kanban>>", "** To do", "*** Plan", "** Done", "@endwbs"),
+      errorExample: "*** Order details",
+    },
+    "wbs",
+  ),
   class: meta(row("Class", { aiEdit: true, classModel: true, personalStarter: true }), {
     keywords: ["class", "interface", "enum", "annotation", "abstract", "package", "namespace"],
     themePreview: lines(

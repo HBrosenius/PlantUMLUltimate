@@ -14,6 +14,7 @@ const GOLDEN: Record<DiagramKind, { label: string; noun: string; tag: string }> 
   state: { label: "State", noun: "State", tag: "uml" },
   mindmap: { label: "Mindmap", noun: "Mindmap", tag: "mindmap" },
   wbs: { label: "WBS", noun: "WBS", tag: "wbs" },
+  kanban: { label: "Kanban", noun: "Kanban", tag: "wbs" },
   class: { label: "Class", noun: "Class", tag: "uml" },
   usecase: { label: "Use Case", noun: "Use case", tag: "uml" },
   activity: { label: "Activity", noun: "Activity", tag: "uml" },

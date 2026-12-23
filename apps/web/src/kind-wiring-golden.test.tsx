@@ -126,6 +126,9 @@ const SOURCES: Record<DiagramKind, string> = {
     "@enduml",
   ].join("\n"),
   wbs: ["@startwbs", "* Project", "** Plan", "*** Scope", "** Build", "@endwbs"].join("\n"),
+  kanban: ["@startwbs", "* Board <<kanban>>", "** To do (max 1)", "*** Scope", "*** Build", "** Done", "@endwbs"].join(
+    "\n",
+  ),
   mindmap: ["@startmindmap", "* Root", "** Left", "*** Leaf", "** Right", "@endmindmap"].join("\n"),
   plantuml: ["@startuml", "Alice -> Bob", "@enduml"].join("\n"),
 };
@@ -402,6 +405,7 @@ describe("kind wiring golden record", () => {
           component: { top: { selectedClassObjectId: "x" } },
           activity: { top: { selectedActivityObjectId: "x" } },
           wbs: { top: { selectedWbsNodeId: "x" } },
+          kanban: { top: {} },
           c4: { c4: { selectedElement: { id: "x", label: "X", category: "system", range } } },
           state: { state: { selectedState: { id: "x", name: "x", sourceRange: range } } },
           mindmap: { top: {} },
@@ -563,7 +567,7 @@ describe("kind wiring golden record", () => {
   });
 
   it("records every kind", () => {
-    expect(KINDS).toHaveLength(11);
+    expect(KINDS).toHaveLength(12);
     expect(Object.keys(SOURCES)).toEqual(expect.arrayContaining(KINDS));
   });
 });

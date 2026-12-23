@@ -14,7 +14,7 @@ import {
   type PortableVersionReason,
 } from "./types";
 
-import { isDiagramKind } from "./diagram-kinds";
+import { isBreakdownKind, isDiagramKind } from "./diagram-kinds";
 const UTF8 = new TextEncoder();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SHA256 = /^[0-9a-f]{64}$/;
@@ -444,7 +444,7 @@ export function validateProject(value: unknown): PortableProject {
     if (
       diagram.wbsGantt &&
       !diagrams.some(
-        (item) => item.id === diagram.wbsGantt!.wbsDiagramId && item.document.current.diagramKind === "wbs",
+        (item) => item.id === diagram.wbsGantt!.wbsDiagramId && isBreakdownKind(item.document.current.diagramKind),
       )
     )
       invalid(`diagrams[${index}].wbsGantt references an unknown WBS diagram`);

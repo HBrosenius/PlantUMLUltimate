@@ -4638,6 +4638,368 @@ Separator just at [Renamed]'s end
 }
 `;
 
+exports[`analysis golden (C1 step 8) > kanban (errors): AI ranges 1`] = `
+{
+  "selected": undefined,
+  "selectedNone": undefined,
+  "symbols": [
+    [
+      "missing-key",
+      undefined,
+    ],
+    [
+      "rel:0",
+      undefined,
+    ],
+  ],
+}
+`;
+
+exports[`analysis golden (C1 step 8) > kanban (errors): bulk operations 1`] = `
+{
+  "c4Delete": undefined,
+  "color": {
+    "applied": 0,
+    "skipped": 0,
+    "source": "@startwbs
+* Board <<kanban>>
+}
+** To do (max ->
+*** Scope
+*** Build
+** Done
+unknwn statement (((",
+  },
+  "colorBad": {
+    "error": "Enter a color name or hex color.",
+  },
+  "colorClear": {
+    "applied": 0,
+    "skipped": 0,
+    "source": "@startwbs
+* Board <<kanban>>
+}
+** To do (max ->
+*** Scope
+*** Build
+** Done
+unknwn statement (((",
+  },
+  "copyAll": undefined,
+  "copyOne": undefined,
+  "items": [],
+  "mindmapBoxless": undefined,
+  "mindmapDelete": undefined,
+  "mindmapSide": undefined,
+  "pasteAll": undefined,
+  "pasteUnder": undefined,
+  "pasteWrongKind": {
+    "error": "Paste into a diagram of the same type.",
+  },
+  "stateDelete": undefined,
+  "stereotype": {
+    "applied": 0,
+    "skipped": 0,
+    "source": "@startwbs
+* Board <<kanban>>
+}
+** To do (max ->
+*** Scope
+*** Build
+** Done
+unknwn statement (((",
+  },
+  "tags": {
+    "applied": 0,
+    "skipped": 0,
+    "source": "@startwbs
+* Board <<kanban>>
+}
+** To do (max ->
+*** Scope
+*** Build
+** Done
+unknwn statement (((",
+  },
+}
+`;
+
+exports[`analysis golden (C1 step 8) > kanban (errors): diagnostics and quick fixes 1`] = `
+{
+  "diagnostics": [
+    {
+      "actions": [
+        "Insert @endwbs",
+      ],
+      "from": 96,
+      "message": "Diagram is missing @endwbs",
+      "severity": "error",
+      "source": undefined,
+      "to": 96,
+    },
+  ],
+  "quickFixes": [
+    {
+      "from": 96,
+      "label": "Insert @endwbs",
+      "message": "Diagram is missing @endwbs",
+      "replacement": "
+@endwbs",
+      "to": 96,
+    },
+  ],
+  "viaHelpers": [
+    1,
+    1,
+  ],
+}
+`;
+
+exports[`analysis golden (C1 step 8) > kanban (errors): formatter 1`] = `
+[
+  {
+    "changes": [],
+    "reason": "Unbalanced braces are not formatted on line 3. Nothing was changed.",
+    "source": "@startwbs
+* Board <<kanban>>
+}
+** To do (max ->
+*** Scope
+*** Build
+** Done
+unknwn statement (((",
+  },
+  {
+    "changes": [],
+    "reason": "Unbalanced braces are not formatted on line 3. Nothing was changed.",
+    "source": "@startwbs
+    * Board <<kanban>>
+    }
+    ** To do (max ->
+    *** Scope
+    *** Build
+    ** Done
+    unknwn statement (((",
+  },
+  {
+    "changes": [],
+    "reason": "Unbalanced braces are not formatted on line 3. Nothing was changed.",
+    "source": "@startwbs
+* Board <<kanban>>
+}
+** To do (max ->
+*** Scope
+*** Build
+** Done
+unknwn statement (((",
+  },
+]
+`;
+
+exports[`analysis golden (C1 step 8) > kanban (errors): language extension 1`] = `
+{
+  "length": 4,
+  "linted": [
+    {
+      "actions": [
+        "Insert @endwbs",
+      ],
+      "from": 96,
+      "message": "Diagram is missing @endwbs",
+      "severity": "error",
+      "to": 96,
+    },
+  ],
+  "name": "plantuml-wbs",
+  "tokens": {
+    "Document": 1,
+    "meta": 1,
+    "operator": 5,
+    "typeName": 1,
+    "variableName": 12,
+  },
+}
+`;
+
+exports[`analysis golden (C1 step 8) > kanban (errors): symbols and rename 1`] = `
+{
+  "at": undefined,
+  "occurrences": [],
+  "renames": [],
+}
+`;
+
+exports[`analysis golden (C1 step 8) > kanban (valid): AI ranges 1`] = `
+{
+  "selected": undefined,
+  "selectedNone": undefined,
+  "symbols": [
+    [
+      "missing-key",
+      undefined,
+    ],
+    [
+      "rel:0",
+      undefined,
+    ],
+  ],
+}
+`;
+
+exports[`analysis golden (C1 step 8) > kanban (valid): bulk operations 1`] = `
+{
+  "c4Delete": undefined,
+  "color": {
+    "applied": 0,
+    "skipped": 0,
+    "source": "@startwbs
+* Board <<kanban>>
+** To do (max 1)
+*** Scope
+*** Build
+** Done
+@endwbs",
+  },
+  "colorBad": {
+    "error": "Enter a color name or hex color.",
+  },
+  "colorClear": {
+    "applied": 0,
+    "skipped": 0,
+    "source": "@startwbs
+* Board <<kanban>>
+** To do (max 1)
+*** Scope
+*** Build
+** Done
+@endwbs",
+  },
+  "copyAll": undefined,
+  "copyOne": undefined,
+  "items": [],
+  "mindmapBoxless": undefined,
+  "mindmapDelete": undefined,
+  "mindmapSide": undefined,
+  "pasteAll": undefined,
+  "pasteUnder": undefined,
+  "pasteWrongKind": {
+    "error": "Paste into a diagram of the same type.",
+  },
+  "stateDelete": undefined,
+  "stereotype": {
+    "applied": 0,
+    "skipped": 0,
+    "source": "@startwbs
+* Board <<kanban>>
+** To do (max 1)
+*** Scope
+*** Build
+** Done
+@endwbs",
+  },
+  "tags": {
+    "applied": 0,
+    "skipped": 0,
+    "source": "@startwbs
+* Board <<kanban>>
+** To do (max 1)
+*** Scope
+*** Build
+** Done
+@endwbs",
+  },
+}
+`;
+
+exports[`analysis golden (C1 step 8) > kanban (valid): diagnostics and quick fixes 1`] = `
+{
+  "diagnostics": [
+    {
+      "actions": undefined,
+      "from": 29,
+      "message": "To do has 2 cards, but the limit is 1",
+      "severity": "warning",
+      "source": "PlantUML Kanban",
+      "to": 45,
+    },
+  ],
+  "quickFixes": [],
+  "viaHelpers": [
+    1,
+    0,
+  ],
+}
+`;
+
+exports[`analysis golden (C1 step 8) > kanban (valid): formatter 1`] = `
+[
+  {
+    "changes": [],
+    "reason": "No supported whitespace changes are needed.",
+    "source": "@startwbs
+* Board <<kanban>>
+** To do (max 1)
+*** Scope
+*** Build
+** Done
+@endwbs",
+  },
+  {
+    "changes": [],
+    "reason": "No supported whitespace changes are needed.",
+    "source": "@startwbs
+    * Board <<kanban>>
+    ** To do (max 1)
+    *** Scope
+    *** Build
+    ** Done
+@endwbs",
+  },
+  {
+    "changes": [],
+    "reason": "No supported whitespace changes are needed.",
+    "source": "@startwbs
+* Board <<kanban>>
+** To do (max 1)
+*** Scope
+*** Build
+** Done
+@endwbs",
+  },
+]
+`;
+
+exports[`analysis golden (C1 step 8) > kanban (valid): language extension 1`] = `
+{
+  "length": 4,
+  "linted": [
+    {
+      "actions": undefined,
+      "from": 29,
+      "message": "To do has 2 cards, but the limit is 1",
+      "severity": "warning",
+      "to": 45,
+    },
+  ],
+  "name": "plantuml-wbs",
+  "tokens": {
+    "Document": 1,
+    "meta": 2,
+    "operator": 5,
+    "typeName": 1,
+    "variableName": 8,
+  },
+}
+`;
+
+exports[`analysis golden (C1 step 8) > kanban (valid): symbols and rename 1`] = `
+{
+  "at": undefined,
+  "occurrences": [],
+  "renames": [],
+}
+`;
+
 exports[`analysis golden (C1 step 8) > mindmap (errors): AI ranges 1`] = `
 {
   "selected": "23-37",

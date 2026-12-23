@@ -32,6 +32,9 @@ const PER_KIND_PACKAGE = /^packages\/diagram-(sequence|gantt|c4|state|mindmap|wb
  * Each group has a comment saying why its switches are still here.
  */
 export const KIND_SWITCH_BUDGETS = {
+  // Kanban (a new kind) added one comparison to each of these lists, as docs/adding-a-diagram-kind.md step 5 asks:
+  // the preview case (WorkspaceDiagramPane), the starter source (use-workspace-documents), the New document card's
+  // blank source and two card pictures (NewDocumentDialog, three), the CLI syntax check (checks) and the reviewer case.
   // App shell, previews and chrome: per-kind props and conditions built from App-level state. They go with the ctx-based handlers (C2 steps 5 and later), plan rows 27-35.
   "apps/web/src/App.tsx": 15,
   "apps/web/src/ClassDiagramPreview.tsx": 5,
@@ -42,7 +45,7 @@ export const KIND_SWITCH_BUDGETS = {
   "apps/web/src/app/NavigationChrome.tsx": 2,
   "apps/web/src/app/RibbonChrome.tsx": 6,
   "apps/web/src/app/StatusBar.tsx": 1,
-  "apps/web/src/app/WorkspaceDiagramPane.tsx": 11,
+  "apps/web/src/app/WorkspaceDiagramPane.tsx": 12,
   "apps/web/src/app/use-active-document-model.ts": 9,
   "apps/web/src/app/use-global-shortcuts.ts": 5,
   "apps/web/src/stage/StageView.tsx": 1,
@@ -68,7 +71,7 @@ export const KIND_SWITCH_BUDGETS = {
   "apps/web/src/features/wbs/use-wbs-gantt-sync.ts": 4,
   // Documents, projects, starters, history and export: kind-specific choices in the document and project layer (new document dialog, personal starters, project index, backup, storage), plan rows 21-26, 53-54.
   "apps/web/src/FormatSourceDialog.tsx": 1,
-  "apps/web/src/NewDocumentDialog.tsx": 30,
+  "apps/web/src/NewDocumentDialog.tsx": 33,
   "apps/web/src/PersonalStarters.tsx": 2,
   "apps/web/src/ReviewPanel.tsx": 1,
   "apps/web/src/VersionHistoryDialog.tsx": 1,
@@ -81,8 +84,7 @@ export const KIND_SWITCH_BUDGETS = {
   "apps/web/src/projects/project-index.ts": 5,
   "apps/web/src/use-collaboration-lifecycle.ts": 1,
   "apps/web/src/use-side-panel-state.ts": 1,
-  "apps/web/src/use-workspace-documents.ts": 11,
-  "apps/web/src/workspace-backup.ts": 1,
+  "apps/web/src/use-workspace-documents.ts": 12,
   "apps/web/src/workspace-storage.ts": 4,
   // Repair, diagnostic and validation engines: interleaved `kind ===` conditions inside shared regex engines (plan row 47, PR 8 "Not moved"), plus AI proposal checks and eval scoring.
   "apps/web/src/diagram-brace-issues.ts": 6,
@@ -97,14 +99,12 @@ export const KIND_SWITCH_BUDGETS = {
   "apps/web/src/features/ai-edits/proposal-checks.ts": 12,
   "apps/web/src/generated-source-validation.ts": 8,
   "apps/web/src/inline-label-rename.ts": 7,
-  "apps/web/src/manual-error-guidance.ts": 5,
+  "apps/web/src/manual-error-guidance.ts": 3,
   // review-core and document-format: the reviewer factory (one exhaustive switch by design, plan section 2) and portable-file validation.
-  "packages/document-format/src/validate.ts": 2,
-  "packages/review-core/src/semantic-review.ts": 11,
+  "packages/document-format/src/validate.ts": 1,
+  "packages/review-core/src/semantic-review.ts": 12,
   // CLI review and check: which kinds a file may be reviewed as (plan K6).
-  "packages/cli/src/checks.ts": 12,
-  "packages/cli/src/review-files.ts": 1,
-  "packages/cli/src/review.ts": 1,
+  "packages/cli/src/checks.ts": 13,
 };
 
 /** The kind ids, read from the document-format kind list (the one bare list). */

@@ -1,5 +1,5 @@
 import { diagramTagSuffix } from "./diagram-tags";
-import { kindText } from "@plantuml-studio/review-core";
+import { hasTreeMarkers, kindText } from "@plantuml-studio/review-core";
 import type { DiagramKind } from "./model";
 import type { Diagnostic } from "@codemirror/lint";
 import type { DiagramQuickFix } from "./diagram-diagnostics";
@@ -22,7 +22,7 @@ export function manualErrorGuidance(
   if (/missing\s+\}|unclosed|unterminated/i.test(message) && fixes.some((fix) => /close|insert end/i.test(fix.message)))
     return undefined;
   if (/unmatched quote/i.test(message)) {
-    if (kind === "gantt" || kind === "wbs" || kind === "mindmap" || kind === "activity")
+    if (kind === "gantt" || hasTreeMarkers(kind) || kind === "activity")
       return `Check the label syntax for this ${kind.toUpperCase()} diagram, for example: ${example} Quotes are not needed around this label. Review the intended text before editing it manually.`;
     return `Check where the label begins and ends, then add or remove the matching double quote. Keep aliases after the closing quote, for example: ${example}. The intended label boundary is ambiguous, so it needs a manual edit.`;
   }

@@ -16,6 +16,7 @@ const SOURCES: Record<DiagramKind, string> = {
   component: "@startuml\ncomponent A\ncomponent B\nA --> B\n@enduml",
   activity: "@startuml\nstart\n:Step;\nstop\n@enduml",
   wbs: "@startwbs\n* Root\n** Child\n@endwbs",
+  kanban: "@startwbs\n* Root <<kanban>>\n** Column\n*** Card\n@endwbs",
   mindmap: "@startmindmap\n* Root\n** Child\n@endmindmap",
   c4: '@startuml\nPerson(u, "User")\n@enduml',
   state: "@startuml\n[*] --> Idle\n@enduml",

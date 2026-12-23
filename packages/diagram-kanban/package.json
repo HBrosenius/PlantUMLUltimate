@@ -1,0 +1,16 @@
+{
+  "name": "@plantuml-studio/diagram-kanban",
+  "private": true,
+  "version": "1.2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "@plantuml-studio/diagram-wbs": "*",
+    "@plantuml-studio/language-core": "*"
+  }
+}

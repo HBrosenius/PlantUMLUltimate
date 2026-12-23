@@ -377,6 +377,7 @@ export const DIAGRAM_NOUN: Record<DiagramKind, string> = {
   component: kindNoun("component"),
   activity: kindNoun("activity"),
   wbs: kindNoun("wbs"),
+  kanban: kindNoun("kanban"),
   mindmap: kindNoun("mindmap"),
   c4: kindNoun("c4"),
   state: kindNoun("state"),

@@ -65,6 +65,7 @@ function reviewerFor(kind: DiagramKind, context: KindReviewContext): KindReviewe
     case "mindmap":
       return mindmapReviewer(context);
     case "wbs":
+    case "kanban":
       return wbsReviewer(context);
     case "class":
       return classReviewer(context);

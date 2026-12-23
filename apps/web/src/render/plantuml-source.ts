@@ -8,6 +8,8 @@ import {
   type IncludeContext,
   type LineMap,
 } from "./includes";
+import { firstWbsNode, isKanbanSource } from "@plantuml-studio/review-core";
+import { KANBAN_STYLE_LINES } from "./kanban-style";
 
 /**
  * What the sandboxed engine is given for a source: the text with every include and bundled theme expanded
@@ -39,7 +41,8 @@ export function sourceForPlantUmlRenderer(source: string, context?: IncludeConte
 export function planForPlantUmlRenderer(source: string, context?: IncludeContext): RenderPlan {
   const expanded = mayContainIncludes(source) ? expandIncludes(source, context) : undefined;
   const guarded = guardLines((expanded?.text ?? source).split(/\r\n|\r|\n/), expanded?.map);
-  const { lines, map } = gantt(guarded, expanded?.map);
+  const prepared = gantt(guarded, expanded?.map);
+  const { lines, map } = isKanbanSource(source) ? board(prepared.lines, prepared.map) : prepared;
   return {
     text: lines.join("\n"),
     atlasText: map?.files.some((file) => file.origin === "library")
@@ -50,6 +53,31 @@ export function planForPlantUmlRenderer(source: string, context?: IncludeContext
     diagnostics: expanded?.diagnostics ?? [],
     pending: expanded?.pending ?? [],
   };
+}
+
+/**
+ * Adds the board look of a Kanban diagram after its `@startwbs` line, or after the last `!theme` above the first
+ * node, because a theme that follows the look overrides it. The added lines are mapped to the line before them,
+ * so an engine error further down still names the person's own line.
+ */
+function board(lines: string[], map: LineMap | undefined): { lines: string[]; map: LineMap | undefined } {
+  let at = lines.findIndex((text) => /^[ \t]*@startwbs\b/i.test(text)) + 1;
+  if (at === 0) return { lines, map };
+  // Theme bodies are left out of the search for the first node; they are not the person's own statements.
+  const themed = (index: number) => map?.files[map.file[index] ?? 0]?.origin === "theme";
+  const own = lines.map((text, index) => (themed(index) ? "" : text));
+  const root = firstWbsNode(own, (index) => {
+    if (/^[ \t]*!theme\b/i.test(own[index]!)) at = index + 1;
+  });
+  // An expanded theme ends where the person's own lines resume.
+  for (let index = at; index < (root?.index ?? lines.length); index += 1) if (themed(index)) at = index + 1;
+  const file = map ? [...map.file] : lines.map(() => 0);
+  const line = map ? [...map.line] : lines.map((_, index) => index + 1);
+  const added = <T>(value: T) => KANBAN_STYLE_LINES.map(() => value);
+  file.splice(at, 0, ...added(file[at - 1] ?? 0));
+  line.splice(at, 0, ...added(line[at - 1] ?? 1));
+  const files = map?.files ?? [{ id: "main", label: "this diagram", origin: "main" as const }];
+  return { lines: [...lines.slice(0, at), ...KANBAN_STYLE_LINES, ...lines.slice(at)], map: { files, file, line } };
 }
 
 /**

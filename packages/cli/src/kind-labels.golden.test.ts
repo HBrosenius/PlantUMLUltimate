@@ -9,6 +9,7 @@ const GOLDEN = {
   state: "State",
   mindmap: "Mindmap",
   wbs: "WBS",
+  kanban: "Kanban",
   class: "Class",
   usecase: "Use case",
   activity: "Activity",

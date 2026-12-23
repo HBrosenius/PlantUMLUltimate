@@ -137,6 +137,9 @@ const SOURCES: Record<DiagramKind, string> = {
     "@enduml",
   ].join("\n"),
   wbs: ["@startwbs", "* Project", "** Plan", "*** Scope", "** Build", "@endwbs"].join("\n"),
+  kanban: ["@startwbs", "* Board <<kanban>>", "** To do (max 1)", "*** Scope", "*** Build", "** Done", "@endwbs"].join(
+    "\n",
+  ),
   mindmap: ["@startmindmap", "* Root", "** Left", "*** Leaf", "** Right", "@endmindmap"].join("\n"),
   plantuml: ["@startuml", "Alice -> Bob", "@enduml"].join("\n"),
 };
@@ -408,7 +411,7 @@ describe("analysis golden (C1 step 8)", () => {
   }
 
   it("records every kind", () => {
-    expect(KINDS).toHaveLength(11);
+    expect(KINDS).toHaveLength(12);
     expect(summary([])).toBe(0);
   });
 });

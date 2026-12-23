@@ -137,6 +137,18 @@ partition "Order processing" {
 stop
 @enduml`;
 
+export const DEFAULT_KANBAN_SOURCE = `@startwbs
+* Website relaunch <<kanban>>
+** To do
+*** Write the start page
+*** Choose photos <<high>>
+** Doing (max 3)
+*** Build the page <<blocked>>
+** Done
+*** Pick a name <<done>>
+@endwbs
+`;
+
 export const DEFAULT_WBS_SOURCE = `@startwbs
 * Website redesign
 ** Discovery
