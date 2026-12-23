@@ -1,5 +1,5 @@
-@startwbs
-* Sides <<kanban>>
+@startkanban
+* Sides
 ++ Right one
 *** a
 -- Left one
@@ -8,4 +8,4 @@
 ** Right two
 +++ d
 -- Left two
-@endwbs
+@endkanban

@@ -5,12 +5,12 @@ import { prepareEditor, setSource } from "./editor-helpers";
 /** Every card and column must get its own box, whatever the text, the look or the theme. */
 const fixture = (name: string) => readFileSync(`packages/diagram-kanban/fixtures/${name}.puml`, "utf8").trimEnd();
 const themed =
-  "@startwbs\n!theme hacker\n<style>\nwbsDiagram { .high { BackGroundColor #00FF00 } }\n</style>\ntitle Above\n* Test <<kanban>>\n** Test\n*** Test\n*** Test <<high>>\n** Test\n*** Test\nlegend\nTest\nendlegend\n@endwbs";
+  "@startkanban\n!theme hacker\n<style>\nwbsDiagram { .high { BackGroundColor #00FF00 } }\n</style>\ntitle Above\n* Test\n** Test\n*** Test\n*** Test <<high>>\n** Test\n*** Test\nlegend\nTest\nendlegend\n@endkanban";
 
 const BOARDS: Record<string, string> = {
   "duplicate texts": fixture("duplicate-texts"),
   "multi-line cards": fixture("multi-line"),
-  "empty cards and labels": `${fixture("labels-colours").replace("@endwbs", "*** <<done>>\n*** <<done>>\n@endwbs")}`,
+  "empty cards and labels": `${fixture("labels-colours").replace("@endkanban", "*** <<done>>\n*** <<done>>\n@endkanban")}`,
   "sub-items": fixture("sub-items"),
   "left-side nodes": fixture("sides"),
   "rich text and long words": fixture("rich-text"),
@@ -69,7 +69,7 @@ for (const [name, source] of Object.entries(BOARDS)) {
 
 // The engine draws hand-drawn boxes as polygons, which are not read: nothing can be pressed, and nothing wrongly.
 test("finds nothing in a hand-drawn board", async ({ page }) => {
-  await setSource(page, "@startwbs\n!option handwritten true\n* B <<kanban>>\n** To do\n*** Write notes\n@endwbs");
+  await setSource(page, "@startkanban\n!option handwritten true\n* B\n** To do\n*** Write notes\n@endkanban");
   const preview = page.getByRole("region", { name: "Kanban diagram preview" });
   await expect(preview.locator(".diagram svg polygon").first()).toBeAttached();
   await expect(preview.locator(".kanban-hit")).toHaveCount(0);

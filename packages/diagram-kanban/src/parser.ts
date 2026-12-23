@@ -28,6 +28,26 @@ function maskComments(source: string): string {
     .join("\n");
 }
 
+const START_LINE = /^[^\S\r\n]*@startkanban\b/i;
+const END_LINE = /^[^\S\r\n]*@end(?:kanban|wbs)\b/i;
+
+/**
+ * Blanks what is outside the board's block, keeping every offset: the lines before the first `@startkanban` line, and
+ * those after the first `@endkanban` (or mismatched `@endwbs`) line that follows it. The engine ignores them, so
+ * they are never read as columns or cards, and edits leave them as they are. Without a start line nothing before is
+ * blanked, and without an end line nothing after.
+ */
+function maskOutsideBlock(source: string): string {
+  const lines = source.split("\n");
+  const start = Math.max(
+    0,
+    lines.findIndex((line) => START_LINE.test(line)),
+  );
+  const found = lines.findIndex((line, index) => index >= start && END_LINE.test(line));
+  const end = found < 0 ? lines.length : found;
+  return lines.map((line, index) => (index < start || index > end ? line.replace(/[^\r]/g, " ") : line)).join("\n");
+}
+
 /** "Doing (max 3)" is the column "Doing" with limit 3. Anything else after `max` stays part of the name. */
 export function splitColumnName(text: string): { name: string; limit?: number } {
   const match = LIMIT.exec(text);
@@ -54,11 +74,12 @@ const styling = (node: WbsNode) => ({
 });
 
 /**
- * Reads a WBS source as a board: the first root is the title, its children the columns and their children the
- * cards. Deeper nodes are sub-items. It does not check for `<<kanban>>`; that decides the diagram kind.
+ * Reads an `@startkanban` source as a board: the first root is the title, its children the columns and their children the
+ * cards. Deeper nodes are sub-items. Only the first `@startkanban` block is read. It does not require the start line;
+ * that decides the diagram kind.
  */
 export function parseKanban(source: string): KanbanBoard {
-  const tree = parseWbs(maskComments(source));
+  const tree = parseWbs(maskOutsideBlock(maskComments(source)), "kanban");
   const root = tree.roots[0];
   const columns: KanbanColumn[] = [];
   const columnById = new Map<string, KanbanColumn>();
@@ -84,7 +105,7 @@ export function parseKanban(source: string): KanbanBoard {
     above.card.subItems.push(subItem);
     cardByNode.set(node.id, { card: above.card, level: subItem.level });
   }
-  // The parser reads a stereotype only after a text, so a root that is nothing but the mark has it as its label.
+  // A title is optional (a plain `*` line). A leftover `<<kanban>>` mark alone on that line is no title either.
   const title = root && !/^<<\s*kanban\s*>>$/i.test(root.label) ? root.label : "";
   return { title, columns, diagnostics: [...tree.diagnostics, ...limitDiagnostics(columns)], tree };
 }

@@ -2,8 +2,8 @@ import { moveWbsSubtree } from "@plantuml-studio/diagram-wbs";
 import { describe, expect, it } from "vitest";
 import { parseKanban, splitColumnName } from "./parser";
 
-const BOARD = `@startwbs
-* Website relaunch <<kanban>>
+const BOARD = `@startkanban
+* Website relaunch
 ** To do
 *** Write the start page
 *** Choose photos <<high>>
@@ -17,7 +17,7 @@ Kim, due 30 December; <<blocked>>
 **[#pink] Review
 ** Done
 ***[#D1FAE5] Pick a name
-@endwbs
+@endkanban
 `;
 
 describe("parseKanban", () => {
@@ -67,7 +67,7 @@ describe("parseKanban", () => {
   });
 
   it("ignores columns inside a block comment, as the engine does", () => {
-    const source = "@startwbs\n* B <<kanban>>\n/'\n** Old\n*** Gone\n'/\n** New\n@endwbs";
+    const source = "@startkanban\n* B\n/'\n** Old\n*** Gone\n'/\n** New\n@endkanban";
     const board = parseKanban(source);
     expect(board.columns.map((column) => column.name)).toEqual(["New"]);
     const range = board.columns[0]!.sourceRange;
@@ -75,17 +75,17 @@ describe("parseKanban", () => {
   });
 
   it("keeps the WBS problems", () => {
-    const codes = parseKanban("@startwbs\n* B <<kanban>>\n*** Lost\n").diagnostics.map((item) => item.code);
+    const codes = parseKanban("@startkanban\n* B\n*** Lost\n").diagnostics.map((item) => item.code);
     expect(codes).toEqual(["missing-parent", "missing-end"]);
   });
 });
 
 describe("column limits", () => {
   const board = (column: string, cards: number) =>
-    parseKanban(`@startwbs\n* B <<kanban>>\n** ${column}\n${"*** Card\n".repeat(cards)}@endwbs`);
+    parseKanban(`@startkanban\n* B\n** ${column}\n${"*** Card\n".repeat(cards)}@endkanban`);
 
   it("warns on the column line when there are more cards than the limit", () => {
-    const source = "@startwbs\n* B <<kanban>>\n** Doing (max 1)\n*** A\n**** sub\n*** B\n@endwbs";
+    const source = "@startkanban\n* B\n** Doing (max 1)\n*** A\n**** sub\n*** B\n@endkanban";
     const [warning, ...rest] = parseKanban(source).diagnostics;
     expect(rest).toEqual([]);
     expect(warning).toMatchObject({
@@ -127,13 +127,13 @@ describe("column limits", () => {
 
 describe("parseKanban limits of its input", () => {
   it("has an empty title when the root is only the mark", () => {
-    const board = parseKanban("@startwbs\n* <<kanban>>\n** To do\n@endwbs");
+    const board = parseKanban("@startkanban\n*\n** To do\n@endkanban");
     expect([board.title, board.columns.map((column) => column.name)]).toEqual(["", ["To do"]]);
   });
 
   it.each([";<<", ";<<\n", "<<", " <<", "\n", "; ", "(max ", "[["])("stays quick on repeated %j", (piece) => {
     const bad = piece.repeat(Math.ceil(100_000 / piece.length));
-    for (const head of ["@startwbs\n*:<<kanban>>", "@startwbs\n* <<kanban>>\n** ", "@startwbs\n*:a\n"]) {
+    for (const head of ["@startkanban\n*:<<kanban>>", "@startkanban\n*\n** ", "@startkanban\n*:a\n"]) {
       // The parser refuses more than 100,000 characters.
       const source = head + bad.slice(0, 100_000 - head.length);
       const start = Date.now();

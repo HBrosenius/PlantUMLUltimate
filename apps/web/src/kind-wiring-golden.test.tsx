@@ -126,9 +126,7 @@ const SOURCES: Record<DiagramKind, string> = {
     "@enduml",
   ].join("\n"),
   wbs: ["@startwbs", "* Project", "** Plan", "*** Scope", "** Build", "@endwbs"].join("\n"),
-  kanban: ["@startwbs", "* Board <<kanban>>", "** To do (max 1)", "*** Scope", "*** Build", "** Done", "@endwbs"].join(
-    "\n",
-  ),
+  kanban: ["@startkanban", "* Board", "** To do (max 1)", "*** Scope", "*** Build", "** Done", "@endkanban"].join("\n"),
   mindmap: ["@startmindmap", "* Root", "** Left", "*** Leaf", "** Right", "@endmindmap"].join("\n"),
   plantuml: ["@startuml", "Alice -> Bob", "@enduml"].join("\n"),
 };

@@ -1,0 +1,26 @@
+{
+  "kind": "kanban",
+  "problems": [
+    {
+      "severity": "error",
+      "code": "missing-end"
+    }
+  ],
+  "board": {
+    "title": "Plan",
+    "columns": [
+      {
+        "name": "To do",
+        "limit": null,
+        "cards": [
+          {
+            "text": "Card",
+            "label": null,
+            "color": null,
+            "subItems": []
+          }
+        ]
+      }
+    ]
+  }
+}

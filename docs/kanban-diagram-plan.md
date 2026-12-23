@@ -2,6 +2,8 @@
 
 Status: steps 1 and 2 and the [board layout](#11-board-layout) implemented (December 2026). The owner approved the three recommendations in [section 8](#8-decisions-needed). See [step 1 notes](#9-step-1-notes) and [step 2 notes](#10-step-2-notes).
 
+**Changed since (23 December 2026):** the owner reversed decision 1 of section 8. A board is now written between `@startkanban` and `@endkanban`, so boards and WBS diagrams can be told apart. See [section 12](#12-boards-have-their-own-start-line). The sections before it describe the first design; the drawing in [section 11](#11-board-layout) still applies.
+
 ## 1. The idea
 
 PlantUML has no Kanban diagram. But its **work breakdown structure (WBS)** already draws columns side by side with items stacked below them. So a board can be a normal WBS diagram with a mark on its first line:
@@ -185,9 +187,20 @@ Nothing is dropped or guessed. The tree is shown as the engine drew it when the 
 
 **Known gaps**
 
-- **Copy with board look** gives the colours and boxes only. Other PlantUML tools draw a tree without lanes.
+- **Copy with board look** gives the colours and boxes only. Other PlantUML tools draw a tree without lanes, and so does this app: the copy is a WBS until it is turned into a board.
 - A card's words still wrap at 170 pixels in a lane that a long word has widened.
 - The width of text is not known without measuring, so the place of the count beside a long column name, and of a wide `header` or `title`, rests on an estimate.
 - In Stage mode's dark colours, cards without a label are darker than their lane.
 
 The example pictures for the unit tests are in `tests/fixtures/kanban-svg/`; `node scripts/render-kanban-fixtures.mjs` draws them again after a change of the engine or the board look.
+
+## 12. Boards have their own start line
+
+The owner chose a clean switch from `@startwbs` with `<<kanban>>` to `@startkanban` ... `@endkanban`. The node lines are the same, and the title line needs no mark.
+
+- **Recognition.** The first `@startwbs` or `@startkanban` line decides. Switching one for the other turns the open tab into a board or back; a WBS that a Gantt chart is linked to stays WBS.
+- **Drawing.** PlantUML does not know `@startkanban`, so the renderer gives it `@startwbs` with the board look, line for line. An external renderer link gets `@startwbs` too.
+- **No title** is written as a plain `*` line. The engine needs something after the marker, so the renderer and "Copy with board look" give that line `<<kanban>>`, which is drawn as an empty box.
+- **Copy with board look** writes `@startwbs` with `<<kanban>>` on the title line and the style.
+- **Old boards** are WBS diagrams. The problem list offers "Turn into a Kanban board", which also removes an exact copy of the board look. Nothing is converted unasked. Stored sessions, project files and starters that say Kanban over such a source open as WBS.
+- **Given up:** a board file is no longer valid input for other PlantUML tools, the reason section 1 gave for the first design.

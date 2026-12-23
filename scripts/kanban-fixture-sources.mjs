@@ -1,5 +1,5 @@
 /** Boards beyond the example ones, for the layout's unit tests: surroundings, rich cards and what it can't place. */
-const board = (...lines) => ["@startwbs", ...lines, "@endwbs"].join("\n");
+const board = (...lines) => ["@startkanban", ...lines, "@endkanban"].join("\n");
 
 export const sources = {
   surroundings: board(
@@ -10,13 +10,13 @@ export const sources = {
     "legend right",
     "  A legend",
     "endlegend",
-    "* Board <<kanban>>",
+    "* Board",
     "** To do",
     "*** Card <<blocked>>",
     "** Done",
   ),
   "rich-cards": board(
-    "* T <<kanban>>",
+    "* T",
     "** <&star> Col (max 3)",
     "***:A table",
     "|= a |= b |",
@@ -30,8 +30,9 @@ export const sources = {
     "*** <size:20>big</size> <<blocked>>",
     "**** <&star> sub <b>bold</b>",
   ),
-  boxless: board("* B <<kanban>>", "**_ Without a box", "***_ A boxless card", "*** Card below", "** Empty"),
-  scaled: board("scale 2", "* S <<kanban>>", "** A", "*** Card", "** B"),
-  "hand-drawn": board("!option handwritten true", "* H <<kanban>>", "** A", "*** Card"),
-  framed: board("mainframe Frame", "* F <<kanban>>", "** A", "*** Card"),
+  boxless: board("* B", "**_ Without a box", "***_ A boxless card", "*** Card below", "** Empty"),
+  scaled: board("scale 2", "* S", "** A", "*** Card", "** B"),
+  "hand-drawn": board("!option handwritten true", "* H", "** A", "*** Card"),
+  "no-title": board("*", "** To do", "*** Card", "** Done"),
+  framed: board("mainframe Frame", "* F", "** A", "*** Card"),
 };

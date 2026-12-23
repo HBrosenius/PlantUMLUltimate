@@ -1,7 +1,7 @@
 import { applySourceEdits, parseGantt, setTaskLinks, setTaskResources } from "@plantuml-studio/diagram-gantt";
 import { diagnosticsForDiagram } from "./diagram-diagnostics";
 import { isDiagramKind } from "@plantuml-studio/document-format";
-import { detectDiagramKind, supportsPersonalStarter } from "@plantuml-studio/review-core";
+import { detectDiagramKind, reclassifyStoredKind, supportsPersonalStarter } from "@plantuml-studio/review-core";
 import { importedDiagramKind } from "./import-source";
 import type { DiagramKind } from "./model";
 
@@ -54,11 +54,13 @@ function checked(value: unknown): Omit<PersonalStarter, "id"> {
     typeof item.source !== "string"
   )
     throw new Error("Invalid starter name, description, type, or source.");
-  validateStarterSource(item.kind as DiagramKind, item.source);
+  // A board starter saved as `@startwbs` is a WBS starter now; one failing entry would reject the whole library.
+  const kind = item.kind === "kanban" ? reclassifyStoredKind(item.kind, item.source) : (item.kind as DiagramKind);
+  validateStarterSource(kind, item.source);
   return {
     title: item.title.trim(),
     description: item.description,
-    kind: item.kind as DiagramKind,
+    kind,
     source: item.source,
   };
 }

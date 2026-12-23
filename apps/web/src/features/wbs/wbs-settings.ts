@@ -4,7 +4,7 @@ const titleText = (line: string): string | undefined => {
   if (!/^title\s/i.test(trimmed)) return undefined;
   return trimmed.slice(5).trim() || undefined;
 };
-const START_LINE = /^\s*@startwbs\b/i;
+const START_LINE = /^\s*@start(?:wbs|kanban)\b/i;
 
 /** The first one-line `title` in the source, or an empty text. Checked one line at a time. */
 export function wbsTitleOf(source: string): string {

@@ -24,6 +24,8 @@ export function syntaxRepairs(kind: DiagramKind, source: string, parse = parseGa
     "@endgantt",
     "@startwbs",
     "@endwbs",
+    "@startkanban",
+    "@endkanban",
     "@startmindmap",
     "@endmindmap",
     "@startuml",
@@ -50,7 +52,7 @@ export function syntaxRepairs(kind: DiagramKind, source: string, parse = parseGa
     const trimmed = line.trim();
     if (
       note &&
-      /^@end(?:uml|gantt|wbs|mindmap)\b/i.test(trimmed) &&
+      /^@end(?:uml|gantt|wbs|kanban|mindmap)\b/i.test(trimmed) &&
       !/^\s*end\s+note\b/im.test(source.slice(offset + line.length))
     )
       note = false;
@@ -64,7 +66,7 @@ export function syntaxRepairs(kind: DiagramKind, source: string, parse = parseGa
       note = true;
     } else if (!trimmed.startsWith("'")) {
       if (trimmed) hasContent = true;
-      const directive = line.match(/^(\s*)(@+[a-z]+|(?:start|end)(?:gantt|wbs|mindmap|uml))\b/i);
+      const directive = line.match(/^(\s*)(@+[a-z]+|(?:start|end)(?:gantt|wbs|kanban|mindmap|uml))\b/i);
       if (directive) {
         const token = directive[2]!;
         const normalized = token.toLowerCase();

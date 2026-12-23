@@ -3,7 +3,7 @@
  * renderer and the headless one behind `plantuml-ultimate report` both use it, so preview, exports, thumbnails and
  * reports get the same picture. The layout code is only loaded for boards.
  */
-import { isKanbanSource } from "@plantuml-studio/review-core";
+import { breakdownStartKind } from "@plantuml-studio/review-core";
 import { sanitizeSvg } from "./sanitize-svg";
 
 export type PictureLayout = (svg: string) => string;
@@ -12,7 +12,7 @@ const unchanged: PictureLayout = (svg) => svg;
 
 /** Loads what `source` needs, so the finished picture is changed at once and never shown in the old layout. */
 export async function pictureLayout(source: string): Promise<PictureLayout> {
-  if (!isKanbanSource(source)) return unchanged;
+  if (breakdownStartKind(source) !== "kanban") return unchanged;
   try {
     const { layoutKanbanSvg } = await import("../features/kanban/board-layout");
     // What the layout wrote goes through the sanitiser like everything else.

@@ -167,7 +167,7 @@ export function pasteDiagramItems(
   }
   fragment = replaceRanges(fragment, edits);
   let block = fragment.slice(fragment.indexOf("\n") + 1, fragment.lastIndexOf("\n"));
-  let at = /^\s*@end(?:uml|wbs|mindmap)\b/im.exec(source)?.index ?? source.length;
+  let at = /^\s*@end(?:uml|wbs|kanban|mindmap)\b/im.exec(source)?.index ?? source.length;
   if (bulk?.pasteTree) {
     const { parse, rootsAllowed } = bulk.pasteTree;
     const doc = parse(source);

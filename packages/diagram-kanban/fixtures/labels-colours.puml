@@ -1,5 +1,5 @@
-@startwbs
-* Labels <<kanban>>
+@startkanban
+* Labels
 ** Cards
 *** Plain
 *** Blocked <<blocked>>
@@ -9,4 +9,4 @@
 ***[#pink] Pink
 ***[#D1FAE5] Mint and high <<high>>
 **[#gold] Gold column <<special>>
-@endwbs
+@endkanban

@@ -8,10 +8,10 @@ import {
   reorderTreeNode,
   updateTreeNode,
 } from "@plantuml-studio/diagram-tree";
-import { WBS_DIALECT } from "./dialect";
+import { dialectFor } from "./dialect";
 import type { WbsDocument, WbsNode, WbsNodeInput } from "./model";
 
-const insertionPoint = (source: string) => treeInsertionPoint(WBS_DIALECT, source);
+const insertionPoint = (source: string) => treeInsertionPoint(dialectFor(source), source);
 
 export function insertWbsNode(
   source: string,
@@ -20,7 +20,7 @@ export function insertWbsNode(
   parent?: WbsNode,
   after?: WbsNode,
 ): string {
-  return insertTreeNode(WBS_DIALECT, source, document, value, parent, after);
+  return insertTreeNode(dialectFor(source), source, document, value, parent, after);
 }
 
 export function updateWbsNode(source: string, node: WbsNode, value: WbsNodeInput): string {
@@ -167,9 +167,9 @@ export function moveWbsSubtree(
   before?: WbsNode,
   side?: "left" | "right",
 ): string {
-  return moveTreeSubtree(WBS_DIALECT, source, document, node, parent, before, side);
+  return moveTreeSubtree(dialectFor(source), source, document, node, parent, before, side);
 }
 
 export function reorderWbsNode(source: string, document: WbsDocument, node: WbsNode, before?: WbsNode): string {
-  return reorderTreeNode(WBS_DIALECT, source, document, node, before);
+  return reorderTreeNode(dialectFor(source), source, document, node, before);
 }

@@ -2,9 +2,9 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./coverage";
 import { prepareEditor, readEditorSource, setSource, waitForDiagramRender, waitForInitialFit } from "./editor-helpers";
 
-const EMPTY = "@startwbs\n* <<kanban>>\n@endwbs";
+const EMPTY = "@startkanban\n*\n@endkanban";
 const BOARD =
-  "@startwbs\n* Release <<kanban>>\n** To do\n*** Write notes\n**** Outline\n*** Choose photos <<high>>\n** Doing (max 2)\n*** Build the page\n** Done\n@endwbs";
+  "@startkanban\n* Release\n** To do\n*** Write notes\n**** Outline\n*** Choose photos <<high>>\n** Doing (max 2)\n*** Build the page\n** Done\n@endkanban";
 
 const preview = (page: Page) => page.getByRole("region", { name: "Kanban diagram preview" });
 const item = (page: Page, name: string | RegExp) => preview(page).getByRole("button", { name });
@@ -108,7 +108,7 @@ test("builds a board from empty without touching the source", async ({ page }) =
   await dialog.getByRole("combobox", { name: "Label" }).selectOption("high");
   await dialog.getByRole("button", { name: "Add card" }).click();
   await expect(card(page, "First idea")).toBeAttached();
-  await source(page).toBe("@startwbs\n* <<kanban>>\n** Ideas (max 3)\n*** First idea <<high>>\n@endwbs");
+  await source(page).toBe("@startkanban\n*\n** Ideas (max 3)\n*** First idea <<high>>\n@endkanban");
 });
 
 test("adds a card from the column's menu and renames from the menu and with F2", async ({ page }) => {
@@ -237,7 +237,7 @@ test("edits a card and a column in the side panel", async ({ page }) => {
   const board = page.getByRole("complementary", { name: "Board properties" });
   await board.getByRole("textbox", { name: "Board title" }).fill("Next release");
   await board.getByRole("textbox", { name: "Board title" }).blur();
-  await source(page).toContain("* Next release <<kanban>>");
+  await source(page).toContain("* Next release");
 });
 
 test("asks before deleting a column with cards", async ({ page }) => {
@@ -307,12 +307,20 @@ test("copies the source with the board look, once", async ({ page }) => {
   const text = await copied();
   expect(text).toContain("</style>\n* Release <<kanban>>");
   expect(await readEditorSource(page)).toBe(BOARD);
-  await open(page, text);
-  await expect(card(page, "Write notes")).toBeAttached();
-  await preview(page).getByRole("button", { name: "More" }).click();
-  await page.getByRole("menuitem", { name: "Copy with board look" }).click();
-  await expect.poll(copied).toBe(text);
-  expect(text.match(/<style>/g)).toHaveLength(1);
+  // Pasted back, the copy is a WBS that the editor offers to turn into the same board.
+  await setSource(page, text);
+  await expect(page.getByRole("region", { name: "WBS diagram preview" })).toBeVisible();
+  await page
+    .locator(".statusbar")
+    .getByRole("button", { name: /\d+ issues??/ })
+    .click();
+  await page.getByRole("complementary", { name: "Issues" }).getByText("Fix issue").click();
+  await page
+    .getByRole("button", { name: /Turn into a Kanban board/ })
+    .first()
+    .click();
+  await expect(preview(page)).toBeVisible();
+  await expect.poll(() => readEditorSource(page)).toBe(BOARD);
 });
 
 /** A real double-click: two presses at one place, although the first one opens the panel and moves the picture. */
@@ -345,7 +353,7 @@ test("renames a card and a column by double-clicking it", async ({ page }) => {
 });
 
 test("opens the card text for a card of several lines on a double-click", async ({ page }) => {
-  await open(page, "@startwbs\n* B <<kanban>>\n** To do\n***: First line\nSecond line;\n@endwbs");
+  await open(page, "@startkanban\n* B\n** To do\n***: First line\nSecond line;\n@endkanban");
   await doubleClick(page, card(page, "First line"));
   await expect(page.getByRole("textbox", { name: "Card text" })).toBeFocused();
   await expect(renameBox(page)).toHaveCount(0);
@@ -382,7 +390,7 @@ test("still renames when the computer is slow to show the first click", async ({
 });
 
 test("keeps a request made before the board's panels have loaded", async ({ page }) => {
-  await setSource(page, "@startwbs\n* B <<kanban>>\n** To do\n***: First line\nSecond line;\n@endwbs");
+  await setSource(page, "@startkanban\n* B\n** To do\n***: First line\nSecond line;\n@endkanban");
   await expect(card(page, "First line")).toBeAttached();
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
@@ -414,7 +422,7 @@ test("takes two slow or far apart clicks for single clicks", async ({ page }) =>
 });
 
 test("takes five quick presses of a move key as five moves", async ({ page }) => {
-  const five = "@startwbs\n* B <<kanban>>\n** A\n*** mover\n*** b\n*** c\n*** d\n*** e\n*** f\n** Z\n@endwbs";
+  const five = "@startkanban\n* B\n** A\n*** mover\n*** b\n*** c\n*** d\n*** e\n*** f\n** Z\n@endkanban";
   await open(page, five);
   await card(page, "mover").focus();
   for (let press = 0; press < 5; press += 1) await page.keyboard.press("Alt+ArrowDown");

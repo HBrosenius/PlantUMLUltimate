@@ -1,6 +1,9 @@
 import type { CompletionContext, CompletionResult } from "@codemirror/autocomplete";
 import type { Diagnostic } from "@codemirror/lint";
-import { parseWbs } from "@plantuml-studio/diagram-wbs";
+import { replacementEdit } from "@plantuml-studio/diagram-tree";
+import { dialectFor, parseWbs } from "@plantuml-studio/diagram-wbs";
+import { isMarkedWbs } from "@plantuml-studio/review-core";
+import { boardFromMarkedWbs } from "./render/board-look";
 import { PLANTUML_COLOR_NAMES } from "./gantt-language";
 
 const KEYWORDS = [
@@ -26,31 +29,60 @@ export function wbsCompletions(context: CompletionContext): CompletionResult | n
   if (!context.explicit && (!word || word.from === word.to)) return null;
   return { from: word?.from ?? context.pos, options: KEYWORDS.map((label) => ({ label, type: "keyword" })) };
 }
-export const wbsDiagnostics = (source: string): Diagnostic[] =>
-  parseWbs(source).diagnostics.map((item) => ({
+export const wbsDiagnostics = (source: string): Diagnostic[] => [
+  ...parseWbs(source).diagnostics.map((item) => ({
     from: item.range.from,
     to: item.range.to,
     severity: item.severity,
     message: item.message,
     source: "PlantUML WBS",
-  }));
+  })),
+  ...(isMarkedWbs(source) ? [markedBoardDiagnostic(source)] : []),
+];
+
+function markedBoardDiagnostic(source: string): Diagnostic {
+  const { from } = turnIntoBoardFix(source);
+  const end = source.indexOf("\n", from);
+  return {
+    from,
+    to: end < 0 ? source.length : end,
+    severity: "info",
+    message: "This is a WBS diagram. A Kanban board starts with @startkanban and ends with @endkanban",
+    source: "PlantUML WBS",
+  };
+}
 export interface WbsQuickFix {
   from: number;
   to: number;
   replacement: string;
   message: string;
 }
-export function wbsQuickFixes(source: string): WbsQuickFix[] {
-  const diagnostics = parseWbs(source).diagnostics;
+/** `expected` is "kanban" for a board, so one with no start line gets `@startkanban`. */
+export function wbsQuickFixes(source: string, expected?: "kanban"): WbsQuickFix[] {
+  const diagnostics = parseWbs(source, expected).diagnostics;
+  const { start, end } = dialectFor(source, expected);
   const fixes: WbsQuickFix[] = [];
   if (diagnostics.some((item) => item.code === "missing-start"))
-    fixes.push({ from: 0, to: 0, replacement: "@startwbs\n", message: "Add @startwbs" });
-  if (diagnostics.some((item) => item.code === "missing-end"))
-    fixes.push({
-      from: source.length,
-      to: source.length,
-      replacement: `${source.endsWith("\n") ? "" : "\n"}@endwbs`,
-      message: "Add @endwbs",
-    });
+    fixes.push({ from: 0, to: 0, replacement: `${start}\n`, message: `Add ${start}` });
+  const missing = diagnostics.find((item) => item.code === "missing-end");
+  if (missing)
+    // A range with text in it is an end line of the other kind.
+    fixes.push(
+      missing.range.to > missing.range.from
+        ? { ...missing.range, replacement: end, message: `Use ${end}` }
+        : {
+            from: source.length,
+            to: source.length,
+            replacement: `${source.endsWith("\n") ? "" : "\n"}${end}`,
+            message: `Add ${end}`,
+          },
+    );
+  if (!expected && isMarkedWbs(source)) fixes.push(turnIntoBoardFix(source));
   return fixes;
+}
+
+/** One edit over the part that differs, so the lines around it are not rewritten. */
+function turnIntoBoardFix(source: string): WbsQuickFix {
+  const { range, text } = replacementEdit(source, boardFromMarkedWbs(source));
+  return { ...range, replacement: text, message: "Turn into a Kanban board" };
 }

@@ -13,7 +13,7 @@ import { treeAiEditRange } from "../mindmap/mindmap-ai";
 /** Analysis slots for the WBS kind. */
 export const wbsAnalysis = kindAnalysis({
   language: { mode: plantUmlWbsMode, highlights: plantUmlWbsHighlightStyle, completions: wbsCompletions },
-  diagnostics: { diagnostics: wbsDiagnostics, quickFixes: wbsQuickFixes },
+  diagnostics: { diagnostics: wbsDiagnostics, quickFixes: (source) => wbsQuickFixes(source) },
   symbols: (context) => collectWbsSymbolOccurrences(context.source, context.wbs),
   aiRange: {
     selected: (context) => treeAiEditRange(context.wbs.document, context.wbs.selectedNodeId),

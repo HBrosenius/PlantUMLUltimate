@@ -8,21 +8,30 @@ import { mapErrorPictureToSource, mapSyntaxErrorToSource } from "./syntax-error"
 const style = KANBAN_STYLE_LINES.join("\n");
 
 describe("the board look", () => {
-  it("is added after @startwbs and nowhere else", () => {
-    const source = "@startwbs\n* B <<kanban>>\n** To do\n@endwbs";
-    expect(sourceForPlantUmlRenderer(source)).toBe(`@startwbs\n${style}\n* B <<kanban>>\n** To do\n@endwbs`);
-    const wbs = "@startwbs\n* B\n** To do <<kanban>>\n@endwbs";
-    expect(sourceForPlantUmlRenderer(wbs)).toBe(wbs);
+  it("is given to the engine as @startwbs with the look, and nothing else is", () => {
+    const source = "@startkanban\n* B\n** To do\n@endkanban";
+    expect(sourceForPlantUmlRenderer(source)).toBe(`@startwbs\n${style}\n* B\n** To do\n@endwbs`);
+    for (const wbs of ["@startwbs\n* B <<kanban>>\n** To do\n@endwbs", "@startwbs\n* B\n@endwbs"])
+      expect(sourceForPlantUmlRenderer(wbs)).toBe(wbs);
+  });
+
+  it("writes a title line with no title as the engine needs it, on the same line", () => {
+    const source = "@startkanban\n*\n** To do\nbad line\n@endkanban";
+    const plan = planForPlantUmlRenderer(source);
+    expect(plan.text).toBe(`@startwbs\n${style}\n* <<kanban>>\n** To do\nbad line\n@endwbs`);
+    const engineLine = plan.text.split("\n").indexOf("bad line") + 1;
+    expect(mapSyntaxErrorToSource(`Syntax Error? — line ${engineLine}`, plan.map!)).toBe("Syntax Error? — line 4");
+    expect(plan.map!.line[plan.map!.line.length - 1]).toBe(5);
   });
 
   it("comes before the person's own style, so theirs wins", () => {
     const own = "<style>\nwbsDiagram {\n  .high { BackGroundColor #00FF00 }\n}\n</style>";
-    const text = sourceForPlantUmlRenderer(`@startwbs\n${own}\n* B <<kanban>>\n@endwbs`);
+    const text = sourceForPlantUmlRenderer(`@startkanban\n${own}\n* B\n@endkanban`);
     expect(text.indexOf(style)).toBeLessThan(text.indexOf("#00FF00"));
   });
 
   it("maps engine errors back to the person's own lines", () => {
-    const source = "' note\r\n@startwbs\r\n* B <<kanban>>\r\n** To do\r\nbad line\r\n@endwbs";
+    const source = "' note\r\n@startkanban\r\n* B\r\n** To do\r\nbad line\r\n@endkanban";
     const plan = planForPlantUmlRenderer(source);
     const engineLine = plan.text.split("\n").indexOf("bad line") + 1;
     expect(engineLine).toBe(5 + KANBAN_STYLE_LINES.length);
@@ -35,19 +44,20 @@ describe("the board look", () => {
     // Every line of the person's source keeps its own number.
     const authored = source.split("\r\n");
     plan.text.split("\n").forEach((text, index) => {
-      if (authored.includes(text)) expect(plan.map!.line[index]).toBe(authored.indexOf(text) + 1);
+      if (authored.includes(text) && !/@(?:start|end)/.test(text))
+        expect(plan.map!.line[index]).toBe(authored.indexOf(text) + 1);
     });
   });
 
   it("keeps the line numbers right when a theme is expanded too", () => {
-    const source = "@startwbs\n!theme nosuchtheme\n* B <<kanban>>\nbad line\n@endwbs";
+    const source = "@startkanban\n!theme nosuchtheme\n* B\nbad line\n@endkanban";
     const plan = planForPlantUmlRenderer(source);
     const engineLine = plan.text.split("\n").indexOf("bad line") + 1;
     expect(mapSyntaxErrorToSource(`Syntax Error? — line ${engineLine}`, plan.map!)).toBe("Syntax Error? — line 4");
   });
 
   const mine = "<style>\nwbsDiagram { .high { BackGroundColor #00FF00 } }\n</style>";
-  const nodes = "* B <<kanban>>\n** A\n*** c <<high>>\nbad line\n@endwbs";
+  const nodes = "* B\n** A\n*** c <<high>>\nbad line\n@endkanban";
   // What comes above the first node, and the expanded line the board look must follow.
   const HEADS: Record<string, { head: string; after: string }> = {
     "no theme": { head: "", after: "@startwbs" },
@@ -61,13 +71,13 @@ describe("the board look", () => {
   const context = { documents: [{ name: "look", source: "!theme hacker" }] };
 
   it.each(Object.entries(HEADS))("follows %s and keeps the line numbers", async (_name, { head, after }) => {
-    const source = `@startwbs\n${head}${nodes}`;
+    const source = `@startkanban\n${head}${nodes}`;
     await prepareIncludes(source, context);
     const plan = planForPlantUmlRenderer(source, context);
     const lines = plan.text.split("\n");
     // A theme has `<style>` lines of its own, so the whole look is searched for.
     const at = plan.text.slice(0, plan.text.indexOf(style)).split("\n").length - 1;
-    const root = lines.indexOf("* B <<kanban>>");
+    const root = lines.indexOf("* B");
     expect(at).toBeGreaterThan(0);
     expect(at).toBeLessThan(root);
     const above = lines.slice(0, at);
@@ -86,8 +96,8 @@ describe("the board look", () => {
   });
 
   it("lets a style after a theme win, and takes over one written before it", async () => {
-    const after = `@startwbs\n!theme hacker\n${mine}\n${nodes}`;
-    const before = `@startwbs\n${mine}\n!theme hacker\n${nodes}`;
+    const after = `@startkanban\n!theme hacker\n${mine}\n${nodes}`;
+    const before = `@startkanban\n${mine}\n!theme hacker\n${nodes}`;
     await prepareIncludes(after, undefined);
     const afterText = sourceForPlantUmlRenderer(after);
     expect(afterText.indexOf(style)).toBeLessThan(afterText.indexOf("#00FF00"));

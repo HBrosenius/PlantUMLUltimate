@@ -1,7 +1,7 @@
 // The app link: `<app address>#diagram=1.<base64url of raw deflate of UTF-8 JSON {kind, name, source}>`. Everything a
 // link holds is untrusted text, so decoding checks all of it. Nothing here fetches anything.
 
-import { detectDiagramKind, type DiagramKind } from "@plantuml-studio/review-core";
+import { detectDiagramKind, reclassifyStoredKind, type DiagramKind } from "@plantuml-studio/review-core";
 import { isDiagramKind } from "@plantuml-studio/document-format/diagram-kinds";
 import { inflateCapped, MAX_DECODED_BYTES, MAX_LINK_LENGTH } from "../../render/capped-inflate";
 import { deflateRaw } from "../../render/deflate";
@@ -92,7 +92,7 @@ export async function decodeAppLink(payload: string): Promise<SharedDiagram> {
   if ([...name].length > MAX_NAME_LENGTH) throw damaged();
   if (kind !== undefined && typeof kind !== "string") throw damaged();
   return {
-    kind: isDiagramKind(kind) ? kind : (detectDiagramKind(source) ?? "plantuml"),
+    kind: isDiagramKind(kind) ? reclassifyStoredKind(kind, source) : (detectDiagramKind(source) ?? "plantuml"),
     name: cleanName(name),
     source,
   };

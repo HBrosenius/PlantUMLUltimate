@@ -1,5 +1,5 @@
-@startwbs
-* Notes <<kanban>>
+@startkanban
+* Notes
 ** To do
 ***:Build the page
 Kim, due 30 December; <<blocked>>
@@ -7,4 +7,4 @@ Kim, due 30 December; <<blocked>>
 ***:Two lines
 the second ends here;;
 ** Done
-@endwbs
+@endkanban

@@ -1,5 +1,6 @@
 /**
- * The board look of a Kanban diagram (a WBS with `<<kanban>>`). The renderer adds it after `@startwbs`, or after the last `!theme` above the first node; it is
+ * The board look of a Kanban diagram. The renderer adds it after the start line (which it gives the engine as
+ * `@startwbs`), or after the last `!theme` above the first node; it is
  * never written to the person's file. A `<style>` of their own comes later, so it wins. Text is set dark on light
  * boxes, because the preview paper is white in both app themes.
  */

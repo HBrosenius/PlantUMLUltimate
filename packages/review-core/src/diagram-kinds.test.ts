@@ -15,7 +15,7 @@ import {
 const OLD_MARKERS: Record<DiagramKind, [string, string]> = {
   gantt: ["@startgantt", "@endgantt"],
   wbs: ["@startwbs", "@endwbs"],
-  kanban: ["@startwbs", "@endwbs"],
+  kanban: ["@startkanban", "@endkanban"],
   mindmap: ["@startmindmap", "@endmindmap"],
   sequence: ["@startuml", "@enduml"],
   usecase: ["@startuml", "@enduml"],
