@@ -37,6 +37,17 @@ function opensMultilineLabel(content: string): boolean {
   return stripNodePrefixes(content).trimStart().startsWith(":") && !MULTILINE_CLOSE.test(content.trim());
 }
 
+const SPACE_BEFORE_COLON = /^([^\S\r\n]*[*+-]+(?:\[#[\w-]+\])?_?)([^\S\r\n]+)(?=:)/;
+
+/**
+ * The blanks between a node's marker (with its `[#color]` and `_`) and the `:` that opens a text over several lines,
+ * as offsets in `line`. The engine refuses the node with them, but accepts them in a `:text;` on one line.
+ */
+export function spaceBeforeColon(line: string): { from: number; to: number } | undefined {
+  const match = SPACE_BEFORE_COLON.exec(line);
+  return match ? { from: match[1]!.length, to: match[0].length } : undefined;
+}
+
 /** A board's first levels, for messages. */
 const BOARD_NOUNS = ["title", "column", "card"];
 
@@ -355,6 +366,14 @@ export function parseTree<TNode extends TreeNode = TreeNode>(
     let unclosed: LanguageDiagnostic["range"] | undefined;
     if (opensMultilineLabel(content)) {
       const opening = { from: range.from, to: contentEnd };
+      if (spaceBeforeColon(text))
+        diagnostics.push({
+          severity: "error",
+          message:
+            "Remove the space before the colon. PlantUML cannot draw a text over several lines that starts after it",
+          range: opening,
+          code: "space-before-colon",
+        });
       let closed = false;
       while (!closed && lineIndex + 1 < lines.length && !dialect.textEnd?.test(lines[lineIndex + 1]!)) {
         lineIndex += 1;
