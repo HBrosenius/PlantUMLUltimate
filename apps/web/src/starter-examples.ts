@@ -609,12 +609,3 @@ Done --> [*]
     source: starter.source,
   })),
 ];
-
-/** Turns an example title into a tidy file name such as "product-launch-plan.pumlu". */
-export function exampleFileName(example: Pick<StarterExample, "title">): string {
-  const slug = example.title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return `${slug || "example"}.pumlu`;
-}

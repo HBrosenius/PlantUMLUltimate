@@ -11,7 +11,8 @@ import { parseC4 } from "./c4-source";
 import { diagnosticsForDiagram } from "./diagram-diagnostics";
 import { detectDiagramKind } from "@plantuml-studio/review-core";
 import type { DiagramKind } from "./model";
-import { exampleFileName, productLaunchSource, sprintReleaseSource, STARTER_EXAMPLES } from "./starter-examples";
+import { exampleFileName } from "./example-file-name";
+import { productLaunchSource, sprintReleaseSource, STARTER_EXAMPLES } from "./starter-examples";
 
 const parserDiagnostics = (kind: DiagramKind, source: string): Array<{ severity: string; message: string }> => {
   if (kind === "gantt") return parseGantt(source).diagnostics;
