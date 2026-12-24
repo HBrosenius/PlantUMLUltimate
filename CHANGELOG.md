@@ -12,6 +12,7 @@ All notable changes to PlantUML Ultimate are documented in this file.
 
 ### Fixed
 
+- A long line on one Kanban card, WBS node or Mindmap node (from about 750 characters) no longer stops the whole diagram from drawing. Your file is not changed. Mindmap lines that start with `+` or `-` still have this limit.
 - Renaming or restyling a Class object rewrites only the changed parts of its declaration, so comments, blank lines, `extends` and a `+` prefix stay.
 - Editing a relationship keeps its authored arrow ends and the spelling of undeclared endpoints.
 - A relationship from a class called `interface` or `node` is no longer read as a declaration, and `<<stereotype>>` without a colour is no longer read as a generic type.

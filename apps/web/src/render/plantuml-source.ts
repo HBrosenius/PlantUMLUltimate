@@ -11,6 +11,7 @@ import {
 import { breakdownStartKind } from "@plantuml-studio/review-core";
 import { boardLookAt, engineBoardLines } from "./board-look";
 import { KANBAN_STYLE_LINES } from "./kanban-style";
+import { splitLongNodes } from "./long-nodes";
 
 /**
  * What the sandboxed engine is given for a source: the text with every include and bundled theme expanded
@@ -43,7 +44,8 @@ export function planForPlantUmlRenderer(source: string, context?: IncludeContext
   const expanded = mayContainIncludes(source) ? expandIncludes(source, context) : undefined;
   const guarded = guardLines((expanded?.text ?? source).split(/\r\n|\r|\n/), expanded?.map);
   const prepared = gantt(guarded, expanded?.map);
-  const { lines, map } = breakdownStartKind(source) === "kanban" ? board(prepared.lines, prepared.map) : prepared;
+  const looked = breakdownStartKind(source) === "kanban" ? board(prepared.lines, prepared.map) : prepared;
+  const { lines, map } = splitLongNodes(looked.lines, looked.map);
   return {
     text: lines.join("\n"),
     atlasText: map?.files.some((file) => file.origin === "library")

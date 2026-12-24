@@ -61,6 +61,17 @@ test("exports the board look while the source has no style", async ({ page }) =>
   expect(await readEditorSource(page)).toBe(BOARD);
 });
 
+test("draws a board with a very long card comment", async ({ page }) => {
+  // The bundled engine overflows its stack on a one-line node of this length unless the renderer rewrites it.
+  const board = BOARD.replace("*** Test", `*** Test ${"lorem ipsum dolor sit amet ".repeat(56)}omega <<high>>`);
+  await setSource(page, board);
+  const preview = page.getByRole("region", { name: "Kanban diagram preview" });
+  await expect(preview.locator(".diagram svg")).toContainText("omega", { timeout: 20_000 });
+  await expect(preview.locator(".diagram svg")).not.toContainText("call stack");
+  await expect(preview.locator('.diagram svg rect[fill="#FEF3C7" i]')).toHaveCount(2);
+  expect(await readEditorSource(page)).toBe(board);
+});
+
 const WBS = BOARD.replace("@startkanban", "@startwbs").replace("@endkanban", "@endwbs");
 
 test("is a WBS diagram while the start line says so", async ({ page }) => {
