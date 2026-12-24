@@ -1,5 +1,13 @@
 import { importedDiagramKind } from "./import-source";
 import { rememberRecentFile } from "./recent-files";
+import {
+  hasWritePermission,
+  isPermissionError,
+  loadDocumentFileLinks,
+  saveDocumentFileLinks,
+  writePermission,
+  type DocumentFileLink,
+} from "./document-file-links";
 import { reportLaunchFailure, withMermaidImport } from "./mermaid-events";
 import { closeStartScreen } from "./close-start-screen";
 import type { FileSaveState } from "./FileSaveStatus";
@@ -158,6 +166,9 @@ export function useDocumentFiles({
   const [externalConflict, setExternalConflict] = useState<ExternalFileConflict>();
   const checkingExternalFiles = useRef(false);
   const saving = useRef(new Set<string>());
+  /** Tabs whose file is known but whose permission has to be given again with a click. */
+  const needsReconnect = useRef(new Set<string>());
+  const linksRestored = useRef(false);
   const [fileSaveState, setFileSaveState] = useState<FileSaveState>();
   const latestTabs = useRef(tabs);
   latestTabs.current = tabs;
@@ -400,6 +411,21 @@ export function useDocumentFiles({
     const handle = fileHandles.current.get(active.id);
     if (!handle) return saveDocumentAs();
     if (saving.current.has(active.id)) return;
+    // Save is a click, so this is where a lapsed permission can be asked for again.
+    if (needsReconnect.current.has(active.id)) {
+      let granted: boolean;
+      try {
+        granted = await writePermission(handle);
+      } catch (error) {
+        reportError(error);
+        return;
+      }
+      if (!granted) {
+        setInteractionMessage(`Permission to write ${handle.name} was not given. Choose Save as… to pick a file.`);
+        return;
+      }
+      needsReconnect.current.delete(active.id);
+    }
     saving.current.add(active.id);
     setFileSaveState({ documentId: active.id, status: "saving" });
     try {
@@ -581,7 +607,21 @@ export function useDocumentFiles({
         // A followed file has its own, faster check that takes turns with its writes.
         if (!previous || follow.isFollowing(documentId)) continue;
         if (!latestTabs.current.getDocument(documentId)) continue;
-        const externalResult = await readExternalFileSnapshot(handle, previous, documentKey(documentId));
+        if (needsReconnect.current.has(documentId)) {
+          // Another click, such as turning Follow on, may have given the permission back.
+          if (!(await hasWritePermission(handle))) continue;
+          needsReconnect.current.delete(documentId);
+        }
+        let externalResult: Awaited<ReturnType<typeof readExternalFileSnapshot>>;
+        try {
+          externalResult = await readExternalFileSnapshot(handle, previous, documentKey(documentId));
+        } catch (error) {
+          // The browser took the permission back, typically while the tab was in the background.
+          if (!isPermissionError(error)) throw error;
+          needsReconnect.current.add(documentId);
+          setInteractionMessage(`Access to ${handle.name} was lost. Choose Save to reconnect it.`);
+          continue;
+        }
         const external = externalResult.snapshot;
         // Read after the await: edits made while the file was being read must count as dirty.
         const documentSnapshot = latestTabs.current.getDocument(documentId);
@@ -682,6 +722,57 @@ export function useDocumentFiles({
       document.removeEventListener("visibilitychange", checkWhenVisible);
     };
   }, [checkExternalFiles, hydrated]);
+
+  const persistLinks = useCallback(() => {
+    if (!linksRestored.current) return;
+    const links = new Map<string, DocumentFileLink>();
+    for (const [id, handle] of fileHandles.current)
+      if (latestTabs.current.getDocument(id)) links.set(id, { handle, snapshot: fileSnapshots.current.get(id) });
+    return saveDocumentFileLinks(links);
+  }, [fileHandles, fileSnapshots]);
+
+  // A reloaded tab, such as one the browser discarded in the background, gets its files back.
+  useEffect(() => {
+    if (!hydrated || linksRestored.current) return;
+    let cancelled = false;
+    void loadDocumentFileLinks().then(async (links) => {
+      if (cancelled) return;
+      const lapsed: string[] = [];
+      for (const [id, link] of links) {
+        const document = latestTabs.current.getDocument(id);
+        if (!document || fileHandles.current.has(id)) continue;
+        fileHandles.current.set(id, link.handle);
+        if (link.snapshot) fileSnapshots.current.set(id, link.snapshot);
+        if (!(await hasWritePermission(link.handle))) {
+          needsReconnect.current.add(id);
+          lapsed.push(document.fileName);
+        }
+      }
+      linksRestored.current = true;
+      if (lapsed.length > 0)
+        setInteractionMessage(
+          `${lapsed.join(", ")} ${lapsed.length === 1 ? "needs" : "need"} to be reconnected. Choose Save or Follow to allow access.`,
+        );
+      void persistLinks();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fileHandles, fileSnapshots, hydrated, persistLinks, setInteractionMessage]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const persistWhenLeaving = () => {
+      if (document.visibilityState === "hidden") void persistLinks();
+    };
+    document.addEventListener("visibilitychange", persistWhenLeaving);
+    const persistNow = () => void persistLinks();
+    window.addEventListener("pagehide", persistNow);
+    return () => {
+      document.removeEventListener("visibilitychange", persistWhenLeaving);
+      window.removeEventListener("pagehide", persistNow);
+    };
+  }, [hydrated, persistLinks]);
 
   const dismissExternalConflict = useCallback(() => {
     if (externalConflict) externalCheckSnoozedUntil.current.set(externalConflict.documentId, Date.now() + 60_000);

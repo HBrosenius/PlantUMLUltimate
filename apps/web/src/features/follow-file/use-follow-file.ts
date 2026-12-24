@@ -10,6 +10,7 @@ import {
 } from "react";
 import { redetectDiagramKind } from "@plantuml-studio/review-core";
 import type { FileSaveState } from "../../FileSaveStatus";
+import { writePermission } from "../../document-file-links";
 import type { FileSnapshot, WritableFileHandle } from "../../file-service";
 import type { DocumentVersionOverride } from "../../use-document-versions";
 import type { DocumentSnapshot, DocumentVersionReason } from "../../workspace-storage";
@@ -96,13 +97,6 @@ const snapshotOf = (disk: Disk): FileSnapshot => ({
   lastModified: disk.lastModified,
   size: disk.size,
 });
-
-/** Must run from a click or key press when the permission is not there yet. */
-async function writePermission(handle: WritableFileHandle): Promise<boolean> {
-  const mode = { mode: "readwrite" } as const;
-  if (((await handle.queryPermission?.(mode)) ?? "granted") === "granted") return true;
-  return (await handle.requestPermission?.(mode)) === "granted";
-}
 
 export function useFollowFile(options: Options): FollowFile {
   const latest = useRef(options);
