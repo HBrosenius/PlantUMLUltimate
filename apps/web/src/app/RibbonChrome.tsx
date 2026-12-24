@@ -87,7 +87,7 @@ export interface RibbonChromeProps {
   projectInspectorOpen: boolean;
   redo: (steps?: unknown) => void;
   restoreWorkspace: () => Promise<void>;
-  follow: FollowFile;
+  follow: FollowFile & { reconnect?: (id: string) => Promise<void> };
   saveCurrentDocument: () => Promise<void>;
   saveCurrentDocumentAs: () => Promise<void>;
   saveNeeded: boolean;
@@ -258,7 +258,10 @@ export function RibbonChrome({
   const undoSteps = useIdenticalList(commandReadOnly ? NO_HISTORY_STEPS : activeHistory.undoDescriptions);
   const redoSteps = useIdenticalList(commandReadOnly ? NO_HISTORY_STEPS : activeHistory.redoDescriptions);
   const historyHandlers = useStableHandlers({ onUndo: undo, onRedo: redo });
-  const statusHandlers = useStableHandlers({ onRetrySave: () => void saveCurrentDocument() });
+  const statusHandlers = useStableHandlers({
+    onRetrySave: () => void saveCurrentDocument(),
+    onReconnect: () => void follow.reconnect?.(activeDocument.id),
+  });
   // Only a standalone diagram follows its file: not a document member, and not one edited together with others.
   const shared = activeInSingleFileProject || activeInLegacyProject || collaborationAppliesToActiveDiagram;
   const followable = !shared && follow.available(activeDocument.id);
@@ -389,6 +392,7 @@ export function RibbonChrome({
                 state={currentFileSaveState}
                 following={following}
                 onRetry={statusHandlers.onRetrySave}
+                onReconnect={statusHandlers.onReconnect}
               />
               {activeDocument.githubOrigin && (
                 <GitOriginLabel origin={activeDocument.githubOrigin} onPropose={onProposeOnGit} />
