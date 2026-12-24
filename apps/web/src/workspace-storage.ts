@@ -6,6 +6,8 @@ import { normalizeDiagramKind } from "@plantuml-studio/review-core";
 import { DEFAULT_SOURCE, type DiagramKind, type Theme, type ViewMode } from "./model";
 import { validForecastTimeZone } from "./forecast-date";
 import { repositoryField, stampRepository, type RepositorySessionField } from "./features/repository/repository-entry";
+import { pruneLinksWithoutSession } from "./document-file-links";
+import { isPersistableDocument, plaintextExcluded } from "./plaintext-exclusion";
 import { reportRecoveryRead, reportStorageWrite, reportWorkspaceBackend } from "./storage-health";
 
 export interface WorkspaceSnapshot {
@@ -137,10 +139,6 @@ export const AUTOMATIC_VERSION_LIMIT = 30;
 /** Automatic "before-restore" pins beyond this many become ordinary, prunable versions. */
 export const BEFORE_RESTORE_PIN_LIMIT = 10;
 const memoryOnlyHistories = new Map<string, DocumentVersion[]>();
-const plaintextExcluded = new Set<string>();
-export function allowPlaintextPersistence(documentId: string): void {
-  plaintextExcluded.delete(documentId);
-}
 
 function wholeLineRange(source: string, range: { from: number; to: number }): { from: number; to: number } {
   const from = source.lastIndexOf("\n", Math.max(0, range.from - 1)) + 1;
@@ -544,12 +542,14 @@ export function resetRecoveryJournalState(): void {
   clearTimeout(pruneTimer);
   pruneTimer = undefined;
 }
-
+const sessionStores = { openDatabase, STORE, CURRENT, local: [RECOVERY_KEY, LEGACY_KEY, JOURNAL_SHELL_KEY] };
 /** Runs the journal pruning (localStorage and IndexedDB) now. Exported for tests. */
 export function pruneRecoveryJournals(): Promise<void> {
   lastPruneAt = Date.now();
   pruneLocalJournals();
-  return pruneIndexedDbSessions().catch(() => undefined);
+  return pruneIndexedDbSessions()
+    .then(() => pruneLinksWithoutSession(sessionStores, workspaceRecoveryScope()))
+    .catch(() => undefined);
 }
 
 /**
@@ -895,7 +895,7 @@ async function loadWorkspaceSnapshot(): Promise<WorkspaceSession> {
 }
 
 function persistableWorkspace(snapshot: WorkspaceSession): WorkspaceSession {
-  const documents = snapshot.documents.filter((document) => !document.encrypted && !plaintextExcluded.has(document.id));
+  const documents = snapshot.documents.filter(isPersistableDocument);
   return {
     ...snapshot,
     documents,

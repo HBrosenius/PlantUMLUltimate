@@ -1,11 +1,15 @@
 import { importedDiagramKind } from "./import-source";
 import { rememberRecentFile } from "./recent-files";
+import { hasWritePermission, isPermissionError, writePermission } from "./document-file-links";
+import { useDocumentFileLinks } from "./use-document-file-links";
+import { allowPlaintextPersistence } from "./plaintext-exclusion";
 import { reportLaunchFailure, withMermaidImport } from "./mermaid-events";
 import { closeStartScreen } from "./close-start-screen";
 import type { FileSaveState } from "./FileSaveStatus";
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type Dispatch,
@@ -45,7 +49,6 @@ import {
   importDocumentVersions,
   loadDocumentVersions,
   removePersistedDocument,
-  allowPlaintextPersistence,
   type DocumentSnapshot,
   type DocumentVersionReason,
   type WorkspaceSnapshot,
@@ -158,6 +161,17 @@ export function useDocumentFiles({
   const [externalConflict, setExternalConflict] = useState<ExternalFileConflict>();
   const checkingExternalFiles = useRef(false);
   const saving = useRef(new Set<string>());
+  /** Tabs whose file is known but whose permission has to be given again with a click. */
+  const needsReconnect = useRef(new Set<string>());
+  const [reconnectIds, setReconnectIds] = useState<ReadonlySet<string>>(() => new Set());
+  /** Tabs that were followed when their permission went, and are followed again after a reconnect. */
+  const wasFollowing = useRef(new Set<string>());
+  const markReconnect = useCallback((id: string, needed: boolean) => {
+    if (needed === needsReconnect.current.has(id)) return;
+    if (needed) needsReconnect.current.add(id);
+    else needsReconnect.current.delete(id);
+    setReconnectIds(new Set(needsReconnect.current));
+  }, []);
   const [fileSaveState, setFileSaveState] = useState<FileSaveState>();
   const latestTabs = useRef(tabs);
   latestTabs.current = tabs;
@@ -180,9 +194,39 @@ export function useDocumentFiles({
     recordDocumentVersion,
     setFileSaveState,
     reportError,
+    onPermissionLost: (id) => {
+      wasFollowing.current.add(id);
+      markReconnect(id, true);
+      const name = fileHandles.current.get(id)?.name ?? "The file";
+      setInteractionMessage(`Access to ${name} was lost. Choose Reconnect to continue.`);
+    },
     reportSuccess,
     setInteractionMessage,
   });
+
+  const latestFollow = useRef(follow);
+  latestFollow.current = follow;
+
+  /** Asks for the permission again. Must run from a click. */
+  const reconnect = useCallback(
+    async (id: string) => {
+      const handle = fileHandles.current.get(id);
+      if (!handle) return;
+      try {
+        if (!(await writePermission(handle))) {
+          setInteractionMessage(`Permission to write ${handle.name} was not given`);
+          return;
+        }
+      } catch (error) {
+        reportError(error);
+        return;
+      }
+      markReconnect(id, false);
+      if (wasFollowing.current.delete(id)) follow.resume(id);
+      else setInteractionMessage(`Reconnected ${handle.name}`);
+    },
+    [fileHandles, follow, markReconnect, reportError, setInteractionMessage],
+  );
 
   const addOpenedDocument = useCallback(
     async (opened: OpenedDocument | undefined) => {
@@ -400,6 +444,11 @@ export function useDocumentFiles({
     const handle = fileHandles.current.get(active.id);
     if (!handle) return saveDocumentAs();
     if (saving.current.has(active.id)) return;
+    // Save is a click, so this is where a lapsed permission can be asked for again.
+    if (needsReconnect.current.has(active.id)) {
+      await reconnect(active.id);
+      if (needsReconnect.current.has(active.id)) return;
+    }
     saving.current.add(active.id);
     setFileSaveState({ documentId: active.id, status: "saving" });
     try {
@@ -474,6 +523,7 @@ export function useDocumentFiles({
     fileHandles,
     fileSnapshots,
     follow,
+    reconnect,
     recordDocumentVersion,
     reportError,
     saveDocumentAs,
@@ -581,7 +631,21 @@ export function useDocumentFiles({
         // A followed file has its own, faster check that takes turns with its writes.
         if (!previous || follow.isFollowing(documentId)) continue;
         if (!latestTabs.current.getDocument(documentId)) continue;
-        const externalResult = await readExternalFileSnapshot(handle, previous, documentKey(documentId));
+        if (needsReconnect.current.has(documentId)) {
+          // Another click, such as turning Follow on, may have given the permission back.
+          if (!(await hasWritePermission(handle))) continue;
+          markReconnect(documentId, false);
+        }
+        let externalResult: Awaited<ReturnType<typeof readExternalFileSnapshot>>;
+        try {
+          externalResult = await readExternalFileSnapshot(handle, previous, documentKey(documentId));
+        } catch (error) {
+          // The browser took the permission back, typically while the tab was in the background.
+          if (!isPermissionError(error)) throw error;
+          markReconnect(documentId, true);
+          setInteractionMessage(`Access to ${handle.name} was lost. Choose Reconnect to continue.`);
+          continue;
+        }
         const external = externalResult.snapshot;
         // Read after the await: edits made while the file was being read must count as dirty.
         const documentSnapshot = latestTabs.current.getDocument(documentId);
@@ -662,6 +726,7 @@ export function useDocumentFiles({
     fileHandles,
     fileSnapshots,
     follow,
+    markReconnect,
     recordDocumentVersion,
     reportError,
     setInteractionMessage,
@@ -682,6 +747,17 @@ export function useDocumentFiles({
       document.removeEventListener("visibilitychange", checkWhenVisible);
     };
   }, [checkExternalFiles, hydrated]);
+
+  useDocumentFileLinks({
+    hydrated,
+    fileHandles,
+    fileSnapshots,
+    tabs: latestTabs,
+    follow: latestFollow,
+    wasFollowing,
+    markReconnect,
+    setInteractionMessage,
+  });
 
   const dismissExternalConflict = useCallback(() => {
     if (externalConflict) externalCheckSnoozedUntil.current.set(externalConflict.documentId, Date.now() + 60_000);
@@ -851,9 +927,19 @@ export function useDocumentFiles({
   );
 
   const savingNow = fileSaveState?.status === "saving" && fileSaveState.documentId === tabs.activeId;
+  const disconnected: FileSaveState | undefined = reconnectIds.has(tabs.activeId)
+    ? {
+        documentId: tabs.activeId,
+        status: "error",
+        label: "File disconnected",
+        message: "The browser no longer lets this tab write to its file. Choose Reconnect to give access again.",
+        reconnect: true,
+      }
+    : undefined;
+  const followWithReconnect = useMemo(() => ({ ...follow, reconnect }), [follow, reconnect]);
   return {
-    fileSaveState: (savingNow ? undefined : follow.failureState(tabs.activeId)) ?? fileSaveState,
-    follow,
+    fileSaveState: disconnected ?? (savingNow ? undefined : follow.failureState(tabs.activeId)) ?? fileSaveState,
+    follow: followWithReconnect,
     externalConflict,
     openDocument,
     importDocumentFile: addOpenedFile,
