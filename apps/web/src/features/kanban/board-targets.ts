@@ -1,5 +1,7 @@
 /** Puts a hit box behind every node found in the rendered board, and reads the boxes back for dragging. */
 import { visualColumns, type KanbanBoard } from "@plantuml-studio/diagram-kanban";
+import { boardTitlesOnly } from "../../render/board-detail";
+import { shortenBoard } from "../../render/board-short";
 import { BOX, LANE, NODE } from "./board-layout";
 import { matchBoard, svgShapes, type BoardSegment, type ShapeBounds } from "./board-svg";
 import type { Area, ColumnArea } from "./board-drop";
@@ -70,7 +72,8 @@ function around(boxes: Iterable<Area>): Area {
 /** The laid-out picture says which node every element belongs to; the engine's own picture has to be read. */
 function segmentsOf(svg: Element, board: KanbanBoard): Map<string, BoardSegment<SVGGraphicsElement>> {
   const marked = svg.querySelectorAll<SVGGraphicsElement>(`[${NODE}]`);
-  if (!marked.length) return matchBoard(board, svgShapes(svg, ".kanban-hit"));
+  // Not laid out: the engine's picture has the words of the cards as it was given them.
+  if (!marked.length) return matchBoard(shortenBoard(board, boardTitlesOnly()), svgShapes(svg, ".kanban-hit"));
   const found = new Map<string, BoardSegment<SVGGraphicsElement>>();
   for (const element of marked) {
     const id = element.getAttribute(NODE)!;
