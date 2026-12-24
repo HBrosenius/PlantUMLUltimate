@@ -1,27 +1,33 @@
 interface SvgRoot {
-  textContent: string | null;
-  querySelectorAll(selector: string): Iterable<{ textContent: string | null }>;
+  querySelectorAll(
+    selector: string,
+  ): Iterable<{ textContent: string | null; getAttribute(name: string): string | null }>;
 }
 
 /**
- * The engine reports a syntax error as an SVG that lists "[From textarea (line N) ]", the source up to the
- * failing line and then "Syntax Error?". Pull the line number and offending text out so the message can say
- * which line to fix.
+ * The engine reports a syntax error as an SVG whose texts are, in order: a version banner, "[From textarea
+ * (line N) ]", the source up to the failing line, and last a red "Syntax Error? …" line. Only that picture
+ * counts: the same words in a valid diagram's own text (a card, a note, a title) are just text. The marker is
+ * found by its place (the last text, in the error red) together with the "[From …]" line, never by searching
+ * every text, so a failing line that itself contains the phrase is still quoted correctly.
  */
 export function describeSyntaxError(
   svg: string,
   parser: { parseFromString(source: string, type: "image/svg+xml"): { documentElement: SvgRoot } },
 ): string | undefined {
   const root = parser.parseFromString(svg, "image/svg+xml").documentElement;
-  const lines = [...root.querySelectorAll("text")].map((node) => node.textContent?.trim() ?? "");
-  const text = root.textContent ?? "";
-  const marker = text.match(/Syntax Error[?][^\n]*/i)?.[0]?.trim();
-  if (!marker) return undefined;
-  const lineNumber = text.match(/\(line (\d+)\)/)?.[1];
-  const failing = lines
-    .map((line, index) => (/^Syntax Error/i.test(line) ? lines[index - 1] : undefined))
+  const nodes = [...root.querySelectorAll("text")];
+  const lines = nodes.map((node) => node.textContent?.trim() ?? "");
+  const last = nodes.length - 1;
+  if (last < 1 || nodes[last]!.getAttribute("fill")?.toUpperCase() !== "#FF0000") return undefined;
+  const marker = lines[last]!;
+  if (!/^Syntax Error\?/i.test(marker)) return undefined;
+  const lineNumber = lines
+    .slice(0, last)
+    .map((line) => line.match(/^\[From .+ \(line (\d+)\) \]$/)?.[1])
     .find(Boolean);
-  if (!lineNumber) return marker;
+  if (!lineNumber) return undefined;
+  const failing = lines[last - 1];
   return `${marker} — line ${lineNumber}${failing ? `: ${failing}` : ""}`;
 }
 
