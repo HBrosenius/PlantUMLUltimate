@@ -10,6 +10,7 @@ import {
   moveColumn,
   renameColumn,
   setBoardTitle,
+  setColumnColor,
   setColumnLimit,
   visualColumns,
   type KanbanEdit,
@@ -95,6 +96,18 @@ describe("columns", () => {
     expect(setColumnLimit(BOARD, column(BOARD, "Done").id, 1.5).error).toBeDefined();
     expect(renameColumn(BOARD, column(BOARD, "Done").id, "  ").error).toBeDefined();
     expect(ok(renameColumn(BOARD, column(BOARD, "Done").id, "Done\nnow"))).toContain("** Done now");
+  });
+
+  it("sets and removes a column colour, keeping name, limit and cards", () => {
+    const colored = ok(setColumnColor(BOARD, column(BOARD, "Doing").id, "red"));
+    expect(column(colored, "Doing").color).toBe("#red");
+    expect(column(colored, "Doing").limit).toBe(3);
+    expect(column(colored, "Doing").cards).toHaveLength(column(BOARD, "Doing").cards.length);
+    keeps(colored);
+    const cleared = ok(setColumnColor(colored, column(colored, "Doing").id, ""));
+    expect(column(cleared, "Doing").color).toBeUndefined();
+    expect(cleared).toBe(BOARD);
+    expect(setColumnColor(BOARD, column(BOARD, "Doing").id, "not a colour!").error).toBeDefined();
   });
 
   it("starts a board without columns", () => {
