@@ -10,7 +10,7 @@ import {
 } from "react";
 import { redetectDiagramKind } from "@plantuml-studio/review-core";
 import type { FileSaveState } from "../../FileSaveStatus";
-import { writePermission } from "../../document-file-links";
+import { isPermissionError, writePermission } from "../../document-file-links";
 import type { FileSnapshot, WritableFileHandle } from "../../file-service";
 import type { DocumentVersionOverride } from "../../use-document-versions";
 import type { DocumentSnapshot, DocumentVersionReason } from "../../workspace-storage";
@@ -57,6 +57,8 @@ type Options = {
   ) => Promise<unknown>;
   setFileSaveState: Dispatch<SetStateAction<FileSaveState | undefined>>;
   reportError: (error: unknown) => void;
+  /** Called when the browser took back the write permission; the file stops being followed. */
+  onPermissionLost?: (id: string) => void;
   reportSuccess: (message: string) => void;
   setInteractionMessage: (message: string) => void;
 };
@@ -68,6 +70,8 @@ export type FollowFile = {
   /** Whether this tab can follow its file: a standalone plain-text document with a writable handle. */
   available: (id: string) => boolean;
   isFollowing: (id: string) => boolean;
+  followingIds: () => string[];
+  resume: (id: string) => void;
   toggle: (id: string) => Promise<void>;
   stop: (id: string) => void;
   /** An explicit Save: writes now and records a "saved" version. */
@@ -244,14 +248,26 @@ export function useFollowFile(options: Options): FollowFile {
     [available, conflict, markClean],
   );
 
+  /** The browser took the permission back, typically while the tab was in the background. */
+  const permissionLost = useCallback(
+    (id: string, error: unknown) => {
+      if (!isPermissionError(error)) return false;
+      latest.current.onPermissionLost?.(id);
+      stop(id);
+      return true;
+    },
+    [stop],
+  );
+
   const writeFailed = useCallback(
     (id: string, error: unknown) => {
+      if (permissionLost(id, error)) return;
       const reason = error instanceof Error ? error.message : "File could not be written";
       // Reported once; the edits stay, and the next edit or Save tries again.
       if (failed.current.get(id)?.kind !== "write") latest.current.reportError(error);
       setFailure(id, { kind: "write", message: `${reason}. Retry Save or choose Save as…` });
     },
-    [setFailure],
+    [permissionLost, setFailure],
   );
 
   const autoWrite = useCallback(
@@ -325,6 +341,7 @@ export function useFollowFile(options: Options): FollowFile {
         try {
           disk = await readDisk(handle);
         } catch (error) {
+          if (permissionLost(id, error)) return;
           // One failed read is normal while another program is replacing the file.
           const count = (readFailures.current.get(id) ?? 0) + 1;
           readFailures.current.set(id, count);
@@ -373,8 +390,15 @@ export function useFollowFile(options: Options): FollowFile {
         });
         fileSnapshots.current.set(id, snapshotOf(disk));
       }),
-    [conflict, exclusively, markClean, setFailure],
+    [conflict, exclusively, markClean, permissionLost, setFailure],
   );
+
+  const start = useCallback((id: string, handle: WritableFileHandle) => {
+    followedNow.current.add(id);
+    followedDocuments.add(id);
+    setFollowed(new Set(followedNow.current));
+    latest.current.setInteractionMessage(`Following changes to ${handle.name}`);
+  }, []);
 
   const toggle = useCallback(
     async (id: string) => {
@@ -393,12 +417,18 @@ export function useFollowFile(options: Options): FollowFile {
         return;
       }
       if (!available(id)) return;
-      followedNow.current.add(id);
-      followedDocuments.add(id);
-      setFollowed(new Set(followedNow.current));
-      latest.current.setInteractionMessage(`Following changes to ${handle.name}`);
+      start(id, handle);
     },
-    [available, stop],
+    [available, start, stop],
+  );
+
+  /** Goes on following a file after its permission is back. Edits are checked against the file first. */
+  const resume = useCallback(
+    (id: string) => {
+      const handle = latest.current.fileHandles.current.get(id);
+      if (handle && !followedNow.current.has(id) && available(id)) start(id, handle);
+    },
+    [available, start],
   );
 
   const { documents } = options.tabs;
@@ -451,6 +481,8 @@ export function useFollowFile(options: Options): FollowFile {
     () => ({
       available,
       isFollowing: (id: string) => followedNow.current.has(id),
+      followingIds: () => [...followedNow.current],
+      resume,
       toggle,
       stop,
       saveNow,
@@ -468,6 +500,6 @@ export function useFollowFile(options: Options): FollowFile {
     }),
     // `followed` makes consumers read the setting again after it changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [available, toggle, stop, saveNow, failures, followed],
+    [available, resume, toggle, stop, saveNow, failures, followed],
   );
 }

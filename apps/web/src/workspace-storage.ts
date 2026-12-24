@@ -141,6 +141,10 @@ const plaintextExcluded = new Set<string>();
 export function allowPlaintextPersistence(documentId: string): void {
   plaintextExcluded.delete(documentId);
 }
+/** Whether anything of the document may be kept in browser storage: encrypted ones may not. */
+export function isPersistableDocument(document: { id: string; encrypted?: boolean | undefined }): boolean {
+  return !document.encrypted && !plaintextExcluded.has(document.id);
+}
 
 function wholeLineRange(source: string, range: { from: number; to: number }): { from: number; to: number } {
   const from = source.lastIndexOf("\n", Math.max(0, range.from - 1)) + 1;
@@ -895,7 +899,7 @@ async function loadWorkspaceSnapshot(): Promise<WorkspaceSession> {
 }
 
 function persistableWorkspace(snapshot: WorkspaceSession): WorkspaceSession {
-  const documents = snapshot.documents.filter((document) => !document.encrypted && !plaintextExcluded.has(document.id));
+  const documents = snapshot.documents.filter(isPersistableDocument);
   return {
     ...snapshot,
     documents,

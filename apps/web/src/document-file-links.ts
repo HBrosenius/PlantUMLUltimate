@@ -3,11 +3,22 @@ import type { FileSnapshot, WritableFileHandle } from "./file-service";
 /**
  * Remembers which file each tab is linked to, so that the link survives a reload.
  * Browsers discard background tabs and reload them later; the handles then have to come from storage.
+ *
+ * Links are kept for each workspace scope (one per window), so one window never drops another's links.
+ * Callers must not pass documents that are kept out of browser storage, such as encrypted ones.
  */
-export type DocumentFileLink = { handle: WritableFileHandle; snapshot: FileSnapshot | undefined };
+export type DocumentFileLink = {
+  handle: WritableFileHandle;
+  snapshot: FileSnapshot | undefined;
+  /** Follow was on, and goes on after the file is reconnected. */
+  following: boolean;
+};
 
 const DATABASE = "plantuml-studio-document-file-links";
 const STORE = "links";
+
+const prefix = (scope: string) => `${scope}:`;
+const range = (scope: string) => IDBKeyRange.bound(prefix(scope), `${prefix(scope)}￿`);
 
 function open(): Promise<IDBDatabase | undefined> {
   return new Promise((resolve) => {
@@ -22,32 +33,7 @@ function open(): Promise<IDBDatabase | undefined> {
   });
 }
 
-async function transact<T>(
-  mode: IDBTransactionMode,
-  action: (store: IDBObjectStore) => IDBRequest<T> | undefined,
-): Promise<T | undefined> {
-  const db = await open();
-  if (!db) return undefined;
-  return new Promise((resolve) => {
-    try {
-      const tx = db.transaction(STORE, mode);
-      const request = action(tx.objectStore(STORE));
-      tx.oncomplete = () => {
-        db.close();
-        resolve(request?.result);
-      };
-      tx.onerror = tx.onabort = () => {
-        db.close();
-        resolve(undefined);
-      };
-    } catch {
-      db.close();
-      resolve(undefined);
-    }
-  });
-}
-
-export async function loadDocumentFileLinks(): Promise<Map<string, DocumentFileLink>> {
+export async function loadDocumentFileLinks(scope: string): Promise<Map<string, DocumentFileLink>> {
   const result = new Map<string, DocumentFileLink>();
   const db = await open();
   if (!db) return result;
@@ -55,13 +41,14 @@ export async function loadDocumentFileLinks(): Promise<Map<string, DocumentFileL
     try {
       const tx = db.transaction(STORE, "readonly");
       const store = tx.objectStore(STORE);
-      const keys = store.getAllKeys();
-      const values = store.getAll();
+      const keys = store.getAllKeys(range(scope));
+      const values = store.getAll(range(scope));
       tx.oncomplete = () => {
         db.close();
         (keys.result as IDBValidKey[]).forEach((key, index) => {
           const value = values.result[index] as DocumentFileLink | undefined;
-          if (typeof key === "string" && value?.handle) result.set(key, value);
+          if (typeof key === "string" && value?.handle)
+            result.set(key.slice(prefix(scope).length), { ...value, following: Boolean(value.following) });
         });
         resolve(result);
       };
@@ -76,12 +63,30 @@ export async function loadDocumentFileLinks(): Promise<Map<string, DocumentFileL
   });
 }
 
-/** Makes the stored links equal `links`: it adds and updates those given and removes the rest. */
-export async function saveDocumentFileLinks(links: ReadonlyMap<string, DocumentFileLink>): Promise<void> {
-  await transact("readwrite", (store) => {
-    store.clear();
-    for (const [id, link] of links) store.put(link, id);
-    return undefined;
+/** Makes the links of this scope equal `links`, and leaves those of other scopes alone. */
+export async function saveDocumentFileLinks(
+  scope: string,
+  links: ReadonlyMap<string, DocumentFileLink>,
+): Promise<void> {
+  const db = await open();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(STORE, "readwrite");
+      const store = tx.objectStore(STORE);
+      store.delete(range(scope));
+      for (const [id, link] of links) store.put(link, `${prefix(scope)}${id}`);
+      tx.oncomplete =
+        tx.onerror =
+        tx.onabort =
+          () => {
+            db.close();
+            resolve();
+          };
+    } catch {
+      db.close();
+      resolve();
+    }
   });
 }
 

@@ -5,6 +5,8 @@ export interface FileSaveState {
   message?: string;
   /** Replaces the text of an error status. */
   label?: string;
+  /** The file needs its permission again: the status offers Reconnect instead of Retry save. */
+  reconnect?: true;
 }
 
 function FileSaveStatusView({
@@ -14,6 +16,7 @@ function FileSaveStatusView({
   fileName,
   following = false,
   onRetry,
+  onReconnect,
 }: {
   dirty: boolean;
   fileCopy?: "new" | "file" | "download" | undefined;
@@ -22,6 +25,7 @@ function FileSaveStatusView({
   /** Edits are written to the file and outside changes are loaded. */
   following?: boolean;
   onRetry(): void;
+  onReconnect?(): void;
 }) {
   const label =
     state?.status === "saving"
@@ -65,11 +69,16 @@ function FileSaveStatusView({
       }
     >
       {following ? `${label} · Following` : label}
-      {state?.status === "error" && (
-        <button type="button" onClick={onRetry}>
-          Retry save
-        </button>
-      )}
+      {state?.status === "error" &&
+        (state.reconnect ? (
+          <button type="button" onClick={onReconnect}>
+            Reconnect
+          </button>
+        ) : (
+          <button type="button" onClick={onRetry}>
+            Retry save
+          </button>
+        ))}
     </span>
   );
 }

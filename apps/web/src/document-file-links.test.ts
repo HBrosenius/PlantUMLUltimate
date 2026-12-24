@@ -1,6 +1,47 @@
-import { describe, expect, it, vi } from "vitest";
+import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { WritableFileHandle } from "./file-service";
-import { hasWritePermission, isPermissionError, writePermission } from "./document-file-links";
+import {
+  hasWritePermission,
+  isPermissionError,
+  loadDocumentFileLinks,
+  saveDocumentFileLinks,
+  writePermission,
+  type DocumentFileLink,
+} from "./document-file-links";
+
+beforeEach(() => {
+  Object.defineProperty(globalThis, "indexedDB", { configurable: true, value: new IDBFactory() });
+  Object.defineProperty(globalThis, "IDBKeyRange", { configurable: true, value: IDBKeyRange });
+});
+
+// Plain objects stand in for handles: functions cannot be cloned into the fake database.
+const stored = (name: string, following = false): DocumentFileLink => ({
+  handle: { name } as unknown as WritableFileHandle,
+  snapshot: { source: `text of ${name}`, lastModified: 1, size: 1 },
+  following,
+});
+
+describe("stored document file links", () => {
+  it("keeps the links over a reload, with whether follow was on", async () => {
+    await saveDocumentFileLinks("window-1", new Map([["a", stored("a.puml", true)]]));
+    const loaded = await loadDocumentFileLinks("window-1");
+    expect(loaded.get("a")).toMatchObject({ handle: { name: "a.puml" }, following: true });
+    expect(loaded.get("a")?.snapshot?.source).toBe("text of a.puml");
+  });
+
+  it("keeps and removes the links of each window on its own", async () => {
+    await saveDocumentFileLinks("window-1", new Map([["a", stored("one.puml")]]));
+    await saveDocumentFileLinks("window-2", new Map([["a", stored("two.puml")]]));
+    await saveDocumentFileLinks("window-2", new Map());
+    expect([...(await loadDocumentFileLinks("window-1")).values()].map((link) => link.handle.name)).toEqual([
+      "one.puml",
+    ]);
+    expect((await loadDocumentFileLinks("window-2")).size).toBe(0);
+    await saveDocumentFileLinks("window-1", new Map([["b", stored("b.puml")]]));
+    expect([...(await loadDocumentFileLinks("window-1")).keys()]).toEqual(["b"]);
+  });
+});
 
 const handle = (query: string, request = "granted") =>
   ({
