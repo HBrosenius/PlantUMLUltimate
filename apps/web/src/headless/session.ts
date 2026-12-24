@@ -2,6 +2,8 @@ import { buildFontAtlas } from "../render/font-atlas";
 import { mayContainIncludes, prepareIncludes } from "../render/includes";
 import { pictureLayout } from "../render/kanban-picture";
 import { planForPlantUmlRenderer } from "../render/plantuml-source";
+import { boardTitlesOnly } from "../render/board-detail";
+import { sizeHint } from "../render/board-short";
 import { loadRendererAssets, frameDocument } from "../render/renderer-assets";
 import { renderSafetyError } from "../render/render-safety";
 import { sanitizeSvg } from "../render/sanitize-svg";
@@ -162,10 +164,12 @@ export class HeadlessRenderer {
       const durationMs = performance.now() - started;
       if (message.error) {
         const text = typeof message.error === "string" ? message.error.slice(0, 10_000) : "Invalid renderer error";
+        const mapped = plan.map ? mapSyntaxErrorToSource(text, plan.map) : text;
+        const hint = sizeHint(mapped, source, boardTitlesOnly());
         return {
           ok: false,
           reason: /syntax/i.test(text) ? "syntax" : "engine",
-          error: plan.map ? mapSyntaxErrorToSource(text, plan.map) : text,
+          error: hint ? `${mapped}\n${hint}` : mapped,
           notes,
         };
       }

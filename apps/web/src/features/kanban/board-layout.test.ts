@@ -181,7 +181,7 @@ describe("laying out a board", () => {
       const source = sourceOf(name);
       const board = parseKanban(source);
       const host = document.createElement("div");
-      host.innerHTML = (await pictureLayout(source))(engine(name));
+      host.innerHTML = (await pictureLayout(source, false))(engine(name));
       bindBoard(host, board);
       const items = board.columns.flatMap((column) => [column, ...column.cards]);
       for (const item of items)
