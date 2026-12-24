@@ -1,13 +1,8 @@
 import { importedDiagramKind } from "./import-source";
 import { rememberRecentFile } from "./recent-files";
-import {
-  hasWritePermission,
-  isPermissionError,
-  loadDocumentFileLinks,
-  saveDocumentFileLinks,
-  writePermission,
-  type DocumentFileLink,
-} from "./document-file-links";
+import { hasWritePermission, isPermissionError, writePermission } from "./document-file-links";
+import { useDocumentFileLinks } from "./use-document-file-links";
+import { allowPlaintextPersistence } from "./plaintext-exclusion";
 import { reportLaunchFailure, withMermaidImport } from "./mermaid-events";
 import { closeStartScreen } from "./close-start-screen";
 import type { FileSaveState } from "./FileSaveStatus";
@@ -54,9 +49,6 @@ import {
   importDocumentVersions,
   loadDocumentVersions,
   removePersistedDocument,
-  allowPlaintextPersistence,
-  isPersistableDocument,
-  workspaceRecoveryScope,
   type DocumentSnapshot,
   type DocumentVersionReason,
   type WorkspaceSnapshot,
@@ -174,7 +166,6 @@ export function useDocumentFiles({
   const [reconnectIds, setReconnectIds] = useState<ReadonlySet<string>>(() => new Set());
   /** Tabs that were followed when their permission went, and are followed again after a reconnect. */
   const wasFollowing = useRef(new Set<string>());
-  const linksRestored = useRef(false);
   const markReconnect = useCallback((id: string, needed: boolean) => {
     if (needed === needsReconnect.current.has(id)) return;
     if (needed) needsReconnect.current.add(id);
@@ -757,68 +748,16 @@ export function useDocumentFiles({
     };
   }, [checkExternalFiles, hydrated]);
 
-  const persistLinks = useCallback(() => {
-    if (!linksRestored.current) return;
-    const links = new Map<string, DocumentFileLink>();
-    const followedIds = new Set(latestFollow.current.followingIds());
-    for (const [id, handle] of fileHandles.current) {
-      const document = latestTabs.current.getDocument(id);
-      // Nothing of a document that is kept out of browser storage, such as an encrypted one, is stored.
-      if (!document || !isPersistableDocument(document)) continue;
-      links.set(id, {
-        handle,
-        snapshot: fileSnapshots.current.get(id),
-        following: followedIds.has(id) || wasFollowing.current.has(id),
-      });
-    }
-    return saveDocumentFileLinks(workspaceRecoveryScope(), links);
-  }, [fileHandles, fileSnapshots]);
-
-  // A reloaded tab, such as one the browser discarded in the background, gets its files back.
-  useEffect(() => {
-    if (!hydrated || linksRestored.current) return;
-    let cancelled = false;
-    void loadDocumentFileLinks(workspaceRecoveryScope()).then(async (links) => {
-      if (cancelled) return;
-      const lapsed: string[] = [];
-      for (const [id, link] of links) {
-        const document = latestTabs.current.getDocument(id);
-        if (!document || !isPersistableDocument(document) || fileHandles.current.has(id)) continue;
-        fileHandles.current.set(id, link.handle);
-        if (link.snapshot) fileSnapshots.current.set(id, link.snapshot);
-        if (await hasWritePermission(link.handle)) {
-          if (link.following) latestFollow.current.resume(id);
-        } else {
-          if (link.following) wasFollowing.current.add(id);
-          markReconnect(id, true);
-          lapsed.push(document.fileName);
-        }
-      }
-      linksRestored.current = true;
-      if (lapsed.length > 0)
-        setInteractionMessage(
-          `${lapsed.join(", ")} ${lapsed.length === 1 ? "needs" : "need"} to be reconnected. Choose Reconnect to allow access.`,
-        );
-      void persistLinks();
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [fileHandles, fileSnapshots, hydrated, markReconnect, persistLinks, setInteractionMessage]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    const persistWhenLeaving = () => {
-      if (document.visibilityState === "hidden") void persistLinks();
-    };
-    document.addEventListener("visibilitychange", persistWhenLeaving);
-    const persistNow = () => void persistLinks();
-    window.addEventListener("pagehide", persistNow);
-    return () => {
-      document.removeEventListener("visibilitychange", persistWhenLeaving);
-      window.removeEventListener("pagehide", persistNow);
-    };
-  }, [hydrated, persistLinks]);
+  useDocumentFileLinks({
+    hydrated,
+    fileHandles,
+    fileSnapshots,
+    tabs: latestTabs,
+    follow: latestFollow,
+    wasFollowing,
+    markReconnect,
+    setInteractionMessage,
+  });
 
   const dismissExternalConflict = useCallback(() => {
     if (externalConflict) externalCheckSnoozedUntil.current.set(externalConflict.documentId, Date.now() + 60_000);

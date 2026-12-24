@@ -119,6 +119,32 @@ export async function pruneDocumentFileLinks(keep: ReadonlySet<string>): Promise
   });
 }
 
+/**
+ * Removes the links of every window that has no stored session left, in localStorage (under one of
+ * `local`) or in the session store of IndexedDB (under `CURRENT`), and never those of `own`.
+ */
+export async function pruneLinksWithoutSession(
+  stores: { openDatabase: () => Promise<IDBDatabase>; STORE: string; CURRENT: string; local: string[] },
+  own: string,
+): Promise<void> {
+  const scopes = new Set([own]);
+  for (const key of globalThis.localStorage ? Object.keys(globalThis.localStorage) : [])
+    for (const prefix of stores.local) if (key.startsWith(`${prefix}:`)) scopes.add(key.slice(prefix.length + 1));
+  const database = await stores.openDatabase();
+  try {
+    const keys = await new Promise<IDBValidKey[]>((resolve, reject) => {
+      const request = database.transaction(stores.STORE, "readonly").objectStore(stores.STORE).getAllKeys();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error ?? new Error("Keys could not be read"));
+    });
+    for (const key of keys)
+      if (String(key).startsWith(`${stores.CURRENT}:`)) scopes.add(String(key).slice(stores.CURRENT.length + 1));
+  } finally {
+    database.close();
+  }
+  await pruneDocumentFileLinks(scopes);
+}
+
 /** Must run from a click or key press when the permission is not there yet. */
 export async function writePermission(handle: WritableFileHandle): Promise<boolean> {
   const mode = { mode: "readwrite" } as const;
