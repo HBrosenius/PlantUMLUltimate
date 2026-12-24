@@ -412,7 +412,11 @@ describe("Jira API token connection", () => {
     }
   });
 
-  it("limits connection attempts per client address", async () => {
+  it("limits connection attempts per client address", { timeout: 30_000 }, async () => {
+    // The limiter counts in fixed wall-clock minutes (the count restarts at every minute boundary),
+    // so start the 11 attempts early in a minute; otherwise the count can restart halfway through.
+    const msIntoMinute = Date.now() % 60_000;
+    if (msIntoMinute > 45_000) await new Promise((resolve) => setTimeout(resolve, 60_000 - msIntoMinute + 100));
     const attempt = () =>
       exports.default.fetch(
         new Request(`${WORKER_ORIGIN}/api/connect-token`, {
