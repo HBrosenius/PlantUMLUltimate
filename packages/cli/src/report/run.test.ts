@@ -92,6 +92,23 @@ describe("runReport", () => {
     expect(linked.html).toContain('rel="noopener noreferrer"');
   });
 
+  it("asks for card titles only unless board details are wanted", async () => {
+    const plain: RenderRequest[] = [];
+    await runReport({ root: repo.root, base: "base", ignore: true, renderer: fakeRenderer(plain) });
+    expect(plain.length).toBeGreaterThan(0);
+    expect(plain.every((call) => call.boardDetails === false)).toBe(true);
+    const full: RenderRequest[] = [];
+    await runReport({
+      root: repo.root,
+      base: "base",
+      ignore: true,
+      boardDetails: true,
+      renderer: fakeRenderer(full),
+    });
+    expect(full.length).toBe(plain.length);
+    expect(full.every((call) => call.boardDetails === true)).toBe(true);
+  });
+
   it("does not render the same text twice", async () => {
     const calls: RenderRequest[] = [];
     await runReport({ root: repo.root, base: "base", ignore: true, renderer: fakeRenderer(calls) });

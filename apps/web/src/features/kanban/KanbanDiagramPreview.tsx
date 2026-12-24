@@ -16,6 +16,7 @@ import {
 } from "@plantuml-studio/diagram-kanban";
 import type { RenderStatus } from "../../model";
 import { InlineLabelEditor } from "../../InlineLabelEditor";
+import { setBoardTitlesOnly, useBoardTitlesOnly } from "../../render/board-detail";
 import { PreviewToolbar, type PreviewMenuItem } from "../../PreviewToolbar";
 import { requestAiEditDialog } from "../ai-edits/ai-edit-bridge";
 import { previewInteractionGuard } from "../../preview-interaction-guard";
@@ -158,6 +159,7 @@ export function KanbanDiagramPreview({
   commit,
   report,
 }: Props) {
+  const titlesOnly = useBoardTitlesOnly();
   const board = useMemo(() => boardOf(source), [source]);
   const drawn = useMemo(() => boardOf(renderedSource ?? source), [renderedSource, source]);
   const editing = !readOnly && renderedSource === source;
@@ -527,6 +529,13 @@ export function KanbanDiagramPreview({
           { label: "Add column…", run: () => requestKanban("add-column"), disabled: readOnly },
           { label: "Add card…", run: () => requestKanban("add-card"), disabled: readOnly || !board?.columns.length },
           { label: "Copy with board look", run: () => requestKanban("copy") },
+          {
+            label: "Show card titles only",
+            run: () => setBoardTitlesOnly(!titlesOnly),
+            checked: titlesOnly,
+            title:
+              "Draw each card as its first line, its label and a mark when there is more. Turn off to show everything",
+          },
         ]}
       />
       <div

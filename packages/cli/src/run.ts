@@ -94,6 +94,7 @@ export async function run(argv: readonly string[], io: Io): Promise<number> {
         base: args.base,
         ignore: args.ignore,
         timeoutMs: args.timeoutMs,
+        boardDetails: args.boardDetails,
         ...(args.openInApp === undefined ? {} : { openInApp: args.openInApp }),
         ...(args.head === undefined ? {} : { head: args.head }),
       });

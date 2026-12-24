@@ -5,6 +5,7 @@
  * returned as it is: nothing is ever dropped or put in another card.
  */
 import { parseKanban, visualColumns, type KanbanBoard, type KanbanColumn } from "@plantuml-studio/diagram-kanban";
+import { shortenBoard } from "../../render/board-short";
 import { drawOrder, matchBoard, svgShapes } from "./board-svg";
 import { extentOf, leaves, move, num, paintsNothing, textWidth, Unplaceable, type Extent } from "./board-shapes";
 
@@ -418,8 +419,8 @@ function layout(svg: Element, board: KanbanBoard): void {
  * The engine's picture of the board in `source`, laid out as a board. Returns `picture` itself when any part of it
  * can't be placed with certainty (hand-drawn boards, error pictures, shapes the layout does not know).
  */
-export function layoutKanbanSvg(picture: string, source: string): string {
-  const board = parseKanban(source);
+export function layoutKanbanSvg(picture: string, source: string, titlesOnly = false): string {
+  const board = shortenBoard(parseKanban(source), titlesOnly);
   if (!board.columns.length) return picture;
   const parsed = new DOMParser().parseFromString(picture, "image/svg+xml");
   const svg = parsed.documentElement;

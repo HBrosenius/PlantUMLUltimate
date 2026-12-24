@@ -11,10 +11,21 @@ describe("report arguments", () => {
       ignore: true,
       allowOutside: false,
       timeoutMs: 30_000,
+      boardDetails: false,
     });
     expect(
       parseArgs(["report", "--base=main", "--out=r.html", "--no-ignore", "--render-timeout=5", "--allow-outside-repo"]),
     ).toMatchObject({ ignore: false, allowOutside: true, timeoutMs: 5000 });
+  });
+
+  it("reads --board-details for report only, and only as a switch", () => {
+    const base = ["report", "--base", "main", "--out", "r.html"];
+    expect(parseArgs(base)).toMatchObject({ boardDetails: false });
+    expect(parseArgs([...base, "--board-details"])).toMatchObject({ boardDetails: true });
+    expect(() => parseArgs([...base, "--board-details=yes"])).toThrow(UsageError);
+    expect(() => parseArgs(["check", "a.puml", "--board-details"])).toThrow(UsageError);
+    expect(() => parseArgs(["review", "--base", "main", "--board-details"])).toThrow(UsageError);
+    expect(() => parseArgs(["--board-details", ...base])).toThrow(UsageError);
   });
 
   it("reads the open-link options, all or none", () => {
