@@ -9,6 +9,7 @@ import {
   parseKanban,
   renameColumn,
   setBoardTitle,
+  setColumnColor,
   setColumnLimit,
   type KanbanBoard,
   type KanbanCard,
@@ -187,6 +188,12 @@ export function KanbanPanels(props: Props) {
             disabled={readOnly}
             onCommit={(value) => apply(setColumnLimit(source, column.id, limitOf(value)), "Change card limit")}
           />
+          <ColumnColor
+            key={column.id}
+            color={column.color ?? ""}
+            readOnly={readOnly}
+            onChange={(color) => apply(setColumnColor(source, column.id, color), "Change column colour")}
+          />
           <div className="inspector-actions">
             <button
               type="button"
@@ -247,6 +254,35 @@ export function KanbanPanels(props: Props) {
         </InspectorPanel>
       )}
     </>
+  );
+}
+
+function ColumnColor({
+  color: current,
+  readOnly,
+  onChange,
+}: {
+  color: string;
+  readOnly: boolean;
+  onChange(color: string): string | undefined;
+}) {
+  const [color, setColor] = useState(current);
+  const [error, setError] = useState<string>();
+  useEffect(() => setColor(current), [current]);
+  return (
+    <fieldset className="kanban-color" disabled={readOnly}>
+      <ColorField
+        label="Column colour"
+        value={color}
+        onChange={setColor}
+        onBlur={() => setError(color !== current ? onChange(color) : undefined)}
+      />
+      {error && (
+        <span className="field-error" role="alert">
+          {error}
+        </span>
+      )}
+    </fieldset>
   );
 }
 

@@ -341,6 +341,28 @@ export function setColumnLimit(source: string, columnId: string, limit: number |
   return writeColumn(source, read.board, columnId, column.name, limit);
 }
 
+/** Sets the colour of a column (`**[#red] Doing`), or removes it with `""`. */
+export function setColumnColor(source: string, columnId: string, colorValue: string): KanbanEdit {
+  const read = editable(source);
+  if ("error" in read) return refuse(source, read.error);
+  const { board } = read;
+  const column = columnOf(board, columnId);
+  if (!column) return refuse(source, "That column is no longer there.");
+  const color = cardColor(colorValue);
+  if ("error" in color) return refuse(source, color.error);
+  const node = nodeOf(board, columnId)!;
+  if (color.color === (node.color ?? "")) return unchanged(source, board, columnId);
+  const next = rewrite(source, node, {
+    ...inputOf(node),
+    label: columnText(column.name, column.limit),
+    color: color.color,
+  });
+  const expected = snapshot(board);
+  const item = expected.children.find((child) => child.id === columnId)!;
+  item.color = color.color;
+  return checked(source, next, expected, () => item, "That colour can't be written on the column.");
+}
+
 /** Removes a column with its cards, and the arrows that touch them. */
 export function deleteColumn(source: string, columnId: string): KanbanEdit {
   const read = editable(source);
