@@ -6,6 +6,7 @@ import { normalizeDiagramKind } from "@plantuml-studio/review-core";
 import { DEFAULT_SOURCE, type DiagramKind, type Theme, type ViewMode } from "./model";
 import { validForecastTimeZone } from "./forecast-date";
 import { repositoryField, stampRepository, type RepositorySessionField } from "./features/repository/repository-entry";
+import { pruneDocumentFileLinks } from "./document-file-links";
 import { reportRecoveryRead, reportStorageWrite, reportWorkspaceBackend } from "./storage-health";
 
 export interface WorkspaceSnapshot {
@@ -553,7 +554,38 @@ export function resetRecoveryJournalState(): void {
 export function pruneRecoveryJournals(): Promise<void> {
   lastPruneAt = Date.now();
   pruneLocalJournals();
-  return pruneIndexedDbSessions().catch(() => undefined);
+  return pruneIndexedDbSessions()
+    .then(pruneFileLinks)
+    .catch(() => undefined);
+}
+
+/** The scopes (windows) that still have a stored session, in either kind of storage. */
+async function storedSessionScopes(): Promise<Set<string>> {
+  const scopes = new Set<string>();
+  const storage = globalThis.localStorage;
+  for (const key of storage ? Object.keys(storage) : [])
+    for (const prefix of [RECOVERY_KEY, LEGACY_KEY, JOURNAL_SHELL_KEY])
+      if (key.startsWith(`${prefix}:`)) scopes.add(key.slice(prefix.length + 1));
+  const database = await openDatabase();
+  try {
+    const keys = await new Promise<IDBValidKey[]>((resolve, reject) => {
+      const request = database.transaction(STORE, "readonly").objectStore(STORE).getAllKeys();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error ?? new Error("Keys could not be read"));
+    });
+    for (const key of keys)
+      if (String(key).startsWith(`${CURRENT}:`)) scopes.add(String(key).slice(CURRENT.length + 1));
+  } finally {
+    database.close();
+  }
+  return scopes;
+}
+
+/** File links hold the text of files, so those of a window with no stored session left are removed. */
+async function pruneFileLinks(): Promise<void> {
+  const scopes = await storedSessionScopes();
+  scopes.add(workspaceRecoveryScope());
+  await pruneDocumentFileLinks(scopes);
 }
 
 /**

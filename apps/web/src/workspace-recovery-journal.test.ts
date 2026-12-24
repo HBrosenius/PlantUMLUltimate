@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { IDBFactory, IDBObjectStore } from "fake-indexeddb";
+import { IDBFactory, IDBKeyRange, IDBObjectStore } from "fake-indexeddb";
+import { loadDocumentFileLinks, saveDocumentFileLinks, type DocumentFileLink } from "./document-file-links";
+import type { WritableFileHandle } from "./file-service";
 import {
   DEFAULT_SESSION,
   loadWorkspace,
@@ -49,6 +51,7 @@ beforeEach(() => {
   values = new Map();
   writes = [];
   Object.defineProperty(globalThis, "indexedDB", { configurable: true, value: new IDBFactory() });
+  Object.defineProperty(globalThis, "IDBKeyRange", { configurable: true, value: IDBKeyRange });
   install(values);
 });
 afterEach(() => {
@@ -275,5 +278,23 @@ describe("pruning", () => {
     await pruneRecoveryJournals();
     expect(values.has(`${DOCUMENT}:gone:a`)).toBe(false);
     expect(values.has(`${DOCUMENT}:${scope()}:a`)).toBe(true);
+  });
+
+  it("removes the file links of a window with no stored session, but not its own or a live window's", async () => {
+    saveWorkspaceRecovery(sessionOf(documentWith("a", "mine")));
+    values.set(`${SHELL}:alive`, JSON.stringify({ recoverySavedAt: 1 }));
+    // A plain object stands in for a handle: functions cannot be cloned into the fake database.
+    const link = (name: string): DocumentFileLink => ({
+      handle: { name } as unknown as WritableFileHandle,
+      snapshot: undefined,
+      following: false,
+    });
+    await saveDocumentFileLinks(scope(), new Map([["a", link("own.puml")]]));
+    await saveDocumentFileLinks("alive", new Map([["a", link("alive.puml")]]));
+    await saveDocumentFileLinks("closed", new Map([["a", link("closed.puml")]]));
+    await pruneRecoveryJournals();
+    expect((await loadDocumentFileLinks(scope())).size).toBe(1);
+    expect((await loadDocumentFileLinks("alive")).size).toBe(1);
+    expect((await loadDocumentFileLinks("closed")).size).toBe(0);
   });
 });

@@ -90,6 +90,35 @@ export async function saveDocumentFileLinks(
   });
 }
 
+/** Removes the links of every scope not in `keep`. */
+export async function pruneDocumentFileLinks(keep: ReadonlySet<string>): Promise<void> {
+  const db = await open();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(STORE, "readwrite");
+      const store = tx.objectStore(STORE);
+      const request = store.getAllKeys();
+      request.onsuccess = () => {
+        for (const key of request.result) {
+          const scope = String(key).split(":")[0]!;
+          if (!keep.has(scope)) store.delete(key);
+        }
+      };
+      tx.oncomplete =
+        tx.onerror =
+        tx.onabort =
+          () => {
+            db.close();
+            resolve();
+          };
+    } catch {
+      db.close();
+      resolve();
+    }
+  });
+}
+
 /** Must run from a click or key press when the permission is not there yet. */
 export async function writePermission(handle: WritableFileHandle): Promise<boolean> {
   const mode = { mode: "readwrite" } as const;
