@@ -5,6 +5,7 @@ import { dialectFor, parseWbs } from "@plantuml-studio/diagram-wbs";
 import { isMarkedWbs } from "@plantuml-studio/review-core";
 import { boardFromMarkedWbs } from "./render/board-look";
 import { PLANTUML_COLOR_NAMES } from "./gantt-language";
+import { removeSpaceFixes } from "./space-before-colon-fix";
 
 const KEYWORDS = [
   "* Project",
@@ -79,6 +80,7 @@ export function wbsQuickFixes(source: string, expected?: "kanban"): WbsQuickFix[
     );
   const unclosed = diagnostics.find((item) => item.code === "unclosed-text");
   if (unclosed) fixes.push(closeTextFix(source, unclosed.range.to));
+  fixes.push(...removeSpaceFixes(source, diagnostics));
   if (!expected && isMarkedWbs(source)) fixes.push(turnIntoBoardFix(source));
   return fixes;
 }
