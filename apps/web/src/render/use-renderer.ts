@@ -27,6 +27,8 @@ import {
 import { mapErrorPictureToSource, mapSyntaxErrorToSource } from "./syntax-error";
 import { loadRendererAssets, frameDocument } from "./renderer-assets";
 import { renderSafetyError } from "./render-safety";
+import { boardTitlesOnly, useBoardTitlesOnly } from "./board-detail";
+import { sizeHint } from "./board-short";
 import { sanitizeSvg } from "./sanitize-svg";
 import { pictureLayout, type PictureLayout } from "./kanban-picture";
 import { measurePreviewPhase, recordPreviewDuration, recordPreviewPhase } from "./preview-performance";
@@ -88,7 +90,7 @@ const CACHE_BYTES = 20_000_000;
 const CACHE_ENTRIES = 50;
 const DOCUMENT_PREVIEWS = 20;
 const cacheKey = (layoutEngine: RendererLayoutEngine, source: string, includeKey = "") =>
-  JSON.stringify([layoutEngine, source, includeKey]);
+  JSON.stringify([layoutEngine, source, includeKey, boardTitlesOnly()]);
 /**
  * Finished diagrams, shared by every preview in the page (tabs, dialogs, comparisons) and keyed by
  * what determines the picture: layout engine, source and expanded includes. A document id is not part
@@ -143,6 +145,8 @@ export function useRenderer(
   documentId = "default",
   options: { prewarm?: boolean } = {},
 ) {
+  // A board is drawn again when the person switches between titles only and everything.
+  const titlesOnly = useBoardTitlesOnly();
   const pending = useRef<PendingRender | undefined>(undefined);
   const latest = useRef({ source, documentId });
   latest.current = { source, documentId };
@@ -442,6 +446,8 @@ export function useRenderer(
               : "The renderer returned an invalid error";
           // The engine counted lines in the expanded text; report the file and line the author wrote.
           if (request.lineMap) completed.error = mapSyntaxErrorToSource(completed.error, request.lineMap);
+          const hint = sizeHint(completed.error, request.source, boardTitlesOnly());
+          if (hint) completed.error = `${completed.error}\n${hint}`;
         } else if (typeof message.svg === "string") {
           const svg = request.lineMap ? mapErrorPictureToSource(message.svg, request.lineMap) : message.svg;
           completed.svg = measurePreviewPhase("sanitize-incoming", () => sanitizeSvg(svg));
@@ -564,7 +570,7 @@ export function useRenderer(
     };
     // `expandable` follows `source`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, source, documentId, layoutEngine, restart, includeSignature, includeVersion]);
+  }, [enabled, source, documentId, layoutEngine, restart, includeSignature, includeVersion, titlesOnly]);
 
   // Stable until the source or engine changes, so a memoised consumer does not re-render on every App render.
   const retry = useCallback(() => {

@@ -88,6 +88,8 @@ async function addColumnFromRibbonOrPanel(page: Page, name: string, limit = "") 
 }
 
 test.beforeEach(async ({ page }) => {
+  // These tests read and drag everything on a card; titles only is the default.
+  await page.addInitScript(() => localStorage.setItem("plantuml-ultimate.board-titles-only", "all"));
   await prepareEditor(page);
   await page.getByRole("button", { name: "New diagram tab" }).click();
   const chooser = page.getByRole("dialog", { name: "Choose a diagram type" });

@@ -21,6 +21,8 @@ const HARNESS_PAGE = "headless.html";
 export interface RenderRequest {
   source: string;
   kind: string | null;
+  /** Draw every line and sub-item of each card on a Kanban board; otherwise only the titles. */
+  boardDetails?: boolean;
 }
 
 export type RenderOutcome =
@@ -189,7 +191,7 @@ export async function createRenderer(options: CreateRendererOptions = {}): Promi
               (
                 globalThis as unknown as { plantumlHeadless: { render(r: unknown): Promise<unknown> } }
               ).plantumlHeadless.render(input),
-            { source: request.source, kind: request.kind, timeoutMs },
+            { source: request.source, kind: request.kind, timeoutMs, boardDetails: request.boardDetails === true },
           ),
           outer,
         ]);
