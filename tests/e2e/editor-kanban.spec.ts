@@ -109,6 +109,28 @@ test("reports a card that is never closed and closes it when asked", async ({ pa
   await expect.poll(() => readEditorSource(page)).toBe(open.replace("more <<high>>", "more; <<high>>"));
 });
 
+test("points out a space before the colon of a card over several lines and removes it when asked", async ({ page }) => {
+  const spaced = BOARD.replace("*** Write notes <<high>>", "*** :Write notes\nmore;");
+  await fillSource(page, spaced);
+  await page
+    .locator(".statusbar")
+    .getByRole("button", { name: /\d+ issues??/ })
+    .click();
+  const issues = page.getByRole("complementary", { name: "Issues" });
+  await expect(issues).toContainText("Remove the space before the colon");
+  await expect(issues).toContainText("Line 4");
+  await issues.getByText("Fix issue").first().click();
+  await page
+    .getByRole("button", { name: /Remove the space before the colon/ })
+    .first()
+    .click();
+  await expect.poll(() => readEditorSource(page)).toBe(spaced.replace("*** :Write", "***:Write"));
+  await waitForDiagramRender(page);
+  await expect(page.getByRole("region", { name: "Kanban diagram preview" }).locator(".diagram svg")).toContainText(
+    "Write notes",
+  );
+});
+
 test("keeps focus, caret and undo while the start line is rewritten", async ({ page }) => {
   const wbs = "@startwbs\n* Release\n** To do\n@endwbs";
   const editor = page.locator(".cm-content");

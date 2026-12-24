@@ -2,6 +2,7 @@ import type { Completion, CompletionContext, CompletionResult } from "@codemirro
 import type { Diagnostic } from "@codemirror/lint";
 import { convertMindmapToOrgMode, parseMindmap } from "@plantuml-studio/diagram-mindmap";
 import { PLANTUML_COLOR_NAMES } from "./gantt-language";
+import { removeSpaceFixes } from "./space-before-colon-fix";
 
 /**
  * `<style>` blocks the pinned engine draws (fixtures 10, 22 and 36 in tests/fixtures/mindmap-svg). None of
@@ -151,6 +152,7 @@ export function mindmapQuickFixes(source: string): MindmapQuickFix[] {
     if (converted !== source)
       fixes.push({ ...narrowEdit(source, converted), message: "Convert to * markers (OrgMode) to edit visually" });
   }
+  fixes.push(...removeSpaceFixes(source, diagnostics));
   for (const range of styleStarRules(source))
     fixes.push({
       ...range,
