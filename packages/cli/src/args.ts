@@ -54,6 +54,8 @@ export type ParsedArgs =
       ignore: boolean;
       allowOutside: boolean;
       timeoutMs: number;
+      /** `--board-details`: a Kanban card is drawn in full. */
+      boardDetails: boolean;
       openInApp?: OpenInApp;
     };
 
@@ -66,7 +68,7 @@ export const USAGE = `Usage:
                                   [--format text|json|markdown] [--strict]
   plantuml-studio report --base <ref> [--head <ref>] --out <file.html> [--renderer chromium]
                                   [--render-timeout <seconds>] [--allow-outside-repo] [--no-ignore]
-                                  [open-link options]
+                                  [--board-details] [open-link options]
   plantuml-studio mcp
   plantuml-studio --help
 
@@ -91,6 +93,8 @@ report   One offline HTML file: before and after pictures (drawn by headless Chr
 mcp      Starts an MCP server on standard input and output, for AI coding agents. Tools: check and
          review (read-only). Nothing but protocol messages is written to standard output.
 --no-ignore  Turn off the built-in ignores and .plantuml-ultimate-ignore.
+--board-details  (report) Draw every line and sub-item of each Kanban card. Without it a card shows only
+         its title (its first line, its label and a mark when there is more).
 
 Open-link options (review --format markdown, and report): add an "Open in PlantUML Ultimate" link to each
 changed diagram. The link names the repository, branch and file; it never contains a token.
@@ -180,6 +184,7 @@ const OPTIONS: Record<string, Record<string, OptionSpec>> = {
     "--renderer": { value: true },
     "--render-timeout": { value: true },
     "--allow-outside-repo": { value: false },
+    "--board-details": { value: false },
     "--no-ignore": { value: false },
     ...OPEN_OPTIONS,
   },
@@ -270,6 +275,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
       ignore: !flags.has("--no-ignore"),
       allowOutside: flags.has("--allow-outside-repo"),
       timeoutMs: seconds * 1000,
+      boardDetails: flags.has("--board-details"),
       ...openFields(parseOpenInApp(values)),
     };
   }

@@ -2,7 +2,6 @@ import { buildFontAtlas } from "../render/font-atlas";
 import { mayContainIncludes, prepareIncludes } from "../render/includes";
 import { pictureLayout } from "../render/kanban-picture";
 import { planForPlantUmlRenderer } from "../render/plantuml-source";
-import { boardTitlesOnly } from "../render/board-detail";
 import { sizeHint } from "../render/board-short";
 import { loadRendererAssets, frameDocument } from "../render/renderer-assets";
 import { renderSafetyError } from "../render/render-safety";
@@ -23,6 +22,11 @@ export interface HeadlessRenderRequest {
   kind: string | null;
   /** Gives up on one diagram after this long (the app uses 30 s). */
   timeoutMs?: number;
+  /**
+   * Draw every line and sub-item of each card on a Kanban board. Without it a card shows only its title, as in the
+   * app by default. The app's own browser setting is not read here: the caller says what it wants for each picture.
+   */
+  boardDetails?: boolean;
 }
 
 export type HeadlessRenderResult =
@@ -107,13 +111,14 @@ export class HeadlessRenderer {
 
   async render(request: HeadlessRenderRequest): Promise<HeadlessRenderResult> {
     const { source, timeoutMs = DEFAULT_TIMEOUT_MS } = request;
+    const titlesOnly = request.boardDetails !== true;
     const limit = renderSafetyError(source);
     if (limit) return { ok: false, reason: "limit", error: limit, notes: [] };
     // Expand includes exactly as the app does. There is no document or repository context here, so only the
     // bundled library and themes expand; a remote or file include is blocked or reported as missing.
     const expandable = mayContainIncludes(source);
     if (expandable) await prepareIncludes(source, undefined).catch(() => undefined);
-    const plan = planForPlantUmlRenderer(source, undefined);
+    const plan = planForPlantUmlRenderer(source, undefined, titlesOnly);
     const notes = expandable ? plan.diagnostics.map((item) => item.message) : [];
     const layoutEngine: RendererLayoutEngine = rendererLayoutEngineForDiagramKind(request.kind ?? "");
 
@@ -165,7 +170,7 @@ export class HeadlessRenderer {
       if (message.error) {
         const text = typeof message.error === "string" ? message.error.slice(0, 10_000) : "Invalid renderer error";
         const mapped = plan.map ? mapSyntaxErrorToSource(text, plan.map) : text;
-        const hint = sizeHint(mapped, source, boardTitlesOnly());
+        const hint = sizeHint(mapped, source, titlesOnly);
         return {
           ok: false,
           reason: /syntax/i.test(text) ? "syntax" : "engine",
@@ -176,7 +181,7 @@ export class HeadlessRenderer {
       if (typeof message.svg !== "string")
         return { ok: false, reason: "engine", error: "The renderer returned no diagram", notes };
       const picture = plan.map ? mapErrorPictureToSource(message.svg, plan.map) : message.svg;
-      const layout = await pictureLayout(source);
+      const layout = await pictureLayout(source, titlesOnly);
       return { ok: true, svg: layout(sanitizeSvg(picture)), durationMs, notes };
     } catch (error) {
       this.dispose();

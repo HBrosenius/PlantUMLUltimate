@@ -101,6 +101,33 @@ describe("HeadlessRenderer.render", () => {
     expect(result.durationMs).toBeGreaterThanOrEqual(0);
   });
 
+  it("gives a Kanban board with every line of a card only when board details are asked for", async () => {
+    const board = "@startkanban\n* B\n** To do\n***:First line\nsecond line;\n**** Sub item\n@endkanban";
+    const sent = async (boardDetails?: boolean) => {
+      document.body.innerHTML = "";
+      renderer = new HeadlessRenderer();
+      const frame = new FakeFrame();
+      const pending = renderer.render({
+        source: board,
+        kind: null,
+        ...(boardDetails === undefined ? {} : { boardDetails }),
+      });
+      await booted(frame);
+      const message = await frame.renderMessage();
+      frame.send({ type: "result", requestId: message.requestId, svg: '<svg xmlns="http://www.w3.org/2000/svg"/>' });
+      await pending;
+      return String(message.renderSource);
+    };
+    for (const titles of [await sent(), await sent(false)]) {
+      expect(titles).toContain("*** First line …");
+      expect(titles).not.toContain("second line");
+      expect(titles).not.toContain("Sub item");
+    }
+    const full = await sent(true);
+    expect(full).toContain("second line");
+    expect(full).toContain("Sub item");
+  });
+
   it("reuses the booted frame for the next diagram and sends graphviz assets only once", async () => {
     const frame = new FakeFrame();
     assets.mockImplementation(async (engine) => ({ engine }) as never);
