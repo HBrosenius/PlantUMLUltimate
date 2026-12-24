@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "board": "board.puml",
+  "baseBranch": "main",
+  "maxAgents": 2,
+  "maxLocalTests": 1,
+  "agent": {
+    "type": "claude-code",
+    "model": "sonnet",
+    "maxMinutes": 60,
+    "maxBudgetUsd": 10,
+    "commands": [
+      "npm run test:integration",
+      "npm run test:collaboration",
+      "npm run test:e2e:agent",
+      "npm run build",
+      "npm run format:check",
+      "npm run check:bundle-size",
+      "npm run check:file-size",
+      "npx vitest run",
+      "npx prettier --write"
+    ]
+  },
+  "repairAttempts": 2,
+  "setup": ["npm ci"],
+  "test": ["npm run lint", "npm run format:check", "npm run typecheck", "npm run test:integration"],
+  "deploy": {
+    "type": "none"
+  },
+  "alwaysReview": [".github/**", ".claude/**", "plantuml-board.json", "package.json", "AGENTS.md", "apps/*-worker/**"]
+}
