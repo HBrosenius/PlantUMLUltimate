@@ -19,6 +19,8 @@ export interface ReportOptions {
   timeoutMs?: number;
   /** Adds an "Open in PlantUML Ultimate" link to each changed diagram that still exists. */
   openInApp?: OpenInApp;
+  /** True for `--board-details`: a Kanban card is drawn with all its lines and sub-items, not only its title. */
+  boardDetails?: boolean;
   /** For tests: a renderer to use instead of starting Chromium. It is not closed by `runReport`. */
   renderer?: Renderer;
 }
@@ -119,7 +121,7 @@ export async function runReport(options: ReportOptions): Promise<ReportResult> {
     if (!active) {
       side = { input: { state: "placeholder", reason: rendererNote ?? "The renderer is not available." }, notes: [] };
     } else {
-      const outcome = await active.render({ source: read.text, kind });
+      const outcome = await active.render({ source: read.text, kind, boardDetails: options.boardDetails === true });
       side = outcome.ok
         ? { input: { state: "svg", svg: outcome.svg }, notes: outcome.notes }
         : { input: { state: "placeholder", reason: placeholderReason(outcome) }, notes: outcome.notes };

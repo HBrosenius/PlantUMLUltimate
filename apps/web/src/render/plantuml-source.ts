@@ -11,6 +11,8 @@ import {
 import { breakdownStartKind } from "@plantuml-studio/review-core";
 import { boardLookAt, engineBoardLines } from "./board-look";
 import { KANBAN_STYLE_LINES } from "./kanban-style";
+import { boardTitlesOnly } from "./board-detail";
+import { shortenLines } from "./board-short";
 import { splitLongNodes } from "./long-nodes";
 
 /**
@@ -36,15 +38,20 @@ export interface RenderPlan {
 const LIBRARY_TEXT =
   "\n«person» «external_person» «system» «external_system» «container» «external_container» «component» «external_component» «boundary» «enterprise» «node» legend person system container component external boundary";
 
-export function sourceForPlantUmlRenderer(source: string, context?: IncludeContext): string {
-  return planForPlantUmlRenderer(source, context).text;
+export function sourceForPlantUmlRenderer(source: string, context?: IncludeContext, titlesOnly?: boolean): string {
+  return planForPlantUmlRenderer(source, context, titlesOnly).text;
 }
 
-export function planForPlantUmlRenderer(source: string, context?: IncludeContext): RenderPlan {
+/** `titlesOnly` is whether a board draws only the title of each card; it follows the person's choice by default. */
+export function planForPlantUmlRenderer(
+  source: string,
+  context?: IncludeContext,
+  titlesOnly: boolean = boardTitlesOnly(),
+): RenderPlan {
   const expanded = mayContainIncludes(source) ? expandIncludes(source, context) : undefined;
   const guarded = guardLines((expanded?.text ?? source).split(/\r\n|\r|\n/), expanded?.map);
   const prepared = gantt(guarded, expanded?.map);
-  const looked = breakdownStartKind(source) === "kanban" ? board(prepared.lines, prepared.map) : prepared;
+  const looked = breakdownStartKind(source) === "kanban" ? board(prepared.lines, prepared.map, titlesOnly) : prepared;
   const { lines, map } = splitLongNodes(looked.lines, looked.map);
   return {
     text: lines.join("\n"),
@@ -64,7 +71,22 @@ export function planForPlantUmlRenderer(source: string, context?: IncludeContext
  * it. The added lines are mapped to the line before them, so an engine error further down still names the person's
  * own line.
  */
-function board(authored: string[], map: LineMap | undefined): { lines: string[]; map: LineMap | undefined } {
+function board(
+  full: string[],
+  fullMap: LineMap | undefined,
+  titlesOnly: boolean,
+): { lines: string[]; map: LineMap | undefined } {
+  // With only titles, a card's other lines and its sub-items are not given to the engine. Each line that stays keeps
+  // the number of the line it came from, so an error still names the person's own line.
+  const cut = titlesOnly ? shortenLines(full) : undefined;
+  const authored = cut?.lines ?? full;
+  const map: LineMap | undefined = cut
+    ? {
+        files: fullMap?.files ?? [{ id: "main", label: "this diagram", origin: "main" as const }],
+        file: cut.from.map((index) => fullMap?.file[index] ?? 0),
+        line: cut.from.map((index) => fullMap?.line[index] ?? index + 1),
+      }
+    : fullMap;
   const lines = engineBoardLines(authored);
   // Theme bodies are left out of the search for the first node; they are not the person's own statements.
   const at = boardLookAt(lines, (index) => map?.files[map.file[index] ?? 0]?.origin === "theme");

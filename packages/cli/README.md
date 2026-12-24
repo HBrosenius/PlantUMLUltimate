@@ -29,6 +29,7 @@ plantuml-studio review --base <ref> [--head <ref>] [--format text|json|markdown]
 plantuml-studio review --base-file <before.puml> --head-file <after.puml> [--format text|json|markdown] [--strict]
 plantuml-studio report --base <ref> [--head <ref>] --out <file.html> [--renderer chromium]
                          [--render-timeout <seconds>] [--allow-outside-repo] [--no-ignore]
+                         [--board-details]
 plantuml-studio mcp
 ```
 
@@ -221,6 +222,12 @@ sandboxed renderer frame, the include expander with the bundled C4, Kubernetes, 
 themes, the render safety limits, the font handling, and the app's SVG sanitiser (`sanitizeSvg`). Fonts come from the
 machine, as in the app, so pictures match the app on the same machine and can differ slightly between machines.
 `--render-timeout` (default 30 s, like the app) limits one diagram.
+
+**Kanban cards.** Like the app, a report draws each card of a Kanban board as its title only: the first line of its
+text, its label and a mark (`…`) when there is more, without sub-items. This keeps a board with long cards small enough
+to be drawn at all. `--board-details` draws every line and sub-item of each card instead (a very large board may then
+fail to draw, and its placeholder says so). The choice applies to every picture of the report; the app's own setting
+in the browser is not read. `--board-details` belongs to `report`; `check` and `review` refuse it.
 
 **No network.** The harness is served from local files by a Playwright request handler on the host
 `plantuml-report.invalid`; every other request is aborted, service workers are blocked and the browser resolves no

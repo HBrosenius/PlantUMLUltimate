@@ -2,6 +2,11 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./coverage";
 import { prepareEditor, readEditorSource, waitForDiagramRender } from "./editor-helpers";
 
+test.beforeEach(async ({ page }) => {
+  // These tests look for the people and links on the cards; titles only is the default.
+  await page.addInitScript(() => localStorage.setItem("plantuml-ultimate.board-titles-only", "all"));
+});
+
 const BOARD = `---
 title: Website relaunch
 config:
