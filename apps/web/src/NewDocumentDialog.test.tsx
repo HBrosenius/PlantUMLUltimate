@@ -38,6 +38,13 @@ describe("NewDocumentDialog create route", () => {
     expect(screen.queryByRole("tab", { name: "Open" })).toBeNull();
   });
 
+  it("marks only the Kanban option as Unofficial, and describes it that way", () => {
+    open();
+    expect(screen.getAllByText("Unofficial")).toHaveLength(1);
+    expect(kindButton("Kanban").getAttribute("aria-describedby")).toBe(screen.getByText("Unofficial").id);
+    expect(kindButton("Gantt diagram").getAttribute("aria-describedby")).toBeNull();
+  });
+
   it("creates the chosen kind with the simple starter source and the typed name", () => {
     const { onChoose } = open();
     fireEvent.click(kindButton("Gantt diagram"));
