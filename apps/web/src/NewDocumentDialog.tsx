@@ -10,6 +10,9 @@ import { supportsAiEdit } from "@plantuml-studio/review-core";
 
 type StartRoute = "create" | "open" | "examples";
 
+/** Kinds that are not part of the official PlantUML standard. */
+const UNOFFICIAL_KINDS: ReadonlySet<DiagramKind> = new Set<DiagramKind>(["kanban"]);
+
 const OPTIONS: Array<{ kind: DiagramKind; title: string; description: string }> = [
   { kind: "wbs", title: "WBS diagram", description: "Break a project into visual work packages and deliverables." },
   { kind: "kanban", title: "Kanban", description: "Track work as cards in columns, with limits for each column." },
@@ -68,6 +71,7 @@ export function NewDocumentDialog({
     | undefined;
 }) {
   const dialog = useRef<HTMLDivElement>(null);
+  const baseId = useId();
   const [destination, setDestination] = useState(onAddToDocument ? "document" : "separate");
   const [route, setRoute] = useState<StartRoute>("create");
   const [selectedKind, setSelectedKind] = useState<DiagramKind>("sequence");
@@ -215,8 +219,18 @@ export function NewDocumentDialog({
                 type="button"
                 disabled={busy}
                 aria-pressed={selectedKind === option.kind}
+                aria-describedby={UNOFFICIAL_KINDS.has(option.kind) ? `${baseId}-unofficial-${option.kind}` : undefined}
                 onClick={() => setSelectedKind(option.kind)}
               >
+                {UNOFFICIAL_KINDS.has(option.kind) ? (
+                  <span
+                    className="diagram-kind-badge"
+                    id={`${baseId}-unofficial-${option.kind}`}
+                    title="Not part of the official PlantUML standard"
+                  >
+                    Unofficial
+                  </span>
+                ) : null}
                 <DiagramKindPreview kind={option.kind} />
                 <span className="diagram-kind-copy">
                   <strong>{option.title}</strong>
